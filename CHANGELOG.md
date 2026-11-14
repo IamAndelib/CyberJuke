@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- In a long queue, a **[^]** button appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
+
 ### Changed
 - **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
