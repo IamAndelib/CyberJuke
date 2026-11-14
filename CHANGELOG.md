@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- In a long queue, a **[^]** button appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
+- In a long queue, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
 
 ### Changed
 - **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
