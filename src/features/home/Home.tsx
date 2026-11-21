@@ -49,7 +49,7 @@ const SHUFFLE_SIZE = 50;
  */
 async function shuffleJukebox(genre: string | null): Promise<void> {
   const all = genre ? catalogGenre(genre) : catalog.tracks.value;
-  const tracks = all.length ? shuffled(all).slice(0, SHUFFLE_SIZE) : genre ? shuffled((await source.byGenre(genre)).tracks) : await source.shuffle(SHUFFLE_SIZE);
+  const tracks = all.length ? shuffled(all).slice(0, SHUFFLE_SIZE) : genre ? shuffled((await source.byGenre(genre)).tracks).slice(0, SHUFFLE_SIZE) : await source.shuffle(SHUFFLE_SIZE);
   if (!tracks.length) throw new Error('No tracks found');
   await playAll(tracks, { shuffle: false, ctx: listCtx(shuffleLabel(genre)) });
 }
