@@ -1,6 +1,6 @@
 import { computed } from '@preact/signals';
 import { online } from '../../core/network';
-import { currentPlaysOffline, isPlaying, player, playContext } from '../../player';
+import { canStartPlayback, currentPlaysOffline, isPlaying, player, playContext } from '../../player';
 import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
 import { Icon } from '../../ui/icons';
@@ -24,7 +24,7 @@ const allTracks = () => (allStationTracks ??= STATIONS.flatMap((s) => stationTra
 /**
  * Tune in: a fresh round of the station, then the next ones (player/radio). The station that's
  * on already doesn't restart: playing, Now Playing opens; paused, it plays (as a track row does,
- * so offline a refused play opens nothing).
+ * so offline a refused play opens nothing). Any other station needs the network.
  */
 function tuneIn(s: Station): void {
   if (onAir.peek() === s) {
@@ -32,6 +32,8 @@ function tuneIn(s: Station): void {
     else void player.play();
     return;
   }
+  // Offline, as its dimmed row says, refused ("No carrier"), even with a song of it saved.
+  if (!canStartPlayback()) return;
   void playFrom(stationQueue(s), 0, list(stationLabel(s)));
 }
 

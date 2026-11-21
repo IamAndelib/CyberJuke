@@ -205,16 +205,23 @@ test('offline the stations dim like any track that cannot play, and a tap says w
   await setOffline(page, backend, true);
   await expect(stations.and(page.locator('.off'))).toHaveCount(15);
   await expect(cipher).not.toHaveClass(/\boff\b/);
+  // A tap on it still opens Now Playing.
+  await cipher.getByTestId('station-tune').click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
 });
 
-test('offline a station dims even with one of its tracks saved: a round starts anywhere, and needs the network', async ({ page, backend }) => {
+test('offline a station dims, and a tap is refused, even with its songs saved: a round starts anywhere, and needs the network', async ({ page, backend }) => {
   await start(page);
   await openRadio(page);
   const cipher = page.locator('[data-testid="station"][data-station="cipher"]');
-  await saved(page, [station('cipher').tracks[0].ytId]);
+  // Every song, so the round's random first song is saved whichever it is.
+  await saved(page, station('cipher').tracks.map((t) => t.ytId));
   await setOffline(page, backend, true);
   await expect(cipher).toHaveClass(/\boff\b/);
   await expect(cipher.getByTestId('station-tune')).toHaveAttribute('aria-disabled', 'true');
+  await cipher.getByTestId('station-tune').click({ force: true });
+  await expect(page.getByTestId('toast').last()).toContainText('No carrier');
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
 });
 
 test('the station on air, paused: a tap plays it on (as a track row does), and Now Playing stays shut', async ({ page }) => {
