@@ -1,6 +1,7 @@
+import { computed } from '@preact/signals';
 import { online } from '../../core/network';
-import { canStartPlayback, currentPlaysOffline, isPlaying, newStationChain, player, shuffleOn, stationOnAir as onAir } from '../../player';
-import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationTracks, type Band, type Station } from '../../player/radio';
+import { currentPlaysOffline, isPlaying, player, playContext } from '../../player';
+import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
 import { Icon } from '../../ui/icons';
 import { Screen } from '../../ui/components/Screen';
@@ -10,16 +11,20 @@ import { plural } from '../../core/text';
 
 const BANDS: readonly Band[] = ['ym', 'zm'];
 
+/** The station playing now (the list was started from it), or null. */
+const onAir = computed<Station | null>(() => {
+  const label = playContext.value?.label;
+  return label ? (STATIONS.find((s) => stationLabel(s) === label) ?? null) : null;
+});
+
 /** Every station track, for Here on this tab: built the first time Search asks. */
 let allStationTracks: Track[] | null = null;
 const allTracks = () => (allStationTracks ??= STATIONS.flatMap((s) => stationTracks(s)));
 
 /**
- * Tune in: the station in its listed order (shuffle on: from a random song, the rest mixed, as the
- * Shuffle button starts a list), then the next stations (player/radio nextStation), a new chain. The
- * station on air (the song playing's, not the one tuned in: D11) doesn't restart: playing, Now Playing
- * opens; paused, it plays (as a track row does, so offline a refused play opens nothing). Any other
- * station needs the network.
+ * Tune in: a fresh round of the station, then the next ones (player/radio). The station that's
+ * on already doesn't restart: playing, Now Playing opens; paused, it plays (as a track row does,
+ * so offline a refused play opens nothing).
  */
 function tuneIn(s: Station): void {
   if (onAir.peek() === s) {
@@ -27,20 +32,14 @@ function tuneIn(s: Station): void {
     else void player.play();
     return;
   }
-  // Offline, as its dimmed row says, refused ("No carrier"), even with a song of it saved; and a
-  // refused tap changes nothing (rule 8): the chain playing keeps its memory.
-  if (!canStartPlayback()) return;
-  const tracks = [...stationTracks(s)];
-  newStationChain();
-  void playFrom(tracks, shuffleOn.peek() ? Math.floor(Math.random() * tracks.length) : 0, list(stationLabel(s)));
+  void playFrom(stationQueue(s), 0, list(stationLabel(s)));
 }
 
 function showInfo(s: Station): void {
   askConfirm({
     title: `${s.callsign} · ${stationFreq(s)}`,
     body: `${plural(s.tracks.length, 'track')} · ${s.desc}`,
-    // On air, a tap opens Now Playing, or paused plays it on (tuneIn).
-    confirm: onAir.peek() !== s ? `Tune in to ${s.callsign}` : isPlaying.peek() ? 'Open Now Playing' : 'Play',
+    confirm: onAir.peek() === s ? 'Open Now Playing' : `Tune in to ${s.callsign}`,
     run: () => tuneIn(s),
     info: true,
   });
@@ -52,14 +51,13 @@ function StationRow({ s, on }: { s: Station; on: boolean }) {
   // air stays bright while its track still plays. A tap on a dimmed one is refused with the
   // reason; ⓘ still opens.
   const off = !online.value && !(on && currentPlaysOffline.value);
-  const playing = on && isPlaying.value;
   return (
     <li class={'row station' + (on ? ' is-current' : '') + (off ? ' off' : '')} data-testid="station" data-station={s.id} aria-current={on || undefined}>
       <button
         class="row-main"
         aria-disabled={off || undefined}
         onClick={() => tuneIn(s)}
-        aria-label={on ? `${s.callsign}, ${freq}, on air${playing ? ': open Now Playing' : ', paused: tap to play'}` : `Tune in to ${s.callsign}, ${freq}`}
+        aria-label={on ? `${s.callsign}, ${freq}, on air: open Now Playing` : `Tune in to ${s.callsign}, ${freq}`}
         data-testid="station-tune"
       >
         <span class="station-freq" aria-hidden="true">

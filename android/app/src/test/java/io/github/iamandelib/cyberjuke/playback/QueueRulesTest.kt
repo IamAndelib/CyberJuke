@@ -52,68 +52,60 @@ class QueueRulesTest {
         // Like the app: the first list goes through the queue too (shuffle starts at the track).
         p.queue.setList(strings(c.getJSONArray("list")), c.optInt("start", 0))
         val steps = c.getJSONArray("steps")
-        var undo: Undo? = null
-        var top = emptyList<String>()
+        var undo: Triple<String, String, String?>? = null
         for (k in 0 until steps.length()) {
             val s = steps.getJSONObject(k)
             val where = "'$name' (seed $seed) step $k ${s.getString("op")}"
             when (s.getString("op")) {
                 "setList" -> p.queue.setList(strings(s.getJSONArray("ids")), s.optInt("start", 0))
                 "queueNext" -> p.queue.queueNext(strings(s.getJSONArray("ids")))
-                "addAuto" -> p.queue.addAutoplay(strings(s.getJSONArray("ids")), s.optBoolean("joinList", false))
-                "restore" -> restore(
-                    p,
-                    Undo(s.getString("id"), s.getString("kind"), if (s.isNull("beforeId")) null else s.getString("beforeId"), s.optInt("beforeIndex", -1), s.optBoolean("mine", false), s.optBoolean("auto", false), s.optBoolean("heard", false), s.optBoolean("earlier", false), if (s.isNull("listBeforeId")) null else s.getString("listBeforeId"), s.optInt("listBeforeIndex", -1)),
-                    where,
-                )
-                "removeRow" -> {
-                    undo = undoOf(p, s.getString("id"), s.optString("from"))
-                    p.queue.remove(p.ids.indexOf(s.getString("id")))
+                "addAuto" -> p.queue.addAutoplay(strings(s.getJSONArray("ids")))
+                "restore" -> {
+                    val before = if (s.isNull("beforeId")) null else s.getString("beforeId")
+                    val kind = s.getString("kind")
+                    if (kind == QueueCommands.KIND_PLAYED) {
+                        p.queue.restorePlayed(s.getString("id"), before)
+                    } else {
+                        p.queue.restore(s.getString("id"), NativeQueue.Section.of(kind) ?: throw IllegalArgumentException("kind in $where"), before)
+                    }
                 }
-                "undo" -> restore(p, undo!!, where)
+                "removeRow" -> {
+                    // Up next's ✕: Undo puts it back as its row's kind, before the row that followed it.
+                    val up = p.upNext()
+                    val at = up.indexOf(s.getString("id"))
+                    undo = Triple(up[at], sections(p).first { up[at] in it.second }.first, up.getOrNull(at + 1))
+                    p.remove(p.ids.indexOf(up[at]))
+                }
+                "undo" -> undo!!.let { (id, kind, before) -> p.queue.restore(id, NativeQueue.Section.of(kind)!!, before) }
                 "removeIds" -> p.queue.removeIds(strings(s.getJSONArray("ids")).toSet())
-                "dropOnTheWay" -> p.queue.dropOnTheWay()
-                "skipTo" -> p.queue.skipTo(p.ids.indexOf(s.getString("id")), s.optBoolean("lap", false))
-                // The next lap ("From the top"): the play order from its first song to the current one, without the songs you queued.
-                "keepTop" -> top = (p.played() + p.ids[p.current]).filter { p.serials[p.ids.indexOf(it)] == 0L }
+                "skipTo" -> p.queue.skipTo(p.ids.indexOf(s.getString("id")))
                 "next" -> p.next()
                 "nextAuto" -> p.nextAuto()
                 "prev" -> p.prev(s.optLong("positionMs", 0L))
-                "remove" -> p.queue.remove(p.ids.withIndex().filter { it.value == s.getString("id") }[s.optInt("nth", 0)].index)
-                "move" -> p.queue.move(p.ids.indexOf(s.getString("id")), if (s.has("toId")) p.ids.indexOf(s.getString("toId")) else s.getInt("to"))
+                "remove" -> p.remove(p.ids.indexOf(s.getString("id")))
+                "move" -> p.moveItem(p.ids.indexOf(s.getString("id")), s.getInt("to"))
                 "setShuffle" -> p.toggleShuffle(s.getBoolean("on"))
                 "setRepeat" -> {
                     p.repeat = s.getString("mode")
                     p.queue.onRepeatModeChanged(p.repeat == "all")
                 }
-                "expect" -> expect(p, s, where, top)
+                "expect" -> expect(p, s, where)
                 else -> throw IllegalArgumentException("unknown op in $where")
             }
         }
     }
 
-    private fun expect(p: FakePlayer, s: JSONObject, where: String, top: List<String>) {
+    private fun expect(p: FakePlayer, s: JSONObject, where: String) {
         val up = p.upNext()
         if (s.has("current")) {
             val want = if (s.isNull("current")) null else s.getString("current")
             assertEquals("current in $where", want, p.ids.getOrNull(p.current))
         }
         if (s.has("upNext")) assertEquals("upNext in $where", strings(s.getJSONArray("upNext")), up)
-        if (s.has("upNextBlocks")) {
-            // Each block's songs in any order (a shuffled block); the blocks in order.
-            var at = 0
-            for (b in s.getJSONArray("upNextBlocks").let { a -> (0 until a.length()).map { strings(a.getJSONArray(it)) } }) {
-                assertEquals("upNextBlocks in $where (got $up)", b.sorted(), up.drop(at).take(b.size).sorted())
-                at += b.size
-            }
-            assertEquals("upNextBlocks length in $where (got $up)", at, up.size)
-        }
         if (s.has("upNextStartsWith")) {
             val want = strings(s.getJSONArray("upNextStartsWith"))
             assertEquals("upNextStartsWith in $where (got $up)", want, up.take(want.size))
         }
-        if (s.has("listStart")) assertEquals("listStart in $where", s.getString("listStart"), p.ids[p.queue.listStartIndex()])
-        if (s.has("nextStart")) assertEquals("nextStart in $where", if (s.isNull("nextStart")) null else s.getString("nextStart"), p.ids.getOrNull(p.queue.nextStartIndex()))
         if (s.has("queued")) {
             val pending = p.queue.pendingSerials
             val queued = up.takeWhile { p.serials[p.ids.indexOf(it)] in pending }.size
@@ -121,14 +113,6 @@ class QueueRulesTest {
         }
         if (s.has("list")) assertEquals("list in $where", strings(s.getJSONArray("list")), p.ids.toList())
         if (s.has("played")) assertEquals("played in $where", strings(s.getJSONArray("played")), p.played())
-        if (s.has("mine")) assertEquals("mine in $where", strings(s.getJSONArray("mine")), p.ids.filterIndexed { i, _ -> p.serials[i] != 0L })
-        if (s.has("heardMine")) {
-            val want = s.getJSONArray("heardMine").let { a -> (0 until a.length()).map { strings(a.getJSONArray(it)) } }
-            assertEquals("heardMine in $where", want, p.queue.heardMine.map { listOf(it.id, it.after) })
-        }
-        if (s.has("upNextIsKeptTop")) assertEquals("upNextIsKeptTop in $where", top, listOf(p.ids[p.current]) + up)
-        if (s.has("top")) assertEquals("top in $where", strings(s.getJSONArray("top")), p.top())
-        if (s.has("topSet")) assertEquals("topSet in $where", strings(s.getJSONArray("topSet")).sorted(), p.top().sorted())
         val (lead, list, autos) = sections(p).map { it.second }
         if (s.has("queuedIds")) assertEquals("queuedIds in $where", strings(s.getJSONArray("queuedIds")), lead)
         if (s.has("listIds")) assertEquals("listIds in $where", strings(s.getJSONArray("listIds")), list)
@@ -147,51 +131,6 @@ class QueueRulesTest {
     }
 
     private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
-
-    /** What a row's ✕ keeps for its Undo (the page's Undo): its kind, the song after it in play order and that one's index once it is gone, its mark, tag and heard state, whether it is of an earlier list, and the song after it in list order (at its own index once it is gone). */
-    private data class Undo(val id: String, val kind: String, val before: String?, val beforeIndex: Int, val mine: Boolean, val auto: Boolean, val heard: Boolean, val earlier: Boolean, val listBefore: String? = null, val listBeforeIndex: Int = -1)
-
-    /** PlaybackService's ACTION_RESTORE. */
-    private fun restore(p: FakePlayer, u: Undo, where: String) {
-        if (u.kind == QueueCommands.KIND_PLAYED || u.kind == QueueCommands.KIND_TOP) {
-            p.queue.restorePlayed(u.id, u.before, u.mine, u.kind == QueueCommands.KIND_TOP, u.beforeIndex, u.auto, u.earlier)
-        } else {
-            p.queue.restore(u.id, NativeQueue.Section.of(u.kind) ?: throw IllegalArgumentException("kind in $where"), u.before, u.mine, u.beforeIndex, u.auto, u.heard, u.earlier, u.listBefore, u.listBeforeIndex)
-        }
-    }
-
-    /**
-     * ✕ on the row of [id] in Up next (or in Played, or "From the top": [from]), as the page's undoOf keeps its
-     * Undo from the state StateEncoder sends: a suggestion of the list you're in goes back into it, and a
-     * Played or "From the top" row before the song after it in play order, heard or not.
-     */
-    private fun undoOf(p: FakePlayer, id: String, from: String): Undo {
-        val (played, lap, up) = Triple(p.played(), p.top(), p.upNext())
-        val rows = when (from) {
-            "played" -> played
-            "top" -> lap
-            else -> up
-        }
-        val i = p.ids.indexOf(id)
-        val heard = from == "played" || id in played || p.uids[i] in p.queue.lapUids
-        val next = if (from == "played" || from == "top") behindAfter(p, played, lap, id) else rows.getOrNull(rows.indexOf(id) + 1)
-        val way = p.queue.nextStartIndex()
-        val kind = when {
-            from == "top" && heard -> "played"
-            from.isNotEmpty() -> from
-            else -> sections(p).first { id in it.second }.first.let { if (it == "autoplay" && !(way >= 0 && i >= way)) "list" else it }
-        }
-        val at = next?.let { p.ids.indexOf(it) }?.let { if (it > i) it - 1 else it } ?: -1
-        return Undo(id, kind, next, at, p.serials[i] != 0L, p.auto[i], heard, i < p.queue.listStartIndex(), p.ids.getOrNull(i + 1), i)
-    }
-
-    /** The song after [id] in play order behind the current one: Played shows the heard ones, "From the top" all but the songs you queued (the page's behindAfter). */
-    private fun behindAfter(f: FakePlayer, played: List<String>, lap: List<String>, id: String): String? {
-        fun after(rows: List<String>) = rows.indexOf(id).takeIf { it >= 0 }?.let { rows.getOrNull(it + 1) }
-        val (p, l) = after(played) to after(lap)
-        if (p != null && l != null && !f.shuffle) return if (f.ids.indexOf(p) < f.ids.indexOf(l)) p else l
-        return if (p != null && p !in lap) p else l ?: p
-    }
 
     /** Just enough ExoPlayer for the queue logic; ids are unique within a case. */
     internal class FakePlayer(private val rnd: Random) : QueueHost<String> {
@@ -231,17 +170,12 @@ class QueueRulesTest {
             queue.onPlaylistChanged()
             onTimeline?.invoke()
         }
-        /** Offline, the ids that can't play while a saved one is ahead (PlaybackService: OfflineNext.passesOver). */
-        var passing: (String) -> Boolean = { false }
-
-        /** The current item changed; [forward]: a Next or a song's end (PlaybackService: a forward move). */
-        private fun transition(forward: Boolean = false): () -> Unit = { queue.onTransition(forward, current in ids.indices && passing(ids[current])) }
+        private val transition: () -> Unit = { queue.onTransition() }
 
         // ---- QueueHost ----
         override val count get() = ids.size
         override val currentIndex get() = current
         override val shuffleEnabled get() = shuffle
-        override val repeatAll get() = repeat == "all"
         override fun serialAt(index: Int) = serials[index]
         override fun uidAt(index: Int) = uids[index]
         private fun newUids(n: Int) = List(n) { nextUid++ }
@@ -263,7 +197,8 @@ class QueueRulesTest {
                 current in to until from -> current + 1
                 else -> current
             }
-            // Media3 keeps the shuffle order by index (ShuffleOrder.cloneAndMove leaves it as it is), so the songs moved past change places in it.
+            orderRemove(from)
+            orderInsert(to, 1)
             emit(timelineChanged)
         }
 
@@ -276,7 +211,7 @@ class QueueRulesTest {
             orderInsert(pos, items.size)
             if (current < 0) {
                 current = 0
-                emit(timelineChanged, transition())
+                emit(timelineChanged, transition)
                 return
             }
             if (pos <= current) current += items.size
@@ -298,7 +233,7 @@ class QueueRulesTest {
             items.indices.forEach { this.auto.add(auto.getOrElse(it) { false }) }
             order = ArrayList((items.indices).toList().shuffled(rnd))
             current = if (items.isEmpty()) -1 else start.coerceIn(0, items.size - 1)
-            emit(timelineChanged, transition())
+            emit(timelineChanged, transition)
         }
 
         override fun insertAuto(at: Int?, items: List<String>) {
@@ -310,7 +245,7 @@ class QueueRulesTest {
             orderInsert(pos, items.size)
             if (current < 0) {
                 current = 0
-                emit(timelineChanged, transition())
+                emit(timelineChanged, transition)
                 return
             }
             if (pos <= current) current += items.size
@@ -345,7 +280,7 @@ class QueueRulesTest {
             uids.removeAt(index)
             orderRemove(index)
             if (playing) current = if (next >= 0) next else index.coerceAtMost(ids.size - 1)
-            if (playing && current != index) emit(timelineChanged, transition()) else emit(timelineChanged)
+            if (playing && current != index) emit(timelineChanged, transition) else emit(timelineChanged)
         }
 
         // ---- ExoPlayer shuffle order bookkeeping (DefaultShuffleOrder) ----
@@ -360,18 +295,12 @@ class QueueRulesTest {
         }
 
         // ---- player operations ----
-        override fun seekTo(index: Int) = moveTo(index, forward = false)
-
-        /** PlaybackService.movingOn: a seek that moves on (offline, past a song that can't play: OfflineNext). */
-        fun seekForward(index: Int) = moveTo(index, forward = true)
-
-        /** Player.seekTo; [forward]: a Next (PlaybackService tells the queue it moved forward). */
-        private fun moveTo(index: Int, forward: Boolean) {
+        override fun seekTo(index: Int) {
             require(index in ids.indices)
             if (index == current) return
             current = index
             ended = false
-            emit(transition(forward))
+            emit(transition)
         }
 
         private fun playOrder(): List<Int> = if (shuffle) order else ids.indices.toList()
@@ -402,12 +331,12 @@ class QueueRulesTest {
         /** JukePlayerPlugin.skipToNext: Media3's (repeat one as off). */
         fun next() {
             val n = nextIndex(current, navRepeat)
-            if (n >= 0) moveTo(n, forward = true)
+            if (n >= 0) seekTo(n)
         }
 
         fun nextAuto() {
             if (repeat == "one") {
-                emit(transition()) // MEDIA_ITEM_TRANSITION_REASON_REPEAT
+                emit(transition) // MEDIA_ITEM_TRANSITION_REASON_REPEAT
                 return
             }
             val n = nextIndex(current, repeat)
@@ -416,7 +345,7 @@ class QueueRulesTest {
                 return
             }
             current = n
-            emit(transition(forward = true))
+            emit(transition)
         }
 
         fun prev(positionMs: Long) {
@@ -424,22 +353,17 @@ class QueueRulesTest {
             if (p >= 0 && positionMs <= 3000L) seekTo(p) // else: restart the current track
         }
 
-        /**
-         * Media3's removal: the playing item removed hands on to the next one in play order, else to the first one in
-         * play order, ended (ExoPlayerImpl.getPeriodPositionUsAfterTimelineChanged: getFirstWindowIndex(shuffle)).
-         */
         fun remove(index: Int) {
             require(index in ids.indices)
-            val changed = index == current
-            val seq = playOrder()
-            val next = if (changed) seq.getOrNull(seq.indexOf(index) + 1) ?: seq.firstOrNull { it != index } ?: -1 else current
             ids.removeAt(index)
             serials.removeAt(index)
             auto.removeAt(index)
             uids.removeAt(index)
             orderRemove(index)
-            current = if (next > index) next - 1 else next
-            if (changed) emit(timelineChanged, transition()) else emit(timelineChanged)
+            val changed = index == current
+            if (index < current) current--
+            if (current >= ids.size) current = ids.size - 1
+            if (changed) emit(timelineChanged, transition) else emit(timelineChanged)
         }
 
         fun toggleShuffle(on: Boolean) {
@@ -453,18 +377,6 @@ class QueueRulesTest {
             if (current < 0) return emptyList()
             val seq = playOrder()
             return seq.subList(0, seq.indexOf(current)).filter { uids[it] in queue.heardUids }.map { ids[it] }
-        }
-
-        /** The next lap ("From the top"): StateEncoder's walk from the first item in play order to the current one, repeat all only, without the songs you queued. */
-        fun top(): List<String> {
-            val out = ArrayList<String>()
-            if (current < 0 || repeat != "all") return out
-            var i = playOrder().first()
-            while (i >= 0 && i != current && out.size < 50) {
-                if (serials[i] == 0L) out.add(ids[i])
-                i = nextIndex(i, "off")
-            }
-            return out
         }
 
         /** Same walk as StateEncoder (to the end of the play order, whatever the repeat mode). */

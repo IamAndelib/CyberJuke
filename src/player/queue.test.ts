@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { KEEP_PLAYED, Queue } from './queue';
-import type { Undo, UpNextKind } from './types';
 
 const t = (id: string) => ({ id });
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 const abc = () => ['a', 'b', 'c', 'd', 'e'].map(t);
-/** An Undo by kind and the id of the song after it (no index: matched by id). */
-const back = (kind: UpNextKind, id: string | null): Undo => ({ kind, before: id == null ? null : { id, index: -1 } });
 
 /** Deterministic PRNG so shuffles are reproducible. */
 function seeded(seed = 42) {
@@ -46,14 +43,6 @@ describe('Queue: play from list', () => {
     q.setList(Array.from({ length: 80 }, (_, i) => t(String(i))), 0);
     expect(q.upNext()).toHaveLength(50);
     expect(q.upNext(3)).toHaveLength(3);
-  });
-
-  it('the next lap ("From the top") keeps its first 50 songs', () => {
-    const q = new Queue();
-    q.setRepeat('all');
-    q.setList(Array.from({ length: 80 }, (_, i) => t(String(i))), 70);
-    expect(q.lapIndices()).toEqual(Array.from({ length: 50 }, (_, i) => i));
-    expect(q.lapIndices(3)).toEqual([0, 1, 2]);
   });
 });
 
@@ -146,18 +135,6 @@ describe('Queue: next / prev', () => {
 });
 
 describe('Queue: shuffle', () => {
-  it('with shuffle on, a batch is mixed as it arrives, after the list, so On the way shows the order it plays (D2)', () => {
-    const q = new Queue(seeded(7));
-    q.setList(abc(), 0);
-    q.setShuffle(true);
-    const batch = Array.from({ length: 25 }, (_, k) => t(`s${k}`));
-    q.addAuto(batch);
-    const up = ids(q.upNext());
-    expect(up.slice(0, 4).sort()).toEqual(['b', 'c', 'd', 'e']);
-    expect(up.slice(4).sort()).toEqual(ids(batch).sort());
-    expect(up.slice(4)).not.toEqual(ids(batch));
-  });
-
   it('turned on, mixes every track not heard yet, also those before where the list started; the heard ones stay behind', () => {
     const q = new Queue(seeded());
     q.setList(abc(), 2);
@@ -243,7 +220,7 @@ describe('Queue: shuffle', () => {
     expect(ids(q.upNext()).sort()).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('turning shuffle off keeps every unheard song ahead, in list order', () => {
+  it('turning shuffle off resumes list order after the current track', () => {
     const q = new Queue(seeded(9));
     q.setList(abc(), 0);
     q.setShuffle(true);
@@ -251,20 +228,7 @@ describe('Queue: shuffle', () => {
     const cur = q.current!.id;
     q.setShuffle(false);
     expect(q.current?.id).toBe(cur);
-    const heard = q.previousIndices().map((i) => q.items[i].id).concat(cur);
-    expect(ids(q.upNext())).toEqual(ids(q.items).filter((id) => !heard.includes(id)));
-  });
-
-  it('after shuffle off, moving a row in Up next swaps it with its neighbour and loses no song', () => {
-    const q = new Queue(seeded(9));
-    q.setList(abc(), 0);
-    q.setShuffle(true);
-    q.next();
-    q.setShuffle(false);
-    const up = q.upNextItems();
-    const [x, y] = [up[0], up[1]];
-    q.move(x.index, y.index);
-    expect(ids(q.upNext())).toEqual([y.item.id, x.item.id, ...up.slice(2).map((u) => u.item.id)]);
+    expect(ids(q.upNext())).toEqual(ids(q.items).slice(q.index + 1));
   });
 });
 
@@ -296,15 +260,15 @@ describe('Queue: editing', () => {
     expect(q.remove(42)).toBe(false);
   });
 
-  it("removing the current item moves to the next, or at the end to the first in play order, which waits (Media3's)", () => {
+  it('removing the current item moves to the next, or the previous at the end', () => {
     const q = new Queue();
     q.setList(abc(), 2);
     expect(q.remove(2)).toBe(true);
     expect(q.current?.id).toBe('d');
     q.skipTo(3);
     expect(q.current?.id).toBe('e');
-    expect(q.remove(3)).toBe('stopped');
-    expect(q.current?.id).toBe('a');
+    expect(q.remove(3)).toBe(true);
+    expect(q.current?.id).toBe('d');
   });
 
   it('removing the last item empties the queue', () => {
@@ -356,35 +320,6 @@ describe('Queue: editing', () => {
     expect(q.queuedCount).toBe(2);
   });
 
-  it('shuffled, moving a song you queued leaves the list songs in their mixed order (natively too: QueueOpsTest)', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      const q = new Queue(seeded(seed));
-      q.setList(abc(), 0);
-      q.setShuffle(true);
-      q.queueNext([t('x'), t('y'), t('z')]);
-      const rest = ids(q.upNext()).slice(3);
-      q.move(3, 1);
-      q.move(2, 3);
-      expect(ids(q.upNext())).toEqual(['z', 'y', 'x', ...rest]);
-    }
-  });
-
-  it('shuffled, a song you queued moved past list songs and a played one leaves them in place (natively too)', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      const q = new Queue(seeded(seed));
-      q.setShuffle(true);
-      q.setList(abc(), 4);
-      q.queueNext([t('X')]);
-      q.skipTo(0);
-      q.queueNext([t('Y')]);
-      const heard = () => q.previousIndices().map((i) => q.items[i].id);
-      const [played, rest] = [heard(), ids(q.upNext()).slice(2)];
-      q.move(q.items.findIndex((x) => x.id === 'X'), q.items.findIndex((x) => x.id === 'Y'));
-      expect(ids(q.upNext())).toEqual(['Y', 'X', ...rest]);
-      expect(heard()).toEqual(played);
-    }
-  });
-
   it('removing a queued track forgets it; a new list keeps the rest (P1)', () => {
     const q = new Queue();
     q.setList(abc(), 0);
@@ -401,14 +336,14 @@ describe('Queue: editing', () => {
     q.setList(abc(), 0);
     q.addAuto([t('s1')]);
     q.remove(2);
-    q.restore(t('c'), back('list', 'd'));
+    q.restore(t('c'), 'list', 'd');
     expect(ids(q.upNext())).toEqual(['b', 'c', 'd', 'e', 's1']);
     expect(ids(q.items)).toEqual(['a', 'b', 'c', 'd', 'e', 's1']);
     const r = new Queue(seeded(3));
     r.setList(abc(), 0);
     r.setShuffle(true);
     r.addAuto([t('s1')]);
-    r.restore(t('z'), back('list', null));
+    r.restore(t('z'), 'list', null);
     expect(ids(r.upNext()).at(-1)).toBe('s1');
     expect(ids(r.upNext()).at(-2)).toBe('z');
   });
@@ -419,7 +354,7 @@ describe('Queue: editing', () => {
     q.queueNext([t('Q1')]);
     q.remove(2); // B
     q.queueNext([t('Q2')]);
-    q.restore(t('B'), back('list', 'C'));
+    q.restore(t('B'), 'list', 'C');
     expect(ids(q.upNext())).toEqual(['Q1', 'Q2', 'B', 'C']);
     expect(q.queuedCount).toBe(2);
   });
@@ -429,7 +364,7 @@ describe('Queue: editing', () => {
     q.setList([t('A'), t('B'), t('C'), t('D')], 0);
     q.remove(1); // B, followed by C
     q.next(true); // A ended: C plays
-    q.restore(t('B'), back('list', 'C'));
+    q.restore(t('B'), 'list', 'C');
     expect(q.current?.id).toBe('C');
     expect(ids(q.upNext())).toEqual(['D', 'B']);
   });
@@ -439,11 +374,11 @@ describe('Queue: editing', () => {
     q.setList(abc(), 0);
     q.queueNext([t('x'), t('y'), t('z')]);
     q.remove(2); // y
-    q.restore(t('y'), back('queued', 'z'));
+    q.restore(t('y'), 'queued', 'z');
     expect(ids(q.upNext())).toEqual(['x', 'y', 'z', 'b', 'c', 'd', 'e']);
     expect(q.queuedCount).toBe(3);
     q.remove(3); // z, the last queued
-    q.restore(t('z'), back('queued', 'gone'));
+    q.restore(t('z'), 'queued', 'gone');
     expect(ids(q.upNext())).toEqual(['x', 'y', 'z', 'b', 'c', 'd', 'e']);
     expect(q.queuedCount).toBe(3);
   });
@@ -453,33 +388,11 @@ describe('Queue: editing', () => {
     q.setList([t('a'), t('b')], 0);
     q.addAuto([t('s1'), t('s2'), t('s3')]);
     q.remove(3); // s2
-    q.restore(t('s2'), back('autoplay', 's3'));
+    q.restore(t('s2'), 'autoplay', 's3');
     expect(q.upNextItems().filter((x) => x.auto).map((x) => x.item.id)).toEqual(['s1', 's2', 's3']);
     q.remove(4); // s3
-    q.restore(t('s3'), back('autoplay', null));
+    q.restore(t('s3'), 'autoplay', null);
     expect(q.upNextItems().filter((x) => x.auto).map((x) => x.item.id)).toEqual(['s1', 's2', 's3']);
-  });
-
-  it("restore goes back before the song that followed it, not another copy of it: a list on the way that repeats ids, as Home's Shuffle's next round does (S10)", () => {
-    const q = new Queue();
-    q.setList([t('x1'), t('x2'), t('x3')], 0);
-    q.addAuto([t('x3'), t('x2'), t('x1')]); // the next round (Home's Shuffle; a station coming round again): the same songs
-    const way = q.nextStartIndex;
-    q.remove(way); // ✕ on the next round's x3; its x2 followed it, and now has its index
-    q.restore(t('x3'), { kind: 'autoplay', before: { id: 'x2', index: way } });
-    expect(q.items.findIndex((x, i) => x.id === 'x3' && q.isAuto(i))).toBeGreaterThanOrEqual(q.nextStartIndex);
-    expect(ids(q.upNext())).toEqual(['x2', 'x3', 'x3', 'x2', 'x1']);
-  });
-
-  it("Undo of the list's copy of a song gives the list on the way no marker back, though the copy on the way that held it went too (F10)", () => {
-    const q = new Queue();
-    q.setList([t('x1'), t('x2'), t('x3')], 0);
-    q.addAuto([t('x3'), t('x2'), t('x1')]); // the next round (Home's Shuffle; a station coming round again): the same songs
-    q.remove(3); // ✕ on the next round's x3, the first on the way: the next round's x2 starts it now
-    q.remove(2); // ✕ on the list's x3
-    q.restore(t('x3'), { kind: 'list', before: { id: 'x2', index: 2 } });
-    expect(ids(q.items)).toEqual(['x1', 'x2', 'x3', 'x2', 'x1']);
-    expect(q.nextStartIndex).toBe(3);
   });
 
   it('removeIds drops every copy; the current one moves on to the next that stays', () => {
@@ -491,7 +404,7 @@ describe('Queue: editing', () => {
     expect(ids(q.items)).toEqual(['a', 'b']);
     expect(q.queuedCount).toBe(0);
     expect(q.removeIds(['nope'])).toBe(false);
-    expect(q.removeIds(['a', 'b'])).toBe('stopped'); // none stays: nothing plays
+    expect(q.removeIds(['a', 'b'])).toBe(true);
     expect(q.current).toBeNull();
     expect(q.length).toBe(0);
   });
@@ -500,7 +413,7 @@ describe('Queue: editing', () => {
     const q = new Queue();
     q.setList([t('a'), t('b')], 0);
     const autos = Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`));
-    q.addAuto(autos, true);
+    q.addAuto(autos);
     for (let i = 0; i < KEEP_PLAYED + 10; i++) q.next(true);
     expect(q.current?.id).toBe(`s${KEEP_PLAYED + 8}`);
     // The list tracks stay (they're within the oldest); only played autoplay tracks went.
@@ -509,31 +422,10 @@ describe('Queue: editing', () => {
     expect(q.upNext()).toHaveLength(11);
   });
 
-  it('the trim leaves the current list: songs from where it starts stay, however far behind', () => {
-    const q = new Queue();
-    q.setList([t('a'), t('b')], 0);
-    q.addAuto(Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`)));
-    for (let i = 0; i < KEEP_PLAYED + 10; i++) q.next(true);
-    expect(ids(q.items).slice(0, 3)).toEqual(['a', 'b', 's0']);
-    expect(q.listStartIndex).toBe(2);
-  });
-
-  it('shuffled, the trim leaves the current list too: it starts at its first song in list order, whichever played first', () => {
-    for (let seed = 1; seed <= 10; seed++) {
-      const q = new Queue(seeded(seed));
-      q.setList([t('a'), t('b')], 0);
-      q.setShuffle(true);
-      q.addAuto(Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`)));
-      for (let i = 0; i < KEEP_PLAYED + 10; i++) q.next(true);
-      expect(q.length, `seed ${seed}`).toBe(KEEP_PLAYED + 22);
-      expect(q.items[q.listStartIndex].id, `seed ${seed}`).toBe('s0');
-    }
-  });
-
   it('with repeat on, nothing is trimmed: a long loop keeps all its tracks lap after lap', () => {
     const q = new Queue();
     q.setList([t('a')], 0);
-    q.addAuto(Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`)), true);
+    q.addAuto(Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`)));
     q.setRepeat('all');
     for (let i = 0; i < 3 * (KEEP_PLAYED + 21); i++) q.next(true);
     expect(q.current?.id).toBe('a');

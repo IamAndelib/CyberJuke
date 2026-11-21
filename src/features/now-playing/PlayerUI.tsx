@@ -19,11 +19,9 @@ import {
   queuePlace,
   repeatMode,
   shuffleOn,
-  stationOnAir,
   upNextSections,
   waitingForNetwork,
 } from '../../player';
-import { stationLabel } from '../../player/radio';
 import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { toast } from '../../stores/toast';
@@ -45,7 +43,7 @@ import { OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
-import { ToPlaying, UpNext, removeWithUndo } from './UpNext';
+import { UpNext, removeWithUndo } from './UpNext';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
@@ -677,7 +675,6 @@ function NowPlayingContent() {
           )}
 
           <UpNext />
-          <ToPlaying />
         </div>
       )}
     </>
@@ -722,18 +719,16 @@ function NpControls() {
 
 /**
  * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or
- * for an autoplay track what autoplay plays ("Vibe · like …", as Up next calls it);
- * stations name the one of the song playing, not the one tuned in (D11).
- * A list's position ("3 of 50", a station's within it) comes first; not for a single song's radio, an autoplay
- * track or under shuffle, where it means little, nor for a song you queued, which has none.
+ * for an autoplay track what autoplay plays ("Autoplay · similar to …", as Up next calls it).
+ * A list's position ("3 of 50") comes first; not for a single song's radio, an autoplay
+ * track or under shuffle, where it means little.
  */
 function NpFrom() {
   const ctx = playContext.value;
-  const station = stationOnAir.value;
-  const auto = currentAuto.value && !station;
-  const from = !ctx?.label ? '' : station ? `Playing from ${stationLabel(station)}` : auto ? autoplayLabel.value : `Playing from ${ctx.label}`;
+  const auto = currentAuto.value;
+  const from = !ctx?.label ? '' : auto ? autoplayLabel.value : `Playing from ${ctx.label}`;
   const pos = queuePlace.value;
-  const text = from && (shuffleOn.value || auto || ctx?.mode === 'radio' || !pos) ? from : from ? `${pos} · ${from}` : pos;
+  const text = from && (shuffleOn.value || auto || ctx?.mode === 'radio') ? from : from ? `${pos} · ${from}` : pos;
   return (
     <span class="np-from" data-testid="np-from">
       <Marquee text={text} />
@@ -840,7 +835,7 @@ export function TrackMenu() {
               <button
                 class="sheet-item"
                 onClick={() => {
-                  if (k >= 0) removeWithUndo(live[k], 'queued');
+                  if (k >= 0) removeWithUndo(live[k], 'queued', live[k + 1]?.track.id ?? null);
                   close();
                 }}
                 data-testid="menu-remove-queue"

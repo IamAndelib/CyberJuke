@@ -262,62 +262,15 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await openNowPlaying(page);
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'false');
   await page.getByTestId('np-close').click();
-  // At the end of the list: more of the genre after it.
+  // Near the end of the list: more of the genre after it.
   await openNowPlaying(page);
   await toListEnd(page);
   await expect.poll(async () => (await queue()).autoplay.length, { message: 'more of the genre after the list' }).toBeGreaterThan(0);
-  await expect(page.getByTestId('upnext-way-label')).toHaveText('On the way');
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveText(`More random picks from ${genre}`);
   const q = await queue();
   expect([...q.list, ...q.autoplay].every((t) => t.genre === genre)).toBe(true);
   await page.getByTestId('np-close').click();
   // Back to All: the whole Jukebox again.
   await page.getByTestId('chip-all').click();
   await expect(hero).toContainText('Shuffle the Jukebox');
-});
-
-test("a song tapped under a genre chip: the Vibe starts in that genre, on Latest and on Most saved", async ({ page }) => {
-  type Q = { context: { label: string } | null; list: { genre: string }[]; autoplay: { genre: string }[] };
-  const queue = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => Q }).__cyberjukeQueue());
-  await start(page);
-  const chip = page.getByTestId('genre-chip').first();
-  const genre = (await chip.getAttribute('data-genre'))!;
-  await chip.click();
-  for (const [sort, label] of [['sort-latest', `Home · ${genre}`], ['sort-saved', `Most saved · ${genre}`]]) {
-    await page.getByTestId(sort).click();
-    await page.getByTestId('track-row').first().click();
-    await expect.poll(async () => (await queue()).autoplay.length).toBeGreaterThan(0);
-    const q = await queue();
-    expect(q.context?.label).toBe(label);
-    expect(q.autoplay[0].genre).toBe(genre);
-  }
-});
-
-test('Shuffle the Jukebox plays 25 and keeps going 25 at a time, also with Autoplay off', async ({ page }) => {
-  type Q = { context: { label: string } | null; length: number; nextStart: number; way: unknown[] };
-  const queue = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => Q }).__cyberjukeQueue());
-  await start(page);
-  await openSettings(page);
-  await page.getByTestId('autoplay-toggle').click();
-  await expect(page.getByTestId('autoplay-toggle')).toHaveAttribute('aria-checked', 'false');
-  await page.getByTestId('tab-home').click();
-  await page.getByTestId('shuffle-all').click();
-  // The first 25 are the list; the next 25 are already on the way, whatever the Autoplay setting.
-  await expect.poll(async () => (await queue()).way.length).toBe(25);
-  let q = await queue();
-  expect(q.context?.label).toBe('Jukebox shuffle');
-  expect(q.nextStart).toBe(25);
-  expect(q.length).toBe(50);
-  // The next batch starts: another 25 come on the way.
-  await openNowPlaying(page);
-  for (let i = 0; i < 25; i++) await page.getByTestId('np-next').click();
-  await expect.poll(async () => (await queue()).length).toBe(75);
-  q = await queue();
-  expect(q.nextStart).toBe(50);
-  expect(q.way).toHaveLength(25);
-  // The next batch's songs are Home's Shuffle's, not Vibe's: no "~" heading, no dimmed art, no ", vibe".
-  await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('More random picks from the Jukebox');
-  await expect(page.getByTestId('upnext-autoplay-label')).not.toHaveClass(/\bauto\b/);
-  const row = page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first();
-  await expect(row).not.toHaveClass(/\bautoplay\b/);
-  await expect(row.locator('.row-main')).not.toHaveAttribute('aria-label', /, vibe$/);
 });

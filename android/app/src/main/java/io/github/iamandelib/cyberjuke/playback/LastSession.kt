@@ -38,16 +38,7 @@ internal data class LastSession(
     val savedAtMs: Long = 0L,
     /** Where [entries] start in the player's whole list (a long list keeps a window of it). */
     val offset: Int = 0,
-    /** Where the list you're in starts, as an index in [entries] (what came before it is history). */
-    val listStart: Int = 0,
-    /** Where what comes on after the list starts, as an index in [entries]; -1: nothing. */
-    val nextStart: Int = -1,
-    /** Save's memory ([NativeQueue.heardMine]): the songs you queued that played, back after a restart too. Older files have none ("hm"). */
-    val heardMine: List<Heard> = emptyList(),
 ) {
-    /** A song you queued that played ([NativeQueue.Heard]), and the id of the song before it. */
-    data class Heard(val entry: Entry, val after: String?)
-
     /** One track: the NativeTrack fields and its part of Up next. */
     data class Entry(
         val id: String,
@@ -71,8 +62,6 @@ internal data class LastSession(
         val local: Boolean = false,
         /** A Global song's credited artists ([TrackExtras.Extra.artists]): its artist page opens by channel. */
         val artists: List<YtMusic.Credit> = emptyList(),
-        /** Queued by you (rule 8): the mark stays after it played. Older files have none ("m"). */
-        val mine: Boolean = false,
     ) {
         /** The NativeTrack JSON that [JukeTracks.toMediaItem] takes. */
         fun toNativeTrack(): JSONObject = JSONObject().apply {
@@ -102,7 +91,7 @@ internal data class LastSession(
                         NativeQueue.Section.AUTO -> "a"
                         NativeQueue.Section.LIST -> "l"
                     },
-                ).put("h", e.heard).put("m", e.mine),
+                ).put("h", e.heard),
             )
         }
         return JSONObject().apply {
@@ -121,9 +110,6 @@ internal data class LastSession(
             seedId?.let { put("seedId", it) }
             put("savedAtMs", savedAtMs)
             put("offset", offset)
-            put("listStart", listStart)
-            put("nextStart", nextStart)
-            if (heardMine.isNotEmpty()) put("hm", JSONArray(heardMine.map { it.entry.toNativeTrack().put("after", it.after ?: JSONObject.NULL) }))
         }.toString()
     }
 
@@ -155,16 +141,12 @@ internal data class LastSession(
         entries == other.entries && index == other.index && positionMs == other.positionMs &&
         durationMs == other.durationMs && shuffle == other.shuffle &&
         (order?.contentEquals(other.order) ?: (other.order == null)) && repeat == other.repeat &&
-        context == other.context && seedId == other.seedId && savedAtMs == other.savedAtMs && offset == other.offset &&
-        listStart == other.listStart && nextStart == other.nextStart && heardMine == other.heardMine
+        context == other.context && seedId == other.seedId && savedAtMs == other.savedAtMs && offset == other.offset
 
-    override fun hashCode(): Int = listOf(entries, index, positionMs, durationMs, shuffle, order?.contentHashCode(), repeat, context, seedId, savedAtMs, offset, listStart, nextStart, heardMine).hashCode()
+    override fun hashCode(): Int = listOf(entries, index, positionMs, durationMs, shuffle, order?.contentHashCode(), repeat, context, seedId, savedAtMs, offset).hashCode()
 
     companion object {
-        private const val VERSION = 2
-
-        /** Version 1 (no list markers) is still read: see [decode]. */
-        private const val VERSION_1 = 1
+        private const val VERSION = 1
 
         /** The position preference: where in the list playback is, and when that was. */
         fun positionPref(index: Int, id: String, positionMs: Long, durationMs: Long, savedAtMs: Long): String =
@@ -179,9 +161,6 @@ internal data class LastSession(
         /**
          * A session of the whole list: [MAX_ENTRIES] around [index] at most (the shuffle order
          * keeps the ones in the window, in its order). Null when there is nothing to keep.
-         * [listStart] and [nextStart] are indices in [entries] (the whole list), saved as indices
-         * in the window: one before it is clamped to its first entry, and a [nextStart] after it
-         * is -1 (nothing of what follows was kept). [nextStart] -1 stays -1.
          */
         fun of(
             entries: List<Entry>,
@@ -194,9 +173,6 @@ internal data class LastSession(
             context: Pair<String, String>?,
             seedId: String?,
             savedAtMs: Long = 0L,
-            listStart: Int = 0,
-            nextStart: Int = -1,
-            heardMine: List<Heard> = emptyList(),
         ): LastSession? {
             if (entries.isEmpty() || index !in entries.indices) return null
             var lo = 0
@@ -219,28 +195,54 @@ internal data class LastSession(
                 seedId = seedId,
                 savedAtMs = savedAtMs,
                 offset = lo,
-                listStart = (listStart - lo).coerceIn(0, hi - lo - 1),
-                nextStart = if (nextStart < 0 || nextStart >= hi) -1 else (nextStart - lo).coerceAtLeast(0),
-                heardMine = heardMine,
             )
         }
 
         /**
          * Null for anything that isn't a session this version wrote, or one with a track it
          * can't play (neither a [validYtId] nor a Jukebox MP3 link): a broken file is dropped,
-         * never half restored. A version 1 file (no markers) reads as the list starting at 0 and
-         * what follows at the first autoplay entry, or -1. (Older builds drop a session with an
-         * MP3 or a version they don't know, as invalid.)
+         * never half restored. (A session with an MP3 is still version 1: older builds, which
+         * can't play one, drop it as such.)
          */
         fun decode(text: String, validYtId: (String) -> Boolean = SessionPolicy::isValidYtId): LastSession? = try {
             val o = JSONObject(text)
-            val version = o.optInt("v")
-            if (version != VERSION && version != VERSION_1) return null
+            if (o.optInt("v") != VERSION) return null
             val arr = o.getJSONArray("tracks")
             if (arr.length() == 0 || arr.length() > MAX_ENTRIES) return null
             // Saved before "heard" was (no "h"): what was before the current one, as Played showed then.
             val legacy = (0 until arr.length()).none { arr.getJSONObject(it).has("h") }
-            val entries = (0 until arr.length()).map { i -> entryOf(arr.getJSONObject(i), validYtId) ?: return null }
+            val entries = (0 until arr.length()).map { i ->
+                val t = arr.getJSONObject(i)
+                val ytId = t.str("ytId")
+                val mp3 = t.str("mp3")
+                // A local song: its own id, nothing else to play it by.
+                val local = ytId == null && mp3 == null && t.optBoolean("local", false) && LocalRules.isId(t.optString("id"))
+                when {
+                    ytId != null -> if (!validYtId(ytId)) return null
+                    local -> Unit
+                    !SessionPolicy.isValidMp3Url(mp3) -> return null
+                }
+                Entry(
+                    id = t.str("id") ?: return null,
+                    ytId = ytId ?: "",
+                    mp3 = mp3.takeIf { ytId == null },
+                    title = t.str("title"),
+                    artist = t.str("artist"),
+                    artworkUrl = t.str("artworkUrl"),
+                    by = t.str("by"),
+                    postUrl = t.str("postUrl"),
+                    section = when (t.optString("k")) {
+                        "q" -> NativeQueue.Section.QUEUED
+                        "a" -> NativeQueue.Section.AUTO
+                        else -> NativeQueue.Section.LIST
+                    },
+                    membersOnly = t.optBoolean("membersOnly", false),
+                    album = t.str("album"),
+                    artists = MusicText.creditsOf(t.optJSONArray("artists")),
+                    heard = t.optBoolean("h", false),
+                    local = local,
+                )
+            }
             val index = o.getInt("index")
             if (index !in entries.indices) return null
             val order = o.optJSONArray("order")?.let { a -> IntArray(a.length()) { a.getInt(it) } }
@@ -253,9 +255,6 @@ internal data class LastSession(
                 val upTo = if (shuffle && order != null) order.take(order.indexOf(index) + 1).toSet() else (0..index).toSet()
                 entries.mapIndexed { i, e -> e.copy(heard = i in upTo) }
             }
-            val auto = heard.indexOfFirst { it.section == NativeQueue.Section.AUTO }
-            val listStart = if (version == VERSION) o.optInt("listStart", 0).takeIf { it in heard.indices } ?: 0 else 0
-            val nextStart = if (version == VERSION) o.optInt("nextStart", -1).takeIf { it in heard.indices } ?: -1 else auto
             val label = o.str("label")
             val mode = o.str("mode")
             LastSession(
@@ -270,47 +269,9 @@ internal data class LastSession(
                 seedId = o.str("seedId"),
                 savedAtMs = o.optLong("savedAtMs", 0L),
                 offset = o.optInt("offset", 0).coerceAtLeast(0),
-                listStart = listStart,
-                nextStart = nextStart,
-                // A song in it that can't play is left out of it.
-                heardMine = o.optJSONArray("hm")?.let { a -> (0 until a.length()).mapNotNull { k -> a.getJSONObject(k).let { t -> entryOf(t, validYtId)?.let { Heard(it, t.str("after")) } } } }.orEmpty(),
             )
         } catch (e: Exception) { // not JSON, or a field of the wrong type
             null
-        }
-
-        /** One saved track, or null for one it can't play (neither a [validYtId] nor a Jukebox MP3 link, nor a local song). */
-        private fun entryOf(t: JSONObject, validYtId: (String) -> Boolean): Entry? {
-            val ytId = t.str("ytId")
-            val mp3 = t.str("mp3")
-            // A local song: its own id, nothing else to play it by.
-            val local = ytId == null && mp3 == null && t.optBoolean("local", false) && LocalRules.isId(t.optString("id"))
-            when {
-                ytId != null -> if (!validYtId(ytId)) return null
-                local -> Unit
-                !SessionPolicy.isValidMp3Url(mp3) -> return null
-            }
-            return Entry(
-                id = t.str("id") ?: return null,
-                ytId = ytId ?: "",
-                mp3 = mp3.takeIf { ytId == null },
-                title = t.str("title"),
-                artist = t.str("artist"),
-                artworkUrl = t.str("artworkUrl"),
-                by = t.str("by"),
-                postUrl = t.str("postUrl"),
-                section = when (t.optString("k")) {
-                    "q" -> NativeQueue.Section.QUEUED
-                    "a" -> NativeQueue.Section.AUTO
-                    else -> NativeQueue.Section.LIST
-                },
-                membersOnly = t.optBoolean("membersOnly", false),
-                album = t.str("album"),
-                artists = MusicText.creditsOf(t.optJSONArray("artists")),
-                heard = t.optBoolean("h", false),
-                local = local,
-                mine = t.optBoolean("m", false),
-            )
         }
 
         private fun JSONObject.str(key: String): String? {

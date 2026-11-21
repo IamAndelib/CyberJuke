@@ -12,26 +12,21 @@ internal object Stations {
     const val PREFIX = "sig:"
     const val LABEL = "Signal Radio · "
 
-    /** What Home's Shuffle labels its list: this, or this + " · genre" (web player/autoplay.ts shuffleLabel). */
-    const val SHUFFLE = "Jukebox shuffle"
-
     /**
      * More follows the list for [seedId] (queueLow, addAutoplay, autoplay rows, kept when Autoplay
-     * goes off): Autoplay on, a Jukebox shuffle (its [SHUFFLE] label, any seed), or stations
-     * playing (its list's [contextLabel], a station track as the seed: of the station tuned in, or
-     * of another once the chain has moved on), which lead on to the next station whatever the
-     * setting: it isn't autoplay, it is the radio. A station's track in another list (Liked,
-     * Recently played) is just a track. The same rule as the web's (player/radio.ts stationPlaying);
-     * the web picks the next station (stations are web data) and adds it (addAutoplay).
+     * goes off): Autoplay on, or a station playing (its list's [contextLabel], a station track as
+     * the seed), which plays on round after round whatever the setting: it isn't autoplay, it is
+     * the station. A station's track in another list (Liked, Recently played) is just a track.
+     * The web (player/radio.ts stationPlaying) also checks that the label names the seed's own
+     * station; native doesn't know callsigns, and only the Radio tab makes such a label.
      */
     fun keepsGoing(autoplayEnabled: Boolean, seedId: String?, contextLabel: String?): Boolean =
-        autoplayEnabled ||
-            (seedId?.startsWith(PREFIX) == true && contextLabel?.startsWith(LABEL) == true) ||
-            contextLabel == SHUFFLE || contextLabel?.startsWith("$SHUFFLE · ") == true
+        autoplayEnabled || (seedId?.startsWith(PREFIX) == true && contextLabel?.startsWith(LABEL) == true)
 
     /**
-     * Autoplay may add unless repeat all is on: it loops the list you're in, so nothing comes after
-     * it (web player/types.ts mayAutoplay, the same rule), but for a radio's first batch ([Radios.firstBatch]).
+     * Autoplay may add to a list of [count] items: but with repeat all, which loops what you
+     * started; then only a single song gets its first batch, its radio, for repeat to loop (web
+     * player/types.ts mayAutoplay, the same rule).
      */
-    fun mayAutoplay(repeatMode: Int): Boolean = repeatMode != Player.REPEAT_MODE_ALL
+    fun mayAutoplay(repeatMode: Int, count: Int): Boolean = repeatMode != Player.REPEAT_MODE_ALL || count == 1
 }
