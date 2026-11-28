@@ -18,6 +18,10 @@
 - **Undo** after ✕ in the queue puts a song back as what it was and where it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion goes back to its place instead of the end.
 - Turning shuffle on no longer moves songs you haven't heard into Played: after Previous, on a second Repeat all lap, or after tapping a played song, everything still to come stays in Up next and gets mixed. Suggestions that arrive while shuffled go after the ones already there.
 - A song you tapped keeps its suggestions when you turn on **Repeat all** after adding a song to the queue. Before, the queued song made it count as a list, so the suggestions went and only the two songs looped.
+- On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
+- Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
+- Home's genre **Shuffle**, tapped before the genres have loaded, plays 50 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
+- Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
 - On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
 
 ## [1.4.0] - 2026-11-04
