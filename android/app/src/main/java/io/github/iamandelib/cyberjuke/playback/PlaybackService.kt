@@ -1379,8 +1379,7 @@ class PlaybackService : MediaSessionService() {
         } finally {
             restoring = false
         }
-        // In the order saved (a v1 file's is the list order), queued songs as list songs.
-        queue.restoreSession(items, s.entries.map { it.section == LastSession.Section.AUTO }, s.index, s.positionMs, s.shuffle, original = null)
+        queue.restoreSession(items, s.entries.map { it.auto }, s.index, s.positionMs, s.shuffle, s.original)
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId
@@ -1421,7 +1420,6 @@ class PlaybackService : MediaSessionService() {
         val entries = ArrayList<LastSession.Entry>(n)
         for (i in 0 until n) {
             val item = p.getMediaItemAt(i)
-            val auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true
             val extra = TrackExtras.get(item.mediaId)
             val ytId = JukeUris.ytIdOf(item)
             val local = ytId == null && JukeUris.isLocal(item)
@@ -1440,13 +1438,13 @@ class PlaybackService : MediaSessionService() {
                     membersOnly = extra?.membersOnly == true,
                     album = item.mediaMetadata.albumTitle?.toString(),
                     artists = extra?.artists ?: emptyList(),
-                    section = if (auto) LastSession.Section.AUTO else LastSession.Section.LIST,
+                    auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                 ),
             )
         }
         return LastSession.of(
             entries, p.currentMediaItemIndex, positionOf(p), durationOf(p), p.shuffleModeEnabled,
-            null, p.repeatMode, context, seedId, System.currentTimeMillis(),
+            queue.originalIndices(), p.repeatMode, context, seedId, System.currentTimeMillis(),
         )
     }
 

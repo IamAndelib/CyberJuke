@@ -15,20 +15,22 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * What was playing: the list (with what each item is: the list, queued by you, autoplay), the
- * current track and position, shuffle and repeat, where it came from and what autoplay
- * follows. The service saves it while it runs, so the app opens on it again, paused, after it
- * was stopped, killed or crashed. Pure (LastSessionTest); [LastSessionStore] keeps it on disk.
+ * What was playing: the queue in play order (with which songs are autoplay's) and, while
+ * shuffled, its list order; the current track and position, shuffle and repeat, where it came
+ * from and what autoplay follows. The service saves it while it runs, so the app opens on it
+ * again, paused, after it was stopped, killed or crashed. Pure (LastSessionTest);
+ * [LastSessionStore] keeps it on disk.
  */
 internal data class LastSession(
+    /** In play order: the player's playlist. */
     val entries: List<Entry>,
     val index: Int,
     val positionMs: Long,
     /** The current track's length, when known: Now Playing shows it before the track loads. */
     val durationMs: Long,
     val shuffle: Boolean,
-    /** The shuffle play order (list indices), or null. */
-    val order: IntArray?,
+    /** While shuffled, the list order (indices into [entries]) that shuffle off goes back to; else null. */
+    val original: IntArray?,
     /** Player.REPEAT_MODE_OFF / ONE / ALL. */
     val repeat: Int,
     /** Where it came from (label, mode), as in SET_LIST. */
@@ -39,10 +41,7 @@ internal data class LastSession(
     /** Where [entries] start in the player's whole list (a long list keeps a window of it). */
     val offset: Int = 0,
 ) {
-    /** The part of Up next an entry was in, as the file writes it ("q", "l", "a"). */
-    enum class Section { QUEUED, LIST, AUTO }
-
-    /** One track: the NativeTrack fields and its part of Up next. */
+    /** One track: the NativeTrack fields, and whether autoplay added it. */
     data class Entry(
         val id: String,
         /** The video id; "" for a Jukebox MP3 ([mp3]). */
@@ -52,15 +51,14 @@ internal data class LastSession(
         val artworkUrl: String?,
         val by: String?,
         val postUrl: String?,
-        val section: Section,
+        /** An autoplay song (MusicQueue.Entry.auto). */
+        val auto: Boolean = false,
         /** A members-only post: the page drops it when signed out. */
         val membersOnly: Boolean = false,
         /** The album it was opened from (MediaMetadata.albumTitle): Crossfade's same-album rule needs it back. */
         val album: String? = null,
         /** A Jukebox MP3's latex.gg link ([SessionPolicy.isValidMp3Url]); then [ytId] is "". */
         val mp3: String? = null,
-        /** Heard in this list ("Played"): the current one always is. */
-        val heard: Boolean = false,
         /** A song from a folder on the phone, by its id; then [ytId] is "" and there is no [mp3]. */
         val local: Boolean = false,
         /** A Global song's credited artists ([TrackExtras.Extra.artists]): its artist page opens by channel. */
@@ -85,18 +83,7 @@ internal data class LastSession(
 
     fun encode(): String {
         val tracks = JSONArray()
-        for (e in entries) {
-            tracks.put(
-                e.toNativeTrack().put(
-                    "k",
-                    when (e.section) {
-                        Section.QUEUED -> "q"
-                        Section.AUTO -> "a"
-                        Section.LIST -> "l"
-                    },
-                ).put("h", e.heard),
-            )
-        }
+        for (e in entries) tracks.put(e.toNativeTrack().apply { if (e.auto) put("auto", true) })
         return JSONObject().apply {
             put("v", VERSION)
             put("tracks", tracks)
@@ -104,7 +91,7 @@ internal data class LastSession(
             put("positionMs", positionMs)
             put("durationMs", durationMs)
             put("shuffle", shuffle)
-            order?.let { put("order", JSONArray(it.toList())) }
+            original?.let { put("original", JSONArray(it.toList())) }
             put("repeat", repeat)
             context?.let {
                 put("label", it.first)
@@ -139,17 +126,28 @@ internal data class LastSession(
         )
     }
 
+    /**
+     * A 1.4.0 (v1) session, saved in list order with [order] its shuffle play order, in play
+     * order: [original] is then the list order, as indices into the play order.
+     */
+    private fun inPlayOrder(order: IntArray?): LastSession {
+        if (!shuffle || order == null) return this
+        val original = IntArray(order.size).also { a -> order.forEachIndexed { at, i -> a[i] = at } }
+        return copy(entries = order.map(entries::get), index = original[index], original = original)
+    }
+
     // Arrays don't compare by content in a data class: compare and hash them by hand.
     override fun equals(other: Any?): Boolean = other is LastSession &&
         entries == other.entries && index == other.index && positionMs == other.positionMs &&
         durationMs == other.durationMs && shuffle == other.shuffle &&
-        (order?.contentEquals(other.order) ?: (other.order == null)) && repeat == other.repeat &&
+        (original?.contentEquals(other.original) ?: (other.original == null)) && repeat == other.repeat &&
         context == other.context && seedId == other.seedId && savedAtMs == other.savedAtMs && offset == other.offset
 
-    override fun hashCode(): Int = listOf(entries, index, positionMs, durationMs, shuffle, order?.contentHashCode(), repeat, context, seedId, savedAtMs, offset).hashCode()
+    override fun hashCode(): Int = listOf(entries, index, positionMs, durationMs, shuffle, original?.contentHashCode(), repeat, context, seedId, savedAtMs, offset).hashCode()
 
     companion object {
-        private const val VERSION = 1
+        /** 2: the play order and [original]. 1 (1.4.0): the list order, its shuffle `order` and each song's part of Up next. */
+        private const val VERSION = 2
 
         /** The position preference: where in the list playback is, and when that was. */
         fun positionPref(index: Int, id: String, positionMs: Long, durationMs: Long, savedAtMs: Long): String =
@@ -162,8 +160,8 @@ internal data class LastSession(
         private const val MAX_BEFORE = 100
 
         /**
-         * A session of the whole list: [MAX_ENTRIES] around [index] at most (the shuffle order
-         * keeps the ones in the window, in its order). Null when there is nothing to keep.
+         * A session of the whole queue: [MAX_ENTRIES] around [index] at most ([original] keeps
+         * the ones in the window, in its order). Null when there is nothing to keep.
          */
         fun of(
             entries: List<Entry>,
@@ -171,7 +169,7 @@ internal data class LastSession(
             positionMs: Long,
             durationMs: Long,
             shuffle: Boolean,
-            order: IntArray?,
+            original: IntArray?,
             repeat: Int,
             context: Pair<String, String>?,
             seedId: String?,
@@ -184,7 +182,7 @@ internal data class LastSession(
                 lo = (index - MAX_BEFORE).coerceIn(0, entries.size - MAX_ENTRIES)
                 hi = lo + MAX_ENTRIES
             }
-            val kept = order?.takeIf { QueueOrder.isPermutation(it, entries.size) }
+            val kept = original?.takeIf { shuffle && QueueOrder.isPermutation(it, entries.size) }
                 ?.filter { it in lo until hi }?.map { it - lo }?.toIntArray()
             return LastSession(
                 entries = entries.subList(lo, hi).toList(),
@@ -192,7 +190,7 @@ internal data class LastSession(
                 positionMs = positionMs.coerceAtLeast(0L),
                 durationMs = durationMs.coerceAtLeast(0L),
                 shuffle = shuffle,
-                order = kept,
+                original = kept,
                 repeat = repeat,
                 context = context,
                 seedId = seedId,
@@ -202,18 +200,25 @@ internal data class LastSession(
         }
 
         /**
-         * Null for anything that isn't a session this version wrote, or one with a track it
-         * can't play (neither a [validYtId] nor a Jukebox MP3 link): a broken file is dropped,
-         * never half restored. (A session with an MP3 is still version 1: older builds, which
-         * can't play one, drop it as such.)
+         * The session in [text] with the position preference [positionPref] applied, or null for
+         * anything that isn't a session this version or 1.4.0 wrote, or one with a track it
+         * can't play (neither a [validYtId], a local song nor a Jukebox MP3 link): a broken file
+         * is dropped, never half restored. A 1.4.0 file comes back in play order; its position
+         * applies before that, as its index is in list order.
          */
-        fun decode(text: String, validYtId: (String) -> Boolean = SessionPolicy::isValidYtId): LastSession? = try {
+        fun decode(
+            text: String,
+            positionPref: String? = null,
+            validYtId: (String) -> Boolean = SessionPolicy::isValidYtId,
+        ): LastSession? = try {
             val o = JSONObject(text)
-            if (o.optInt("v") != VERSION) return null
+            val v1 = when (o.optInt("v")) {
+                VERSION -> false
+                1 -> true
+                else -> return null
+            }
             val arr = o.getJSONArray("tracks")
             if (arr.length() == 0 || arr.length() > MAX_ENTRIES) return null
-            // Saved before "heard" was (no "h"): what was before the current one, as Played showed then.
-            val legacy = (0 until arr.length()).none { arr.getJSONObject(it).has("h") }
             val entries = (0 until arr.length()).map { i ->
                 val t = arr.getJSONObject(i)
                 val ytId = t.str("ytId")
@@ -234,45 +239,35 @@ internal data class LastSession(
                     artworkUrl = t.str("artworkUrl"),
                     by = t.str("by"),
                     postUrl = t.str("postUrl"),
-                    section = when (t.optString("k")) {
-                        "q" -> Section.QUEUED
-                        "a" -> Section.AUTO
-                        else -> Section.LIST
-                    },
+                    // 1.4.0's parts of Up next: queued by you ("q") and the list ("l") are list songs now.
+                    auto = if (v1) t.optString("k") == "a" else t.optBoolean("auto", false),
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),
                     artists = MusicText.creditsOf(t.optJSONArray("artists")),
-                    heard = t.optBoolean("h", false),
                     local = local,
                 )
             }
             val index = o.getInt("index")
             if (index !in entries.indices) return null
-            val order = o.optJSONArray("order")?.let { a -> IntArray(a.length()) { a.getInt(it) } }
-                ?.takeIf { QueueOrder.isPermutation(it, entries.size) }
             val shuffle = o.optBoolean("shuffle", false)
-            val heard = if (!legacy) {
-                entries
-            } else {
-                // In play order: shuffled, the order up to the current one.
-                val upTo = if (shuffle && order != null) order.take(order.indexOf(index) + 1).toSet() else (0..index).toSet()
-                entries.mapIndexed { i, e -> e.copy(heard = i in upTo) }
-            }
+            val order = o.optJSONArray(if (v1) "order" else "original")?.let { a -> IntArray(a.length()) { a.getInt(it) } }
+                ?.takeIf { shuffle && QueueOrder.isPermutation(it, entries.size) }
             val label = o.str("label")
             val mode = o.str("mode")
-            LastSession(
-                entries = heard,
+            val s = LastSession(
+                entries = entries,
                 index = index,
                 positionMs = o.optLong("positionMs", 0L).coerceAtLeast(0L),
                 durationMs = o.optLong("durationMs", 0L).coerceAtLeast(0L),
                 shuffle = shuffle,
-                order = order,
+                original = if (v1) null else order,
                 repeat = o.optInt("repeat", 0).takeIf { it in 0..2 } ?: 0,
                 context = if (label != null && (mode == "radio" || mode == "list")) label to mode else null,
                 seedId = o.str("seedId"),
                 savedAtMs = o.optLong("savedAtMs", 0L),
                 offset = o.optInt("offset", 0).coerceAtLeast(0),
-            )
+            ).withPositionPref(positionPref)
+            if (v1) s.inPlayOrder(order) else s
         } catch (e: Exception) { // not JSON, or a field of the wrong type
             null
         }
@@ -313,12 +308,11 @@ internal class LastSessionStore(context: Context) {
             Log.w(TAG, "Last session unreadable: ${e.javaClass.simpleName}")
             return null
         }
-        val session = LastSession.decode(text, validYtId) ?: run {
+        return LastSession.decode(text, prefs.getString(KEY_POSITION, null), validYtId) ?: run {
             Log.w(TAG, "Last session invalid: dropped")
             clear()
-            return null
+            null
         }
-        return session.withPositionPref(prefs.getString(KEY_POSITION, null))
     }
 
     fun save(session: LastSession?) = enqueue(Pending(session))
