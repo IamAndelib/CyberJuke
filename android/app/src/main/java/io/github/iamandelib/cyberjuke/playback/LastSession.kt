@@ -127,11 +127,11 @@ internal data class LastSession(
     }
 
     /**
-     * A 1.4.0 (v1) session, saved in list order with [order] its shuffle play order, in play
-     * order: [original] is then the list order, as indices into the play order.
+     * A 1.4.0 (v1) session, saved in list order with [order] its shuffle play order (null
+     * unshuffled), in play order: [original] is then the list order, as indices into the play order.
      */
     private fun inPlayOrder(order: IntArray?): LastSession {
-        if (!shuffle || order == null) return this
+        order ?: return this
         val original = IntArray(order.size).also { a -> order.forEachIndexed { at, i -> a[i] = at } }
         return copy(entries = order.map(entries::get), index = original[index], original = original)
     }
