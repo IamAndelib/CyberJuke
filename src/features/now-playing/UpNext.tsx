@@ -122,8 +122,14 @@ export function removeWithUndo(it: UpItem): void {
   const cur0 = currentId.peek();
   toast('Removed from queue', undefined, {
     label: 'Undo',
-    // The glow starts once the song is back, so a slow restore doesn't eat into it.
-    run: () => void removal.then((r) => player.restore(r)).then(() => glowRow('queue', it.track.id)),
+    // The glow starts once the song is back, so a slow restore doesn't eat into it. A ✕ that removed
+    // nothing (the queue had moved on: no token) has nothing to put back, and nothing glows.
+    run: () =>
+      void removal.then(async (r) => {
+        if (!r) return;
+        await player.restore(r);
+        glowRow('queue', it.track.id);
+      }),
     stale: () => playContext.value !== ctx0 || currentId.value !== cur0,
     ...(it.track.membersOnly && { membersOnly: true }),
   });
