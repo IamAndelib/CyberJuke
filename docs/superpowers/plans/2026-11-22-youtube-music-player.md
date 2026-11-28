@@ -352,7 +352,7 @@ Shuffled cases assert with sets and fixed positions only. Both runners run them 
   - `QueueInfoTest`: drop the serial and heard expectations.
 - [ ] **Step 2: Rewrite `NativeQueue` as the adapter, and `QueueHost`/`ExoQueueHost`.**
 - [ ] **Step 3: The service.**
-  - Players: `buildPlayer()` builds every ExoPlayer, the incoming crossfade player included. It uses `ExoPlayer.Builder(...).setMaxSeekToPreviousPositionMs(5000)` (P1) and calls `setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))` before any item is set. `startIncoming` keeps copying `old.shuffleOrder`, which is the unshuffled one.
+  - Players: `buildPlayer()` builds every ExoPlayer, the incoming crossfade player included. It uses `ExoPlayer.Builder(...).setMaxSeekToPreviousPositionMs(4_999)` (P1: Media3 goes back while the position is <= that value, and P1 restarts at 5,000 ms, so 4,999 gives exactly P1) and calls `setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))` before any item is set. `startIncoming` keeps copying `old.shuffleOrder`, which is the unshuffled one.
   - Listeners:
     - `onShuffleModeEnabledChanged` calls `queue.onShuffleModeChanged(enabled)`, except while `restoring`. That flag is set around `restoreLastSession`'s `p.shuffleModeEnabled = s.shuffle`.
     - `onRepeatModeChanged` calls `queue.onRepeatModeChanged(mode)`.

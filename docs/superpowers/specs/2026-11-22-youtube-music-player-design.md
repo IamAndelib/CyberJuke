@@ -117,7 +117,7 @@ History is `entries[0 until current]`; there is no separate heard set.
 - A3. **Turning Autoplay off** removes the upcoming autoplay songs and loads none. It never touches an endless queue.
 
 **Previous and the end**
-- P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(5000)`.
+- P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(4_999)`, because Media3 goes back while the position is at most that value.
 - P2. With repeat off and nothing more to load, playback stops on the last song.
 
 **Up next** (YouTube Music's flat list)
