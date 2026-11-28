@@ -490,7 +490,7 @@ test('the track menu keeps its content while it slides away', async ({ page }) =
   await expect(menu.locator('.sheet-item')).toHaveCount(0);
 });
 
-test('Now Playing says where the music comes from; a list its position too, but under shuffle', async ({ page }) => {
+test('Now Playing says where the music comes from; a list says so, with no count (U3)', async ({ page }) => {
   await start(page);
   await playAndOpen(page, 0);
   const from = page.getByTestId('np-from');
@@ -503,19 +503,19 @@ test('Now Playing says where the music comes from; a list its position too, but 
   await expect(page.getByTestId('np-title')).toHaveText(next);
   await expect(from).toHaveText('Playing from Home · Latest');
   await page.getByTestId('np-close').click();
-  // A genre's Play: the list, and where in it.
+  // A genre's Play: the list, with no count of its songs (U3).
   await page.getByTestId('tab-genres').click();
   const genre = (await page.getByTestId('genre-tile').nth(5).getAttribute('data-genre'))!;
   await page.getByTestId('genre-tile').nth(5).click();
   await expect(page.locator('[data-testid="track-row"]:visible').nth(1)).toBeVisible();
   await page.locator('[data-testid="genre-play-all"]:visible').click();
   await openNowPlaying(page);
-  await expect(from).toHaveText(new RegExp(`^1 of \\d+ · Playing from ${genre}$`));
+  await expect(from).toHaveText(`Playing from ${genre}`);
   const seed = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-shuffle').click();
   await expect(from).toHaveText(`Playing from ${genre}`);
   await page.getByTestId('np-shuffle').click();
-  await expect(from).toHaveText(new RegExp(` · Playing from ${genre}$`));
+  await expect(from).toHaveText(`Playing from ${genre}`);
   // After the list, a suggestion: what autoplay plays, as Up next calls it.
   await toListEnd(page);
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();

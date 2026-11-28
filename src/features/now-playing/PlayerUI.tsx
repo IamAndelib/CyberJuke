@@ -18,7 +18,6 @@ import {
   player,
   playWanted,
   positionSample,
-  queuePlace,
   repeatMode,
   shuffleOn,
   upNextSections,
@@ -722,18 +721,15 @@ function NpControls() {
 /**
  * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or
  * for an autoplay track what autoplay plays ("Autoplay · similar to …", as Up next calls it).
- * A list's position ("3 of 50") comes first; not for a single song's radio, an autoplay
- * track or under shuffle, where it means little.
+ * No count of songs (U3): inserts and suggestions make "3 of 50" meaningless.
  */
 function NpFrom() {
   const ctx = playContext.value;
   const auto = currentAuto.value;
   const from = !ctx?.label ? '' : auto ? autoplayLabel.value : `Playing from ${ctx.label}`;
-  const pos = queuePlace.value;
-  const text = from && (shuffleOn.value || auto || ctx?.mode === 'radio') ? from : from ? `${pos} · ${from}` : pos;
   return (
     <span class="np-from" data-testid="np-from">
-      <Marquee text={text} />
+      <Marquee text={from} />
     </span>
   );
 }

@@ -29,12 +29,6 @@ const STATIONS = (JSON.parse(readFileSync(new URL('../../src/data/radio/stations
 const station = (id: string) => STATIONS.find((s) => s.id === id)!;
 const titlesOf = (id: string) => station(id).tracks.map((t) => t.title);
 
-/** "3 of 64 · Playing from …": the place in the list, and the list's length. */
-async function place(page: Page): Promise<{ at: number; of: number }> {
-  const m = /^(\d+) of (\d+)/.exec((await page.getByTestId('np-from').textContent()) ?? '');
-  return m ? { at: Number(m[1]), of: Number(m[2]) } : { at: 0, of: 0 };
-}
-
 async function openRadio(page: Page) {
   await page.getByTestId('tab-radio').click();
   await expect(page.getByTestId('screen-radio')).toBeVisible();
@@ -179,9 +173,9 @@ test("a station's track played from another list is just a track there: with Aut
   await expect(page.getByTestId('mini-title')).toHaveText(first);
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toContainText('Recently played');
-  // The two plays and nothing after them: no round of the station.
-  await expectStable(() => place(page), 1000);
-  expect(await place(page)).toEqual({ at: 2, of: 2 });
+  // The two plays and nothing after them, no round of the station (U3: Now Playing has no count to say so).
+  await expectStable(() => page.getByTestId('upnext-row').count(), 1000);
+  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
 });
 

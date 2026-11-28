@@ -251,14 +251,3 @@ export function livePosition(s: PlayerState, now = performance.now()): number {
 export function nsfwAutoplayIds(upNext: readonly UpNextItem[]): string[] {
   return [...new Set(upNext.filter((u) => u.auto && u.track.nsfw).map((u) => u.track.id))];
 }
-
-/**
- * Where the current track is in the list you started (autoplay's tracks ahead not counted):
- * "3 of 50", or "Single track". Once an autoplay row is in Up next, every list track ahead is
- * too (autoplay adds only once fewer than 50 are ahead), while more autoplay tracks may wait
- * past the 50 shown, and a tapped one may sit among the list's.
- */
-export function placeOf(s: PlayerState): string {
-  const n = s.upNext.some((u) => u.auto) ? s.index + 1 + s.upNext.filter((u) => !u.auto).length : s.queue.length;
-  return n > 1 ? `${s.index + 1} of ${n}` : 'Single track';
-}
