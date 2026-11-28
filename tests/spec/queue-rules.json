@@ -389,6 +389,33 @@
         { "op": "skipTo", "id": "a" },
         { "op": "expect", "index": 2, "history": ["a", "b"] }
       ]
+    },
+    {
+      "name": "removeIds of the playing song plays the next",
+      "list": ["a", "b", "c"],
+      "start": 1,
+      "steps": [
+        { "op": "removeIds", "ids": ["b"] },
+        { "op": "expect", "entries": ["a", "c"], "current": "c", "upNext": [] }
+      ]
+    },
+    {
+      "name": "removeIds of the playing last song plays the new last",
+      "list": ["a", "b"],
+      "start": 1,
+      "steps": [
+        { "op": "removeIds", "ids": ["b"] },
+        { "op": "expect", "current": "a", "upNext": [] }
+      ]
+    },
+    {
+      "name": "✕ on the playing last song plays the new last",
+      "list": ["a", "b"],
+      "start": 1,
+      "steps": [
+        { "op": "remove", "id": "b" },
+        { "op": "expect", "current": "a", "upNext": [] }
+      ]
     }
   ]
 }

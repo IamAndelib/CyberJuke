@@ -66,6 +66,17 @@ describe('MusicQueue', () => {
     expect(q.current?.id).toBe('l60');
   });
 
+  it('removeIds says whether the playing song changed', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(3, 'l'), 1);
+    expect(q.removeIds(new Set(['l0', 'zz']))).toBe(false);
+    expect(q.current?.id).toBe('l1');
+    expect(q.removeIds(new Set(['l1']))).toBe(true);
+    expect(q.current?.id).toBe('l2');
+    expect(q.removeIds(new Set(['l2']))).toBe(true);
+    expect(q.current).toBeNull();
+  });
+
   it('shuffles 1,500 songs on and off into a permutation, the current song in place', () => {
     const q = new MusicQueue<{ id: string }>();
     const list = range(1500, 'l');
