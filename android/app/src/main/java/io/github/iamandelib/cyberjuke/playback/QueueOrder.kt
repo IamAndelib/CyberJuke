@@ -21,35 +21,19 @@ internal object QueueOrder {
      * Moves (`from` to `to`, Player.moveMediaItem semantics: the item ends up at `to`) that turn
      * the playlist 0..n-1 into [target], a permutation of 0..n-1. Selection-style: a position
      * that already holds the right item costs nothing, so it takes fewer than n moves. Returns an
-     * empty list if [target] is not a permutation.
-     *
-     * In O(n log n), as it runs on every edit (trimHistory on every track change): once positions
-     * 0 until p hold their items, the items not placed yet follow in their first order, so the
-     * item for p is at p plus how many of them come before it, which a Fenwick tree counts.
+     * empty list if [target] is not a permutation. A list that kept its order costs O(n): the
+     * item already at p is not looked for.
      */
     fun moves(target: IntArray): List<Pair<Int, Int>> {
         val n = target.size
         if (!isPermutation(target, n)) return emptyList()
-        // Fenwick tree over the items 0 until n, 1 for each one not placed yet.
-        val tree = IntArray(n + 1)
-        for (k in 1..n) {
-            tree[k]++
-            val up = k + (k and -k)
-            if (up <= n) tree[up] += tree[k]
-        }
+        val list = (0 until n).toMutableList()
         val out = ArrayList<Pair<Int, Int>>()
         for (p in 0 until n) {
-            var before = 0
-            var k = target[p]
-            while (k > 0) {
-                before += tree[k]
-                k -= k and -k
-            }
-            if (before > 0) out.add(p + before to p)
-            k = target[p] + 1
-            while (k <= n) {
-                tree[k]--
-                k += k and -k
+            val at = if (list[p] == target[p]) p else list.indexOf(target[p])
+            if (at != p) {
+                list.add(p, list.removeAt(at))
+                out.add(at to p)
             }
         }
         return out

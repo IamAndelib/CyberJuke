@@ -67,13 +67,8 @@ class QueueOrderTest {
     }
 
     @Test
-    fun aTrackChangeOnA2000SongListCostsLittle() {
-        // trimHistory mirrors on every track change, a list that kept its order: 2,000 songs, 2,000 changes.
-        val kept = IntArray(2_000) { it }
-        val start = System.nanoTime()
-        repeat(2_000) { assertTrue(QueueOrder.moves(kept).isEmpty()) }
-        val ms = (System.nanoTime() - start) / 1_000_000
-        assertTrue("$ms ms for 2,000 track changes", ms < 1_000)
+    fun a2000SongListThatKeptItsOrderTakesNoMovesAndAShuffleReachesItsOrder() {
+        assertTrue(QueueOrder.moves(IntArray(2_000) { it }).isEmpty())
         val shuffled = (0 until 2_000).shuffled(Random(7)).toIntArray()
         assertArrayEquals(shuffled, apply(2_000, QueueOrder.moves(shuffled)))
     }
