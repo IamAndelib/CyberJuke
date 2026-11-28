@@ -13,8 +13,9 @@
 - After ↑ or ↓ in the queue, or **Undo** in the queue, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; a screen reader says it ("Moved to 3 of 25", "Back at 3 of 25").
 - Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song.
 - A tap further down Up next plays that song; the ones before it count as played.
-- Starting something new replaces the whole queue.
-- Undo puts a removed song back exactly where it was.
+- Starting something new replaces the whole queue, with Shuffle off unless you start it with **Shuffle**.
+- **Add to queue** puts the song after the rest of the list you're playing, before the suggestions, instead of next. A **Play next** comes later.
+- **Undo** after ✕ in the queue puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - Previous restarts the song after 5 seconds.
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
 - Now Playing says only where the music comes from ("Playing from …", or the Autoplay line while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
@@ -22,8 +23,7 @@
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
-- After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Autoplay,. When suggestions and your list's songs take turns, each gets its heading again.
-- **Undo** after ✕ in the queue puts a song back as what it was and where it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion goes back to its place instead of the end.
+- After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
