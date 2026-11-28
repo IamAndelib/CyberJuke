@@ -101,8 +101,9 @@ import kotlin.math.roundToInt
  *   goes, the next one that stays plays, or playback pauses when none is left.
  * - Size caps (K6): more than 2000 tracks or ids, or a string over 2000 characters, rejects
  *   with code TOO_LARGE.
- * - queueLow { left, seedId }: `left` (<= 5) tracks are still to go: the web side
- *   computes more and sends them with addAutoplay({ tracks, seedId }).
+ * - queueLow { left, seedId }: the queue wants more, with `left` songs still to go after the
+ *   playing one (5 or fewer on an endless queue; a list wants suggestions from its start): the
+ *   web side computes more and sends them with addAutoplay({ tracks, seedId }).
  * - tracks { tracks: NativeTrack[] }: the Global tracks in the queue (the web side can't look
  *   them up anywhere: radio items the service added itself, and after a WebView reload also the
  *   albums and playlists the user started), so it can show them; sent again after a resume or a
@@ -753,7 +754,7 @@ class JukePlayerPlugin : Plugin() {
             if (index !in 0 until c.mediaItemCount) {
                 rejectOutOfRange(call, expectId, "index out of range: $index")
             } else {
-                // In the service: queued tracks stay next; on an autoplay track the radio continues from it.
+                // In the service (J1): a tapped suggestion moves up to play next first; the songs before it count as played.
                 val args = Bundle().apply {
                     putInt(QueueCommands.ARG_INDEX, index)
                     putExpect(expectId)

@@ -92,10 +92,11 @@ internal interface QueueHost<T> {
  * Previous, a song's end, repeat's wrap) is the player's own over its playlist; [onTransition]
  * tells the model. Not thread-safe: call it on the player's thread.
  *
- * [settle] runs before an edit that adds or reorders songs (a crossfade's incoming song takes over
- * first: Crossfader.settle); ✕, a move and the removals don't, so the crossfade drops or keeps the
- * incoming song by itself. [changed] runs once after an operation changed the playlist, however
- * many timeline events its steps raised (a shuffle of n songs is up to n moves).
+ * [settle] runs before Play next, Add to queue, Undo and a shuffle (a crossfade's incoming song
+ * takes over first: Crossfader.settle); the other edits don't (✕, a move, the removals, a batch at
+ * the end), so the crossfade drops or keeps the incoming song by itself. [changed] runs once after
+ * an operation changed the playlist, however many timeline events its steps raised (a reorder is
+ * at most two moves or two replaced ranges).
  */
 internal class NativeQueue<T>(
     private val host: QueueHost<T>,
@@ -263,8 +264,8 @@ internal class NativeQueue<T>(
     /**
      * Turns the host's playlist, [before], into the model's entries ([mirrorItems], unless they are
      * the same: then only the current index moved). Then the current item: the model's if it
-     * changed, else the host's (the player may have gone on by itself meanwhile: songs added after
-     * the end).
+     * changed, else the host's (the player may have gone on by itself, at a song's end, before its
+     * transition reached [onTransition]).
      */
     private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
         val after = model.entries

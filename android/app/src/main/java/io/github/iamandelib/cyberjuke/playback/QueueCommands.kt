@@ -89,7 +89,7 @@ internal object QueueCommands {
     val SET_GAPLESS = SessionCommand(ACTION_SET_GAPLESS, Bundle.EMPTY)
     val ALL = listOf(QUEUE_NEXT, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS)
 
-    /** Played autoplay items kept behind the current one (older ones are trimmed). */
+    /** Played autoplay items kept behind the current one, or played items of any kind on an endless queue (older ones are trimmed). */
     const val KEEP_PLAYED_AUTO = 50
 
     /**

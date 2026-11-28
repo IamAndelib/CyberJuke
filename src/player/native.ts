@@ -31,7 +31,7 @@ export interface NativeState {
   /** True when the list didn't change since the last event: queueIds is then omitted, keep the previous one. */
   queueIdsUnchanged?: boolean;
   upNextIds: string[];      // the tracks after the current one, in play order, max 50
-  /** One letter per upNextIds entry: l = a list song, a = autoplay. An older native's q (queued by you) reads as l. */
+  /** One letter per upNextIds entry: l = a list song, a = autoplay. */
   upNextKinds: string;
   /**
    * K1: per upNextIds entry, its index in the queue (always sent, also with
@@ -215,7 +215,7 @@ interface JukePlayerPlugin {
   /** YouTube is refusing this network: playback paused, nothing is requested until `until`. */
   addListener(event: 'blocked', cb: (e: BlockedEvent) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'unblocked', cb: (e: Record<string, never>) => void): Promise<{ remove: () => Promise<void> }>;
-  /** Autoplay has `left` (<= 5) Jukebox tracks to go: send more with addAutoplay. */
+  /** The queue wants more (wantsMore), with `left` songs to go after the playing one: send more with addAutoplay. */
   addListener(event: 'queueLow', cb: (e: { left: number; seedId: string | null }) => void): Promise<{ remove: () => Promise<void> }>;
   /** The Global tracks in the queue (radio items, and after a reload every Global track), so they can be shown. */
   addListener(event: 'tracks', cb: (e: { tracks: NativeTrack[] }) => void): Promise<{ remove: () => Promise<void> }>;

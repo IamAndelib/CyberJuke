@@ -251,8 +251,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** The list played to its end (PlaybackService: ENDED). */
         var ended = false
 
-        /** moveItem and replaceRange calls so far. */
+        /** moveItem calls so far. */
         var moves = 0
+
+        /** replaceRange calls so far. */
         var replaces = 0
 
         private val events = ArrayDeque<(Listener) -> Unit>()
