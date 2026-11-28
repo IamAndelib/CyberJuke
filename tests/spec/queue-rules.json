@@ -416,6 +416,16 @@
         { "op": "remove", "id": "b" },
         { "op": "expect", "current": "a", "upNext": [] }
       ]
+    },
+    {
+      "name": "a user Next under repeat all wraps to the first song",
+      "list": ["a", "b", "c"],
+      "start": 2,
+      "repeat": "all",
+      "steps": [
+        { "op": "next" },
+        { "op": "expect", "current": "a" }
+      ]
     }
   ]
 }
