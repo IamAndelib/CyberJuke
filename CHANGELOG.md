@@ -4,47 +4,25 @@
 
 ### Added
 - In a long queue, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
-- With Repeat all on, Up next goes on under "From the top" with the songs that play next time round, and you can reorder or remove them there.
 
 ### Changed
-- **Autoplay is now called Vibe**, in Settings, Up next ("Vibe · like …") and Now Playing: when a list ends, songs like it keep playing.
-- Vibe no longer brings back a song you've heard since you last started something yourself (a song, an album, a playlist, a station or Home's Shuffle), also after closing the app; before, it skipped only the last 50. Songs you've heard come round again only once nothing else is left: offline with a few saved songs, or in Home's Shuffle of a small genre.
-- A Signal Radio station plays its songs in order (or mixed, with Shuffle), and then the next station follows, as on a radio dial; with Shuffle, a random station you haven't heard yet. Before, a station reshuffled itself for ever. Repeat all keeps you on the station. Now Playing ("Playing from" and "3 of 40"), the Radio tab's on-air mark and Up next's headings name the station of the song playing, also when Previous takes you back into the station before.
-- Pick a genre on Home and tap a song (Latest or Most saved): Vibe keeps to that genre first, then related genres (metal, then hard rock and punk), then popular songs.
-- Home's **Shuffle** starts with 25 random songs and keeps going 25 at a time, also with Vibe off, like a station.
-- Suggestions come in batches (25 Jukebox songs, or a page of a Global song's radio), and the next batch is fetched as soon as the one before starts, so it's there in time, also with the screen locked: an album shows what follows it from its start, and a song you tap on Home or in Search plays with the songs like it and the next batch lined up. Going to the background no longer adds 50 at once.
-- Up next shows what follows the list you're in under **On the way**: the next batch of suggestions, or the next station, enough to fill Up next to 25 songs, one more as each song ends. Songs there can't be moved or removed; tap one to start it from that song.
-- **Save queue as playlist** saves the whole list you're in, not only the 100 or so songs Up next shows: an album, or once its suggestions are playing, those. It keeps the songs you queued, also after the album repeats or its suggestions start.
+- **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - After ↑ or ↓ in the queue, or **Undo** in the queue, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; a screen reader says it ("Moved to 3 of 25", "Back at 3 of 25").
-- With shuffle on, songs you queued can still be moved with ↑ ↓: shuffle never mixes them, so they play in the order you set.
-- Once a list's suggestions are playing, Repeat all loops them, the list you're in now, instead of jumping back to the list before. A song of the list before that you went back to with Previous plays once, then leaves the loop.
-- Turning Vibe off keeps the suggestions you're already listening to; only the ones still to come after them go.
-- With Repeat all on, a single song played from a list (not a radio) just repeats; it no longer brings suggestions.
-- With Repeat all on, a song you add with **Add to queue** plays once: when the list starts over it leaves the queue, instead of coming round again in every lap, and the next lap starts at the list's first song, never at it. Previous, or a tap on a song in Played, still takes you back to it.
-- A played song of the list before can no longer be moved with ↓ into the list you're in; tap it to hear it again.
-- After Previous, a tap on a suggestion in the queue leaves the songs you went back over in Played instead of playing them again; the list's songs you haven't heard yet still come after it, shuffle on or off.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
-- After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Vibe, and Now Playing still says "3 of 8" instead of "Single track". When suggestions and your list's songs take turns, each gets its heading again.
-- **Undo** after ✕ in the queue puts back the same song, as what it was and where it was: one of your list's songs stays in your list, even with Vibe off, and never lands among the suggestions after it, shuffle on or off; a suggestion goes back to its place instead of the end, and stays a suggestion also from Played; a song you heard stays heard, and a song of the list before stays in that list. It goes back right where it was, also next to songs you haven't heard yet in Played or From the top, and by the right copy when Home's Shuffle or a station comes round again with the same songs. Once you change Repeat, the Undo goes, as Repeat all keeps only the list you're in.
-- Turning shuffle on no longer moves songs you haven't heard into Played: everything still to come stays in Up next. After Previous, or a tap on a played song, the songs you went back over stay next, in the order you heard them, and the rest gets mixed; on a second Repeat all lap the whole lap ahead is mixed. Shuffle mixes only the list you're in: once an album's suggestions play, the album's songs you never played no longer come back into Up next. Suggestions that arrive while shuffled go after the ones already there.
+- After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Autoplay, and Now Playing still says "3 of 8" instead of "Single track". When suggestions and your list's songs take turns, each gets its heading again.
+- **Undo** after ✕ in the queue puts a song back as what it was and where it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion goes back to its place instead of the end.
+- Turning shuffle on no longer moves songs you haven't heard into Played: after Previous, on a second Repeat all lap, or after tapping a played song, everything still to come stays in Up next and gets mixed. Suggestions that arrive while shuffled go after the ones already there.
+- A song you tapped keeps its suggestions when you turn on **Repeat all** after adding a song to the queue. Before, the queued song made it count as a list, so the suggestions went and only the two songs looped.
+- On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
+- Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
+- Home's genre **Shuffle**, tapped before the genres have loaded, plays 50 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
+- Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
 - On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
-- Turning shuffle off no longer skips songs: every song of the list you haven't heard stays in Up next, in the list's order. The songs you heard stay in Played, in the order you heard them, instead of coming up again.
-- A song you tap on Home or in Search while songs you queued are waiting gets its suggestions with Repeat all on too, and Repeat all keeps those suggestions in its loop.
-- In the queue, ↑ ↓ keep a song in its own list. Where a radio's suggestions end and the next ones on the way begin, a new heading starts, and moving a song past the end of one no longer puts it in the other, where Repeat all or turning Vibe off then dropped it or kept it by mistake.
-- Now Playing's "3 of 8" counts only the list's songs, not the ones you queued; while one of yours plays, it shows just where the music comes from.
-- Removing the first song of the list you're in no longer lets a song you queued take its place as the list's start, which could leave the list's other songs out of Repeat all's loop.
-- In Up next, the next station's songs and Home's Shuffle's next batch no longer look like Vibe's suggestions (the ~ heading, the dimmed covers), and a screen reader no longer calls them "vibe".
-- After Previous takes you back into the station before, Up next gives each station's songs their own heading, instead of naming the station before over the next one's songs.
-- The queue's heading names Repeat as its button does: "Queue · Repeat all" or "Queue · Repeat one", instead of Repeat queue or Repeat song.
-- With nothing after the song playing, Up next no longer says "Vibe is off." while a station or Home's Shuffle plays: they keep going whatever Vibe is set to.
-- With shuffle on, **Undo** after ✕ in the queue puts the song back at its own place in the list too, so "3 of 8" stays the same and, once you turn shuffle off, the list plays in its order again. Before, it went back at the end of the album (or second in a batch of suggestions).
-- Offline, the songs that aren't saved and get skipped on the way to the next saved one no longer show in Played or count as heard: once you're back online they still play, and a song you queued stays queued.
-- With Repeat all on a song of the list before that you went back to with Previous, it still plays once and then leaves the loop after the app was closed and reopened; before, it then came round in every lap.
 
 ## [1.4.0] - 2026-11-04
 

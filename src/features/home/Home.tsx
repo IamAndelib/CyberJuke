@@ -26,7 +26,7 @@ import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { usePaged } from '../../ui/usePaged';
 import { feedKey } from '../../stores/feed';
 import { auth } from '../../data/auth';
-import { VIBE_BATCH, canStartPlayback, shuffleLabel } from '../../player';
+import { canStartPlayback, shuffleLabel } from '../../player';
 import { list as listCtx, playAll, radio, withRest } from '../../ui/playAll';
 
 /** Selected genre chip on Home (null = All). Survives tab switches. */
@@ -37,9 +37,10 @@ const savedRange = signal<SavedRange>('month');
 
 /** Most-saved list length; beyond this it's mostly single-save noise. */
 const SAVED_MAX = 100;
+const SAVED_CTX = radio('Most saved');
 
-/** How many random songs Shuffle starts with: as many as each next batch adds. */
-const SHUFFLE_SIZE = VIBE_BATCH;
+/** How many random songs Shuffle starts with. */
+const SHUFFLE_SIZE = 50;
 
 /**
  * SHUFFLE_SIZE random songs from the whole Jukebox or the chip's genre; autoplay goes on drawing
@@ -184,7 +185,7 @@ function MostSaved({ genre }: { genre: string | null }) {
   }
   return (
     <div data-testid="saved-list">
-      <Tracks tracks={list} ctx={radio(genre == null ? 'Most saved' : `Most saved · ${genre}`)} showSaves hideGenre={genre != null} />
+      <Tracks tracks={list} ctx={SAVED_CTX} showSaves hideGenre={genre != null} />
       <div class="list-foot end">— {list.length === SAVED_MAX ? `top ${SAVED_MAX}` : 'end of tape'} —</div>
     </div>
   );

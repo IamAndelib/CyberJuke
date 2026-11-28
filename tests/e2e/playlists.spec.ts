@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { homeSettled, openLibrary, openNowPlaying, openSearch, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { homeSettled, openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -23,54 +23,8 @@ const seeded = (playlists: unknown[]) => ({ [FILE]: { version: 1, playlists } })
 const NIGHT = { id: 'pn', name: 'Night drive', created: 2, updated: 2, tracks: [tr(1), tr(2), tr(3)] };
 const EMPTY = { id: 'pe', name: 'Road trip', created: 1, updated: 1, tracks: [] };
 
-type Queue = { current: { id: string }; list: { id: string }[]; autoplay: unknown[]; way: unknown[]; mine: string[] };
-const queueState = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => Queue }).__cyberjukeQueue());
 const titles = (page: Page) => page.getByTestId('screen-playlist').getByTestId('track-title');
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), FILE);
-
-/** The Global album "Night Owl" from its Play, in Now Playing; returns its song ids. */
-async function playNightOwl(page: Page): Promise<string[]> {
-  await openSearch(page);
-  await page.getByTestId('search-input').fill('Night Owl');
-  await page.getByTestId('mode-global').click();
-  await page.getByTestId('filter-albums').click();
-  await page.getByTestId('music-open').first().click();
-  await expect(page.getByTestId('screen-album').getByTestId('track-row')).toHaveCount(8);
-  await page.getByTestId('album-play').click();
-  await openNowPlaying(page);
-  const q = await queueState(page);
-  return [q.current.id, ...q.list.map((t) => t.id)];
-}
-
-/** ⋯ → Add to queue on these Home songs (0-based), back in Now Playing; returns the ids of the songs you queued. */
-async function queueFromHome(page: Page, rows: number[]): Promise<string[]> {
-  await page.getByTestId('np-close').click();
-  await page.getByTestId('tab-home').click();
-  for (const n of rows) {
-    await page.locator('[data-testid="track-more"]:visible').nth(n).click();
-    await page.getByTestId('menu-add-queue').click();
-    await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
-  }
-  await openNowPlaying(page);
-  return (await queueState(page)).mine;
-}
-
-/** Next, once the next song plays. */
-async function next(page: Page): Promise<void> {
-  const now = (await page.getByTestId('upnext-current').getAttribute('data-track-id'))!;
-  await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('upnext-current')).not.toHaveAttribute('data-track-id', now);
-}
-
-/** Save queue as playlist, as "Saved"; returns the saved ids. */
-async function saveIds(page: Page, count: number): Promise<string[]> {
-  await page.getByTestId('upnext-save').click();
-  await expect(page.getByTestId('name-sheet')).toContainText(`With ${count} songs`);
-  await page.getByTestId('name-input').fill('Saved');
-  await page.getByTestId('name-ok').click();
-  await expect(page.getByTestId('toast').last()).toContainText('Saved as Saved');
-  return ((await saved(page)).playlists[0].tracks as { id: string }[]).map((t) => t.id);
-}
 
 async function openPlaylist(page: Page, name: string) {
   await page.getByTestId('tab-library').click();
@@ -305,7 +259,7 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled · Repeat all');
+    await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled · Repeat queue');
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string }; previous: { id: string }[]; upNext: { id: string }[] } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
@@ -317,163 +271,6 @@ test.describe('adding songs', () => {
     const ids = (file.playlists[0].tracks as { id: string }[]).map((t) => t.id);
     expect(ids[0]).toBe(q.current.id);
     expect(ids.length).toBeGreaterThan(1);
-  });
-
-  test("after an album's suggestions start, Save queue as playlist saves the list you're in", async ({ page }) => {
-    await page.goto('/');
-    await openSearch(page);
-    await page.getByTestId('search-input').fill('Night Owl');
-    await page.getByTestId('mode-global').click();
-    await page.getByTestId('filter-albums').click();
-    await page.getByTestId('music-open').first().click();
-    await page.getByTestId('album-play').click();
-    await openNowPlaying(page);
-    await toListEnd(page);
-    const last = (await page.getByTestId('np-title').textContent())!;
-    await page.getByTestId('np-next').click();
-    await expect(page.getByTestId('np-title')).not.toHaveText(last);
-    // The list you're in: the song playing and the suggestions after it, without the next batch,
-    // which comes on the way as this one starts and isn't saved (read together, in one state).
-    const q = await queueState(page);
-    const n = q.autoplay.length - q.way.length + 1;
-    expect(n).toBeGreaterThan(1);
-    await page.getByTestId('upnext-save').click();
-    await expect(page.getByTestId('name-sheet')).toContainText(`With ${n} songs`);
-  });
-
-  test('with shuffle on, a tap on the last of the suggestions moves on to all of them: Save queue as playlist saves every one', async ({ page }) => {
-    await page.goto('/');
-    await openSearch(page);
-    await page.getByTestId('search-input').fill('Night Owl');
-    await page.getByTestId('mode-global').click();
-    await page.getByTestId('filter-albums').click();
-    await page.getByTestId('music-open').first().click();
-    await page.getByTestId('album-play').click();
-    await openNowPlaying(page);
-    await toListEnd(page);
-    // The suggestions, on the way.
-    const autos = page.locator('[data-testid="upnext-row"][data-section="way"]');
-    await expect(autos.first()).toBeVisible();
-    const n = await autos.count();
-    expect(n).toBeGreaterThan(1);
-    await page.getByTestId('np-shuffle').click();
-    // The batch's last song in list order (shuffled, it plays anywhere in the batch).
-    const last = Math.max(...(await autos.evaluateAll((rows) => rows.map((r) => Number(r.getAttribute('data-index'))))));
-    const row = page.locator(`[data-testid="upnext-row"][data-index="${last}"]`);
-    const id = (await row.getAttribute('data-track-id'))!;
-    await row.locator('.row-main').click();
-    await expect(page.getByTestId('upnext-current')).toHaveAttribute('data-track-id', id);
-    await page.getByTestId('upnext-save').click();
-    await expect(page.getByTestId('name-sheet')).toContainText(`With ${n} songs`);
-  });
-
-  test("with shuffle on, a tap on a suggestion keeps the album's songs it jumped over: shuffle off still has them in Up next", async ({ page }) => {
-    await page.goto('/');
-    await openSearch(page);
-    await page.getByTestId('search-input').fill('Night Owl');
-    await page.getByTestId('mode-global').click();
-    await page.getByTestId('filter-albums').click();
-    await page.getByTestId('music-open').first().click();
-    await page.getByTestId('album-play').click();
-    await openNowPlaying(page);
-    // The suggestions, on the way from the album's start.
-    const autos = page.locator('[data-testid="upnext-row"][data-section="way"]');
-    const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
-    // Until the suggestions show, with some of the album still ahead.
-    while (!(await autos.count())) {
-      const title = (await page.getByTestId('np-title').textContent())!;
-      await page.getByTestId('np-next').click();
-      await expect(page.getByTestId('np-title')).not.toHaveText(title);
-    }
-    const left = await list.count();
-    expect(left).toBeGreaterThan(0);
-    await page.getByTestId('np-shuffle').click();
-    const last = Math.max(...(await autos.evaluateAll((rows) => rows.map((r) => Number(r.getAttribute('data-index'))))));
-    const row = page.locator(`[data-testid="upnext-row"][data-index="${last}"]`);
-    const id = (await row.getAttribute('data-track-id'))!;
-    await row.locator('.row-main').click();
-    await expect(page.getByTestId('upnext-current')).toHaveAttribute('data-track-id', id);
-    await page.getByTestId('np-shuffle').click();
-    await expect(list).toHaveCount(left);
-  });
-
-  /** Night Owl with Repeat all: two Home songs queued after song 1, heard, then the loop back to song 1 takes them out of the queue. */
-  async function queuedThroughLoop(page: Page): Promise<{ album: string[]; mine: string[] }> {
-    await page.goto('/');
-    const album = await playNightOwl(page);
-    const repeat = page.getByTestId('np-repeat');
-    while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
-    await next(page);
-    const mine = await queueFromHome(page, [0, 1]);
-    expect(mine).toHaveLength(2);
-    expect(album).not.toContain(mine[0]);
-    await next(page);
-    await next(page);
-    await toListEnd(page);
-    await next(page);
-    await expect(page.getByTestId('upnext-current')).toHaveAttribute('data-track-id', album[0]);
-    expect((await queueState(page)).mine).toEqual([]);
-    return { album, mine };
-  }
-
-  test('a song you removed and then queued again is saved like any song you queued', async ({ page }) => {
-    await page.goto('/');
-    const album = await playNightOwl(page);
-    const repeat = page.getByTestId('np-repeat');
-    while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
-    await next(page);
-    const [first] = await queueFromHome(page, [0]);
-    await page.locator(`[data-testid="upnext-row"][data-section="queued"][data-track-id="${first}"]`).getByTestId('upnext-remove').click();
-    await expect(page.locator('[data-section="queued"]')).toHaveCount(0);
-    const mine = await queueFromHome(page, [0, 1]);
-    expect(mine[0]).toBe(first);
-    await next(page);
-    await next(page);
-    await toListEnd(page);
-    await next(page);
-    await expect(page.getByTestId('upnext-current')).toHaveAttribute('data-track-id', album[0]);
-    expect(await saveIds(page, 10)).toEqual([album[0], album[1], ...mine, ...album.slice(2)]);
-  });
-
-  test('Save queue as playlist keeps the songs you queued after the album repeats: played through the loop, it saves all 10', async ({ page }) => {
-    const { album, mine } = await queuedThroughLoop(page);
-    expect(await saveIds(page, 10)).toEqual([album[0], album[1], ...mine, ...album.slice(2)]);
-  });
-
-  test('after a new album is tapped, Save queue as playlist leaves out the songs you queued and heard before it, not the one still to come', async ({ page }) => {
-    const { album } = await queuedThroughLoop(page);
-    const [later] = await queueFromHome(page, [2]);
-    await page.getByTestId('np-close').click();
-    await playNightOwl(page);
-    expect(await saveIds(page, 9)).toEqual([album[0], later, ...album.slice(1)]);
-  });
-
-  test('a tap refused offline starts nothing: Save queue as playlist still keeps the songs you queued that left with the loop', async ({ page, backend }) => {
-    const { album, mine } = await queuedThroughLoop(page);
-    await page.getByTestId('np-close').click();
-    await page.getByTestId('tab-home').click();
-    await setOffline(page, backend, true);
-    await page.getByTestId('track-play').first().click({ force: true });
-    await expect(page.getByTestId('toast').last()).toHaveText('No carrier. Connect to play.');
-    await setOffline(page, backend, false);
-    await openNowPlaying(page);
-    await expect(page.getByTestId('upnext-current')).toHaveAttribute('data-track-id', album[0]);
-    expect(await saveIds(page, 10)).toEqual([album[0], album[1], ...mine, ...album.slice(2)]);
-  });
-
-  test("once an album's suggestions play, Save queue as playlist keeps the songs you queued during the album, first", async ({ page }) => {
-    await page.goto('/');
-    await playNightOwl(page);
-    await next(page);
-    const mine = await queueFromHome(page, [0, 1]);
-    await next(page);
-    await next(page);
-    await toListEnd(page);
-    await next(page);
-    const q = await queueState(page);
-    const n = q.autoplay.length + 1;
-    expect(n).toBeGreaterThan(1);
-    expect((await saveIds(page, n + 2)).slice(0, 3)).toEqual([...mine, q.current.id]);
   });
 
   test('Save queue as playlist saves the whole list, not only the 101 songs Up next shows', async ({ page, backend }) => {

@@ -10,8 +10,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { computed, effect, untracked } from '@preact/signals';
-import { addRecent, history, likedIds, recent, settings, showNsfw } from '../stores/library';
-import { playedSince } from '../stores/history';
+import { addRecent, likedIds, recent, settings, showNsfw } from '../stores/library';
 import { block } from '../stores/block';
 import { offlinePlays } from '../stores/local';
 import { catalog } from '../stores/catalog';
@@ -20,7 +19,6 @@ import { auth } from '../data/auth';
 import { music, musicTracks } from '../data/ytmusic';
 import { hasAudio } from '../core/guards';
 import { logError } from '../core/log';
-import { kv } from '../core/storage';
 import { heldFor } from '../core/held';
 import { online } from '../core/network';
 import { OFFLINE } from '../core/offlineText';
@@ -30,15 +28,13 @@ import { isSaved, savedOffline, savedTracks } from '../stores/savedOffline';
 import { createAutoplay, shuffleGenre, type Autoplay } from './autoplay';
 import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
-import { onAirOf, stationPlace } from './radio';
+import { stationPlaying } from './radio';
 import { safePlayer } from './safePlayer';
-import { sessionStarts } from './session';
 import { nsfwAutoplayIds, placeOf, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
 export { shuffleLabel } from './autoplay';
-export { saveSongs } from './saveSongs';
 
 /** A failed command's toast; during a block the banner says why, so the toast says so too. */
 function commandFailed(message: string): void {
@@ -93,9 +89,7 @@ export function playableNow(tracks: Track[]): Track[] | null {
   return null;
 }
 
-/** When you last started something (D9): under the offline guard, so a tap it refuses changes nothing. */
-const session = sessionStarts(safePlayer(Capacitor.isNativePlatform() ? new NativePlayer() : new WebPlayer(), commandFailed), kv);
-const guarded = offlineGuard(session.player, {
+const guarded = offlineGuard(safePlayer(Capacitor.isNativePlatform() ? new NativePlayer() : new WebPlayer(), commandFailed), {
   online: () => online.peek(),
   saved: () => savedOffline.peek(),
   liked: (t) => likedIds.peek().has(t.id),
@@ -107,19 +101,14 @@ const removed = new Set<string>();
 
 export const player: Player = {
   ...guarded,
-  // A song you queue yourself is wanted again: autoplay may pick it.
-  addToQueue: (tracks) => {
-    for (const t of tracks) removed.delete(t.id);
-    return guarded.addToQueue(tracks);
-  },
   remove: (index, expectId) => {
     const t = guarded.state.peek().queue[index];
     if (t && (expectId == null || t.id === expectId)) removed.add(t.id);
     return guarded.remove(index, expectId);
   },
-  restore: (track, undo) => {
+  restore: (track, kind, beforeId) => {
     removed.delete(track.id);
-    return guarded.restore(track, undo);
+    return guarded.restore(track, kind, beforeId);
   },
 };
 
@@ -156,16 +145,8 @@ export const shuffleOn = computed(() => state.value.shuffle);
 export const repeatMode = computed(() => state.value.repeat);
 /** The current track's length (0 until known). */
 export const durationMs = computed(() => state.value.durationMs);
-/**
- * The station playing while stations play (D11, labels follow the song, onAirOf): the playing song's,
- * or the current list's while a song you queued plays, not the one tuned in; null in any other list.
- */
-export const stationOnAir = computed(() => onAirOf(state.value));
-/** Where the current track is in the current list ("3 of 8", placeOf); while stations play, in its station. */
-export const queuePlace = computed(() => {
-  const s = state.value;
-  return stationOnAir.value ? stationPlace(s.current?.id, s.mine.includes(s.index)) : placeOf(s);
-});
+/** Where the current track is in the list you started (placeOf). */
+export const queuePlace = computed(() => placeOf(state.value));
 /** "Next" does something: a track after this one, or repeat wraps around. */
 export const canSkipNext = computed(() => state.value.upNext.length > 0 || state.value.repeat === 'all');
 
@@ -176,13 +157,13 @@ const NO_SECTIONS: UpNextSections = { queued: [], list: [], autoplay: [], runs: 
 let lastSections = NO_SECTIONS;
 
 /**
- * Up next as its sections (C2, sectionsOf): queued by you, the rest of the list, autoplay, its runs
- * broken where the current list and the list on the way start; and the track autoplay follows. The same object until a
- * row or the seed changes (never on a position tick).
+ * Up next as its sections (C2, sectionsOf): queued by you, the rest of the list, autoplay; and
+ * the track autoplay follows. The same object until a row or the seed changes (never on a
+ * position tick).
  */
 export const upNextSections = computed<UpNextSections>(() => {
   const s = state.value;
-  const next = sectionsOf(s.upNext, s.seed, s.listStart, s.nextStart);
+  const next = sectionsOf(s.upNext, s.seed);
   if (sameSections(lastSections, next)) return lastSections;
   return (lastSections = next);
 });
@@ -195,24 +176,18 @@ export const previousTracks = computed<UpItem[]>(() => {
   return sameItems(lastPrevious, next) ? lastPrevious : (lastPrevious = next);
 });
 
-let lastLap: UpItem[] = [];
-
-/** The next lap ("From the top"), with repeat all: the play order from its first song up to the one before the current, without the songs you queued. The same array until it changes. */
-export const lapTracks = computed<UpItem[]>(() => {
-  const next = state.value.lap.map((u) => ({ track: u.track, index: u.index }));
-  return sameItems(lastLap, next) ? lastLap : (lastLap = next);
-});
-
 /**
- * What autoplay's tracks are, for Up next's heading and Now Playing while one plays: a Jukebox
- * shuffle's more random picks, or songs similar to the seed. Stations name their own (stationShown).
+ * What autoplay's tracks are, for Up next's heading and Now Playing while one plays: a station's
+ * next rounds, a Jukebox shuffle's more random picks, or songs similar to the seed.
  */
 export const autoplayLabel = computed(() => {
   const ctx = playContext.value;
   const seed = upNextSections.value.seed;
+  const station = stationPlaying(ctx, seed?.id);
+  if (station) return `More from ${station.callsign}`;
   const genre = shuffleGenre(ctx?.label);
   if (genre !== undefined) return `More random picks from ${genre ?? 'the Jukebox'}`;
-  return seed?.title ? `Vibe · like ${seed.title}` : 'Vibe';
+  return seed?.title ? `Autoplay · similar to ${seed.title}` : 'Autoplay';
 });
 
 
@@ -221,7 +196,7 @@ function sameItems(a: UpItem[], b: UpItem[]): boolean {
 }
 
 function sameSections(a: UpNextSections, b: UpNextSections): boolean {
-  return a.seed === b.seed && a.runs.length === b.runs.length && a.runs.every((r, k) => r.kind === b.runs[k].kind && r.way === b.runs[k].way && sameItems(r.items, b.runs[k].items));
+  return a.seed === b.seed && a.runs.length === b.runs.length && a.runs.every((r, k) => r.kind === b.runs[k].kind && sameItems(r.items, b.runs[k].items));
 }
 
 // e2e: what Up next holds, with the fields similarity works on.
@@ -231,22 +206,7 @@ exposeForTests('__cyberjukeQueue', () => {
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox' };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return {
-    context: s.context,
-    current: t(s.current),
-    seed: t(sec.seed),
-    previous: items(s.previous),
-    queued: items(sec.queued),
-    list: items(sec.list),
-    autoplay: items(sec.autoplay),
-    // The list on the way, all of it (Up next shows the first few: UpNext's WAY_FILL).
-    way: items(sec.runs.flatMap((r) => (r.way ? r.items : []))),
-    top: s.lap.map((u) => u.track.id),
-    mine: s.mine.map((i) => s.queue[i].id),
-    // Where the list on the way starts in the queue (-1: none), and the queue's length.
-    nextStart: s.nextStart,
-    length: s.queue.length,
-  };
+  return { context: s.context, current: t(s.current), seed: t(sec.seed), previous: items(s.previous), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay) };
 });
 
 interface PositionSample {
@@ -276,18 +236,16 @@ effect(() => {
 /** The Autoplay setting (C3); on unless turned off. */
 let autoplay: Autoplay | null = null;
 
-/** Start autoplay (AP4): it answers the player's signals that nothing is on the way (queueLow). Once. */
+/** Start autoplay (AP4): it answers the player's "running low" signals. Once. */
 function startAutoplay(): Autoplay {
   autoplay ??= createAutoplay({
     player,
     catalog: () => catalog.tracks.peek(),
     history: () => recent.peek(),
-    heard: async () => playedSince(history.peek(), await session.since()),
     showNsfw: () => showNsfw.peek(),
     signedIn: () => auth.signedIn(),
     blocked: () => block.blocked.peek() != null,
     removed: () => removed,
-    store: kv,
     playable: (t) => online.peek() || isSaved(t, savedOffline.peek()),
     radio: (ytId, next) => music.radio(ytId, next).then((page) => ({ tracks: musicTracks(page.items), next: page.next })),
     log: logError,
@@ -299,11 +257,6 @@ function startAutoplay(): Autoplay {
     if (catalog.tracks.value.length && currentId.value) untracked(() => a.ready());
   });
   return autoplay;
-}
-
-/** A station tuned in on the Radio tab starts a new chain: no station heard yet (autoplay's memory of them). */
-export function newStationChain(): void {
-  autoplay?.newStationChain();
 }
 
 /**
@@ -347,12 +300,9 @@ export function startPlayerPrefs(): void {
   });
 }
 
-/** The queue and Save's memory of the songs you queued (rule 8, kept with the phone's session): what a purge goes through. */
-const purgeable = () => [...state.peek().queue, ...state.peek().heardMine.map((h) => h.track)];
-
-/** Signed out: members-only tracks leave the queue and Save's memory (K5, S8). */
+/** Signed out: members-only tracks leave the queue (K5, S8). */
 function dropMembersFromQueue(): Promise<void> {
-  const ids = [...new Set(purgeable().filter((t) => t.membersOnly).map((t) => t.id))];
+  const ids = [...new Set(state.peek().queue.filter((t) => t.membersOnly).map((t) => t.id))];
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 
@@ -362,19 +312,18 @@ function dropNsfwAutoplay(): Promise<void> {
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 
-/** Local music turned off: its songs leave the queue and Save's memory (they can't play any more). */
+/** Local music turned off: its songs leave the queue (they can't play any more). */
 function dropLocalFromQueue(): Promise<void> {
-  const ids = [...new Set(purgeable().filter(isLocal).map((t) => t.id))];
+  const ids = [...new Set(state.peek().queue.filter(isLocal).map((t) => t.id))];
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 
 let purging = false;
 
-/** The queue or Save's memory holds a members-only (or local) track (recomputed only when the list itself changes). */
+/** The queue holds a members-only track (recomputed only when the list itself changes). */
 const queueList = computed(() => state.value.queue);
-const heardList = computed(() => state.value.heardMine);
-const queuedMembersOnly = computed(() => queueList.value.some((t) => t.membersOnly) || heardList.value.some((h) => h.track.membersOnly));
-const queuedLocal = computed(() => queueList.value.some(isLocal) || heardList.value.some((h) => isLocal(h.track)));
+const queuedMembersOnly = computed(() => queueList.value.some((t) => t.membersOnly));
+const queuedLocal = computed(() => queueList.value.some(isLocal));
 const localMusic = computed(() => settings.value.localMusic);
 
 /** Follow sign-outs and the NSFW setting for the queue (call once at startup). */

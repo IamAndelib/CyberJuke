@@ -49,6 +49,23 @@ internal object QueueOrder {
     }
 
     /**
+     * A shuffle play order with the [queued] indices right after [current] (see [placeNext]), and
+     * after them the rest of what is ahead: the list, then the [auto] (autoplay) indices, each in
+     * the order they have (shuffle mixes both). What is before [current] (played) stays as it is.
+     * Everything else keeps its relative order; idempotent like [placeNext].
+     */
+    fun arrange(order: IntArray, current: Int, queued: List<Int>, auto: List<Int>): IntArray {
+        val present = order.toHashSet()
+        val autoSet = auto.toHashSet()
+        val q = queued.filter { it != current && it in present && it !in autoSet }.toHashSet()
+        val at = order.indexOf(current)
+        val ahead = order.drop(at + 1).filter { it !in q }
+        val seq = order.take(at + 1).filter { it !in q } +
+            ahead.filter { it !in autoSet } + ahead.filter { it in autoSet } + order.filter { it in q }
+        return placeNext(seq.toIntArray(), current, queued.filter { it in q })
+    }
+
+    /**
      * Moves (`from` to `to`, Player.moveMediaItem semantics: the item ends up at `to`) that turn
      * the playlist 0..n-1 into [target], a permutation of 0..n-1. Selection-style: a position
      * that already holds the right item costs nothing, so moving k queued items takes about k
@@ -80,9 +97,6 @@ internal interface QueueHost<T> {
     /** -1 when the playlist is empty. */
     val currentIndex: Int
     val shuffleEnabled: Boolean
-
-    /** Repeat all is on (Player.REPEAT_MODE_ALL). */
-    val repeatAll: Boolean
 
     /** The "Add to queue" serial of the item at [index], 0 if it was not user-queued. */
     fun serialAt(index: Int): Long
@@ -130,40 +144,18 @@ internal interface QueueHost<T> {
 /**
  * The queue rules shared by web and native (tests/spec/queue-rules.json):
  * - "Add to queue" (play next, FIFO): queued tracks play right after the current track, first in
- *   first out (or as moved with ↑ ↓, [move]), shuffle or not, until each one plays or is removed.
- *   A manual jump keeps the still-queued tracks next: they move to just after the new current
- *   track, in the order they were going to play. Jumping to a queued track plays it; the others
- *   stay next.
+ *   first out, shuffle or not, until each one plays or is removed. A manual jump keeps the
+ *   still-queued tracks next: they move to just after the new current track, in the order they
+ *   were going to play. Jumping to a queued track plays it; the others stay next.
  * - A new list ([setList]) replaces the list and the autoplay tracks; the queued tracks stay
  *   next, in order (P1).
- * - Autoplay tracks ([addAutoplay]) play after the list in the order added; they are the list on
- *   the way, and moving on to one of them (played on to, or tapped) makes the current list start
- *   at it or at the first of them, whichever comes first in list order ([listStartIndex]; the
- *   songs before it are history; shuffled, the batch's songs before it stay ahead; a tap, shuffle or
- *   not, brings the list's unheard songs it jumped over along, at the new list's start, and leaves the
- *   heard ones behind it: [skipTo], A2). A radio's first suggestions join its list instead
- *   (joinList). Repeat all loops the list you're in:
- *   turning it on drops what's on the way (it comes back once repeat is off) and the songs before
- *   the current list, heard or not, keeping the playing song and the queued ones (the playing one, if
- *   you went back to it, leaves once another plays: [visit]), and autoplay adds nothing while it is
- *   on (Stations.mayAutoplay). Turning autoplay off drops what's on the way too,
- *   never the list you're in. A jump ahead ([skipTo]) keeps what it jumps over next, and the
- *   autoplay tracks after it. The played trim leaves the current list alone. A removed marker's
- *   song hands it to the next one that stays and isn't yours; an Undo puts a song back in its own list: a
- *   marker's own song gets the marker back ([regain]), and shuffled, a suggestion back before one
- *   on the way goes where that list starts (starting it if it left it).
+ * - Autoplay tracks ([addAutoplay]) play after the list in the order added. Repeat all loops what
+ *   you started: a list's autoplay tracks still to come go, a single song's stay (its radio, also with items queued by you). A
+ *   jump ahead ([skipTo]) keeps what it jumps over next, and the autoplay tracks after it.
  * - Played is what was heard ([heardUids]) before the current track in play order. Shuffle turned
- *   on mixes what hasn't played of the current list: what Played shows and earlier lists stay
- *   behind, the songs you walked back over stay next, as heard, and the rest of the current list
- *   (also the items before where it started) is mixed ahead of what's on the way, mixed on its own.
- *   Off puts the mixed ones back in list order, the others where they are ([rearranged]). New
- *   autoplay tracks go at the end, mixed among themselves.
- * - Repeat all never brings back a song you queued (rule 8): when the list loops, or a tap on a
- *   "From the top" row enters the next lap, the heard ones leave ([onTransition], [skipTo]), and the
- *   loop starts at the first song that stays ([startLap]).
- * - Save's memory ([heardMine], rule 8): each song you queued as it first plays, with the song current before it,
- *   kept when Repeat all takes it out of the queue; a new list ([setList]) starts it over, ✕ ([remove]) forgets one
- *   and its Undo brings it back, and [removeIds] forgets those ids (signing out: members-only songs).
+ *   on mixes what hasn't played: what Played shows stays behind, in the order it played, and
+ *   everything else is mixed ahead (Up next, and the list items before where the list started),
+ *   the list ahead of the autoplay tracks. New autoplay tracks go at the end, mixed among themselves.
  *
  * Pending items are tracked by serial (not mediaId), so the same track queued twice stays two
  * entries. [pending]'s iteration order is their play order. Not thread-safe: call it on the
@@ -179,127 +171,6 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
     /** The uids of the items of this list that have been current: heard ("Played" shows the ones before the current one). */
     private val heard = HashSet<Long>()
     val heardUids: Set<Long> get() = heard
-
-    /** The uids heard in this lap: all of them until Repeat all starts the list over ([dropHeardMine]; a restored session's too). */
-    private val lap = HashSet<Long>()
-    val lapUids: Set<Long> get() = lap
-
-    /**
-     * Where the current list starts and where the one on the way does, by uid (0: unset, so the
-     * list starts at its first song and nothing is on the way). Removals happen outside the
-     * queue (PlaybackService), so [last] remembers the list order (uid, id) to hand a gone marker
-     * to the next song that stays ([onPlaylistChanged]); [listLeft] is the id of the song the list
-     * start left and [nextLeft] of the last one that left the list on the way, so an Undo of one
-     * stays in its list ([regain]).
-     */
-    private var listStart = 0L
-    private var nextStart = 0L
-    private var last = emptyList<Pair<Long, String>>()
-    private var listLeft: String? = null
-    private var nextLeft: String? = null
-
-    /** Repeat all turned on while a song before the current list played (Previous took you back to it), by uid: it leaves once another plays (0: none). */
-    private var visit = 0L
-
-    /** A song you queued ([id], [item]) that played, and the id of the song current before it (null: none). */
-    data class Heard<T>(val id: String, val item: T, val after: String?)
-
-    /** The songs you queued as each first played since the list started ([heardMine]); [forgotten]: the ids removed with ✕. */
-    private val memory = ArrayList<Heard<T>>()
-    private val forgotten = HashSet<String>()
-
-    /** The id of the item current before this one (null: none). */
-    private var lastId: String? = null
-
-    /**
-     * Save's memory (rule 8): the songs you queued that played since this list started, in the order they first
-     * played, also those Repeat all took out of the queue; not those removed with ✕ (an Undo brings one back).
-     * Saved with the session ([restoreSession]).
-     */
-    val heardMine: List<Heard<T>> get() = memory.filter { it.id !in forgotten }
-
-    /** ✕ on the item at [index]: it goes, and a song you queued leaves Save's memory too ([heardMine]). */
-    fun remove(index: Int) {
-        // A copy still waiting to play leaves the one you heard remembered.
-        if (host.serialAt(index).let { it != 0L && it !in pending }) forgotten.add(host.idAt(index))
-        host.removeAt(index)
-    }
-
-    /** A song you queued is current: Save remembers it (again, if removed), with the song before it, once. */
-    private fun remember(index: Int) {
-        val id = host.idAt(index)
-        if (host.serialAt(index) != 0L) {
-            forgotten.remove(id)
-            if (memory.none { it.id == id }) memory.add(Heard(id, host.itemAt(index), lastId))
-            if (memory.size > HEARD_MINE_MAX) memory.removeAt(0)
-        }
-        lastId = id
-    }
-
-    /** An Undo put back a song you queued at [at]: Save remembers it again. */
-    private fun unforget(at: Int) {
-        if (at in 0 until host.count) forgotten.remove(host.idAt(at))
-    }
-
-    /** List index of the current list's first song. */
-    fun listStartIndex(): Int = indexOfUid(listStart).coerceAtLeast(0)
-
-    /** List index of the first song of the list on the way, -1 if none. */
-    fun nextStartIndex(): Int = indexOfUid(nextStart)
-
-    private fun indexOfUid(uid: Long): Int = if (uid == 0L) -1 else (0 until host.count).firstOrNull { host.uidAt(it) == uid } ?: -1
-
-    /** Whether making [index] current moves on: it is on the way, from its first song to the end of the list. */
-    private fun movesOn(index: Int): Boolean = nextStartIndex().let { it >= 0 && index >= it }
-
-    /**
-     * Moving on to [index]: the current list starts there or at the first song on the way, whichever
-     * comes first in list order (shuffled, that keeps the batch's songs before it ahead); nothing is on the way.
-     */
-    private fun moveOn(index: Int) {
-        listStart = host.uidAt(nextStartIndex().takeIf { it in 0 until index } ?: index)
-        nextStart = 0L
-        listLeft = null // the lists they left are history now
-        nextLeft = null
-    }
-
-    /** A marker's song went: it moves to the next one in list order that stays and isn't yours (S14), else the next that stays (none: unset). */
-    private fun reanchor() {
-        val live = (0 until host.count).map { host.uidAt(it) to host.idAt(it) }
-        val stays = live.mapTo(HashSet()) { it.first }
-        val mine = (0 until host.count).filter { host.serialAt(it) != 0L }.mapTo(HashSet(), host::uidAt)
-        fun marker(m: Long, left: (String) -> Unit = {}): Long {
-            if (m == 0L || m in stays) return m
-            val k = last.indexOfFirst { it.first == m }
-            if (k < 0) return 0L
-            left(last[k].second)
-            val after = last.drop(k + 1).filter { it.first in stays }
-            return (after.firstOrNull { it.first !in mine } ?: after.firstOrNull())?.first ?: 0L
-        }
-        last.dropWhile { nextStart == 0L || it.first != nextStart }.firstOrNull { it.first !in stays }?.let { nextLeft = it.second }
-        listStart = marker(listStart) { listLeft = it }
-        nextStart = marker(nextStart)
-        last = live
-    }
-
-    /** A marker at list index [i]: the first song from there that isn't yours, as the songs you queue belong to no list (rule 8, S14). */
-    private fun firstAt(i: Int): Long = host.uidAt((i until host.count).firstOrNull { host.serialAt(it) == 0L } ?: i)
-
-    /**
-     * An Undo put a song back at [at]: a marker's own song, right before the marker's song now (the songs you queued
-     * between don't count: S14), or last, the marker gone with it, takes it back: one on the way ([way]) the list on the
-     * way's, the others the current list's, which, shuffled, a played song of it right before its first song takes too
-     * ([ours]: its songs play in any order).
-     */
-    private fun regain(at: Int, way: Boolean = false, ours: Boolean = false) {
-        val rest = at + 1 until host.count
-        val after = (rest.firstOrNull { host.serialAt(it) == 0L } ?: rest.firstOrNull())?.let(host::uidAt) ?: 0L
-        if (way) {
-            if (after == nextStart && host.idAt(at) == nextLeft) nextStart = host.uidAt(at)
-        } else if (after == listStart && (host.idAt(at) == listLeft || ours && host.shuffleEnabled && after != 0L)) {
-            listStart = host.uidAt(at)
-        }
-    }
 
     private fun isHeard(index: Int): Boolean = host.uidAt(index).let { it != 0L && it in heard }
 
@@ -325,61 +196,21 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
     }
 
     private fun hear(index: Int) {
-        host.uidAt(index).takeIf { it != 0L }?.let { heard.add(it); lap.add(it) }
+        host.uidAt(index).takeIf { it != 0L }?.let { heard.add(it) }
     }
 
-    /** The current item is heard, unless only [passing] (it still moves on). */
-    private fun hearCurrent(passing: Boolean = false) {
+    /** The current item is heard. */
+    private fun hearCurrent() {
         val cur = host.currentIndex
-        if (cur !in 0 until host.count) return
-        if (!passing) {
-            hear(cur)
-            remember(cur)
-        }
-        if (movesOn(cur)) moveOn(cur)
+        if (cur in 0 until host.count) hear(cur)
     }
 
-    /** The uid of the item current at the last transition (0: none). */
-    private var lastUid = 0L
-
-    /** The uid of the current item if it was only passed over ([onTransition]), 0 otherwise: heard once it plays after all ([onReady]). */
-    private var passed = 0L
-
-    /**
-     * The current item changed (any reason): keep the pending ones right after it. [forward]: it
-     * moved on (a song's end, Next, an error skip, the crossfade's hand-over). Forward to an item
-     * before the last one in play order with Repeat all on is the loop: the heard songs you queued
-     * leave (rule 8), and the lap starts at its first song that stays ([startLap]). Previous and a
-     * tap walk back, so they stay. The song Repeat all came on during, from before the current list
-     * ([onRepeatModeChanged]), leaves once another plays. [passing]: the item is only passed over (offline,
-     * not saved, a saved one ahead: OfflineNext.passesOver), so it isn't heard nor remembered for Save (D13).
-     * Returns true when it moved playback on itself ([startLap]): that move's own transition follows.
-     */
-    fun onTransition(forward: Boolean, passing: Boolean = false): Boolean {
-        if (replacing) return false
-        val cur = playPos(host.currentIndex)
-        val looped = forward && host.repeatAll && cur >= 0 && cur <= playPos(indexOfUid(lastUid))
-        val movedOn = looped && startLap()
-        hearCurrent(passing)
-        if (looped) dropHeardMine(hearPlaying = !passing)
-        passed = if (passing && host.currentIndex in 0 until host.count) host.uidAt(host.currentIndex) else 0L
-        if (visit != 0L && host.currentIndex in 0 until host.count && host.uidAt(host.currentIndex) != visit) {
-            indexOfUid(visit).takeIf { it >= 0 }?.let(host::removeAt)
-            visit = 0L
-        }
-        lastUid = if (host.currentIndex in 0 until host.count) host.uidAt(host.currentIndex) else 0L
-        prune()
-        if (host.shuffleEnabled) enforceShuffleOrder() else enforceLinearOrder()
-        return movedOn
-    }
-
-    /** The current item is ready to play: one only passed over that loads after all (the network came back) is heard now, and no longer waits if you queued it. */
-    fun onReady() {
-        val cur = host.currentIndex
-        if (passed == 0L || cur !in 0 until host.count || host.uidAt(cur) != passed) return
-        passed = 0L
+    /** The current item changed (any reason): keep the pending ones right after it. */
+    fun onTransition() {
+        if (replacing) return
         hearCurrent()
         prune()
+        if (host.shuffleEnabled) enforceShuffleOrder() else enforceLinearOrder()
     }
 
     /**
@@ -388,7 +219,6 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
      */
     fun onPlaylistChanged() {
         if (replacing) return
-        reanchor()
         prune()
         if (!host.shuffleEnabled) resortByList()
         // Additions re-randomise the shuffle order around our items; put them back next.
@@ -397,32 +227,29 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
     }
 
     /**
-     * Toggling shuffle keeps the queued tracks next in both directions ([rearranged], as on the web;
-     * Spotify, YouTube Music). Turned on, it is a fresh shuffle (Media3 would keep the last one) of
-     * what hasn't played of the current list. Turned off, the playlist moves into the same parts in
-     * list order, which Media3 then plays: turning shuffle off skips none and brings no heard song
-     * ahead again ([unshuffle]).
+     * Toggling shuffle keeps the queued tracks next in both directions. Turned on, it is a fresh
+     * shuffle (Media3 would keep the last one) of what hasn't played; what Played shows stays
+     * behind, in the order it played (as on the web; Spotify, YouTube Music).
      */
     fun onShuffleModeChanged(enabled: Boolean) {
         prune()
-        if (enabled) shuffleFromCurrent() else unshuffle()
+        if (enabled) shuffleFromCurrent(keepBefore = true) else enforceLinearOrder()
     }
 
     /**
      * Inserts [items] after the current item and after the earlier queued ones. Returns the
-     * list index they were inserted at. With nothing playing, the first one plays as a list of
-     * one, without the queued-by-you mark (serial 0), and the rest are queued after it.
+     * list index they were inserted at.
      */
     fun queueNext(items: List<T>): Int {
         if (items.isEmpty()) return -1
         prune()
+        val serials = items.map { nextSerial++ }
         if (host.count == 0) {
-            val serials = listOf(0L) + items.drop(1).map { nextSerial++ }
             host.insertTagged(null, items, serials)
-            pending.addAll(serials.drop(1))
+            pending.addAll(serials)
+            prune()
             return 0
         }
-        val serials = items.map { nextSerial++ }
         // Linear order: earlier queued items sit right after the current one, so the new ones
         // go after that block. With shuffle on the list position only matters once shuffle is
         // turned off again; the shuffle order is fixed up below.
@@ -440,17 +267,10 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
      */
     fun setList(items: List<T>, start: Int, positionMs: Long = 0L) {
         prune()
-        memory.clear()
-        forgotten.clear()
         val keptIdx = pendingIndices()
         val kept = keptIdx.map { host.itemAt(it) }
         val keptSerials = keptIdx.map { host.serialAt(it) }
         pending.retainAll(keptSerials.toHashSet())
-        visit = 0L
-        listStart = 0L
-        nextStart = 0L
-        listLeft = null
-        nextLeft = null
         if (items.isEmpty()) {
             pending.clear()
             host.setItems(emptyList(), emptyList(), 0, 0L)
@@ -458,7 +278,6 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
         }
         val s = start.coerceIn(0, items.size - 1)
         heard.clear()
-        lap.clear()
         val list = ArrayList<T>(items.size + kept.size)
         val serials = ArrayList<Long>(items.size + kept.size)
         list.addAll(items.subList(0, s + 1))
@@ -476,99 +295,50 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
      * A saved session put back (LastSession): [sections] says what each item was, [start] is
      * current at [positionMs], and the shuffle play [order] it had comes back when it still fits
      * (shuffle on). The queued items stay next, in the order they were going to play; the
-     * [heard] ones (one flag per item, or none) are heard again; [listStart] and [nextStart] are
-     * the list indices of the markers (0, -1: unset). The [mine] ones (one flag per item, or none)
-     * keep the queued-by-you mark, a serial, without waiting again. Save's memory comes back as [heardMine].
+     * [heard] ones (one flag per item, or none) are heard again.
      */
-    fun restoreSession(items: List<T>, sections: List<Section>, start: Int, positionMs: Long, order: IntArray?, heard: List<Boolean> = emptyList(), listStart: Int = 0, nextStart: Int = -1, mine: List<Boolean> = emptyList(), heardMine: List<Heard<T>> = emptyList()) {
+    fun restoreSession(items: List<T>, sections: List<Section>, start: Int, positionMs: Long, order: IntArray?, heard: List<Boolean> = emptyList()) {
         require(sections.size == items.size) { "one section per item" }
         pending.clear()
-        memory.clear()
-        memory.addAll(heardMine.takeLast(HEARD_MINE_MAX))
-        forgotten.clear()
         this.heard.clear()
-        lap.clear()
-        visit = 0L
-        this.listStart = 0L
-        this.nextStart = 0L
-        listLeft = null
-        nextLeft = null
         if (items.isEmpty()) {
             host.setItems(emptyList(), emptyList(), 0, 0L)
             return
         }
         val s = start.coerceIn(0, items.size - 1)
-        val serials = sections.mapIndexed { i, sec -> if ((sec == Section.QUEUED && i != s) || mine.getOrElse(i) { false }) nextSerial++ else 0L }
+        val serials = sections.mapIndexed { i, sec -> if (sec == Section.QUEUED && i != s) nextSerial++ else 0L }
         host.setItems(items, serials, s, positionMs, sections.map { it == Section.AUTO })
-        this.listStart = if (listStart in 1 until items.size) host.uidAt(listStart) else 0L
-        this.nextStart = if (nextStart in items.indices) host.uidAt(nextStart) else 0L
         for (i in items.indices) if (heard.getOrElse(i) { false }) hear(i)
         hearCurrent()
         if (host.shuffleEnabled && order != null && QueueOrder.isPermutation(order, items.size)) {
             host.setShuffleOrder(order)
         }
-        // Only the queued ones wait: a song you queued that played and is ahead again (Previous) is a list song.
-        for (i in upcoming()) if (sections[i] == Section.QUEUED) pending.add(host.serialAt(i))
+        for (i in upcoming()) host.serialAt(i).takeIf { it != 0L }?.let { pending.add(it) }
         if (host.shuffleEnabled) enforceShuffleOrder() else enforceLinearOrder()
-        // Restored under Repeat all on a song Previous took you back to: it still leaves once another plays.
-        markVisit()
-    }
-
-    /** Shuffle on (or a new list, shuffled): a fresh shuffle order from the list order it plays in now ([rearranged]). */
-    private fun shuffleFromCurrent() {
-        if (!host.shuffleEnabled || host.currentIndex !in 0 until host.count) return
-        host.setShuffleOrder(rearranged(IntArray(host.count) { it }, mix = true))
     }
 
     /**
-     * Shuffle off: the playlist moves into the order [rearranged] makes from the shuffle order it had.
-     * The current list then starts at its first song in that order that isn't one you queued, so none
-     * of its songs falls into history.
+     * Shuffle on: a shuffle order from the current item (then the usual rules). [keepBefore]: what
+     * Played showed stays first, the items heard before the current one in the order they played
+     * (shuffle was off: list order), and all the others are mixed ahead: Up next, also the ones
+     * before where the list started; a new list has all the others ahead.
      */
-    private fun unshuffle() {
-        if (host.currentIndex !in 0 until host.count) return
-        val target = rearranged(host.shuffleOrder() ?: IntArray(host.count) { it }, mix = false)
-        val (start, way) = listStartIndex() to nextStartIndex()
-        val queued = pendingIndices()
-        val first = target.firstOrNull { it >= start && (way < 0 || it < way) && it !in queued }?.let(host::uidAt)
-        for ((from, to) in QueueOrder.moves(target)) host.moveItem(from, to)
-        if (listStart != 0L && first != null) listStart = first
-    }
-
-    /**
-     * The play order shuffle turned on or off makes from [order], the one it had (list indices). What
-     * stays where it is, in the order it had: behind, what Played shows and earlier lists' songs
-     * (before the current list's marker); ahead, the songs you walked back over (heard in this lap:
-     * the next lap of Repeat all is all to come) and earlier lists'. Then: the current item, the queued ones
-     * next, the walked-back ones, the current list's other songs (also those before where it
-     * started), what's on the way; the last two each mixed on its own if [mix], else in list order.
-     */
-    private fun rearranged(order: IntArray, mix: Boolean): IntArray {
+    private fun shuffleFromCurrent(keepBefore: Boolean = false) {
+        if (!host.shuffleEnabled) return
         val cur = host.currentIndex
-        val p = order.indexOf(cur)
-        val (start, way) = listStartIndex() to nextStartIndex()
-        val queued = pendingIndices()
-        // Sets and a position map, not List.contains / indexOf in the loops: linear in a long queue.
-        val inQueued = queued.toHashSet()
-        val posOf = HashMap<Int, Int>(order.size * 2).apply { order.forEachIndexed { k, i -> put(i, k) } }
-        val kept = order.filterIndexed { k, i -> i != cur && i !in inQueued && (i < start || if (k < p) isHeard(i) else host.uidAt(i) in lap) }
-        val inKept = kept.toHashSet()
-        val (behind, back) = kept.partition { posOf.getValue(it) < p }
-        val (onWay, list) = (0 until host.count).filter { it != cur && it !in inQueued && it !in inKept }.partition { way >= 0 && it >= way }
-        fun part(songs: List<Int>) = if (mix) songs.shuffled(random) else songs
-        return (behind + cur + queued + back + part(list) + part(onWay)).toIntArray()
+        if (cur !in 0 until host.count) return
+        val before = if (keepBefore) (0 until cur).filter(::isHeard) else emptyList()
+        val kept = before.toHashSet()
+        val ahead = (0 until host.count).filter { it != cur && it !in kept }.shuffled(random)
+        val first = (before + cur + ahead).toIntArray()
+        host.setShuffleOrder(QueueOrder.arrange(first, cur, pendingIndices(), autoIndices()))
     }
 
-    /**
-     * Autoplay: appends [items] after everything else (shuffled: mixed among themselves). They are
-     * the list on the way, unless [joinList] (a radio's first ones) or one is on the way already.
-     */
-    fun addAutoplay(items: List<T>, joinList: Boolean = false) {
+    /** Autoplay: appends [items] after everything else (shuffled: mixed among themselves). */
+    fun addAutoplay(items: List<T>) {
         if (items.isEmpty()) return
         host.insertAuto(null, items)
         val n = host.count
-        if (!joinList && nextStart == 0L) nextStart = host.uidAt(n - items.size)
-        hearCurrent() // with nothing playing, the first one became current: it moves on
         placeAhead((n - items.size until n).toList(), null)
         enforceShuffleOrder()
     }
@@ -606,18 +376,12 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
 
     /**
      * Undo of a removal (K3): puts [item] back as [section], right before the first item ahead
-     * of the current one (play order) that is the song that followed it: the item at [beforeIndex] if it
-     * still has id [beforeId] (a station coming round again repeats ids), else the first with that id (a queued
-     * item only before a queued one, the others never before one); with no such item, at the end of that
-     * section (a list item after the last list item ahead, its suggestion last). It never lands at or before the
-     * current item, a queued item never lands after list items, and a list item (its suggestions too,
-     * [auto]) never at or past the start of what's on the way (S6). It keeps the queued-by-you mark
-     * ([mine]: it played, then Previous brought it ahead again; a serial, never pending: it has played),
-     * the autoplay tag ([auto]) and its heard state ([heard]); one of an earlier list ([earlier]) goes back
-     * into it, before the current list's marker in list order. Shuffled, a list item goes back in list order
-     * before the song after it there ([listBeforeIndex] and [listBeforeId], matched as [beforeIndex]), within its list (rule 4).
+     * of the current one (play order) that has id [beforeId] (a queued item only before a queued
+     * one, the others never before one); with no such item, at the end of that section (a list
+     * item after the last list item ahead). It never lands at or before the current item, and a
+     * queued item never lands after list items.
      */
-    fun restore(item: T, section: Section, beforeId: String?, mine: Boolean = false, beforeIndex: Int = -1, auto: Boolean = false, heard: Boolean = false, earlier: Boolean = false, listBeforeId: String? = null, listBeforeIndex: Int = -1) {
+    fun restore(item: T, section: Section, beforeId: String?) {
         prune()
         if (host.count == 0) {
             when (section) {
@@ -635,7 +399,7 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
             host.isAutoAt(i) -> Section.AUTO
             else -> Section.LIST
         }
-        val anchor = anchorOf(beforeId, beforeIndex, up.filter { (sectionAt(it) == Section.QUEUED) == (section == Section.QUEUED) })
+        val anchor = beforeId?.let { id -> up.firstOrNull { (sectionAt(it) == Section.QUEUED) == (section == Section.QUEUED) && host.idAt(it) == id } }
         when (section) {
             Section.QUEUED -> {
                 val serial = nextSerial++
@@ -651,97 +415,57 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
                 pending.clear()
                 pending.addAll(order)
                 host.insertTagged(at, listOf(item), listOf(serial))
-                unforget(at)
                 if (host.shuffleEnabled) enforceShuffleOrder() else enforceLinearOrder()
             }
             Section.AUTO -> {
                 // The list index is the place in list order; with shuffle on, right before the
-                // anchor, else at the very end. Shuffled, before one on the way, where that list
-                // starts: it takes it back if it left it ([regain]), else it ends yours.
-                val at = anchor?.let { a -> nextStartIndex().takeIf { host.shuffleEnabled && it in 0..a } ?: a }
-                host.insertAuto(at, listOf(item))
-                regain(at ?: (host.count - 1), way = true)
-                if (at != null) placeAhead(listOf(at), anchor + 1) else placeLast(host.count - 1)
+                // anchor, else at the very end.
+                host.insertAuto(anchor, listOf(item))
+                if (anchor != null) placeAhead(listOf(anchor), anchor + 1) else placeLast(host.count - 1)
                 enforceShuffleOrder()
             }
             Section.LIST -> if (!host.shuffleEnabled) {
                 // Linear: [current][queued], then the list and autoplay (a tapped one among the
-                // list); the end of the list part is after its last item ahead, and before what's on the way.
-                val end = anchor ?: if (auto) host.count else up.lastOrNull { sectionAt(it) == Section.LIST }?.plus(1) ?: afterQueuedRun()
-                val at = (nextStartIndex().takeIf { it >= 0 }?.coerceAtMost(end) ?: end).let { if (earlier) minOf(it, listStartIndex()) else it }
-                insert(at, item, mine, auto)
-                if (heard) hear(at)
-                regain(at)
+                // list); the end of the list part is after its last item ahead.
+                val at = anchor ?: up.lastOrNull { sectionAt(it) == Section.LIST }?.plus(1) ?: afterQueuedRun()
+                host.insertTagged(at, listOf(item), listOf(0L))
             } else {
-                restoreShuffledListItem(item, anchor, mine, auto, heard, earlier, anchorOf(listBeforeId, listBeforeIndex, 0 until host.count))
+                restoreShuffledListItem(item, anchor)
             }
         }
     }
 
     /**
-     * The Undo's anchor among [among]: the item at [index] if it still has [id] (by entry), else the first
-     * with [id] (the index moved on); null when that isn't one of them.
+     * Undo of removing a played item: back among the played, right before the played item
+     * [beforeId] (play order), else right before the current one; a list item again.
      */
-    private fun anchorOf(id: String?, index: Int, among: Iterable<Int>): Int? {
-        if (id == null) return null
-        if (index in 0 until host.count && host.idAt(index) == id) return index.takeIf { it in among }
-        return among.firstOrNull { host.idAt(it) == id }
-    }
-
-    /** Inserts [item] at [at]: an autoplay item ([auto]), else a list one, with the queued-by-you mark if [mine]. */
-    private fun insert(at: Int, item: T, mine: Boolean, auto: Boolean) {
-        if (auto) host.insertAuto(at, listOf(item)) else host.insertTagged(at, listOf(item), listOf(if (mine) nextSerial++ else 0L))
-        if (mine) unforget(at)
-    }
-
-    /**
-     * Undo of removing a played item: back among the played, right before the song that followed it
-     * ([beforeIndex] and [beforeId], as in [restore]) among every item before the current one (play order),
-     * heard or not (a "From the top" lap moved by hand, a list started mid-way), else right before the
-     * current one; with its autoplay tag ([auto]), or a list item with the queued-by-you mark (a serial,
-     * never pending: it has played) when it had it, [mine]. A "From the top" item ([top]) the same, but unheard.
-     * One of an earlier list ([earlier]) goes back into it, before the current list's marker in list order.
-     */
-    fun restorePlayed(item: T, beforeId: String?, mine: Boolean, top: Boolean = false, beforeIndex: Int = -1, auto: Boolean = false, earlier: Boolean = false) {
+    fun restorePlayed(item: T, beforeId: String?) {
         prune()
         val cur = host.currentIndex
         if (cur !in 0 until host.count) return host.insertTagged(null, listOf(item), listOf(0L))
-        val next = anchorOf(beforeId, beforeIndex, behind()) ?: cur
-        // Shuffled, the song after it in play order can be of the current list, after its marker.
-        val at = if (earlier) minOf(next, listStartIndex()) else next
-        insert(at, item, mine, auto)
-        if (!top) hear(at)
-        regain(at, ours = !earlier)
+        val at = beforeId?.let { id -> played().firstOrNull { host.idAt(it) == id } } ?: cur
+        host.insertTagged(at, listOf(item), listOf(0L))
+        hear(at)
         if (!host.shuffleEnabled) return
         // Inserted at a random place in the shuffle order (Media3's): right before what follows it.
         val order = host.shuffleOrder()?.toMutableList() ?: return
         order.remove(at)
-        order.add(order.indexOf(next + 1), at)
+        order.add(order.indexOf(at + 1), at)
         host.setShuffleOrder(QueueOrder.placeNext(order.toIntArray(), host.currentIndex, pendingIndices()))
     }
 
-    /**
-     * Shuffle on: in list order (what shuffle off plays) right before [follows], the song after it there,
-     * within the list you're in (else at its end, before what's on the way); one of an earlier list before its
-     * marker. The shuffle order decides when it plays: before [anchor], else after the last list item ahead,
-     * else after the queued run (a suggestion: last); never at or past the first item on the way.
-     */
-    private fun restoreShuffledListItem(item: T, anchor: Int?, mine: Boolean, auto: Boolean, heard: Boolean, earlier: Boolean, follows: Int?) {
-        val start = listStartIndex()
-        val end = nextStartIndex().takeIf { it >= 0 } ?: host.count
-        val at = minOf(follows?.let { if (earlier) it else maxOf(it, start) } ?: host.count, end).let { if (earlier) minOf(it, start) else it }
-        insert(at, item, mine, auto)
-        if (heard) hear(at)
-        regain(at)
+    /** Shuffle on: the list index only matters later; the shuffle order decides when it plays. */
+    private fun restoreShuffledListItem(item: T, anchor: Int?) {
+        val at = (0 until host.count).firstOrNull { host.isAutoAt(it) } ?: host.count
+        host.insertTagged(at, listOf(item), listOf(0L))
         val order = host.shuffleOrder() ?: return
         val anchorNow = anchor?.let { if (it >= at) it + 1 else it }
         val rest = order.filter { it != at }.toMutableList()
         val cur = host.currentIndex
         val curPos = rest.indexOf(cur)
-        val pend = pendingIndices().toHashSet()
-        val way = nextStartIndex()
-        val pos = anchorNow?.let { rest.indexOf(it) }?.takeIf { it > curPos } ?: if (auto) rest.size else run {
+        val pos = anchorNow?.let { rest.indexOf(it) }?.takeIf { it > curPos } ?: run {
             // After the last list item ahead, else right after the current item's queued run.
+            val pend = pendingIndices().toHashSet()
             var lastList = -1
             for (k in curPos + 1 until rest.size) if (rest[k] !in pend && !host.isAutoAt(rest[k])) lastList = k
             if (lastList >= 0) {
@@ -752,8 +476,7 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
                 q
             }
         }
-        val onWay = if (way < 0) -1 else (curPos + 1 until rest.size).firstOrNull { rest[it] >= way } ?: -1
-        rest.add(if (onWay >= 0) minOf(pos, onWay) else pos, at)
+        rest.add(pos, at)
         val desired = QueueOrder.placeNext(rest.toIntArray(), cur, pendingIndices())
         if (!desired.contentEquals(order)) host.setShuffleOrder(desired)
     }
@@ -774,8 +497,6 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
      * pauses).
      */
     fun removeIds(ids: Set<String>): Removal {
-        // Save's memory forgets them too, also those no longer in the queue.
-        forgotten.addAll(ids)
         if (ids.isEmpty() || host.count == 0) return Removal(0, false)
         prune()
         var stopped = false
@@ -798,9 +519,7 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
     fun trimPlayedAuto(keep: Int): Int {
         val played = played().filter { host.isAutoAt(it) }
         if (played.size <= keep) return 0
-        // None of the current list: it starts where its marker is in list order (shuffled, its songs play in any order).
-        val start = if (listStart != 0L) listStartIndex() else Int.MAX_VALUE
-        val gone = played.take(played.size - keep).filter { it < start }.sortedDescending()
+        val gone = played.take(played.size - keep).sortedDescending()
         for (i in gone) host.removeAt(i)
         return gone.size
     }
@@ -808,151 +527,33 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
     /** Items still to come (after the current one in play order). */
     fun ahead(): Int = upcoming().size
 
-    /** Removes the list on the way (its items that aren't queued): autoplay off, or repeat all. */
-    fun dropOnTheWay() {
-        val way = nextStartIndex()
-        if (way >= 0) drop { it >= way }
-        nextStart = 0L
-        nextLeft = null
+    /** Removes the autoplay items still to come; returns how many went. */
+    fun dropUpcomingAuto(): Int {
+        val gone = upcoming().filter { host.isAutoAt(it) }.sortedDescending()
+        for (i in gone) host.removeAt(i)
+        return gone.size
     }
 
     /**
-     * Repeat all loops the list you're in: what's on the way and the history before it go (not the playing item or the
-     * queued ones). The playing one, if it is before the list and not yours, goes once another plays ([onTransition]).
+     * Repeat all loops what you started: a list's autoplay items still to come go (they come back
+     * once repeat is off); a single song's are its radio, the loop itself, and stay, also with
+     * items queued by you.
      */
     fun onRepeatModeChanged(repeatAll: Boolean) {
-        visit = 0L
-        if (!repeatAll) return
-        dropOnTheWay()
-        drop { it < listStartIndex() }
-        markVisit()
-    }
-
-    /** With Repeat all on, the playing song before the current list, not yours, is a visit: it leaves once another plays ([onTransition]). */
-    private fun markVisit() {
-        val cur = host.currentIndex
-        if (host.repeatAll && cur in 0 until host.count && host.serialAt(cur) == 0L && cur < listStartIndex()) visit = host.uidAt(cur)
-    }
-
-    /**
-     * The loop: Media3 goes to the first item in play order, which may be a heard song you queued
-     * (it leaves, [dropHeardMine]). Then the first one that stays plays: that one loop isn't gapless.
-     * Returns true when it seeks.
-     */
-    private fun startLap(): Boolean {
-        if (staysAtLoop(host.currentIndex)) return false
-        host.seekTo(lapStart() ?: return false)
-        return true
-    }
-
-    /**
-     * Where moving on to [index] lands (a crossfade fades into it: PlaybackService): the loop, Repeat all
-     * going back in play order onto a heard song you queued, lands where [startLap] would seek to.
-     */
-    fun landing(index: Int): Int {
-        if (index !in 0 until host.count || !host.repeatAll || staysAtLoop(index) || playPos(index) >= playPos(host.currentIndex)) return index
-        return lapStart() ?: index
-    }
-
-    private fun staysAtLoop(index: Int) = host.serialAt(index) == 0L || !isHeard(index)
-
-    /** The first item in play order that stays at the loop, null if none. */
-    private fun lapStart(): Int? =
-        ((if (host.shuffleEnabled) host.shuffleOrder() else null) ?: IntArray(host.count) { it }).firstOrNull(::staysAtLoop)
-
-    /** Repeat all's next lap: the heard songs you queued leave, all but the playing one (rule 8), and only the playing one is heard this lap (unless [hearPlaying] is false: it is only passed over). */
-    private fun dropHeardMine(hearPlaying: Boolean = true) {
-        drop { host.serialAt(it) != 0L && isHeard(it) }
-        lap.clear()
-        if (hearPlaying && host.currentIndex in 0 until host.count) hear(host.currentIndex)
-    }
-
-    /** Removes the items [gone] picks by list index, except the playing one and the queued ones. */
-    private inline fun drop(gone: (Int) -> Boolean) {
-        val out = (0 until host.count).filter { it != host.currentIndex && host.serialAt(it) !in pending && gone(it) }
-        for (i in out.asReversed()) host.removeAt(i)
+        val queued = pendingIndices().toHashSet()
+        if (repeatAll && (0 until host.count).count { !host.isAutoAt(it) && it !in queued } > 1) dropUpcomingAuto()
     }
 
     /**
      * A user jump to [index]. An item further ahead plays now and what it jumps over stays next
-     * (YouTube Music): it moves to right after the current one first. A jump that moves on, shuffle
-     * or not, brings along only the current list's unheard songs it jumped over; the others stay
-     * behind it, in Played (A2). Shuffled, from a song before the current list (Previous took you there) to one
-     * of it, the earlier lists' heard songs it jumps over stay behind it too. [lap]: a tap on a "From the top" row enters
-     * the next lap, so the heard songs you queued leave, as at the loop. Returns true when it is an autoplay item: more
-     * follow from it, after the autoplay items still after it, which stay.
+     * (YouTube Music): it moves to right after the current one first. Returns true when it is an
+     * autoplay item: more follow from it, after the autoplay items still after it, which stay.
      */
-    fun skipTo(index: Int, lap: Boolean = false): Boolean {
+    fun skipTo(index: Int): Boolean {
         if (index !in 0 until host.count) return false
-        val on = movesOn(index) // before it moves next: its place in the list is what counts
-        val (start, way) = listStartIndex() to nextStartIndex()
-        val up = upcoming()
-        // From a song before the current list (Previous took you there) to one of it.
-        val back = host.currentIndex in 0 until start && index >= start
-        // Moving on, what it jumps over that comes along: the list on the way's and the current list's unheard (this lap); not the heard ones nor earlier lists'.
-        // Shuffled, back into the current list, the earlier lists' heard songs it jumps over stay behind it too (unshuffled they join the list it starts there).
-        val jumped = if (on || back && host.shuffleEnabled) up.take(up.indexOf(index).coerceAtLeast(0)).filter { host.serialAt(it) !in pending } else emptyList()
-        val comes = { i: Int -> i >= way || i >= start && host.uidAt(i) !in this.lap }
-        val to = if (up.indexOf(index) > 0) bringNext(index, jumped.filter { if (on) !comes(it) else it < start && isHeard(it) }) else index
-        // Shuffled, the list's order is untouched so far: the current list's songs that come along move.
-        if (on && host.shuffleEnabled) bringJumpedOver(jumped.filter { it < way && comes(it) }.sorted())
-        // From a song before the current list (Previous took you there), a song of it moves before its first one: it starts there now.
-        if (index >= start && to < listStartIndex()) listStart = host.uidAt(to)
-        host.seekTo(to)
-        if (on && nextStart != 0L) moveOn(host.currentIndex) // the transition may have moved on already
-        if (lap) dropHeardMine()
+        host.seekTo(if (upcoming().indexOf(index) > 0) bringNext(index) else index)
         val cur = host.currentIndex
         return cur in 0 until host.count && host.isAutoAt(cur)
-    }
-
-    /**
-     * Up next's ↑ ↓: moves the item at [from] to where the item at [to] is. With shuffle off the list
-     * order is the play order ([onPlaylistChanged]). Shuffled, every other song keeps its place in play
-     * order, and a song you queued moved past another one plays in its new place, as shuffle never mixes
-     * them (rule 8): before or after it in play order, as the list may hold them elsewhere (a jump back
-     * leaves them where they were). Never across the line between two lists (S7): with its two ends on
-     * different sides of a marker it does nothing (but among the songs you queued, which belong to no
-     * list), and each line stays at its place in the list.
-     */
-    fun move(from: Int, to: Int) {
-        val (s, t) = host.serialAt(from) to host.serialAt(to)
-        // Among the songs you queued, which belong to no list: no line to cross, and the markers keep their songs.
-        val mineOnly = s in pending && t in pending
-        val (start, way) = listStartIndex() to nextStartIndex()
-        if (!mineOnly && listOf(start, way).any { it > 0 && (from >= it) != (to >= it) }) return
-        val order = if (host.shuffleEnabled) host.shuffleOrder() else null
-        if (host.shuffleEnabled && mineOnly) {
-            val queued = pending.toMutableList()
-            val down = queued.indexOf(s) < queued.indexOf(t)
-            queued.remove(s)
-            queued.add(queued.indexOf(t) + if (down) 1 else 0, s)
-            pending.clear()
-            pending.addAll(queued)
-        }
-        host.moveItem(from, to)
-        if (!mineOnly && listStart != 0L) listStart = firstAt(start)
-        if (!mineOnly && way >= 0) nextStart = firstAt(way)
-        // Media3 keeps the shuffle order by index on a move (ShuffleOrder.cloneAndMove leaves it as it is): put it back by item.
-        val now = { i: Int -> if (i == from) to else if (i in from..to) i - 1 else if (i in to..from) i + 1 else i }
-        order?.let { o -> host.setShuffleOrder(IntArray(o.size) { now(o[it]) }) }
-    }
-
-    /**
-     * Shuffled, a tap that moves on: the current list's unheard songs it jumped over ([kept], in list
-     * order) come along. They go just before the list on the way, which starts at them; the play order
-     * stays as it was.
-     */
-    private fun bringJumpedOver(kept: List<Int>) {
-        val way = nextStartIndex()
-        if (kept.isEmpty()) return
-        val inKept = kept.toHashSet()
-        val rest = (0 until host.count).filter { it !in inKept }
-        val target = (rest.take(way - kept.size) + kept + rest.drop(way - kept.size)).toIntArray()
-        val (order, moves) = host.shuffleOrder() to QueueOrder.moves(target)
-        for ((from, to) in moves) host.moveItem(from, to) // Media3 keeps the shuffle order by index: put it back by item
-        val now = IntArray(target.size).also { for (k in target.indices) it[target[k]] = k }
-        if (moves.isNotEmpty()) order?.let { o -> host.setShuffleOrder(IntArray(o.size) { now[o[it]] }) }
-        nextStart = host.uidAt(way - kept.size)
     }
 
     /** Shuffle on: [index] plays last. */
@@ -964,26 +565,18 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
         host.setShuffleOrder(order.toIntArray())
     }
 
-    /** Moves [index] to play right after the current item, after [behind] (songs it jumped over that stay behind it: A2); returns where it is now. */
-    private fun bringNext(index: Int, behind: List<Int>): Int {
+    /** Moves [index] to play right after the current item; returns where it is now. */
+    private fun bringNext(index: Int): Int {
         val cur = host.currentIndex
-        val moving = behind + index
         if (!host.shuffleEnabled) {
-            val rest = (cur + 1 until host.count).filter { it !in moving }
-            for ((from, to) in QueueOrder.moves(((0..cur) + moving + rest).toIntArray())) host.moveItem(from, to)
-            return cur + 1 + behind.size
+            host.moveItem(index, cur + 1)
+            return cur + 1
         }
         val order = host.shuffleOrder()?.toMutableList() ?: return index
-        order.removeAll(moving)
-        order.addAll(order.indexOf(cur) + 1, moving)
+        order.remove(index)
+        order.add(order.indexOf(cur) + 1, index)
         host.setShuffleOrder(order.toIntArray())
         return index
-    }
-
-    /** [index]'s place in the play order, -1 for none. */
-    private fun playPos(index: Int): Int {
-        if (index !in 0 until host.count) return -1
-        return if (host.shuffleEnabled) host.shuffleOrder()?.indexOf(index) ?: index else index
     }
 
     /** List indices after the current item, in play order (repeat off). */
@@ -1002,19 +595,18 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
     }
 
     /** List indices before the current item in play order that were heard (oldest first). */
-    private fun played(): List<Int> = behind().filter(::isHeard)
-
-    /** List indices before the current item in play order, heard or not (oldest first). */
-    private fun behind(): List<Int> {
+    private fun played(): List<Int> {
         val n = host.count
         val cur = host.currentIndex
         if (n == 0 || cur !in 0 until n) return emptyList()
         if (host.shuffleEnabled) {
             val order = host.shuffleOrder()
-            if (order != null) return order.toList().subList(0, order.indexOf(cur))
+            if (order != null) return order.toList().subList(0, order.indexOf(cur)).filter(::isHeard)
         }
-        return (0 until cur).toList()
+        return (0 until cur).filter(::isHeard)
     }
+
+    private fun autoIndices(): List<Int> = (0 until host.count).filter { host.isAutoAt(it) }
 
     /** Index by serial for the pending items, in [pending] order, excluding the current item. */
     private fun pendingIndices(): List<Int> {
@@ -1028,14 +620,14 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
         return pending.mapNotNull { bySerial[it] }.filter { it != current }
     }
 
-    /** Drops entries that have played (now current, unless only [passed] over: it still waits) or are no longer in the playlist. */
+    /** Drops entries that have played (now current) or are no longer in the playlist. */
     fun prune() {
-        if (heard.isNotEmpty()) (0 until host.count).map { host.uidAt(it) }.toSet().let { heard.retainAll(it); lap.retainAll(it) }
+        if (heard.isNotEmpty()) heard.retainAll((0 until host.count).map { host.uidAt(it) }.toSet())
         if (pending.isEmpty()) return
         val present = HashSet<Long>()
         for (i in 0 until host.count) present.add(host.serialAt(i))
         val current = host.currentIndex
-        if (current in 0 until host.count && host.uidAt(current) != passed) present.remove(host.serialAt(current))
+        if (current in 0 until host.count) present.remove(host.serialAt(current))
         pending.retainAll(present)
     }
 
@@ -1071,10 +663,5 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val random
         val linear = IntArray(n) { it }
         val desired = QueueOrder.placeNext(linear, host.currentIndex, pendingIndices())
         for ((from, to) in QueueOrder.moves(desired)) host.moveItem(from, to)
-    }
-
-    companion object {
-        /** The most songs Save's memory keeps ([heardMine]; the oldest go first), as the web Queue's. */
-        const val HEARD_MINE_MAX = 200
     }
 }

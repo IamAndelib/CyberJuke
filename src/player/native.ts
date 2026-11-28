@@ -40,21 +40,6 @@ export interface NativeState {
   upNextIndex: number[];
   /** The list indices of the tracks before the current one in play order, oldest first, max 50. Absent from older natives: none. */
   prevIndex?: number[];
-  /** The list indices of the songs you queued, played or not (rule 8's mark). Absent from older natives: none. */
-  mineIndex?: number[];
-  /** The list indices of the next lap ("From the top"): repeat all only, play order from its first song to before the current one, without the songs you queued, the first 50. Absent from older natives: none. */
-  lapIndex?: number[];
-  /** The list indices of the upNextIndex entries heard in this lap (Previous walked back over them), for an Undo. Absent from older natives: none. */
-  heardIndex?: number[];
-  /** The list indices of the prevIndex and lapIndex entries added by autoplay, for an Undo. Absent from older natives: none. */
-  autoIndex?: number[];
-  /** Save's memory (rule 8): the songs you queued that played since the list started, also those that left the queue, each with the id of the song before it; at most 200. Absent from older natives: none. */
-  heardMine?: { track: NativeTrack; after: string | null }[];
-  /** True when the memory didn't change since the last event: heardMine is then omitted, keep the previous one. */
-  heardMineUnchanged?: boolean;
-  /** Queue index of the current list's first song, and of the first song of the autoplay on the way (-1: none). Absent from older natives: 0 and -1. */
-  listStart?: number;
-  nextStart?: number;
   /** The context the current list was started with (C2), null before the first. */
   context: { label: string; mode: 'radio' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */
@@ -95,9 +80,9 @@ interface JukePlayerPlugin {
   /** A new list. Tracks queued with queueNext stay next (P1); autoplay starts over from the start track (a Global one gets its radio natively). */
   setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; context?: { label: string; mode: 'radio' | 'list' } }): Promise<void>;
   /**
-   * Jukebox autoplay picks for `seedId` (after queueLow); dropped if the seed changed, autoplay is off, repeat all is on but for a radio's first batch (mayAutoplay), or a list is on the way already.
+   * Jukebox autoplay picks for `seedId` (after queueLow); dropped if the seed changed, autoplay is off, or repeat all is on but for a single song (mayAutoplay).
    * A station the Radio tab started (a `sig:…` seed in a list labelled `Signal Radio · <CALLSIGN>`) is not autoplay:
-   * queueLow and the next station come whatever the Autoplay setting (setAutoplay(false) keeps it too). A station's
+   * queueLow and its next rounds come whatever the Autoplay setting (setAutoplay(false) keeps them too). A station's
    * track in any other list (Liked, Recently played) is just a track.
    */
   addAutoplay(o: { tracks: NativeTrack[]; seedId: string }): Promise<void>;
@@ -107,16 +92,9 @@ interface JukePlayerPlugin {
   queueNext(o: { tracks: NativeTrack[] }): Promise<void>;
   /**
    * K3: Undo of a remove, back in its section before `beforeId` (else at the section's end), never at or
-   * before the current track, and a 'list' song never on the way; 'played' goes back before `beforeId` among every
-   * track before the current one, heard or not, else right before the current one; 'top' (a "From the top" row) the
-   * same, but unheard. `beforeIndex`: that song's list index, matched with its id first (Home's Shuffle's next round, or a
-   * station coming round again, repeats ids). A 'played' or 'list' track gets the queued-by-you mark back when `mine` (rule 8), the autoplay tag when
-   * `auto`, is heard again when `heard`, and goes back into an earlier list (before the current list's marker) when
-   * `earlier`. Shuffled, a 'list' song goes back in list order before `listBeforeId`, the song after it there (at `listBeforeIndex`,
-   * matched as beforeIndex), within its list. Older natives ignore beforeIndex, auto, heard, earlier and listBeforeId: by id, as a
-   * list song, unheard, by the song after it.
+   * before the current track; 'played' goes back before the played track `beforeId`, else right before the current one.
    */
-  restore(o: { track: NativeTrack; kind: 'played' | 'queued' | 'list' | 'autoplay' | 'top'; beforeId: string | null; beforeIndex?: number; mine?: true; auto?: true; heard?: true; earlier?: true; listBeforeId?: string; listBeforeIndex?: number }): Promise<void>;
+  restore(o: { track: NativeTrack; kind: 'played' | 'queued' | 'list' | 'autoplay'; beforeId: string | null }): Promise<void>;
   /** K5: remove every item with one of these ids (at most BRIDGE_MAX_ITEMS); the current one skips to the next that stays, or stops. */
   removeIds(o: { ids: string[] }): Promise<void>;
   removeItem(o: { index: number; expectId?: string }): Promise<void>;
@@ -135,10 +113,9 @@ interface JukePlayerPlugin {
   /**
    * A tap in Up next: it plays, also when paused (the caller sends play). A track further ahead
    * moves next first, so what it jumps over stays; queued tracks stay next; on an autoplay
-   * track the radio continues from it. `lap`: a "From the top" row, which enters the next lap:
-   * the heard songs you queued leave first.
+   * track the radio continues from it.
    */
-  skipToIndex(o: { index: number; expectId?: string; lap?: boolean }): Promise<void>;
+  skipToIndex(o: { index: number; expectId?: string }): Promise<void>;
   setShuffle(o: { enabled: boolean }): Promise<void>;
   setRepeat(o: { mode: RepeatMode }): Promise<void>;
   /**
@@ -235,7 +212,7 @@ interface JukePlayerPlugin {
   /** YouTube is refusing this network: playback paused, nothing is requested until `until`. */
   addListener(event: 'blocked', cb: (e: BlockedEvent) => void): Promise<{ remove: () => Promise<void> }>;
   addListener(event: 'unblocked', cb: (e: Record<string, never>) => void): Promise<{ remove: () => Promise<void> }>;
-  /** Nothing is on the way (as a list starts): send the next list with addAutoplay. `left` (tracks to go after the current one) is informational only. */
+  /** Autoplay has `left` (<= 5) Jukebox tracks to go: send more with addAutoplay. */
   addListener(event: 'queueLow', cb: (e: { left: number; seedId: string | null }) => void): Promise<{ remove: () => Promise<void> }>;
   /** The Global tracks in the queue (radio items, and after a reload every Global track), so they can be shown. */
   addListener(event: 'tracks', cb: (e: { tracks: NativeTrack[] }) => void): Promise<{ remove: () => Promise<void> }>;

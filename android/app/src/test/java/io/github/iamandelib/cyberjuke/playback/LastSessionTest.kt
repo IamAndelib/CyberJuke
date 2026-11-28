@@ -162,49 +162,11 @@ class LastSessionTest {
     }
 
     @Test
-    fun theListMarkersRoundTrip() {
-        val s = LastSession.of((0 until 6).map { entry(it) }, 3, 0L, 0L, false, null, 0, null, null, listStart = 2, nextStart = 5)!!
-        val back = LastSession.decode(s.encode())!!
-        assertEquals(2 to 5, back.listStart to back.nextStart)
-        assertEquals(s, back)
-        val none = LastSession.decode(session(3, 0).encode())!!
-        assertEquals(0 to -1, none.listStart to none.nextStart)
-    }
-
-    @Test
-    fun aVersion1FileHasNoMarkersSoTheListStartsAtZeroAndAutoplayAtItsFirstEntry() {
-        val old = JSONObject(session(6, 2).encode()).put("v", 1)
-        old.remove("listStart")
-        old.remove("nextStart")
-        val back = LastSession.decode(old.toString())!!
-        assertEquals(0 to 5, back.listStart to back.nextStart) // session(): the last entry is autoplay
-        val noAuto = JSONObject(old.toString())
-        noAuto.getJSONArray("tracks").getJSONObject(5).put("k", "l")
-        assertEquals(-1, LastSession.decode(noAuto.toString())!!.nextStart)
-        // A marker that points nowhere in a version 2 file is read as none.
-        val bad = JSONObject(session(3, 0).encode()).put("listStart", 9).put("nextStart", 9)
-        assertEquals(0 to -1, LastSession.decode(bad.toString())!!.let { it.listStart to it.nextStart })
-    }
-
-    @Test
-    fun markersOutsideTheSavedWindowAreClamped() {
-        val all = (0 until 1000).map { entry(it) }
-        // Window 400..899 around 500: the list start before it is its first entry, autoplay after it is none.
-        val s = LastSession.of(all, 500, 0L, 0L, false, null, 0, null, null, listStart = 10, nextStart = 950)!!
-        assertEquals(400, s.offset)
-        assertEquals(0 to -1, s.listStart to s.nextStart)
-        // Inside it, they are window indices; autoplay before it starts at the first entry.
-        val inside = LastSession.of(all, 500, 0L, 0L, false, null, 0, null, null, listStart = 450, nextStart = 600)!!
-        assertEquals(50 to 200, inside.listStart to inside.nextStart)
-        assertEquals(0, LastSession.of(all, 500, 0L, 0L, false, null, 0, null, null, listStart = 300, nextStart = 350)!!.nextStart)
-    }
-
-    @Test
     fun anythingBrokenIsDroppedNotHalfRestored() {
         val good = JSONObject(session(3, 0).encode())
         assertNull(LastSession.decode("not json"))
         assertNull(LastSession.decode("{}"))
-        assertNull(LastSession.decode(JSONObject(good.toString()).put("v", 3).toString()))
+        assertNull(LastSession.decode(JSONObject(good.toString()).put("v", 2).toString()))
         assertNull(LastSession.decode(JSONObject(good.toString()).put("index", 3).toString()))
         val badTrack = JSONObject(good.toString())
         badTrack.getJSONArray("tracks").getJSONObject(1).put("ytId", "https://evil")
@@ -268,45 +230,6 @@ class LastSessionTest {
     }
 
     @Test
-    fun theQueuedByYouMarkComesBack() {
-        // Rule 8: a song you queued keeps the mark after it played, and after a restart too.
-        val s = LastSession.of(listOf(entry(0).copy(mine = true, heard = true), entry(1)), 0, 0L, 0L, false, null, 0, null, null)!!
-        val back = LastSession.decode(s.encode())!!
-        assertEquals(s, back)
-        assertEquals(listOf(true, false), back.entries.map { it.mine })
-        // Still version 2: an older app reads the file and ignores the mark.
-        val o = JSONObject(s.encode())
-        assertEquals(2, o.getInt("v"))
-        // A file from before the mark has none.
-        val tracks = o.getJSONArray("tracks")
-        for (i in 0 until tracks.length()) tracks.getJSONObject(i).remove("m")
-        assertEquals(listOf(false, false), LastSession.decode(o.toString())!!.entries.map { it.mine })
-    }
-
-    @Test
-    fun saveMemoryOfTheSongsYouQueuedComesBack() {
-        // Rule 8: the songs you queued that played, also those Repeat all took out of the queue, with the song before each.
-        val memory = listOf(LastSession.Heard(entry(7), "t0"), LastSession.Heard(entry(8).copy(ytId = "", mp3 = "https://latex.gg/share/IZq8cMcx.mp3"), null))
-        val s = LastSession.of(listOf(entry(0), entry(1)), 1, 0L, 0L, false, null, 2, null, null, heardMine = memory)!!
-        val back = LastSession.decode(s.encode())!!
-        assertEquals(s, back)
-        assertEquals(memory, back.heardMine)
-        // A record of a song it can't play is left out; the session still comes back.
-        val bad = JSONObject(s.encode())
-        bad.getJSONArray("hm").put(entry(9).copy(ytId = "short").toNativeTrack().put("after", "t8"))
-        assertEquals(memory, LastSession.decode(bad.toString())!!.heardMine)
-        // Still version 2, and a file from before the memory has none.
-        val o = JSONObject(s.encode())
-        assertEquals(2, o.getInt("v"))
-        o.remove("hm")
-        assertEquals(emptyList<LastSession.Heard>(), LastSession.decode(o.toString())!!.heardMine)
-        // The player keeps it: what Save reads after a restart.
-        val p = QueueRulesTest.FakePlayer(java.util.Random(1))
-        p.queue.restoreSession(back.entries.map { it.id }, back.entries.map { it.section }, back.index, 0L, null, heardMine = back.heardMine.map { NativeQueue.Heard(it.entry.id, it.entry.id, it.after) })
-        assertEquals(listOf("t7" to "t0", "t8" to null), p.queue.heardMine.map { it.id to it.after })
-    }
-
-    @Test
     fun aShuffledFileFromBeforeHeardMarksWhatPlayedInItsOrder() {
         // Play order 3, 0, 4 (current), 1, 2: 3 and 0 played; 1 and 2 are still to come.
         val s = LastSession.of((0 until 5).map { entry(it) }, 4, 0L, 0L, true, intArrayOf(3, 0, 4, 1, 2), 0, null, null)!!
@@ -346,23 +269,5 @@ class LastSessionTest {
         val o = JSONObject(s.encode())
         o.getJSONArray("tracks").getJSONObject(1).put("id", "t1")
         assertNull(LastSession.decode(o.toString()))
-    }
-
-    /**
-     * Repeat all on a song of the list before that Previous took you back to, then a restart: restored with Repeat
-     * all already set (PlaybackService sets the mode first), it still leaves once another plays (rule 5, S4).
-     */
-    @Test
-    fun aSongWalkedBackToUnderRepeatAllStillLeavesAfterARestart() {
-        val p = QueueRulesTest.FakePlayer(java.util.Random(1))
-        p.repeat = "all"
-        p.queue.restoreSession(listOf("b", "s1", "s2"), listOf(Section.LIST, Section.AUTO, Section.AUTO), 0, 0L, null, listOf(true, false, false), listStart = 1)
-        p.nextAuto()
-        assertEquals("s1", p.ids[p.current])
-        assertEquals(listOf("s1", "s2"), p.ids)
-        // The loop then plays only the current list.
-        p.nextAuto()
-        p.nextAuto()
-        assertEquals("s1", p.ids[p.current])
     }
 }

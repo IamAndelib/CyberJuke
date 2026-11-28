@@ -15,10 +15,10 @@ import { localAudioUrl } from '../data/local';
 const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
 import { trackErrorText, type TrackErrorFacts } from './errorText';
 import { Queue } from './queue';
-import { chainsOn } from './autoplay';
+import { stationPlaying } from './radio';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { EMPTY_STATE, firstBatchOfRadio, mayAutoplay, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type Undo } from './types';
+import { AUTOPLAY_LOW, EMPTY_STATE, mayAutoplay, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextKind } from './types';
 
 /* Minimal typings for the parts of the IFrame API we use. */
 interface YTPlayer {
@@ -183,8 +183,6 @@ export class WebPlayer implements Player {
     const prev = this.s.value;
     const index = this.q.index;
     const items = this.q.items;
-    // Played and "From the top" rows keep their autoplay tag, for an Undo.
-    const row = (i: number) => ({ track: items[i], index: i, ...(this.q.isAuto(i) && { auto: true }) });
     this.s.value = {
       ...prev,
       queue: items,
@@ -193,12 +191,7 @@ export class WebPlayer implements Player {
       shuffle: this.q.shuffle,
       repeat: this.q.repeat,
       upNext: this.q.upNextItems().map(({ item, ...u }) => ({ track: item, ...u })),
-      previous: this.q.previousIndices().map(row),
-      mine: this.q.mineIndices(),
-      lap: this.q.lapIndices().map(row),
-      heardMine: this.q.heardMine.map(({ item, after }) => ({ track: item, after })),
-      listStart: this.q.listStartIndex,
-      nextStart: this.q.nextStartIndex,
+      previous: this.q.previousIndices().map((i) => ({ track: items[i], index: i })),
       context: this.context,
       seed: this.seed,
       currentAuto: index >= 0 && this.q.isAuto(index),
@@ -207,27 +200,27 @@ export class WebPlayer implements Player {
     this.checkLow();
   }
 
-  /** More follows the list for [seedId]: Autoplay on, or a station or Jukebox shuffle playing (always). */
+  /** More follows the list for [seedId]: Autoplay on, or a Signal Radio station playing (always). */
   private keepsGoing(seedId: string | undefined): boolean {
-    return this.autoplayOn || chainsOn(this.context, seedId);
+    return this.autoplayOn || !!stationPlaying(this.context, seedId);
   }
 
-  /** Autoplay may add: not under repeat all, but a radio's first batch (its loop) always. */
-  private mayAdd(): boolean {
-    return mayAutoplay(this.q.repeat) || firstBatchOfRadio(this.context, this.q.length, this.q.queuedCount);
-  }
-
-  /** Rule 2, inline: with nothing on the way, ask for the next list (once per list, length and song: native's checkLow; a fetch that brought nothing is asked again at the next song). */
+  /** AP4, inline: with 5 tracks or fewer to go, ask for more (once per state). */
   private checkLow(): void {
     const seed = this.seed;
-    if (!seed || !this.keepsGoing(seed.id) || !this.mayAdd() || !this.q.current || this.q.nextStartIndex >= 0) {
+    if (!seed || !this.keepsGoing(seed.id) || !mayAutoplay(this.q.repeat, this.q.length) || !this.q.current) {
       this.lowKey = null;
       return;
     }
-    const key = `${seed.id}|${this.q.listStartIndex}|${this.q.length}|${this.q.index}`;
+    const left = this.q.ahead;
+    if (left > AUTOPLAY_LOW) {
+      this.lowKey = null;
+      return;
+    }
+    const key = `${seed.id}|${left}|${this.q.index}|${this.q.length}`;
     if (key === this.lowKey) return;
     this.lowKey = key;
-    const ev: QueueLow = { left: this.q.ahead, seedId: seed.id };
+    const ev: QueueLow = { left, seedId: seed.id };
     queueMicrotask(() => {
       for (const cb of this.lowListeners) cb(ev);
     });
@@ -445,10 +438,10 @@ export class WebPlayer implements Player {
     return expectId == null || this.q.items[index]?.id === expectId;
   }
 
-  async skipTo(index: number, expectId?: string, lap = false): Promise<void> {
+  async skipTo(index: number, expectId?: string): Promise<void> {
     if (!this.holds(index, expectId)) return this.publish();
     const auto = this.q.isAuto(index);
-    if (!this.q.skipTo(index, lap)) return;
+    if (!this.q.skipTo(index)) return;
     // A tapped autoplay track: the radio continues from it.
     if (auto) this.seed = this.q.current;
     await this.loadCurrent(true, true);
@@ -473,16 +466,14 @@ export class WebPlayer implements Player {
     if (!this.holds(index, expectId)) return this.publish();
     const changed = this.q.remove(index);
     this.publish();
-    // With nothing after it, the first song waits, paused, as on Media3.
-    if (changed) await this.loadCurrent(changed !== 'stopped' && this.s.value.isPlaying, true);
+    if (changed) await this.loadCurrent(this.s.value.isPlaying, true);
   }
 
   async removeIds(ids: string[]): Promise<void> {
     if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids]);
     const changed = this.q.removeIds(ids);
     this.publish();
-    // With nothing after it, the first song waits, paused (PlaybackService's removeIds).
-    if (changed) await this.loadCurrent(changed !== 'stopped' && this.s.value.isPlaying, true);
+    if (changed) await this.loadCurrent(this.s.value.isPlaying, true);
   }
 
   async addToQueue(tracks: Track[]): Promise<void> {
@@ -495,27 +486,26 @@ export class WebPlayer implements Player {
     if (wasEmpty) await this.loadCurrent(true, true);
   }
 
-  async restore(track: Track, undo: Undo): Promise<void> {
+  async restore(track: Track, kind: UpNextKind, beforeId: string | null): Promise<void> {
     if (!this.q.current) return this.playList([track], 0);
-    // Autoplay rows on the way don't come back while autoplay is off (they'd be dropped).
-    if (undo.kind === 'autoplay' && !this.keepsGoing(this.seed?.id)) return;
-    this.q.restore(track, undo);
+    // Autoplay rows don't come back while autoplay is off (they'd be dropped).
+    if (kind === 'autoplay' && !this.keepsGoing(this.seed?.id)) return;
+    this.q.restore(track, kind, beforeId);
     this.publish();
   }
 
-  /** A batch for the list on the way; dropped while one is there already (a late signal's; a radio's first batch never is). */
   async addAutoplay(tracks: Track[], seedId: string): Promise<void> {
-    if (!tracks.length || !this.keepsGoing(seedId) || !this.mayAdd() || this.seed?.id !== seedId || this.q.nextStartIndex >= 0) return;
+    if (!tracks.length || !this.keepsGoing(seedId) || !mayAutoplay(this.q.repeat, this.q.length) || this.seed?.id !== seedId) return;
     const wasEmpty = !this.q.current;
-    this.q.addAuto(tracks, firstBatchOfRadio(this.context, this.q.length, this.q.queuedCount));
+    this.q.addAuto(tracks);
     this.publish();
     if (wasEmpty) await this.loadCurrent(true, true);
   }
 
   async setAutoplay(enabled: boolean): Promise<void> {
     this.autoplayOn = enabled;
-    // A station's or a shuffle's next batch stays: it plays on whatever the setting.
-    if (!enabled && !chainsOn(this.context, this.seed?.id)) this.q.dropOnTheWay();
+    // A station's next rounds stay: it plays on whatever the setting.
+    if (!enabled && !stationPlaying(this.context, this.seed?.id)) this.q.dropAuto();
     this.publish();
   }
 

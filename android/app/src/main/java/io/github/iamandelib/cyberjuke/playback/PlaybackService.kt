@@ -140,9 +140,6 @@ class PlaybackService : MediaSessionService() {
     /** onDestroy has begun: nothing waits for the handler any more. */
     private var destroying = false
 
-    /** The next transition moves on ([movingOn]): Media3 reports it as a seek, like a tap or Previous. */
-    private var forwardAsked = false
-
     /** The Crossfade setting, in ms (0 = Off), as the load-ahead needs it ([LoadAhead.wanted]). */
     private var crossfadeMs = 0
 
@@ -180,9 +177,6 @@ class PlaybackService : MediaSessionService() {
 
     /** The list changed since it was last saved. */
     private var sessionDirty = false
-
-    /** Save's memory as [queueChanged] last published it ([QueueInfo.heardMine]). */
-    private var publishedHeardMine: List<LastSession.Heard>? = null
     private val savePositionTick = object : Runnable {
         override fun run() {
             savePosition()
@@ -215,9 +209,8 @@ class PlaybackService : MediaSessionService() {
 
             override fun addRadioItems(items: List<MediaItem>): Boolean {
                 val p = player ?: return false
-                // A page is a batch, whatever its size; one on the way already (a late page) is enough.
-                if (!autoplayEnabled || !(Stations.mayAutoplay(p.repeatMode) || radioFirstBatch()) || queue.nextStartIndex() >= 0) return false
-                queue.addAutoplay(items, joinList = radioFirstBatch())
+                if (!autoplayEnabled || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount)) return false
+                queue.addAutoplay(items)
                 queueChanged()
                 return true
             }
@@ -569,7 +562,6 @@ class PlaybackService : MediaSessionService() {
                 start = ::startIncoming,
                 hand = ::handOver,
                 drop = ::dropIncoming,
-                fadeTarget = ::fadeTarget,
             ),
             crossfadeMs,
         )
@@ -723,11 +715,11 @@ class PlaybackService : MediaSessionService() {
      */
     private inner class SessionPlayer(p: ExoPlayer) : ForwardingPlayer(p) {
         override fun seekToNext() {
-            movingOn(this) { if (!takeNext() && !nextSaved()) super.seekToNext() }
+            if (!takeNext() && !nextSaved()) super.seekToNext()
         }
 
         override fun seekToNextMediaItem() {
-            movingOn(this) { if (!takeNext() && !nextSaved()) super.seekToNextMediaItem() }
+            if (!takeNext() && !nextSaved()) super.seekToNextMediaItem()
         }
 
         private fun takeNext() = crossfade?.takeNext(repeatOne = repeatMode == Player.REPEAT_MODE_ONE) == true
@@ -739,25 +731,6 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * [move] moves [p] on (Next, an error skip, an offline skip): its transition is forward, which
-     * the queue needs to tell Repeat all's loop from a jump back (NativeQueue.onTransition). That
-     * transition takes the flag; when [move] changed nothing, it goes here. Inside a listener
-     * callback Media3 delivers the transition after it, but the player's current item has changed already.
-     */
-    private inline fun movingOn(p: Player, move: () -> Unit) {
-        val from = p.currentMediaItem
-        forwardAsked = true
-        move()
-        if (p.currentMediaItem === from) forwardAsked = false
-    }
-
-    /**
-     * The item a fade on [p] goes into: [crossfadeTarget], or for the service's player where the queue
-     * lands (Repeat all's loop past a heard song you queued: NativeQueue.landing), so the hand-over is there.
-     */
-    private fun fadeTarget(p: Player): Int = crossfadeTarget(p).let { if (it == C.INDEX_UNSET || p !== player) it else queue.landing(it) }
-
-    /**
      * A crossfade's start (Metrolist's startCrossfade): a second player plays the track the fade
      * goes into from its start, at volume 0 (Crossfader fades it in), outside the session and
      * without audio focus; the service's player keeps both, and the controls, and stops at its
@@ -765,7 +738,7 @@ class PlaybackService : MediaSessionService() {
      */
     private fun startIncoming(): Boolean {
         val old = player ?: return false
-        val target = fadeTarget(old)
+        val target = crossfadeTarget(old)
         if (target == C.INDEX_UNSET || target >= old.mediaItemCount || incoming != null) return false
         val built = try {
             buildPlayer(handleAudioFocus = false)
@@ -820,8 +793,7 @@ class PlaybackService : MediaSessionService() {
         updateLoadAhead()
         // The new player moved to its track with nobody listening: a track change's bookkeeping
         // (the queue, autoplay, the saved session, prefetch, Auto quality) runs now, as for a
-        // jump: its start isn't a rebuffer, nor a track's own end to judge. It moved on, though.
-        forwardAsked = true
+        // jump: its start isn't a rebuffer, nor a track's own end to judge.
         listener.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
     }
 
@@ -861,7 +833,7 @@ class PlaybackService : MediaSessionService() {
         val items = List(n) { old.getMediaItemAt(it) }
         val same = n == next.mediaItemCount && items.indices.all { items[it] === next.getMediaItemAt(it) }
         if (!same) {
-            val at = fadeTarget(old)
+            val at = crossfadeTarget(old)
             val cur = next.currentMediaItemIndex
             if (at != C.INDEX_UNSET && at < n) {
                 next.replaceMediaItems(cur + 1, next.mediaItemCount, items.subList(at + 1, n))
@@ -990,7 +962,6 @@ class PlaybackService : MediaSessionService() {
                 outagePauses = 0
                 offlineSkips = 0
                 lastReadyId = player?.currentMediaItem?.mediaId
-                queue.onReady()
                 player?.currentMediaItem?.mediaId?.let { expiredRetried.remove(it) }
                 // No NetBlock.success() here: READY from a cached URL or buffered bytes proves
                 // nothing about YouTube; a successful extraction or InnerTube request does (M1).
@@ -1049,15 +1020,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            val p = player
-            // Offline, a song that can't play with a saved one ahead is only passed over (its end, below, or its
-            // load error moves on): the queue doesn't hear it (D13).
-            val passing = p != null && OfflineNext.passesOver(AudioCache.online, playsOffline(mediaItem)) { p.offlineNext() != null }
-            // A Next, a tap and Previous all come as a seek: forwardAsked says it moved on (Repeat all's loop).
-            val movedOn = queue.onTransition(forward = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || forwardAsked, passing = passing)
-            forwardAsked = false
-            // The queue moved on from it (the loop past a heard song you queued): that transition does the rest.
-            if (movedOn) return
+            queue.onTransition()
             // Not in repeat all's loop: it would lose its songs lap after lap.
             val trimmed = if (player?.repeatMode != Player.REPEAT_MODE_ALL) queue.trimPlayedAuto(QueueCommands.KEEP_PLAYED_AUTO) else 0
             if (trimmed > 0) Log.i(TAG, "Trimmed $trimmed played autoplay item(s)")
@@ -1085,8 +1048,11 @@ class PlaybackService : MediaSessionService() {
             if (player?.playbackState == Player.STATE_READY) lastReadyId = mediaItem?.mediaId
             failureSpot.clear()
             // Offline, a song ending moves on to the next saved one, past those that aren't (OfflineNext).
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && passing && p != null) {
-                p.offlineNext()?.let { movingOn(p) { p.seekToDefaultPosition(it) } }
+            val p = player
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && p != null && !AudioCache.online &&
+                JukeUris.audioIdOf(mediaItem) !in AudioCache.savedLiked && !JukeUris.isLocal(mediaItem)
+            ) {
+                p.offlineNext()?.let { p.seekToDefaultPosition(it) }
             }
             StreamResolver.releaseFormats()
             governQuality(mediaItem)
@@ -1118,7 +1084,7 @@ class PlaybackService : MediaSessionService() {
                 SystemClock.elapsedRealtime() - endedAt < CONTINUE_AFTER_END_MS
             ) {
                 Log.i(TAG, "Items added after the end: continuing")
-                movingOn(p) { p.seekToNextMediaItem() }
+                p.seekToNextMediaItem()
             }
         }
 
@@ -1130,7 +1096,7 @@ class PlaybackService : MediaSessionService() {
             updateModeButtons()
         }
 
-        /** Repeat all loops the list you're in ([NativeQueue.onRepeatModeChanged]); off again, autoplay fills up. */
+        /** Repeat all loops what you started ([NativeQueue.onRepeatModeChanged]); off again, autoplay fills up. */
         override fun onRepeatModeChanged(repeatMode: Int) {
             queue.onRepeatModeChanged(repeatMode == Player.REPEAT_MODE_ALL)
             lowKey = null
@@ -1164,8 +1130,8 @@ class PlaybackService : MediaSessionService() {
             schedulePrefetch()
             return
         }
-        // Where moving on lands: Repeat all's loop skips a heard song you queued (NativeQueue.landing).
-        val next = p.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { queue.landing(it) } ?: return
+        val next = p.nextMediaItemIndex
+        if (next == C.INDEX_UNSET) return
         val ytId = JukeUris.ytIdOf(p.getMediaItemAt(next)) ?: return
         if (ytId == LaunchOptions.CI_TONE) return
         val key = "${p.currentMediaItem?.mediaId}>$ytId"
@@ -1229,17 +1195,13 @@ class PlaybackService : MediaSessionService() {
         queueChanged()
     }
 
-    /** The list is a radio's tapped song alone: its first batch joins it ([Radios.firstBatch]). */
-    private fun radioFirstBatch() = Radios.firstBatch(context?.second, player?.mediaItemCount ?: 0, queue.pendingSerials.size)
-
-    /** A batch for the list on the way; dropped while one is there already (a late signal's: a radio's first batch never is). */
     private fun addAutoplay(items: List<MediaItem>, forSeed: String?) {
         val p = player ?: return
-        if (!Stations.keepsGoing(autoplayEnabled, seedId, context?.first) || forSeed != seedId || !(Stations.mayAutoplay(p.repeatMode) || radioFirstBatch()) || queue.nextStartIndex() >= 0) {
-            Log.i(TAG, "addAutoplay: ${items.size} item(s) dropped (stale, autoplay off or one on the way)")
+        if (!Stations.keepsGoing(autoplayEnabled, seedId, context?.first) || forSeed != seedId || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount)) {
+            Log.i(TAG, "addAutoplay: ${items.size} item(s) dropped (stale or autoplay off)")
             return
         }
-        queue.addAutoplay(items, joinList = radioFirstBatch())
+        queue.addAutoplay(items)
         Log.i(TAG, "addAutoplay: ${items.size} item(s), ${queue.ahead()} ahead")
         queueChanged()
     }
@@ -1251,8 +1213,8 @@ class PlaybackService : MediaSessionService() {
         lowKey = null
         if (!enabled) {
             radio.stop()
-            // A station's next station, or a Jukebox shuffle's next batch, stays (Stations.keepsGoing).
-            if (!Stations.keepsGoing(false, seedId, context?.first)) queue.dropOnTheWay()
+            // A station's next rounds stay (Stations.keepsGoing).
+            if (!Stations.keepsGoing(false, seedId, context?.first)) queue.dropUpcomingAuto()
         }
         queueChanged()
     }
@@ -1273,10 +1235,10 @@ class PlaybackService : MediaSessionService() {
         updateLoadAhead()
     }
 
-    /** A tap in Up next: on an autoplay item the radio continues from it; [lap]: on a "From the top" row (NativeQueue.skipTo). */
-    private fun skipTo(p: ExoPlayer, index: Int, lap: Boolean) {
+    /** A tap in Up next: on an autoplay item the radio continues from it. */
+    private fun skipTo(p: ExoPlayer, index: Int) {
         resetFailures()
-        if (queue.skipTo(index, lap)) reseed(p.currentMediaItem) else queueChanged()
+        if (queue.skipTo(index)) reseed(p.currentMediaItem) else queueChanged()
     }
 
     private fun resetFailures() {
@@ -1298,20 +1260,20 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    private fun restorePlayed(item: MediaItem, beforeId: String?, beforeIndex: Int, mine: Boolean, top: Boolean, auto: Boolean, earlier: Boolean) {
+    private fun restorePlayed(item: MediaItem, beforeId: String?) {
         crossfade?.settle()
-        queue.restorePlayed(item, beforeId, mine, top, beforeIndex, auto, earlier)
+        queue.restorePlayed(item, beforeId)
         queueChanged()
     }
 
-    private fun restore(item: MediaItem, section: NativeQueue.Section, beforeId: String?, beforeIndex: Int, mine: Boolean, auto: Boolean, heard: Boolean, earlier: Boolean, listBeforeId: String?, listBeforeIndex: Int) {
+    private fun restore(item: MediaItem, section: NativeQueue.Section, beforeId: String?) {
         if (section == NativeQueue.Section.AUTO && !Stations.keepsGoing(autoplayEnabled, seedId, context?.first)) {
             Log.i(TAG, "restore: autoplay item dropped (autoplay off)")
             return
         }
         // During a fade, among the tracks after the one fading in: it takes over first.
         crossfade?.settle()
-        queue.restore(item, section, beforeId, mine, beforeIndex, auto, heard, earlier, listBeforeId, listBeforeIndex)
+        queue.restore(item, section, beforeId)
         queueChanged()
     }
 
@@ -1320,15 +1282,6 @@ class PlaybackService : MediaSessionService() {
         updateLoadAhead()
         QueueInfo.pendingSerials = queue.pendingSerials.toSet()
         QueueInfo.heardUids = queue.heardUids.toSet()
-        QueueInfo.lapUids = queue.lapUids.toSet()
-        QueueInfo.listStart = queue.listStartIndex()
-        QueueInfo.nextStart = queue.nextStartIndex()
-        // A new list only when it changed: the plugin sends it again on a new list (up to HEARD_MINE_MAX songs).
-        val memory = heardMine()
-        if (memory != publishedHeardMine) {
-            publishedHeardMine = memory
-            QueueInfo.heardMine = memory.map { it.entry.toNativeTrack() to it.after }
-        }
         QueueInfo.context = context
         QueueInfo.seedId = seedId
         handler.removeCallbacks(lowCheck)
@@ -1381,26 +1334,29 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * Rule 2: with nothing on the way, get the next list ([Radios.needsNext]), as the current one starts. A
-     * Global radio is refilled here, a page at a time; Jukebox picks come from the web side (`queueLow`).
-     * Once per list, length and song: a radio's first batch joins its list, then the next comes on the way;
-     * a fetch that brought nothing (offline, a failed page) is asked again at the next song (web checkLow).
+     * AP4: with 5 items or fewer to go (any kind, as InnerTune's "load more"), get more. A Global radio is refilled here;
+     * Jukebox picks come from the web side (`queueLow`). Nothing with autoplay off, or with repeat
+     * all but for a single song ([Stations.mayAutoplay]).
      */
     private fun checkLow() {
         val p = player ?: return
         // Nothing loading (a restored session before its first Play): no requests for more yet.
         val idle = p.playbackState == Player.STATE_IDLE && !p.playWhenReady
-        val keepsGoing = Stations.keepsGoing(autoplayEnabled, seedId, context?.first)
-        val mayAdd = Stations.mayAutoplay(p.repeatMode) || radioFirstBatch()
-        if (!Radios.needsNext(seedId, keepsGoing, mayAdd, queue.nextStartIndex(), p.mediaItemCount, idle)) {
+        if (!Stations.keepsGoing(autoplayEnabled, seedId, context?.first) || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount) || p.mediaItemCount == 0 || seedId == null || idle) {
             lowKey = null
             QueueInfo.clearLow()
             return
         }
-        val key = "$seedId|${queue.listStartIndex()}|${p.mediaItemCount}|${p.currentMediaItemIndex}"
+        val left = queue.ahead()
+        if (left > QueueCommands.LOW) {
+            lowKey = null
+            QueueInfo.clearLow()
+            return
+        }
+        val key = "$seedId|$left|${p.currentMediaItemIndex}|${p.mediaItemCount}"
         if (key == lowKey) return
         lowKey = key
-        if (radio.active) radio.refill() else QueueInfo.emitQueueLow(queue.ahead(), seedId)
+        if (radio.active) radio.refill() else QueueInfo.emitQueueLow(left, seedId)
     }
 
     // ---- the last session ---------------------------------------------------------------------
@@ -1414,9 +1370,8 @@ class PlaybackService : MediaSessionService() {
         val p = player ?: return
         if (p.mediaItemCount > 0) return
         val s = lastSession.load(::isRestorable) ?: return
-        val (items, memory) = try {
-            s.entries.mapIndexed { i, e -> restoredItem(e, if (i == s.index) s.durationMs else 0L) } to
-                s.heardMine.map { NativeQueue.Heard(it.entry.id, restoredItem(it.entry, 0L), it.after) }
+        val items = try {
+            s.entries.mapIndexed { i, e -> restoredItem(e, if (i == s.index) s.durationMs else 0L) }
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "Last session not restorable: ${e.javaClass.simpleName}")
             lastSession.clear()
@@ -1424,7 +1379,7 @@ class PlaybackService : MediaSessionService() {
         }
         p.repeatMode = s.repeat
         p.shuffleModeEnabled = s.shuffle
-        queue.restoreSession(items, s.entries.map { it.section }, s.index, s.positionMs, s.order, s.entries.map { it.heard }, s.listStart, s.nextStart, s.entries.map { it.mine }, memory)
+        queue.restoreSession(items, s.entries.map { it.section }, s.index, s.positionMs, s.order, s.entries.map { it.heard })
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId
@@ -1462,46 +1417,43 @@ class PlaybackService : MediaSessionService() {
     private fun sessionOf(p: ExoPlayer): LastSession? {
         val n = p.mediaItemCount
         if (n == 0) return null
+        val pending = queue.pendingSerials
+        val heard = queue.heardUids
         val entries = ArrayList<LastSession.Entry>(n)
-        for (i in 0 until n) entries.add(entryOf(p.getMediaItemAt(i)) ?: return null)
+        for (i in 0 until n) {
+            val item = p.getMediaItemAt(i)
+            val extras = item.mediaMetadata.extras
+            val serial = extras?.getLong(QueueCommands.EXTRA_QUEUE_SERIAL, 0L) ?: 0L
+            val extra = TrackExtras.get(item.mediaId)
+            val ytId = JukeUris.ytIdOf(item)
+            val local = ytId == null && JukeUris.isLocal(item)
+            val mp3 = if (ytId == null && !local) JukeUris.mp3UrlOf(item) ?: return null else null
+            entries.add(
+                LastSession.Entry(
+                    id = item.mediaId,
+                    ytId = ytId ?: "",
+                    mp3 = mp3,
+                    local = local,
+                    title = item.mediaMetadata.title?.toString(),
+                    artist = item.mediaMetadata.artist?.toString(),
+                    artworkUrl = item.mediaMetadata.artworkUri?.toString(),
+                    by = extra?.by,
+                    postUrl = extra?.postUrl,
+                    membersOnly = extra?.membersOnly == true,
+                    album = item.mediaMetadata.albumTitle?.toString(),
+                    artists = extra?.artists ?: emptyList(),
+                    heard = (extras?.getLong(QueueCommands.EXTRA_UID, 0L) ?: 0L).let { it != 0L && it in heard },
+                    section = when {
+                        serial != 0L && serial in pending -> NativeQueue.Section.QUEUED
+                        extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> NativeQueue.Section.AUTO
+                        else -> NativeQueue.Section.LIST
+                    },
+                ),
+            )
+        }
         return LastSession.of(
             entries, p.currentMediaItemIndex, positionOf(p), durationOf(p), p.shuffleModeEnabled,
             queueHost.shuffleOrder(), p.repeatMode, context, seedId, System.currentTimeMillis(),
-            queue.listStartIndex(), queue.nextStartIndex(), heardMine(),
-        )
-    }
-
-    /** Save's memory ([NativeQueue.heardMine]) as the session keeps it. */
-    private fun heardMine(): List<LastSession.Heard> = queue.heardMine.mapNotNull { h -> entryOf(h.item)?.let { LastSession.Heard(it, h.after) } }
-
-    /** [item] as the session keeps it, with its part of Up next; null for an MP3 without its link. */
-    private fun entryOf(item: MediaItem): LastSession.Entry? {
-        val extras = item.mediaMetadata.extras
-        val serial = extras?.getLong(QueueCommands.EXTRA_QUEUE_SERIAL, 0L) ?: 0L
-        val extra = TrackExtras.get(item.mediaId)
-        val ytId = JukeUris.ytIdOf(item)
-        val local = ytId == null && JukeUris.isLocal(item)
-        val mp3 = if (ytId == null && !local) JukeUris.mp3UrlOf(item) ?: return null else null
-        return LastSession.Entry(
-            id = item.mediaId,
-            ytId = ytId ?: "",
-            mp3 = mp3,
-            local = local,
-            title = item.mediaMetadata.title?.toString(),
-            artist = item.mediaMetadata.artist?.toString(),
-            artworkUrl = item.mediaMetadata.artworkUri?.toString(),
-            by = extra?.by,
-            postUrl = extra?.postUrl,
-            membersOnly = extra?.membersOnly == true,
-            album = item.mediaMetadata.albumTitle?.toString(),
-            artists = extra?.artists ?: emptyList(),
-            heard = (extras?.getLong(QueueCommands.EXTRA_UID, 0L) ?: 0L).let { it != 0L && it in queue.heardUids },
-            mine = serial != 0L,
-            section = when {
-                serial != 0L && serial in queue.pendingSerials -> NativeQueue.Section.QUEUED
-                extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> NativeQueue.Section.AUTO
-                else -> NativeQueue.Section.LIST
-            },
         )
     }
 
@@ -1634,7 +1586,7 @@ class PlaybackService : MediaSessionService() {
                 val saved = if (action.network && index == p.currentMediaItemIndex && offlineSkips < p.mediaItemCount) p.offlineNext() else null
                 if (saved != null) {
                     offlineSkips++
-                    movingOn(p) { p.seekToDefaultPosition(saved) }
+                    p.seekToDefaultPosition(saved)
                     p.prepare()
                     PlayerBus.emitTrackError(trackId, message, true, network = true)
                     return
@@ -1780,7 +1732,7 @@ class PlaybackService : MediaSessionService() {
             index == p.currentMediaItemIndex -> {
                 // Normal case (ExoPlayer reports load errors for the playing item): skip it and
                 // keep the list unchanged, so indices on the web side stay valid.
-                movingOn(p) { p.seekToNextMediaItem() }
+                p.seekToNextMediaItem()
                 p.prepare()
                 PlayerBus.emitTrackError(trackId, message, true)
             }
@@ -1929,13 +1881,13 @@ class PlaybackService : MediaSessionService() {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         if (index !in 0 until p.mediaItemCount) return bad
                         if (!matches(index)) return stale
-                        skipTo(p, index, args.getBoolean(QueueCommands.ARG_LAP, false))
+                        skipTo(p, index)
                     }
                     QueueCommands.ACTION_REMOVE -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         if (index !in 0 until p.mediaItemCount) return bad
                         if (!matches(index)) return stale
-                        queue.remove(index)
+                        p.removeMediaItem(index)
                     }
                     QueueCommands.ACTION_MOVE -> {
                         val from = args.getInt(QueueCommands.ARG_FROM, -1)
@@ -1943,7 +1895,7 @@ class PlaybackService : MediaSessionService() {
                         val n = p.mediaItemCount
                         if (from !in 0 until n || to !in 0 until n) return bad
                         if (!matches(from)) return stale
-                        if (from != to) queue.move(from, to)
+                        if (from != to) p.moveMediaItem(from, to)
                     }
                     QueueCommands.ACTION_REMOVE_IDS -> {
                         val ids = args.getStringArrayList(QueueCommands.ARG_IDS) ?: return bad
@@ -1955,16 +1907,10 @@ class PlaybackService : MediaSessionService() {
                         val item = tracks()?.singleOrNull() ?: return bad
                         val kind = args.getString(QueueCommands.ARG_KIND)
                         val before = BridgeLimits.checkString(args.getString(QueueCommands.ARG_BEFORE), "beforeId")
-                        val at = args.getInt(QueueCommands.ARG_BEFORE_INDEX, -1)
-                        val mine = args.getBoolean(QueueCommands.ARG_MINE, false)
-                        val auto = args.getBoolean(QueueCommands.ARG_AUTO, false)
-                        val earlier = args.getBoolean(QueueCommands.ARG_EARLIER, false)
-                        if (kind == QueueCommands.KIND_PLAYED || kind == QueueCommands.KIND_TOP) {
-                            restorePlayed(item, before, at, mine, kind == QueueCommands.KIND_TOP, auto, earlier)
+                        if (kind == QueueCommands.KIND_PLAYED) {
+                            restorePlayed(item, before)
                         } else {
-                            val listBefore = BridgeLimits.checkString(args.getString(QueueCommands.ARG_LIST_BEFORE), "listBeforeId")
-                            val listAt = args.getInt(QueueCommands.ARG_LIST_BEFORE_INDEX, -1)
-                            restore(item, NativeQueue.Section.of(kind) ?: return bad, before, at, mine, auto, args.getBoolean(QueueCommands.ARG_HEARD, false), earlier, listBefore, listAt)
+                            restore(item, NativeQueue.Section.of(kind) ?: return bad, before)
                         }
                     }
                 }

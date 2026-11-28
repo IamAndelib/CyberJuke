@@ -1,0 +1,160 @@
+# A player that behaves like YouTube Music
+
+Status: approved by the maintainer on 2026-11-22. The maintainer's decisions:
+- Follow the open-source clients ("we don't need to reinvent the wheel").
+- Follow **Metrolist**, which mimics YouTube Music closely, with **Metrolist's default settings** (its legacy shuffle).
+- Reuse Metrolist's code (GPL-3.0) where it fits, and credit it.
+- Ship the fixes made since v1.4.0 in the same release.
+
+Plan: `docs/superpowers/plans/2026-11-22-youtube-music-player.md`.
+
+## Intent
+
+People already know how YouTube Music's player behaves. CyberJuke's shuffle, repeat and autoplay should behave the same way, so the player feels familiar from the first tap.
+
+The custom queue rules built after v1.4.0 are dropped: queue rules v2–v4 (PRs #158–#166), with Vibe, lists that lead on, From the top and On the way. The bug fixes made in that range still ship, in the same release as the new behaviour.
+
+## Goals
+
+- **YouTube Music's behaviour.** Shuffle, repeat, autoplay, Play next / Add to queue and the Up next list behave as YouTube Music does. Where YouTube Music documents a rule, it wins. Elsewhere CyberJuke does what **Metrolist does with its default settings**. Metrolist's queue model, `shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt` at commit `423bc68f`, is adapted rather than rewritten.
+- **The name.** "Vibe" is called **Autoplay** again.
+- **The release.** 1.5.0 carries both the new behaviour and the fixes in `reports/Fixes since v1.4.0.md` (groups A, B and E). B7 and B8 are no longer bugs: they are what Metrolist's default shuffle does.
+
+## Non-goals
+
+- **Queue editing:** drag-to-reorder and swipe-to-remove. ↑ ↓ ✕ stay.
+- **Radio extras:** filter chips (Familiar, Discover…), "Start radio" in the ⋯ menu, Dismiss queue, and queue sync between devices.
+- **Metrolist's options:** the non-default ones (non-legacy shuffle, shuffle kept across queues, duplicate prevention) and its "Suggested" pool promotion (2 at a time). A single autoplay tag covers what we need.
+- **What gets picked:** how Jukebox suggestions are chosen (`data/similar.ts`) and how Global radio is fetched (`RadioFeeder`) stay as they are.
+- **Forking Metrolist.** It is a different app: Compose UI, its own YouTube engine, accounts, Room database. Only its queue model and its rules are taken.
+
+## Anti-goals
+
+- No "YouTube Music" in visible text (CLAUDE.md). Copy the behaviour, not the name.
+- No rule of our own where YouTube Music or Metrolist has one. That includes Metrolist's quirks, which are copied as they are.
+- Don't bring back the old rule machinery: list markers, laps, heard sets, "queued by you" pinning, "on the way".
+
+## Approaches considered
+
+| | Approach | Trade-off |
+|---|---|---|
+| A | Keep Media3's shuffle order (v1.4.0's model) and patch rules on top | That is how the queue grew to 185 rule cases. |
+| B | One flat list, written by us after Metrolist's rules | Simple, but it re-derives what Metrolist already has. |
+| **C (chosen)** | **One flat list, adapted from Metrolist's `MusicQueue`** (native) and translated to TypeScript (web). The timeline order is the play order, which is what Up next shows. | Proven code and the fewest decisions of our own. Needs a GPL attribution, plus a TypeScript copy kept in step through the shared spec. |
+| D | Fork Metrolist | Throws away CyberJuke (the Jukebox, Capacitor UI, Signal Radio, local music). |
+
+**How C works on native:**
+- The player's shuffle order is always Media3's `ShuffleOrder.UnshuffledShuffleOrder`, so playback follows the timeline even with the shuffle flag on.
+- `shuffleModeEnabled` stays the single flag that the notification, `MediaController` and the crossfade already read and copy.
+- A change to that flag runs the model's shuffle, and the new order is applied to the timeline with `moveMediaItem` calls (`QueueOrder.moves`, which exists).
+
+**Metrolist's model without its libraries:** it uses kotlinx coroutines (`StateFlow`) and kotlinx serialization, which CyberJuke doesn't have. Those parts are replaced by plain fields; no dependency is added.
+
+**The base** is `26ebfd0c`, main just before the rewrite, with green CI. It already holds fixes A1–A4, B1–B5 and E1–E3. The other picks are re-landed on top.
+
+## The rules
+
+A queue is `entries` (the play order, the timeline, Up next), `original` (the list order, for shuffle off) and `current`. Each entry is either a **list** song or an **autoplay** song:
+- **List songs** are the list you started, a radio's songs, and songs you added.
+- **Autoplay songs** are the suggestions after a list. Metrolist calls them "generated".
+
+History is `entries[0 until current]`; there is no separate heard set.
+
+**Start** (Metrolist `playQueue`, `setQueue`, `shuffleQueue`)
+- S1. A list starts as `entries = original = list` and `current = tapped index`.
+  - **Starting anything replaces the whole queue**, including songs you added.
+  - A new queue starts with shuffle off (Metrolist's default `persistentShuffleAcrossQueues = false`), unless it was started with a Shuffle button. Then it starts on a random song with shuffle on (SH1).
+- S2. **Endless queues** use context mode `radio`, and the Autoplay setting doesn't apply to them. Their songs are list songs.
+  - These are: a song tapped on Home (Latest, Most saved, a genre's feed) or in Search (Jukebox or Global), a Signal Radio station, and Home's Shuffle.
+  - They play the song (or a station round, or 25 random songs) and keep loading more.
+  - Everything else is mode `list`: album, playlist, genre page, artist, Liked, Recently played, Local, Here search.
+
+**Shuffle** (Metrolist `toggleShuffle`, **legacy**, its default)
+- SH1. **On:** the playing song moves to the top and stays playing. Every other list song is shuffled after it, the played ones included. Autoplay songs follow, in their order. Played songs are mixed back in, so there is no history right after.
+- SH2. **Off:** `entries = original`, and `current` becomes the playing song's place in it. Up next is the list's songs after it; the songs before it count as played.
+- SH3. **New songs while shuffled:**
+  - Autoplay songs and a radio's or station's next songs are appended at the end, unshuffled (Metrolist `addToQueue(recs)`).
+  - Pages of a long list we already hold whole, so this case doesn't arise for lists.
+
+**Adding** (Metrolist `playNext`, `addToQueue`)
+- Q1. **Play next** inserts at `current + 1` in `entries`. In `original` it goes at `indexOf(current) + 1`.
+  - Several in a row play last-first.
+  - An upcoming autoplay song played next is moved, not copied, and becomes a list song. Any other song is copied, so the same song can be in the queue twice.
+- Q2. **Add to queue** inserts in `entries` before the first upcoming autoplay song, else at the end.
+  - In `original` it goes at the same place, but while shuffled at the end of `original`.
+  - So after shuffle off, a song added while shuffled comes after the autoplay songs (Metrolist's quirk, copied).
+  - An upcoming autoplay song added is moved to the first autoplay place and becomes a list song.
+- Q3. With nothing playing, either one starts a list of those songs.
+
+**Jumping and editing** (Metrolist `skipTo`, `removeAt`, `restore`, `move`)
+- J1. **A tap on a row plays it**, and every row stays where it is.
+  - After a jump ahead, the songs jumped over are history.
+  - After a jump back, everything after the new song is upcoming again.
+  - A tap on an upcoming autoplay song first moves it to `current + 1`.
+- J2. **✕ removes from both lists.**
+  - Removing the playing song plays the next one.
+  - The removal remembers the song's places in `entries` and `original`. **Undo puts it back at those places**, and if the playing song hasn't changed since, the same song is playing again (Metrolist `restore`).
+  - An Undo after a new queue started does nothing.
+- J3. **↑ ↓ move a row** within the upcoming rows, shuffled or not.
+  - Unshuffled, `original` becomes the new `entries`.
+  - Shuffled, the move is lost on shuffle off.
+
+**Repeat**
+- R1. **The button.**
+  - On lists it goes off → all → one → off. That is YouTube Music's documented order; Metrolist cycles off → one → all.
+  - On endless queues it goes off ↔ one, because YouTube Music offers repeat all only for albums and playlists. Starting an endless queue with repeat all turns it off.
+  - The notification's button follows the same cycle.
+- R2. **Repeat all on** removes every autoplay song except the playing one, and nothing more loads. At the end it wraps to `entries[0]`, with no reshuffle (Metrolist; Media3 `REPEAT_MODE_ALL` on the timeline).
+- R3. **Repeat one:** a song's end replays it. Next and Previous still move, and repeat one stays on. Nothing more loads, and nothing is removed.
+- R4. **Remembering.** Repeat and shuffle are remembered with the queue across a restart (Metrolist `rememberShuffleAndRepeat = true`). Repeat carries over to the next queue. Shuffle doesn't (S1).
+
+**Autoplay and loading more** (Metrolist `shouldAutoLoadMore`, simplified to one tag)
+- A1. **Lists, with the Autoplay setting on and repeat off.**
+  - A batch of 25 suggestions loads as soon as the list starts. They show below the Autoplay row, as Metrolist bootstraps its suggestions.
+  - Another batch loads when fewer than 10 suggestions are left ahead.
+  - Jukebox suggestions come from the cached catalog; a Global song's suggestions are its radio.
+- A2. **Endless queues, with repeat off:** the next 25 list songs (the radio, the station's next round, more random songs) load when 5 or fewer songs are left after the playing one (InnerTune).
+- A3. **Turning Autoplay off** removes the upcoming autoplay songs and loads none. It never touches an endless queue.
+
+**Previous and the end**
+- P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(5000)`.
+- P2. With repeat off and nothing more to load, playback stops on the last song.
+
+**Up next** (YouTube Music's flat list)
+
+```
+Playing from  Rock · Jukebox      [Save queue as playlist]
+  Song A                  (played, dimmed)
+  Song B
+▶ Song C                  (playing; the list opens scrolled here)
+  Song D        ↑ ↓ ✕
+  Song E        ↑ ↓ ✕
+── Autoplay ────────── [ on ]     (lists only)
+  Suggestion 1  ↑ ↓ ✕
+```
+
+- U1. **The rows, in order:** history rows, the playing row, upcoming rows. Then, for a list, an **Autoplay** row with its switch, and the autoplay songs below it.
+  - The switch is the same setting as Settings → Autoplay.
+  - These go: the "[+] Played" fold, the "Queued by you" and "Next from" headings, and the "· Shuffled · Repeat" in the queue heading.
+- U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue).
+- U3. **Now Playing** shows "Playing from …", or the autoplay label while an autoplay song plays.
+  - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
+  - Any Up next row held offers Remove from queue.
+
+## Constraints
+
+- **The shared spec.** `tests/spec/queue-rules.json` stays the one spec for both queues (`src/player/queue.ts`, native `playback/MusicQueue.kt` with `NativeQueue`). It is run by `src/player/queueRules.test.ts` and `QueueRulesTest.kt`, and is rewritten for these rules. Metrolist has no queue tests to copy.
+- **The bridge contract.** `src/player/native.ts` changes on both sides together (JukePlayerPlugin, StateEncoder). ✕ returns an Undo token, and Undo sends it back.
+- **Kotlin** is proved only by CI. Media3 stays at 1.11.1, and no new dependency is added.
+- **LastSession** gets a new version. A v1 file from 1.4.0 must still restore.
+- **Licence and credit.** Metrolist is GPL-3.0, as CyberJuke is.
+  - Each file adapted or translated from it starts with a comment naming the source file, the commit and the licence, and saying it was changed.
+  - Metrolist is credited in `NOTICE.md`, `public/licenses/THIRD-PARTY.txt`, Settings → About and the README's Credits.
+
+## Left to the builder
+
+Names inside the models, test names, CSS, and the exact wording of toasts and the Autoplay row's description, in the house tone.
+
+## Unverified points to check on a phone (optional)
+
+The report's 10 phone tests (`reports/YouTube Music queue behaviour.md`). A rule that YouTube Music itself contradicts gets its own fix PR.

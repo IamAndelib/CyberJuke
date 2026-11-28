@@ -95,15 +95,14 @@ import kotlin.math.roundToInt
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
  *   sees at `index` / `from`); if the item there has another id the call rejects with code
  *   STALE_INDEX and nothing changes. Checked in the service, on the player itself.
- * - restore({ track, kind: 'played' | 'top' | 'queued' | 'list' | 'autoplay', beforeId, beforeIndex?, mine?, auto?, heard?, earlier?, listBeforeId?, listBeforeIndex? })
- *   (K3): Undo of a removal, see [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore] and restorePlayed.
+ * - restore({ track, kind: 'played' | 'queued' | 'list' | 'autoplay', beforeId }) (K3): Undo of a
+ *   removal, see [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore] and restorePlayed.
  * - removeIds({ ids }) (K5): removes every item with one of these ids; if the current one
  *   goes, the next one that stays plays, or playback pauses when none is left.
  * - Size caps (K6): more than 2000 tracks or ids, or a string over 2000 characters, rejects
  *   with code TOO_LARGE.
- * - queueLow { left, seedId }: nothing is on the way (as a list starts): the web side computes
- *   the next list and sends it with addAutoplay({ tracks, seedId }). `left` (tracks still to go
- *   after the current one) is informational only.
+ * - queueLow { left, seedId }: `left` (<= 5) tracks are still to go: the web side
+ *   computes more and sends them with addAutoplay({ tracks, seedId }).
  * - tracks { tracks: NativeTrack[] }: the Global tracks in the queue (the web side can't look
  *   them up anywhere: radio items the service added itself, and after a WebView reload also the
  *   albums and playlists the user started), so it can show them; sent again after a resume or a
@@ -114,8 +113,7 @@ import kotlin.math.roundToInt
  * - state: NativeState. Sent on every player event and once a second while playing and the
  *   app is in the foreground (no ticks in the background). `queueIds` is only included when
  *   the list changed since the last event; otherwise it is left out and
- *   `queueIdsUnchanged: true` is set. `heardMine` likewise, with `heardMineUnchanged: true`.
- *   getState() always includes both.
+ *   `queueIdsUnchanged: true` is set. getState() always includes it.
  * - blocked { until: epoch ms, reason: 'BOT_CHECK' | 'RATE_LIMIT' | 'STREAM_FORBIDDEN' }: YouTube
  *   is backing us off (see [NetBlock]); sent when a back-off starts or is extended, and again
  *   when play()/setQueue is refused during one. unblocked {}: the back-off ran out or was lifted
@@ -145,9 +143,6 @@ class JukePlayerPlugin : Plugin() {
     /** The list changed since `queueIds` was last sent (or the web needs it again). */
     private var queueDirty = true
     private var lastQueueIds: List<String>? = null
-
-    /** Save's memory as last sent ([QueueInfo.heardMine], a new list whenever it changes); null: send it again. */
-    private var lastHeardMine: List<Pair<JSONObject, String?>>? = null
 
     /** A `blocked` event was sent and no `unblocked` since. */
     private var announcedBlock = false
@@ -337,7 +332,6 @@ class JukePlayerPlugin : Plugin() {
             // Background events may have been throttled by the WebView: send everything once.
             queueDirty = true
             lastQueueIds = null
-            lastHeardMine = null
             announcedTracks.clear()
             announceTracks(c)
             emitState(c)
@@ -359,13 +353,12 @@ class JukePlayerPlugin : Plugin() {
                 if (event == "state") {
                     queueDirty = true
                     lastQueueIds = null
-                    lastHeardMine = null
                 }
                 announcedTracks.clear()
                 controller?.let { announceTracks(it) }
             }
         }
-        // A reloaded page: the "nothing on the way" it missed, so autoplay goes on.
+        // A reloaded page: the "running low" it missed, so autoplay goes on.
         if (event == "queueLow") QueueInfo.lastLow?.let { (left, seed) -> queueLowListener.onQueueLow(left, seed) }
     }
 
@@ -435,7 +428,6 @@ class JukePlayerPlugin : Plugin() {
             maybePlayCiTone(c)
             queueDirty = true
             lastQueueIds = null
-            lastHeardMine = null
             // Tracks the page may not know (Global, a restored session) before the state that
             // names them: on a cold start the page listened before the controller was here.
             announceTracks(c)
@@ -536,8 +528,8 @@ class JukePlayerPlugin : Plugin() {
 
     /**
      * `addAutoplay({ tracks, seedId })`: Jukebox autoplay picks (after a `queueLow`) for the seed
-     * they were computed for; dropped if the seed changed meanwhile, autoplay may not add now
-     * (off, or repeat all: Stations.mayAutoplay), or a list is on the way already.
+     * they were computed for; dropped if the seed changed meanwhile or autoplay may not add now
+     * (off, or repeat all on a list: Stations.mayAutoplay).
      */
     @PluginMethod
     fun addAutoplay(call: PluginCall) {
@@ -652,16 +644,11 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * `restore({ track, kind: 'played' | 'queued' | 'list' | 'autoplay' | 'top', beforeId: string | null, beforeIndex?: number, mine?: true, auto?: true, heard?: true, earlier?: true, listBeforeId?: string, listBeforeIndex?: number })`:
+     * `restore({ track, kind: 'played' | 'queued' | 'list' | 'autoplay', beforeId: string | null })`:
      * Undo of a removal (K3). The track goes back as `kind`, right before the first entry after
-     * the current track that is the one at `beforeIndex` if it has id `beforeId`, else the first with that id
-     * (a queued one only before a queued one, the others never before one), else at the end of its section;
-     * never at or before the current track, and a 'list' one never on the way. 'played' goes back before that
-     * entry among every entry before the current track, heard or not, else right before the current track;
-     * 'top' (a "From the top" row) the same, but unheard. A 'played' or 'list' track gets the queued-by-you
-     * mark back when `mine`, the autoplay tag when `auto`, is heard again when `heard`, and goes back into an
-     * earlier list (before the current list's marker) when `earlier`. Shuffled, a 'list' track goes back in
-     * list order before `listBeforeId` (the song after it in list order, at `listBeforeIndex`), within its list.
+     * the current track with id `beforeId` (a queued one only before a queued one, the others
+     * never before one), else at the end of its section; never at or before the current track.
+     * 'played' goes back before the played entry `beforeId`, else right before the current track.
      */
     @PluginMethod
     fun restore(call: PluginCall) {
@@ -669,22 +656,14 @@ class JukePlayerPlugin : Plugin() {
         val arr = JSONArray().put(track)
         parseTracksOrReject(call, arr) ?: return
         val kind = call.getString("kind")
-        if (kind != QueueCommands.KIND_PLAYED && kind != QueueCommands.KIND_TOP && NativeQueue.Section.of(kind) == null) {
-            return call.reject("kind must be 'played', 'queued', 'list', 'autoplay' or 'top'")
+        if (kind != QueueCommands.KIND_PLAYED && NativeQueue.Section.of(kind) == null) {
+            return call.reject("kind must be 'played', 'queued', 'list' or 'autoplay'")
         }
         val beforeId = stringArg(call, call.getString("beforeId"), "beforeId") ?: return
-        val listBeforeId = stringArg(call, call.getString("listBeforeId"), "listBeforeId") ?: return
         val args = Bundle().apply {
             putString(QueueCommands.ARG_TRACKS, arr.toString())
             putString(QueueCommands.ARG_KIND, kind)
             if (beforeId.isNotEmpty()) putString(QueueCommands.ARG_BEFORE, beforeId)
-            putInt(QueueCommands.ARG_BEFORE_INDEX, call.intArg("beforeIndex") ?: -1)
-            putBoolean(QueueCommands.ARG_MINE, call.getBoolean("mine", false) ?: false)
-            putBoolean(QueueCommands.ARG_AUTO, call.getBoolean("auto", false) ?: false)
-            putBoolean(QueueCommands.ARG_HEARD, call.getBoolean("heard", false) ?: false)
-            putBoolean(QueueCommands.ARG_EARLIER, call.getBoolean("earlier", false) ?: false)
-            if (listBeforeId.isNotEmpty()) putString(QueueCommands.ARG_LIST_BEFORE, listBeforeId)
-            putInt(QueueCommands.ARG_LIST_BEFORE_INDEX, call.intArg("listBeforeIndex") ?: -1)
         }
         withController(call) { c -> sendCommand(call, c, QueueCommands.RESTORE, args) }
     }
@@ -776,7 +755,7 @@ class JukePlayerPlugin : Plugin() {
         }
     }
 
-    /** `skipToIndex({ index, expectId?, lap? })`; the service checks `expectId` (K2). `lap`: a "From the top" row. */
+    /** `skipToIndex({ index, expectId? })`; the service checks `expectId` (K2). */
     @PluginMethod
     fun skipToIndex(call: PluginCall) {
         val index = call.intArg("index") ?: return call.reject("index is required")
@@ -789,7 +768,6 @@ class JukePlayerPlugin : Plugin() {
                 val args = Bundle().apply {
                     putInt(QueueCommands.ARG_INDEX, index)
                     putExpect(expectId)
-                    putBoolean(QueueCommands.ARG_LAP, call.getBoolean("lap", false) ?: false)
                 }
                 sendCommand(call, c, QueueCommands.SKIP_TO, args) {
                     if (it.playbackState == Player.STATE_IDLE && !blocked(it)) it.prepare()
@@ -1207,7 +1185,7 @@ class JukePlayerPlugin : Plugin() {
     /**
      * Main thread only. Shape matches NativeState in the TS contract ([StateEncoder]). Unless
      * [fullQueue], `queueIds` is replaced by `queueIdsUnchanged: true` when the list did not
-     * change since it was last sent (P1: no 1s re-send of a long list); `heardMine` the same way.
+     * change since it was last sent (P1: no 1s re-send of a long list).
      */
     private fun buildState(c: MediaController, fullQueue: Boolean): JSObject {
         var queueIds: List<String>? = null
@@ -1217,10 +1195,7 @@ class JukePlayerPlugin : Plugin() {
             if (fullQueue || ids != lastQueueIds) queueIds = ids
             if (!fullQueue) lastQueueIds = ids
         }
-        val memory = QueueInfo.heardMine
-        val heardMine = memory.takeIf { fullQueue || it !== lastHeardMine }
-        if (!fullQueue) lastHeardMine = memory
-        return StateEncoder.encode(c, queueIds, heardMine)
+        return StateEncoder.encode(c, queueIds)
     }
 
     /** Describes the tracks the web can't look up (Global, a restored session) to it, once each. */
