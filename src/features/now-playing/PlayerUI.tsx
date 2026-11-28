@@ -810,11 +810,11 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue and Like.
   const local = isLocal(t);
-  // Held in Now Playing's "Queued by you": Remove from queue takes Add to queue's place, for
+  // Held on a list row of Now Playing's Up next: Remove from queue takes Add to queue's place, for
   // that row as the queue has it now. Gone from there (it started playing, or the queue moved),
   // the menu closes rather than act on another row.
   const held = menuQueued.value?.track === t ? menuQueued.value : null;
-  const live = held ? upNextSections.value.queued : [];
+  const live = held ? upNextSections.value.list : [];
   const k = held ? live.findIndex((u) => u.index === held.index && u.track.id === held.track.id) : -1;
   useEffect(() => {
     if (open && held && k < 0) close();
@@ -836,7 +836,7 @@ export function TrackMenu() {
               <button
                 class="sheet-item"
                 onClick={() => {
-                  if (k >= 0) removeWithUndo(live[k], 'queued', live[k + 1]?.track.id ?? null);
+                  if (k >= 0) removeWithUndo(live[k]);
                   close();
                 }}
                 data-testid="menu-remove-queue"
@@ -847,10 +847,10 @@ export function TrackMenu() {
               <button
                 class="sheet-item"
                 onClick={() => {
-                  const s = player.state.value;
+                  const playing = player.state.value.current;
                   const added = player.addToQueue([t]);
-                  // "plays next" only when it will: not after other queued songs, nor while Repeat one holds the current one.
-                  if (s.current) toast(s.repeat === 'one' || s.upNext.some((u) => u.queued) ? 'Added to queue' : 'Added to queue · plays next');
+                  // Q2: it goes before the suggestions, after the rest of the list.
+                  if (playing) toast('Added to queue');
                   // With nothing playing it starts it, unless that was refused (offline: the refusal says why).
                   else void added.then(() => player.state.peek().current && toast('Playing'));
                   close();

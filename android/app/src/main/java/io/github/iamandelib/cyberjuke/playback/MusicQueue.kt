@@ -9,7 +9,7 @@ package io.github.iamandelib.cyberjuke.playback
 import kotlin.random.Random
 
 /**
- * The play queue, the same model as the web's src/player/musicQueue.ts: [entries] in play order
+ * The play queue, the same model as the web's src/player/queue.ts: [entries] in play order
  * (history, the current entry, Up next) and `original`, the list order that shuffle off goes back
  * to. Navigation isn't here: ExoPlayer moves through the timeline and the adapter sets
  * [currentIndex]. The rules are in tests/spec/queue-rules.json (QueueRulesTest).

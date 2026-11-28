@@ -14,29 +14,21 @@ import { settings } from '../stores/library';
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 export const list = (label: string): PlayContext => ({ label, mode: 'list' });
 
-/** Start `tracks` at `i`. */
-export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
-  return player.playList(tracks, i, ctx.mode === 'radio' && !settings.peek().autoplay ? list(ctx.label) : ctx);
+/** Start `tracks` at `i`: a new queue, unshuffled unless `shuffle` (S1). */
+export function playFrom(tracks: Track[], i: number, ctx: PlayContext, opts?: { shuffle?: boolean }): Promise<void> {
+  return player.playList(tracks, i, ctx.mode === 'radio' && !settings.peek().autoplay ? list(ctx.label) : ctx, opts);
 }
 
 /**
- * P3, the Play and Shuffle buttons: Play always plays in order with shuffle off;
- * Shuffle always turns shuffle on (from a random track). Offline only the list's saved songs
- * play; with none, neither changes anything.
+ * P3, the Play and Shuffle buttons: Play plays in order (a new queue starts unshuffled, S1);
+ * Shuffle starts shuffled from a random track (SH1), in the same one call. Offline only the
+ * list's saved songs play; with none, neither changes anything.
  */
 export async function playAll(all: Track[], { shuffle, ctx }: { shuffle: boolean; ctx: PlayContext }): Promise<void> {
   const tracks = all.length ? playableNow(all) : null;
   if (!tracks?.length) return;
-  if (!shuffle) {
-    // Both sent now, in this order (native takes its commands in turn): the list doesn't
-    // wait for shuffle's answer.
-    const off = player.setShuffle(false);
-    await playFrom(tracks, 0, ctx);
-    await off;
-    return;
-  }
-  await playFrom(tracks, Math.floor(Math.random() * tracks.length), ctx);
-  await player.setShuffle(true);
+  if (shuffle) await playFrom(tracks, Math.floor(Math.random() * tracks.length), ctx, { shuffle: true });
+  else await playFrom(tracks, 0, ctx);
 }
 
 /**

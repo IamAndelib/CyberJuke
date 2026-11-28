@@ -22,7 +22,7 @@ const fake = vi.hoisted(() => {
       getState: vi.fn((): Promise<unknown> => new Promise(() => {})),
       setQueue: cmd(),
       skipToIndex: cmd(),
-      removeItem: cmd(),
+      removeItem: vi.fn((_o?: any): Promise<unknown> => Promise.resolve({ removal: 1 })),
       moveItem: cmd(),
       restore: cmd(),
       removeIds: cmd(),
@@ -83,9 +83,9 @@ beforeEach(() => {
 });
 
 describe('NativePlayer: Up next rows (K1)', () => {
-  it('maps rows by the list index native sends, so a queued copy of a played track is that copy', async () => {
+  it('maps rows by the list index native sends, so an added copy of a played track is that copy', async () => {
     const p = new NativePlayer();
-    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D'], upNextKinds: 'ql', upNextIndex: [3, 4] }));
+    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D'], upNextKinds: 'll', upNextIndex: [3, 4] }));
     expect(rows(p)).toEqual([
       ['A', 3],
       ['D', 4],
@@ -103,6 +103,16 @@ describe('NativePlayer: Up next rows (K1)', () => {
     ]);
     emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['D'], upNextKinds: 'l', upNextIndex: [3] }));
     expect(p.state.peek().previous).toEqual([]);
+  });
+
+  it('history rows are every index before the current one', () => {
+    const p = new NativePlayer();
+    emit('state', state({ index: 3, trackId: 'D', queueIds: ['A', 'B', 'C', 'D', 'E'], upNextIds: ['E'], upNextKinds: 'l', upNextIndex: [4], prevIndex: [0, 1, 2] }));
+    expect(p.state.peek().previous.map((u) => [u.track.id, u.index])).toEqual([
+      ['A', 0],
+      ['B', 1],
+      ['C', 2],
+    ]);
   });
 
   it('a played row moved or removed shows at once, as the rows ahead do', async () => {
@@ -124,7 +134,7 @@ describe('NativePlayer: Up next rows (K1)', () => {
 
   it('without indices (an older native), looks after the current track first, then from the top', () => {
     const p = new NativePlayer();
-    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D'], upNextKinds: 'ql' }));
+    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D'], upNextKinds: 'll' }));
     expect(rows(p)).toEqual([
       ['A', 3],
       ['D', 4],
@@ -425,11 +435,19 @@ describe('NativePlayer: edits (K2)', () => {
     expect(fake.plugin.play).toHaveBeenCalledTimes(1);
   });
 
-  it('restore sends the track, its section and the track it goes before (K3)', async () => {
+  it('✕ then Undo sends the removal token back (J2)', async () => {
     const p = new NativePlayer();
     list(p);
-    await p.restore(tr('Z'), 'list', 'C');
-    expect(fake.plugin.restore).toHaveBeenCalledWith({ track: toNative(tr('Z')), kind: 'list', beforeId: 'C' });
+    fake.plugin.removeItem.mockResolvedValueOnce({ removal: 7 });
+    const token = await p.remove(2, 'C');
+    expect(token).toBe(7);
+    await p.restore(token);
+    expect(fake.plugin.restore).toHaveBeenCalledWith({ removal: 7 });
+    // A stale row removes nothing: no token, and an Undo of none sends nothing.
+    fake.plugin.removeItem.mockRejectedValueOnce(Object.assign(new Error('STALE_INDEX'), { code: 'STALE_INDEX' }));
+    expect(await p.remove(1, 'B')).toBe(0);
+    await p.restore(0);
+    expect(fake.plugin.restore).toHaveBeenCalledTimes(1);
   });
 
   it('removeIds sends at most BRIDGE_MAX_ITEMS ids a call (K5, K6)', async () => {
@@ -449,11 +467,34 @@ describe('NativePlayer: starting a list', () => {
     expect(call.tracks.map((t: { id: string }) => t.id)).toEqual(['A', 'B', 'D', 'E']);
     expect(call.startIndex).toBe(2);
     expect(p.state.value.current?.id).toBe('D');
-    expect(p.state.value.previous).toEqual([]); // started mid-way: A and B weren't heard
+    // History is everything before the playing song, heard or not (S1).
+    expect(p.state.value.previous.map((u) => u.track.id)).toEqual(['A', 'B']);
     // Nothing playable from there on: nothing starts.
     await p.playList([tr('A'), tr('bad', { ytId: 'nope' })], 1, { label: 'Liked', mode: 'list' });
     expect(fake.plugin.setQueue).toHaveBeenCalledTimes(1);
     expect(toasts.value.map((t) => t.text)).toContain("Can't play this track");
+  });
+
+  it('a shuffled start sends shuffle: true; any other start, shuffle: false (S1, SH1)', async () => {
+    const p = new NativePlayer();
+    await p.playList([tr('A'), tr('B'), tr('C')], 1, { label: 'Liked', mode: 'list' }, { shuffle: true });
+    expect(fake.plugin.setQueue.mock.calls[0][0]).toMatchObject({ startIndex: 1, shuffle: true });
+    expect(p.state.value.shuffle).toBe(true);
+    await p.playList([tr('A'), tr('B'), tr('C')], 0, { label: 'Liked', mode: 'list' });
+    expect(fake.plugin.setQueue.mock.calls[1][0]).toMatchObject({ startIndex: 0, shuffle: false });
+    expect(p.state.value.shuffle).toBe(false);
+  });
+
+  it('a 1,500-song start stays within the bridge caps', async () => {
+    const p = new NativePlayer();
+    const all = Array.from({ length: 1500 }, (_, i) => tr(`t${i}`));
+    await p.playList(all, 1000, { label: '', mode: 'list' });
+    expect(fake.plugin.setQueue.mock.calls[0][0].tracks.length).toBeLessThanOrEqual(BRIDGE_MAX_ITEMS);
+    const ids = all.map((t) => t.id);
+    emit('state', state({ index: 1000, trackId: 't1000', queueIds: ids, upNextIds: ids.slice(1001), upNextKinds: 'l'.repeat(499), upNextIndex: ids.slice(1001).map((_, k) => 1001 + k), prevIndex: ids.slice(0, 1000).map((_, k) => k) }));
+    expect(p.state.value.upNext).toHaveLength(50);
+    expect(p.state.value.previous).toHaveLength(50);
+    expect(p.state.value.previous.map((u) => u.index)).toEqual(Array.from({ length: 50 }, (_, k) => 950 + k));
   });
 
   it('when native skips the start track, its events are trusted again at once', async () => {

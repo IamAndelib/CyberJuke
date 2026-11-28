@@ -230,7 +230,7 @@ async function queue(page: Page, i: number) {
   await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
 }
 
-test('Add to queue plays next in the order added, under "Queued by you"', async ({ page }) => {
+test('Add to queue goes after the list, before the suggestions, in the order added (Q2)', async ({ page }) => {
   await start(page);
   const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
   await page.getByTestId('track-play').nth(0).click();
@@ -244,18 +244,20 @@ test('Add to queue plays next in the order added, under "Queued by you"', async 
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[5]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[6]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
-  await expect(page.getByTestId('upnext-queued-label')).toHaveText('Queued by you');
-  await expect(page.locator('[data-testid="upnext-row"][data-queued="true"]')).toHaveCount(2);
+  const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  await expect(listRows).toHaveCount(2);
   expect((await playerCalls(page)).filter((c) => c[0] === 'queueNext')).toHaveLength(2);
 
-  // With shuffle on, queued tracks still play next.
+  // With shuffle on they are list songs, mixed among themselves, still before the suggestions (SH1).
   await page.getByTestId('np-shuffle').click();
-  await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[5]);
-  await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[6]);
-  // Playing one removes it from "Queued by you".
+  await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
+  expect((await listRows.locator('.row-title').allTextContents()).map((t) => t.trim()).sort()).toEqual([titles[5], titles[6]].sort());
+  await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
+  // Playing one takes it out of Up next.
+  const next = (await rows.nth(0).locator('.row-title').textContent())!.trim();
   await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).toHaveText(titles[5]);
-  await expect(page.locator('[data-testid="upnext-row"][data-queued="true"]')).toHaveCount(1);
+  await expect(page.getByTestId('np-title')).toHaveText(next);
+  await expect(listRows).toHaveCount(1);
 });
 
 test('a seek-bar drag held still before release still seeks, and the bar follows the next track', async ({ page }) => {
@@ -418,7 +420,7 @@ test('quick taps on the Now Playing heart leave one toast, about the last tap', 
   await expect(toasts).toContainText('Removed from Liked');
 });
 
-test('skipping past queued tracks keeps them next (tests/spec/queue-rules.json)', async ({ page }) => {
+test('a tapped suggestion moves up to play, so the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
   await start(page);
   const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
   await page.getByTestId('track-play').nth(0).click();
@@ -427,7 +429,7 @@ test('skipping past queued tracks keeps them next (tests/spec/queue-rules.json)'
   await queue(page, 7);
   await queue(page, 8);
   await openNowPlaying(page);
-  // Jump to a track further down the list (not a queued one).
+  // Jump to a suggestion further down: it moves right after the current song first (J1).
   const target = page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(2);
   const pick = (await target.locator('.row-title').textContent())!.trim();
   await target.locator('.row-main').click();
@@ -435,8 +437,7 @@ test('skipping past queued tracks keeps them next (tests/spec/queue-rules.json)'
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[7]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[8]);
-  await expect(page.locator('[data-testid="upnext-row"][data-queued="true"]')).toHaveCount(2);
-  await expect(page.getByTestId('upnext-queued-label')).toBeVisible();
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]')).toHaveCount(2);
 });
 
 // ---- Lyrics --------------------------------------------------------------------------

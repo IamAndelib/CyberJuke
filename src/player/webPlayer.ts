@@ -1,6 +1,6 @@
 /**
  * Browser player for development and e2e tests: a hidden YouTube IFrame player
- * driven by the pure Queue model.
+ * driven by the pure MusicQueue model.
  */
 import { signal } from '@preact/signals';
 import type { Track } from '../data/model';
@@ -14,11 +14,11 @@ import { localAudioUrl } from '../data/local';
 /** A track played by the audio element: a Jukebox MP3 by its link, a local song by the fake's route (tests). */
 const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
 import { trackErrorText, type TrackErrorFacts } from './errorText';
-import { Queue } from './queue';
+import { MusicQueue } from './queue';
 import { stationPlaying } from './radio';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { AUTOPLAY_LOW, EMPTY_STATE, mayAutoplay, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextKind } from './types';
+import { AUTOPLAY_LOW, EMPTY_STATE, mayAutoplay, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
 
 /* Minimal typings for the parts of the IFrame API we use. */
 interface YTPlayer {
@@ -92,7 +92,7 @@ export class WebPlayer implements Player {
   readonly kind = 'web' as const;
   private readonly s = signal<PlayerState>({ ...EMPTY_STATE });
   readonly state = this.s;
-  private q = new Queue<Track>();
+  private q = new MusicQueue<Track>();
   private yt: YTPlayer | null = null;
   private ytReady: Promise<YTPlayer> | null = null;
   /** Jukebox MP3s play in an audio element (the IFrame player plays only YouTube). */
@@ -326,6 +326,8 @@ export class WebPlayer implements Player {
 
   /** Load the queue's current track into the IFrame player (an MP3 into the audio element). */
   private async loadCurrent(autoplay: boolean, force = false): Promise<void> {
+    // Each transition keeps at most KEEP_PLAYED played autoplay songs (native's onMediaItemTransition).
+    this.q.trimHistory(false);
     const t = this.q.current;
     if (!t) {
       this.stopPoll();
@@ -382,15 +384,16 @@ export class WebPlayer implements Player {
     void this.loadCurrent(true, n === before);
   }
 
-  async playList(tracks: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT): Promise<void> {
+  async playList(tracks: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean }): Promise<void> {
     if (!tracks.length) return;
     const i = Math.max(0, Math.min(startIndex, tracks.length - 1));
+    const shuffled = opts?.shuffle === true;
     // A radio plays the tapped track, then autoplay: the rest of the list isn't queued.
-    if (ctx.mode === 'radio') this.q.setList([tracks[i]], 0);
-    else this.q.setList(tracks, i);
+    if (ctx.mode === 'radio') this.q.setList([tracks[i]], 0, { shuffled });
+    else this.q.setList(tracks, i, { shuffled });
     this.context = { label: ctx.label, mode: ctx.mode };
     this.seed = this.q.current;
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: this.q.length, context: this.context }]);
+    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: this.q.length, ...(shuffled && { shuffle: true }), context: this.context }]);
     await this.loadCurrent(true, true);
   }
 
@@ -462,18 +465,26 @@ export class WebPlayer implements Player {
     this.publish();
   }
 
-  async remove(index: number, expectId?: string): Promise<void> {
-    if (!this.holds(index, expectId)) return this.publish();
-    const changed = this.q.remove(index);
+  async remove(index: number, expectId?: string): Promise<number> {
+    if (!this.holds(index, expectId)) {
+      this.publish();
+      return 0;
+    }
+    return this.edit(() => this.q.remove(index));
+  }
+
+  /** Runs a queue edit; when it changed the playing track (J2), that one loads, playing if it was. */
+  private async edit<R>(run: () => R): Promise<R> {
+    const before = this.q.current;
+    const r = run();
     this.publish();
-    if (changed) await this.loadCurrent(this.s.value.isPlaying, true);
+    if (this.q.current !== before) await this.loadCurrent(this.s.value.isPlaying, true);
+    return r;
   }
 
   async removeIds(ids: string[]): Promise<void> {
     if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids]);
-    const changed = this.q.removeIds(ids);
-    this.publish();
-    if (changed) await this.loadCurrent(this.s.value.isPlaying, true);
+    await this.edit(() => this.q.removeIds(new Set(ids)));
   }
 
   async addToQueue(tracks: Track[]): Promise<void> {
@@ -481,23 +492,19 @@ export class WebPlayer implements Player {
     // e2e: record what the native plugin would receive.
     if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['queueNext', tracks.map((t) => t.id)]);
     const wasEmpty = !this.q.current;
-    this.q.queueNext(tracks);
+    this.q.addToQueue(tracks);
     this.publish();
     if (wasEmpty) await this.loadCurrent(true, true);
   }
 
-  async restore(track: Track, kind: UpNextKind, beforeId: string | null): Promise<void> {
-    if (!this.q.current) return this.playList([track], 0);
-    // Autoplay rows don't come back while autoplay is off (they'd be dropped).
-    if (kind === 'autoplay' && !this.keepsGoing(this.seed?.id)) return;
-    this.q.restore(track, kind, beforeId);
-    this.publish();
+  async restore(removal: number): Promise<void> {
+    await this.edit(() => this.q.restore(removal));
   }
 
   async addAutoplay(tracks: Track[], seedId: string): Promise<void> {
     if (!tracks.length || !this.keepsGoing(seedId) || !mayAutoplay(this.q.repeat, this.q.length) || this.seed?.id !== seedId) return;
     const wasEmpty = !this.q.current;
-    this.q.addAuto(tracks);
+    this.q.addBatch(tracks, true);
     this.publish();
     if (wasEmpty) await this.loadCurrent(true, true);
   }

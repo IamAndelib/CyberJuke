@@ -255,7 +255,10 @@ test.describe('adding songs', () => {
   test('Save queue as playlist saves the queue as it shows, played, playing and up next, with shuffle and repeat on', async ({ page }) => {
     await seedStorage(page, seeded([]));
     await start(page);
-    await page.getByTestId('track-play').nth(2).click();
+    // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
+    await page.getByTestId('tab-genres').click();
+    await page.getByTestId('genre-tile').nth(5).click();
+    await page.locator('[data-testid="genre-play-all"]:visible').click();
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();

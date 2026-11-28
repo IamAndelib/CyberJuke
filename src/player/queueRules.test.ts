@@ -1,7 +1,7 @@
 /** Runs the shared queue rule table (also run against the native queue by QueueRulesTest). */
 import { describe, expect, it } from 'vitest';
 import rules from '../../tests/spec/queue-rules.json';
-import { MusicQueue } from './musicQueue';
+import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 
 type Step = { op: string; [k: string]: unknown };

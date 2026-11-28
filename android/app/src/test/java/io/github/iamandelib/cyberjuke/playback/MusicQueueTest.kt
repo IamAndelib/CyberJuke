@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What tests/spec/queue-rules.json doesn't pin, as src/player/musicQueue.test.ts for the web model. */
+/** What tests/spec/queue-rules.json doesn't pin, as src/player/queue.test.ts for the web model. */
 class MusicQueueTest {
 
     private fun queue() = MusicQueue<String>({ it })

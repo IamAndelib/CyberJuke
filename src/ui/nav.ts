@@ -85,10 +85,10 @@ export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */
 export const menuTrack = signal<Track | null>(null);
 
-/** The "Queued by you" row the open menu was held on, if any: the menu offers Remove from queue for it. */
+/** The Up next list row the open menu was held on, if any: the menu offers Remove from queue for it. */
 export const menuQueued = signal<UpItem | null>(null);
 
-/** Opens `track`'s menu; `queued` when it was held in Now Playing's "Queued by you". */
+/** Opens `track`'s menu; `queued` when it was held on a list row of Now Playing's Up next. */
 export function openMenu(track: Track, queued: UpItem | null = null): void {
   menuQueued.value = queued;
   menuTrack.value = track;

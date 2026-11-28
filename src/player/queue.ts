@@ -1,498 +1,330 @@
+/*
+ * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
+ * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke: translated to TypeScript with legacy shuffle only, one autoplay flag, Undo tokens and the next, previous and repeat rules folded in.
+ */
 /**
- * Pure, synchronous play-queue model used by the WebPlayer (the native side owns
- * its own queue). No I/O, no timers: every method mutates the model and returns
- * what the caller should do next.
- *
- * Terms (mirroring the native plugin contract):
- *  - "list": the queue in list order (what setQueue/moveItem index into);
- *  - "play order": the order tracks will actually play (differs when shuffled).
- *
- * The rules (shared with the native queue; the cases both must pass are in
- * tests/spec/queue-rules.json):
- *  - queued tracks play right after the current track, first in first out, shuffle
- *    or not, until each one plays or is removed;
- *  - a manual jump (skipTo, or prev moving back) to a track that isn't one of them
- *    keeps them next: they move to just after the new current track, in the order
- *    they were going to play. Jumping to one of them plays it; the others stay next.
- *    A jump ahead keeps what it jumps over in Up next: the track moves next, then plays;
- *  - a new list (setList) replaces the list and the autoplay tracks, but the queued
- *    tracks stay next, in order (P1);
- *  - autoplay tracks (addAuto) play after the list, in the order added. Repeat all loops
- *    what you started: a list's autoplay tracks still to come go (they come back once
- *    repeat is off), but a single song's are its radio, the loop itself, and stay (also
- *    with tracks queued by you). Repeat one leaves them: it replays the track when it ends,
- *    and a skip moves on as with repeat off (none at the end, as Media3's). Jumping to an
- *    autoplay track keeps the ones after it (Spotify, YouTube Music): more follow it once
- *    they run low;
- *  - played autoplay tracks more than KEEP_PLAYED behind the current one are dropped (a
- *    radio can run for hours), except with repeat all, which loops them;
- *  - Undo of a remove (restore) puts the track back as its own kind, before the track that
- *    followed it in Up next (a queued one only among the queued, the others never among them),
- *    never at or before the current track; a played track goes back among the played, before
- *    the one that followed it, else right before the current;
- *  - "played" is what was heard before the current track: the tracks of this list before it in
- *    play order that have been current (a list started mid-way hasn't played the ones before
- *    it). Shuffle turned on mixes what hasn't played: what Played shows stays behind, in the
- *    order it played, and everything else is mixed ahead (Up next, and the list tracks before
- *    where the list started), the list's ahead of the autoplay ones; new autoplay tracks go at
- *    the end, mixed among themselves. Off puts the list order back.
- *
- * Up next labels each track by its own kind, never by its place: queued by you, the
- * list, autoplay (sectionsOf in ./types).
+ * The play queue: `entries` in play order (history, the current entry, Up next) and `original`, the
+ * list order that shuffle off goes back to. The rules are in tests/spec/queue-rules.json.
  */
 import { UP_NEXT_MAX } from '../core/guards';
 import { shuffled } from '../core/shuffle';
 import type { RepeatMode } from './native';
-import type { UpNextKind as Section } from './types';
 
-interface Identified {
-  id: string;
-}
+/** Played entries kept behind the current one by trimHistory. */
+export const KEEP_PLAYED = 50;
+/** Metrolist's RESTART_CURRENT_ITEM_THRESHOLD_MS (ExoPlaybackPlayer.kt). */
+const RESTART_MS = 5000;
+const UNDO_MAX = 20;
 
 interface Entry<T> {
   key: number;
   item: T;
-  /** Added by autoplay (addAuto). */
-  auto?: boolean;
+  /** An autoplay song: Metrolist's generated sources (AUTO_MIX, RECOMMENDED). */
+  auto: boolean;
 }
 
-const RESTART_THRESHOLD_MS = 3000;
-/** Tracks kept behind the current one in play order; older played autoplay tracks go. */
-export const KEEP_PLAYED = 50;
+/** Metrolist's QueueRemoval, for the one entry ✕ removes. */
+interface Removal<T> {
+  item: T;
+  auto: boolean;
+  index: number;
+  originalIndex: number;
+  previousCurrentIndex: number;
+  currentIndexAfterRemoval: number;
+  wasShuffled: boolean;
+}
 
+/** `entry` inserted at `index`, or at the end: Metrolist's mergeRestoredEntries for one entry. */
+const merged = <E>(retained: E[], index: number, entry: E): E[] => {
+  const at = Math.min(index, retained.length);
+  return [...retained.slice(0, at), entry, ...retained.slice(at)];
+};
 
-type PrevResult = 'restart' | 'moved';
-
-export class Queue<T extends Identified> {
-  private list: Entry<T>[] = [];
-  private order: Entry<T>[] = [];
-  private cur: Entry<T> | null = null;
-  /** Entries added with queueNext() that haven't become current yet. */
-  private queued = new Set<Entry<T>>();
-  /** Entries of this list that have been current: heard ("Played" shows the ones before the current one). */
-  private heard = new Set<Entry<T>>();
-  private nextKey = 1;
-  shuffle = false;
-  repeat: RepeatMode = 'off';
+export class MusicQueue<T extends { id: string }> {
+  // Arrays are replaced, never changed in place, as Metrolist's lists: `entries` and `original` may be one array.
+  private entries: Entry<T>[] = [];
+  private original: Entry<T>[] = [];
+  private i = -1;
+  private shuf = false;
+  private rep: RepeatMode = 'off';
+  private nextKey = 0;
+  /** Undo tokens of this queue (Metrolist's undoIdentity): setList clears them. */
+  private removals = new Map<number, Removal<T>>();
+  private nextToken = 1;
 
   constructor(private readonly rand: () => number = Math.random) {}
 
-  // ---- reads ---------------------------------------------------------------------
-
   get items(): T[] {
-    return this.list.map((e) => e.item);
+    return this.entries.map((e) => e.item);
   }
-
-  get length(): number {
-    return this.list.length;
-  }
-
-  /** Index of the current track in list order, -1 if none. */
   get index(): number {
-    return this.cur ? this.list.indexOf(this.cur) : -1;
+    return this.i;
   }
-
   get current(): T | null {
-    return this.cur?.item ?? null;
+    return this.entries[this.i]?.item ?? null;
   }
-
-  /** The next tracks in actual play order (respects shuffle), at most `max`. */
-  upNext(max = UP_NEXT_MAX): T[] {
-    if (!this.cur) return this.order.slice(0, max).map((e) => e.item);
-    const p = this.order.indexOf(this.cur);
-    return this.order.slice(p + 1, p + 1 + max).map((e) => e.item);
+  get length(): number {
+    return this.entries.length;
   }
-
-  /** List indices of upNext(), so a UI can address items in list order. */
-  upNextIndices(max = UP_NEXT_MAX): number[] {
-    const p = this.cur ? this.order.indexOf(this.cur) : -1;
-    return this.order.slice(p + 1, p + 1 + max).map((e) => this.list.indexOf(e));
+  get shuffle(): boolean {
+    return this.shuf;
   }
-
-  /** List indices of the tracks before the current one in play order, oldest first, at most `max`. */
-  previousIndices(max = UP_NEXT_MAX): number[] {
-    return this.played().slice(-max).map((e) => this.list.indexOf(e));
+  get repeat(): RepeatMode {
+    return this.rep;
   }
-
-  /** How many of the first upNext() items were queued by the user ("Queued by you"). */
-  get queuedCount(): number {
-    const p = this.cur ? this.order.indexOf(this.cur) : -1;
-    let n = 0;
-    while (p + 1 + n < this.order.length && this.queued.has(this.order[p + 1 + n])) n++;
-    return n;
-  }
-
-  /** Whether the item at a list index was added by autoplay. */
-  isAuto(index: number): boolean {
-    return this.list[index]?.auto === true;
-  }
-
-  /** Tracks still to come (after the current one in play order). */
+  /** Entries after the current one. */
   get ahead(): number {
-    return this.order.length - 1 - (this.cur ? this.order.indexOf(this.cur) : -1);
+    return this.entries.length - 1 - this.i;
+  }
+  /** Autoplay entries after the current one. */
+  get autoAhead(): number {
+    return this.entries.slice(this.i + 1).filter((e) => e.auto).length;
+  }
+  isAuto(index: number): boolean {
+    return this.entries[index]?.auto ?? false;
+  }
+  originalIds(): string[] {
+    return this.original.map((e) => e.item.id);
+  }
+  upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true }[] {
+    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => (e.auto ? { item: e.item, index: this.i + 1 + k, auto: true } : { item: e.item, index: this.i + 1 + k }));
+  }
+  /** History: the indices before the current one, the last `max`. */
+  previousIndices(max = UP_NEXT_MAX): number[] {
+    const from = Math.max(0, this.i - max);
+    return Array.from({ length: Math.max(0, this.i - from) }, (_, k) => from + k);
+  }
+
+  private entry(item: T, auto: boolean): Entry<T> {
+    return { key: this.nextKey++, item, auto };
+  }
+
+  /** setQueue: a new queue, unshuffled, at `start`; `shuffled` is a Shuffle button's start (Metrolist's shuffleQueue). */
+  setList(items: T[], start: number, opts?: { shuffled?: boolean }): T | null {
+    this.removals.clear();
+    this.original = this.entries = items.map((x) => this.entry(x, false));
+    this.shuf = false;
+    this.i = Math.min(Math.max(start, -1), items.length - 1);
+    if (opts?.shuffled) this.toggleShuffle();
+    return this.current;
   }
 
   /**
-   * Up next (at most `max` tracks), in play order, as the player publishes it: each with its
-   * list index, `queued` for the leading run queued by the user, `auto` for autoplay.
+   * addToQueue(recs) and appendPage unshuffled: appended at the end of both lists. Under repeat all an
+   * autoplay batch is dropped, as Metrolist strips autoplay songs again whenever the queue changes then.
    */
-  upNextItems(max = UP_NEXT_MAX): { item: T; index: number; queued?: true; auto?: true }[] {
-    const n = this.queuedCount;
-    return this.upNextIndices(max).map((index, k) =>
-      k < n ? { item: this.list[index].item, index, queued: true } : this.list[index].auto ? { item: this.list[index].item, index, auto: true } : { item: this.list[index].item, index },
-    );
+  addBatch(items: T[], auto: boolean): void {
+    if (auto && this.rep === 'all') return;
+    const added = items.map((x) => this.entry(x, auto));
+    this.entries = [...this.entries, ...added];
+    this.original = [...this.original, ...added];
   }
 
-  // ---- loading -------------------------------------------------------------------
-
-  /**
-   * Replace the list (and any autoplay tracks) with `items` and make `startIndex`
-   * current. Tracks still queued with queueNext stay next, in play order (P1).
-   * An empty list clears everything.
-   */
-  setList(items: T[], startIndex = 0): T | null {
-    if (!items.length) {
-      this.clear();
-      return null;
+  /** Q1. Several play last-first; with nothing playing they start a list (enqueueOrStartQueue). */
+  playNext(items: T[]): void {
+    if (!this.current) {
+      this.setList(items, 0);
+      return;
     }
-    const kept = this.order.filter((e) => e !== this.cur && this.queued.has(e));
-    this.queued = new Set(kept);
-    this.list = items.map((item) => this.entry(item));
-    const i = clamp(startIndex, 0, this.list.length - 1);
-    this.heard = new Set();
-    this.cur = this.list[i];
-    this.settle();
-    this.list.splice(i + 1, 0, ...kept);
-    this.rebuildOrder();
-    return this.cur.item;
+    // PlayerConnection.addToQueue walks Play next in reverse, so each lands right after the current entry.
+    for (const item of [...items].reverse()) {
+      const k = this.upcomingAuto(item.id);
+      if (k >= 0) this.promote(k, this.i + 1);
+      else this.insertNext(this.entry(item, false));
+    }
   }
 
-  // ---- navigation ----------------------------------------------------------------
+  /** Q2. Before the first upcoming autoplay song, else at the end; with nothing playing they start a list. */
+  addToQueue(items: T[]): void {
+    if (!this.current) {
+      this.setList(items, 0);
+      return;
+    }
+    for (const item of items) {
+      const k = this.upcomingAuto(item.id);
+      const first = this.entries.findIndex((e, j) => j > this.i && e.auto);
+      const at = first >= 0 ? first : this.entries.length;
+      if (k >= 0) this.promote(k, at);
+      else this.insertQueued(this.entry(item, false), at);
+    }
+  }
+
+  /** MusicQueue.playNext for one entry: after the current one, and in `original` after its list place while shuffled. */
+  private insertNext(e: Entry<T>): void {
+    const at = this.i + 1;
+    const originalAt = this.shuf ? this.original.indexOf(this.entries[this.i]) + 1 : at;
+    this.entries = merged(this.entries, at, e);
+    this.original = merged(this.original, originalAt, e);
+  }
+
+  /** MusicQueue.addToQueue for one entry at `at` (after the current one): in `original` at the end while shuffled. */
+  private insertQueued(e: Entry<T>, at: number): void {
+    const originalAt = this.shuf ? this.original.length : at;
+    this.entries = merged(this.entries, at, e);
+    this.original = merged(this.original, originalAt, e);
+  }
 
   /**
-   * Advance. `auto` is true when the current track ended by itself (repeat-one then
-   * replays it); a user "next" moves on, as Media3's: at the end of the queue only with
-   * repeat all, to its start. Returns the new current track, or null when there is none.
+   * Our addition, Metrolist's PlayerConnection.playNextQueueEntry / addQueueEntry: Play next or Add to
+   * queue of an upcoming autoplay song moves it to `to` as a list song instead of copying it.
+   */
+  private promote(from: number, to: number): void {
+    this.entries[from].auto = false;
+    this.move(from, to);
+  }
+
+  private upcomingAuto(id: string): number {
+    return this.entries.findIndex((e, j) => j > this.i && e.auto && e.item.id === id);
+  }
+
+  /**
+   * The next entry, or null at the end. `auto` is the song ending by itself: repeat one replays it
+   * (AndroidPlaybackPolicies.repeatedQueueIndex). Repeat all wraps to the first entry, also for Next
+   * (PlayerConnection.skipToNextInternal).
    */
   next(auto = false): T | null {
-    if (!this.cur) return null;
-    if (auto && this.repeat === 'one') return this.cur.item;
-    const p = this.order.indexOf(this.cur);
-    if (p + 1 < this.order.length) {
-      this.cur = this.order[p + 1];
-      this.settle();
-      this.trimPlayed();
-      return this.cur.item;
-    }
-    if (this.repeat === 'all') {
-      this.cur = this.order[0];
-      this.settle();
-      return this.cur.item;
-    }
-    return null;
+    if (!this.current) return null;
+    if (auto && this.rep === 'one') return this.current;
+    if (this.i < this.entries.length - 1) this.i++;
+    else if (this.rep === 'all') this.i = 0;
+    else return null;
+    return this.current;
   }
 
-  /**
-   * Go back. If more than 3 s into the track (or there is nothing before it),
-   * the caller should restart the current track.
-   */
-  prev(positionMs: number): PrevResult {
-    if (!this.cur) return 'restart';
-    if (positionMs > RESTART_THRESHOLD_MS) return 'restart';
-    const p = this.order.indexOf(this.cur);
-    if (p > 0) {
-      this.cur = this.order[p - 1];
-      this.settle();
-      this.keepQueuedNext();
-      return 'moved';
-    }
-    if (this.repeat === 'all' && this.order.length > 1) {
-      this.cur = this.order[this.order.length - 1];
-      this.settle();
-      this.keepQueuedNext();
-      return 'moved';
-    }
-    return 'restart';
+  /** ExoPlaybackPlayer.skipToPrevious with its repeat all wrap (shouldWrapToLastItem, shouldRestartCurrentItem). */
+  prev(positionMs: number): 'restart' | 'moved' {
+    const last = this.entries.length - 1;
+    if (this.rep === 'all' && this.i === 0 && last > 0 && positionMs < RESTART_MS) this.i = last;
+    else if (positionMs >= RESTART_MS || this.i <= 0) return 'restart';
+    else this.i--;
+    return 'moved';
   }
 
-  /**
-   * Jump to a list index. A track further ahead plays now and what it jumps over stays in Up
-   * next (YouTube Music): it moves to right after the current one first. Tracks still queued
-   * stay next (see the rule above); so do the autoplay tracks after an autoplay track jumped to.
-   */
+  /** J1. A tapped upcoming autoplay song moves right after the current one first (PlayerConnection.queueSelectionTargetIndex). */
   skipTo(index: number): T | null {
-    const e = this.list[index];
+    const e = this.entries[index];
     if (!e) return null;
-    const p = this.cur ? this.order.indexOf(this.cur) : -1;
-    if (p >= 0 && this.order.indexOf(e) > p + 1) {
-      const at = (arr: Entry<T>[]) => {
-        arr.splice(arr.indexOf(e), 1);
-        arr.splice(arr.indexOf(this.cur!) + 1, 0, e);
-      };
-      at(this.order);
-      if (!this.shuffle) at(this.list);
-    }
-    this.cur = e;
-    this.settle();
-    this.keepQueuedNext();
-    this.trimPlayed();
+    const target = e.auto && index > this.i ? this.i + 1 : index;
+    this.move(index, target);
+    this.i = target;
     return e.item;
   }
 
-  // ---- modes ---------------------------------------------------------------------
-
+  /** toggleShuffle with legacyShuffle = true, where preserveHistory doesn't matter. */
   setShuffle(on: boolean): void {
-    this.shuffle = on;
-    this.rebuildOrder(true);
+    if (on !== this.shuf) this.toggleShuffle();
   }
 
-  /** Repeat all loops what you started: a list's autoplay tracks to come go; a single song's are its radio and stay, also with tracks queued by you. */
+  private toggleShuffle(): void {
+    if (!this.entries.length) return;
+    const current = this.entries[this.i];
+    if (this.shuf) {
+      this.entries = this.original;
+      this.shuf = false;
+      this.i = this.entries.indexOf(current);
+      return;
+    }
+    const prefix = current ? [current] : [];
+    const upcoming = this.original.filter((e) => e !== current);
+    this.shuf = true;
+    this.entries = [...prefix, ...shuffled(upcoming.filter((e) => !e.auto), this.rand), ...upcoming.filter((e) => e.auto)];
+    this.i = prefix.length - 1;
+  }
+
+  /** R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). */
   setRepeat(mode: RepeatMode): void {
-    this.repeat = mode;
-    if (mode === 'all' && this.list.filter((e) => !e.auto && !this.queued.has(e)).length > 1) this.dropAuto();
+    this.rep = mode;
+    if (mode === 'all') this.drop(this.entries.filter((e, j) => j !== this.i && e.auto));
   }
 
-  // ---- editing -------------------------------------------------------------------
-
-  /** Move an item in list order. Play order follows list order unless shuffled. */
-  move(from: number, to: number): void {
-    if (!inRange(from, this.list) || !inRange(to, this.list) || from === to) return;
-    const [e] = this.list.splice(from, 1);
-    this.list.splice(to, 0, e);
-    if (!this.shuffle) this.order = this.list.slice();
-  }
-
-  /**
-   * Remove the item at a list index. If it was current, the next track in play
-   * order (or the previous one, at the end) becomes current. Returns true when the
-   * current track changed.
-   */
-  remove(index: number): boolean {
-    if (!inRange(index, this.list)) return false;
-    const e = this.list[index];
-    let changed = false;
-    if (e === this.cur) {
-      const p = this.order.indexOf(e);
-      this.cur = this.order[p + 1] ?? this.order[p - 1] ?? null;
-      this.settle();
-      changed = true;
-    }
-    this.queued.delete(e);
-    this.list.splice(index, 1);
-    this.order.splice(this.order.indexOf(e), 1);
-    return changed;
-  }
-
-  /**
-   * "Add to queue": play these next, after the current track and after anything queued
-   * earlier (first in, first out), in list and play order, shuffle or not. With nothing
-   * playing, the first one becomes current.
-   */
-  queueNext(items: T[]): void {
-    if (!items.length) return;
-    const entries = items.map((i) => this.entry(i));
-    if (!this.cur) {
-      this.list.unshift(...entries);
-      this.order.unshift(...entries);
-      this.cur = entries[0];
-      this.settle();
-      for (const e of entries.slice(1)) this.queued.add(e);
-      return;
-    }
-    this.list.splice(this.afterQueued(this.list), 0, ...entries);
-    this.order.splice(this.afterQueued(this.order), 0, ...entries);
-    for (const e of entries) this.queued.add(e);
-  }
-
-  /**
-   * Autoplay: append tracks after everything else, in list and play order (with shuffle on,
-   * mixed among themselves). With nothing playing, the first one becomes current.
-   */
-  addAuto(items: T[]): void {
-    if (!items.length) return;
-    const entries = items.map((i) => ({ ...this.entry(i), auto: true }));
-    this.list.push(...entries);
-    this.order.push(...(this.shuffle && this.cur ? shuffled(entries, this.rand) : entries));
-    if (!this.cur) {
-      this.cur = entries[0];
-      this.settle();
-    }
-  }
-
-  /** Remove the autoplay tracks still to come. Returns how many went. */
+  /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
   dropAuto(): number {
-    const p = this.cur ? this.order.indexOf(this.cur) : -1;
-    const gone = new Set(this.order.slice(p + 1).filter((e) => e.auto));
-    if (!gone.size) return 0;
-    this.list = this.list.filter((e) => !gone.has(e));
-    this.order = this.order.filter((e) => !gone.has(e));
-    return gone.size;
+    return this.drop(this.entries.slice(this.i + 1).filter((e) => e.auto));
   }
 
-  /**
-   * Undo of a remove: put `item` back as `kind`, right before the first track after the current
-   * one that is `beforeId` (a queued one only before a queued one, the others never before one);
-   * else at the end of its section: after the queued run, after the last list track ahead (else
-   * the queued run), or at the very end. Never at or before the current track. A played one goes
-   * back before the played track `beforeId`, else right before the current one. In list order
-   * (what shuffle off plays) it goes before the track that follows it; shuffled, a queued one goes
-   * after the queued run there and a list one before the autoplay tracks (as the native queue's),
-   * so both stay ahead once shuffle is off. With nothing playing, it is added (and plays).
-   */
-  restore(item: T, kind: Section, beforeId: string | null): void {
-    if (!this.cur) {
-      if (kind === 'queued') this.queueNext([item]);
-      else if (kind === 'autoplay') this.addAuto([item]);
-      else this.add([item]);
-      return;
+  /** J3. MusicQueue.move: unshuffled, the move becomes the list order. */
+  move(from: number, to: number): void {
+    const n = this.entries.length;
+    if (from < 0 || from >= n || to < 0 || to >= n || from === to) return;
+    const current = this.entries[this.i];
+    const moved = [...this.entries];
+    moved.splice(to, 0, ...moved.splice(from, 1));
+    this.entries = moved;
+    if (!this.shuf) this.original = moved;
+    this.i = moved.indexOf(current);
+  }
+
+  /** J2. MusicQueue.removeAt for one entry: the next one slides into its place. Returns an Undo token, or 0. */
+  remove(index: number): number {
+    const e = this.entries[index];
+    if (!e) return 0;
+    const r = { item: e.item, auto: e.auto, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf };
+    this.drop([e]);
+    const token = this.nextToken++;
+    this.removals.set(token, { ...r, currentIndexAfterRemoval: this.i });
+    for (const old of this.removals.keys()) if (this.removals.size > UNDO_MAX) this.removals.delete(old);
+    return token;
+  }
+
+  /** J2. MusicQueue.restore: back at its places, and the same song current if nothing moved on. False for an unknown token. */
+  restore(token: number): boolean {
+    const r = this.removals.get(token);
+    if (!r) return false;
+    this.removals.delete(token);
+    const e = this.entry(r.item, r.auto);
+    const before = this.i;
+    const current = this.entries[before];
+    const canonical = merged(this.original, r.originalIndex, e);
+    let restored: Entry<T>[];
+    if (!this.shuf && r.wasShuffled) {
+      const kept = this.entries.slice(0, before + 1);
+      const prefix = r.index <= r.previousCurrentIndex ? merged(kept, r.index, e) : kept;
+      const inPrefix = new Set(prefix);
+      restored = [...prefix, ...canonical.filter((x) => !inPrefix.has(x))];
+    } else {
+      restored = merged(this.entries, this.shuf ? r.index : r.originalIndex, e);
     }
-    const of = (e: Entry<T>): Section => (this.queued.has(e) ? 'queued' : e.auto ? 'autoplay' : 'list');
-    const p = this.order.indexOf(this.cur);
-    const played = kind === 'played';
-    let at = -1;
-    if (beforeId != null) at = this.order.findIndex((e, k) => (played ? k < p : k > p && (of(e) === 'queued') === (kind === 'queued')) && e.item.id === beforeId);
-    if (at < 0 && played) at = p;
-    if (at < 0) {
-      // The end of the section: after its last track ahead, else where it would start.
-      at = p + 1 + this.queuedCount;
-      if (kind === 'autoplay') at = this.order.length;
-      else if (kind === 'list') for (let k = at; k < this.order.length; k++) if (of(this.order[k]) === 'list') at = k + 1;
+    this.entries = restored;
+    const index = this.shuf === r.wasShuffled && before === r.currentIndexAfterRemoval ? r.previousCurrentIndex : restored.indexOf(current);
+    this.i = Math.min(Math.max(index, -1), restored.length - 1);
+    this.original = this.shuf ? canonical : restored;
+    return true;
+  }
+
+  /** Every entry with one of these ids goes, the current one too (then the next slides in). Returns whether the current entry changed. */
+  removeIds(ids: ReadonlySet<string>): boolean {
+    const current = this.entries[this.i];
+    this.drop(this.entries.filter((e) => ids.has(e.item.id)));
+    return this.entries[this.i] !== current;
+  }
+
+  /** Our addition, for endless queues: keeps at most KEEP_PLAYED played autoplay entries, or played entries of any kind when `all`. */
+  trimHistory(all: boolean): void {
+    const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.auto);
+    const gone = new Set(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
+    if (!gone.size) return;
+    // Pending Undo tokens move down with the entries, so each still lands between the same neighbours.
+    const at = (xs: Entry<T>[]) => xs.flatMap((e, k) => (gone.has(e) ? [k] : []));
+    const shown = at(this.entries);
+    const listed = at(this.original);
+    const shift = (trimmed: number[], k: number) => k - trimmed.filter((x) => x < k).length;
+    for (const r of this.removals.values()) {
+      r.index = shift(shown, r.index);
+      r.originalIndex = shift(listed, r.originalIndex);
+      r.previousCurrentIndex = shift(shown, r.previousCurrentIndex);
+      r.currentIndexAfterRemoval = shift(shown, r.currentIndexAfterRemoval);
     }
-    const entry: Entry<T> = kind === 'autoplay' ? { ...this.entry(item), auto: true } : this.entry(item);
-    if (kind === 'queued') this.queued.add(entry);
-    if (played) this.heard.add(entry);
-    const follower = this.order[at];
-    this.order.splice(at, 0, entry);
-    const firstAuto = this.list.findIndex((e) => e.auto);
-    let li = follower ? this.list.indexOf(follower) : this.list.length;
-    if (this.shuffle && kind === 'queued') li = this.afterQueued(this.list);
-    if (this.shuffle && kind === 'list') li = firstAuto < 0 ? this.list.length : firstAuto;
-    this.list.splice(li, 0, entry);
+    this.drop([...gone]);
   }
 
-  /**
-   * Remove every item with one of these ids (signing out drops members-only tracks).
-   * When the current one goes, the next one in play order that stays becomes current
-   * (none: nothing plays). Returns true when the current track changed.
-   */
-  removeIds(ids: Iterable<string>): boolean {
-    const gone = new Set(ids);
-    if (!this.list.some((e) => gone.has(e.item.id))) return false;
-    let changed = false;
-    if (this.cur && gone.has(this.cur.item.id)) {
-      const p = this.order.indexOf(this.cur);
-      this.cur = this.order.slice(p + 1).find((e) => !gone.has(e.item.id)) ?? null;
-      this.settle();
-      changed = true;
-    }
-    const keep = (e: Entry<T>) => !gone.has(e.item.id);
-    for (const e of this.list) if (!keep(e)) this.queued.delete(e);
-    this.list = this.list.filter(keep);
-    this.order = this.order.filter(keep);
-    return changed;
+  /** Removes entries from both lists; the current index follows as in MusicQueue.removeAt. Returns how many went. */
+  private drop(gone: Entry<T>[]): number {
+    if (!gone.length) return 0;
+    const set = new Set(gone);
+    const behind = this.entries.slice(0, this.i).filter((e) => set.has(e)).length;
+    this.entries = this.entries.filter((e) => !set.has(e));
+    this.original = this.original.filter((e) => !set.has(e));
+    this.i = Math.min(Math.max(this.i - behind, -1), this.entries.length - 1);
+    return set.size;
   }
-
-  /** Append tracks to the end of the queue (in list and play order). */
-  add(items: T[]): void {
-    if (!items.length) return;
-    const entries = items.map((i) => this.entry(i));
-    this.list.push(...entries);
-    this.order.push(...entries);
-    if (!this.cur) {
-      this.cur = entries[0];
-      this.settle();
-    }
-  }
-
-  clear(): void {
-    this.queued.clear();
-    this.heard.clear();
-    this.list = [];
-    this.order = [];
-    this.cur = null;
-  }
-
-  // ---- internals -----------------------------------------------------------------
-
-  /** Drop played autoplay tracks more than KEEP_PLAYED behind the current one in play order (not in repeat all's loop). */
-  private trimPlayed(): void {
-    if (this.repeat === 'all') return;
-    const p = this.cur ? this.order.indexOf(this.cur) : -1;
-    if (p <= KEEP_PLAYED) return;
-    const old = new Set(this.order.slice(0, p - KEEP_PLAYED).filter((e) => e.auto));
-    if (!old.size) return;
-    this.list = this.list.filter((e) => !old.has(e));
-    this.order = this.order.filter((e) => !old.has(e));
-  }
-
-  /** The tracks before the current one in play order that were heard: what Played shows. */
-  private played(): Entry<T>[] {
-    return this.order.slice(0, this.cur ? this.order.indexOf(this.cur) : 0).filter((e) => this.heard.has(e));
-  }
-
-  /** The current entry changed: it is heard, and a queued track that starts playing is no longer "queued". */
-  private settle(): void {
-    if (!this.cur) return;
-    this.queued.delete(this.cur);
-    this.heard.add(this.cur);
-  }
-
-  /** The index in `arr` (the list or the play order) right after the current track and the queued run after it. */
-  private afterQueued(arr: Entry<T>[]): number {
-    let k = arr.indexOf(this.cur!) + 1;
-    while (k < arr.length && this.queued.has(arr[k])) k++;
-    return k;
-  }
-
-  /** Move the still-queued tracks to just after the current one, keeping their play order. */
-  private keepQueuedNext(pending = this.order.filter((e) => this.queued.has(e))): void {
-    const cur = this.cur;
-    if (!cur || !this.queued.size) return;
-    const isPending = (e: Entry<T>) => this.queued.has(e);
-    this.list = this.list.filter((e) => !isPending(e));
-    this.order = this.order.filter((e) => !isPending(e));
-    this.list.splice(this.list.indexOf(cur) + 1, 0, ...pending);
-    this.order.splice(this.order.indexOf(cur) + 1, 0, ...pending);
-  }
-
-  private entry(item: T): Entry<T> {
-    return { key: this.nextKey++, item };
-  }
-
-  /**
-   * Shuffle on. [keepPlayed] (turned on): what Played shows stays behind the current one, in the
-   * order it played, and all the others are mixed ahead (Spotify, YouTube Music): Up next, also
-   * the ones before where the list started; a new list has the rest all ahead. Queued tracks play
-   * next, in the order added; then the list, mixed; then the autoplay tracks, mixed too
-   * (YouTube Music's radio shuffles).
-   */
-  private rebuildOrder(keepPlayed = false): void {
-    // The queued tracks, as they were going to play: they stay next, in that order, either way
-    // (the list may hold them elsewhere: an Undo while shuffled puts one back by play order).
-    const queued = this.order.filter((e) => e !== this.cur && this.queued.has(e));
-    if (!this.shuffle) {
-      this.order = this.list.slice();
-      this.keepQueuedNext(queued);
-      return;
-    }
-    const cur = this.cur;
-    const played = keepPlayed ? this.played() : [];
-    const ahead = this.list.filter((e) => e !== cur && !this.queued.has(e) && !played.includes(e));
-    this.order = [
-      ...played,
-      ...(cur ? [cur] : []),
-      ...queued,
-      ...shuffled(ahead.filter((e) => !e.auto), this.rand),
-      ...shuffled(ahead.filter((e) => e.auto), this.rand),
-    ];
-  }
-
-}
-
-function clamp(n: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, n));
-}
-
-function inRange(i: number, a: unknown[]): boolean {
-  return Number.isInteger(i) && i >= 0 && i < a.length;
 }

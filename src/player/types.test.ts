@@ -5,9 +5,9 @@ import { EMPTY_STATE, nsfwAutoplayIds, placeOf, type PlayerState, type UpNextIte
 const t = (id: string, nsfw: boolean) => ({ id, nsfw }) as Track;
 
 describe('nsfwAutoplayIds', () => {
-  it('lists only NSFW autoplay picks, once each; what you queued or chose stays', () => {
+  it('lists only NSFW autoplay picks, once each; what you added or chose stays', () => {
     const upNext: UpNextItem[] = [
-      { track: t('a', true), index: 1, queued: true },
+      { track: t('a', true), index: 1 },
       { track: t('b', true), index: 2 },
       { track: t('c', true), index: 3, auto: true },
       { track: t('d', false), index: 4, auto: true },
