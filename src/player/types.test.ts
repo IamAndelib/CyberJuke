@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { EMPTY_STATE, nsfwAutoplayIds, placeOf, wantsMore, type PlayerState, type UpNextItem } from './types';
+import { EMPTY_STATE, nextRepeat, nsfwAutoplayIds, placeOf, wantsMore, type PlayerState, type UpNextItem } from './types';
 
 const t = (id: string, nsfw: boolean) => ({ id, nsfw }) as Track;
 
@@ -12,6 +12,16 @@ describe('wantsMore', () => {
     expect(wantsMore({ ahead: 40, autoAhead: 10, repeat: 'off', endless: false, autoplay: true })).toBe(false);
     expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'one', endless: true, autoplay: true })).toBe(false);
     expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', endless: false, autoplay: false })).toBe(false);
+  });
+});
+
+describe('nextRepeat', () => {
+  it('R1: a list goes off → all → one → off; an endless queue off ↔ one, never all (ModeButtons.nextRepeat)', () => {
+    expect(nextRepeat('off', false)).toBe('all');
+    expect(nextRepeat('all', false)).toBe('one');
+    expect(nextRepeat('one', false)).toBe('off');
+    expect(nextRepeat('off', true)).toBe('one');
+    expect(nextRepeat('one', true)).toBe('off');
   });
 });
 

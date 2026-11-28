@@ -22,8 +22,9 @@ test('tapping a track shows the mini player, which opens Now Playing', async ({ 
   await page.getByTestId('upnext-remove').first().click();
   await expect(page.getByTestId('upnext-row').first().locator('.row-title')).not.toHaveText(removed);
 
+  // R1: a Home song's radio has no Repeat all; its first step is Repeat one.
   await page.getByTestId('np-repeat').click();
-  await expect(page.getByTestId('np-repeat')).toHaveAttribute('data-mode', 'all');
+  await expect(page.getByTestId('np-repeat')).toHaveAttribute('data-mode', 'one');
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
 

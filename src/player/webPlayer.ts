@@ -17,7 +17,7 @@ import { trackErrorText, type TrackErrorFacts } from './errorText';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
+import { allowedRepeat, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
 
 /* Minimal typings for the parts of the IFrame API we use. */
 interface YTPlayer {
@@ -386,6 +386,8 @@ export class WebPlayer implements Player {
     const shuffled = opts?.shuffle === true;
     this.q.setList(tracks, i, { shuffled });
     this.context = { label: ctx.label, mode: ctx.mode };
+    // R4: repeat carries over, but an endless queue has no Repeat all (R1).
+    this.q.setRepeat(allowedRepeat(this.q.repeat, endless(this.context)));
     this.seed = this.q.current;
     if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: this.q.length, ...(shuffled && { shuffle: true }), context: this.context }]);
     await this.loadCurrent(true, true);
@@ -450,7 +452,7 @@ export class WebPlayer implements Player {
   }
 
   async setRepeat(mode: RepeatMode): Promise<void> {
-    this.q.setRepeat(mode);
+    this.q.setRepeat(allowedRepeat(mode, endless(this.context)));
     this.publish();
   }
 

@@ -7,11 +7,13 @@ import {
   currentId,
   currentTrack,
   durationMs,
+  endless,
   hasCurrent,
   isAdvancing,
   isBuffering,
   isPlaying,
   livePosition,
+  nextRepeat,
   playContext,
   player,
   playWanted,
@@ -526,7 +528,6 @@ function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
   }, []);
 }
 
-const NEXT_REPEAT = { off: 'all', all: 'one', one: 'off' } as const;
 const REPEAT_LABEL = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' } as const;
 
 /** How long the sheet's contents stay after closing: the slide-down (0.2s) plus a margin. */
@@ -708,7 +709,7 @@ function NpControls() {
         class={'icon-btn toggle-icon' + (repeat !== 'off' ? ' on' : '')}
         aria-pressed={repeat !== 'off'}
         aria-label={REPEAT_LABEL[repeat]}
-        onClick={() => player.setRepeat(NEXT_REPEAT[repeat])}
+        onClick={() => player.setRepeat(nextRepeat(repeat, endless(playContext.value)))}
         data-testid="np-repeat"
         data-mode={repeat}
       >

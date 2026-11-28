@@ -349,43 +349,57 @@ test('Repeat all on a list with a song you added: the added song stays, the sugg
   await expect(listRows).toHaveCount(q.list.length + 1);
 });
 
-test('with Repeat all, a song you tap loops by itself, nothing loading (R2); under Repeat one nothing loads either (R3); a list you start loops by itself', async ({ page }) => {
+test("R1: on a Home song's radio, Repeat goes off → one → off; under Repeat one nothing loads (R3), also for the next radio (R4)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await openNowPlaying(page);
   const repeat = page.getByTestId('np-repeat');
   await repeat.click();
-  await expect(repeat).toHaveAttribute('data-mode', 'all');
-  await page.getByTestId('np-close').click();
-  // A Home song with Repeat all: the loop, nothing loads after it.
-  const title = (await visible(page, 'track-title').nth(2).textContent())!.trim();
-  await visible(page, 'track-play').nth(2).click();
-  await expect(page.getByTestId('mini-title')).toHaveText(title);
-  const q = await expectStable(() => queueState(page), 1500);
-  expect(q.seed?.title).toBe(title);
-  expect([...q.list, ...q.autoplay]).toEqual([]);
-  await openNowPlaying(page);
-  await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Repeat queue');
-  // R3: under Repeat one, nothing loads either.
-  await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'one');
   await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Repeat song');
   await page.getByTestId('np-close').click();
+  // R4: Repeat one carries over to the next radio, where nothing loads (R3).
+  const title = (await visible(page, 'track-title').nth(3).textContent())!.trim();
   await visible(page, 'track-play').nth(3).click();
-  await expect.poll(async () => (await queueState(page)).seed?.id).not.toBe(q.seed?.id);
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
   const one = await expectStable(() => queueState(page), 1500);
+  expect(one.seed?.title).toBe(title);
   expect([...one.list, ...one.autoplay]).toEqual([]);
-
-  // A genre's Play with Repeat all: the genre loops, no suggestions after it.
   await openNowPlaying(page);
+  await expect(repeat).toHaveAttribute('data-mode', 'one');
   await repeat.click();
+  await expect(repeat).toHaveAttribute('data-mode', 'off');
+});
+
+test('R1: starting a radio with Repeat all on turns it off, and the radio keeps going (A2)', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await openNowPlaying(page);
+  const repeat = page.getByTestId('np-repeat');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('data-mode', 'all');
+  await page.getByTestId('np-close').click();
+  await page.getByTestId('tab-home').click();
+  await visible(page, 'track-play').nth(2).click();
+  await expect.poll(async () => (await queueState(page)).context?.mode).toBe('radio');
+  await withMore(page);
+  await openNowPlaying(page);
+  await expect(repeat).toHaveAttribute('data-mode', 'off');
+});
+
+test('an album with Repeat all wraps to its first song, no suggestions after it (R2); repeat stays as set when another album starts (R4)', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await openNowPlaying(page);
+  const repeat = page.getByTestId('np-repeat');
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'all');
   await page.getByTestId('np-close').click();
   await page.getByTestId('tab-genres').click();
-  await page.getByTestId('genre-tile').nth(5).click();
+  await page.getByTestId('genre-tile').nth(6).click();
   await visible(page, 'genre-play-all').click();
   await openNowPlaying(page);
+  await expect(repeat).toHaveAttribute('data-mode', 'all');
   const first = (await page.getByTestId('np-title').textContent())!.trim();
   await toListEnd(page);
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]')).toHaveCount(0);

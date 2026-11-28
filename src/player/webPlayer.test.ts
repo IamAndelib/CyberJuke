@@ -51,4 +51,21 @@ describe('WebPlayer', () => {
     await p.addAutoplay([tr('s8')], 'a');
     expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
   });
+
+  it('R1: an endless queue has no Repeat all, set or carried over; repeat one and a list\'s Repeat all carry over (R4)', async () => {
+    const radio = { label: 'Home · Latest', mode: 'radio' } as const;
+    const repeat = (p: InstanceType<typeof WebPlayer>) => p.state.peek().repeat;
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b')], 0);
+    await p.setRepeat('all');
+    await p.playList([tr('c'), tr('d')], 0);
+    expect(repeat(p)).toBe('all');
+    await p.playList([tr('e')], 0, radio);
+    expect(repeat(p)).toBe('off');
+    await p.setRepeat('all');
+    expect(repeat(p)).toBe('off');
+    await p.setRepeat('one');
+    await p.playList([tr('f')], 0, radio);
+    expect(repeat(p)).toBe('one');
+  });
 });

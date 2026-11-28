@@ -194,6 +194,11 @@ class PlaybackService : MediaSessionService() {
     /** The track autoplay follows; null until a list is set through SET_LIST. */
     private var seedId: String? = null
     private var context: Pair<String, String>? = null
+        set(value) {
+            field = value
+            // Repeat's next mode depends on it (R1).
+            updateModeButtons()
+        }
 
     /** What the last "low" check acted on, so each low state is handled once. */
     private var lowKey: String? = null
@@ -630,7 +635,7 @@ class PlaybackService : MediaSessionService() {
                     .build(),
                 CommandButton.Builder(ModeButtons.repeatIcon(repeat))
                     .setDisplayName(ModeButtons.repeatLabel(repeat))
-                    .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, ModeButtons.nextRepeat(repeat))
+                    .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, ModeButtons.nextRepeat(repeat, endless))
                     .build(),
             ),
         )
@@ -727,6 +732,9 @@ class PlaybackService : MediaSessionService() {
         override fun seekToNextMediaItem() {
             if (!takeNext() && !nextSaved()) super.seekToNextMediaItem()
         }
+
+        /** R1: an endless queue has no repeat all, whoever sets it (the app, the notification, Bluetooth). */
+        override fun setRepeatMode(repeatMode: Int) = super.setRepeatMode(ModeButtons.allowedRepeat(repeatMode, endless))
 
         private fun takeNext() = crossfade?.takeNext(repeatOne = repeatMode == Player.REPEAT_MODE_ONE) == true
 
@@ -1175,6 +1183,8 @@ class PlaybackService : MediaSessionService() {
         resetFailures()
         // An empty list clears everything: no context, no seed, no radio (L4).
         context = if (items.isEmpty()) null else label to mode
+        // R4: repeat carries over, but an endless queue has no repeat all (R1).
+        p.repeatMode = ModeButtons.allowedRepeat(p.repeatMode, endless)
         val seed = items.getOrNull(start.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
         reseed(seed)
         Log.i(TAG, "setList: ${items.size} item(s), mode=$mode, shuffle=$shuffle")
@@ -1377,7 +1387,8 @@ class PlaybackService : MediaSessionService() {
             lastSession.clear()
             return
         }
-        p.repeatMode = s.repeat
+        // R1: a session saved before endless queues lost repeat all may still have it.
+        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, s.context?.second == "radio")
         restoring = true
         try {
             p.shuffleModeEnabled = s.shuffle

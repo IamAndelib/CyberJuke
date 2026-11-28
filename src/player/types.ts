@@ -77,6 +77,14 @@ export interface QueueLow {
 /** S2: an endless queue (a song's radio, a station, Home's Shuffle) keeps loading, whatever the Autoplay setting. */
 export const endless = (ctx: PlayContext | null): boolean => ctx?.mode === 'radio';
 
+/** R1: an endless queue has no Repeat all, as most music apps offer it for albums and playlists only: it is off there (ModeButtons.allowedRepeat). */
+export const allowedRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (endless && mode === 'all' ? 'off' : mode);
+
+const NEXT_REPEAT = { off: 'all', all: 'one', one: 'off' } as const;
+
+/** R1: Repeat's next mode, off → all → one → off on a list, off ↔ one on an endless queue (ModeButtons.nextRepeat). */
+export const nextRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (endless ? (mode === 'off' ? 'one' : 'off') : NEXT_REPEAT[mode]);
+
 /** What each load adds: 25 suggestions, or an endless queue's next 25 songs. */
 export const AUTOPLAY_BATCH = 25;
 /** A2: an endless queue loads more with this many songs or fewer after the playing one (InnerTune). */

@@ -430,9 +430,9 @@ test('Next is off at the end of the queue in both players; repeat is a toggle; 4
   await expect(repeat).toHaveAttribute('aria-pressed', 'false');
   await repeat.click();
   await expect(repeat).toHaveAttribute('aria-pressed', 'true');
-  // Repeat wraps around: Next does something in both.
-  await expect(page.getByTestId('np-next')).toBeEnabled();
-  for (let i = 0; i < 2; i++) await repeat.click();
+  // R1: a Home song's radio has no Repeat all, so its button goes off ↔ one.
+  await expect(repeat).toHaveAttribute('data-mode', 'one');
+  await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'off');
   await expect(repeat).toHaveAttribute('aria-pressed', 'false');
 
