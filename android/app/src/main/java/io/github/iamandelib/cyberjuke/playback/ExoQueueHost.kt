@@ -32,6 +32,9 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override fun removeAt(index: Int) = p.removeMediaItem(index)
 
+    override fun replaceRange(from: Int, to: Int, items: List<MediaItem>, auto: List<Boolean>) =
+        p.replaceMediaItems(from, to, items.mapIndexed { k, item -> tagged(item, auto[k]) })
+
     override fun replaceAt(index: Int, item: MediaItem) = p.replaceMediaItem(index, item)
 
     // Only the metadata changes: Media3 updates the item in place.

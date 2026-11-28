@@ -237,6 +237,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         var listener: Listener? = null
         val ids = ArrayList<String>()
         val auto = ArrayList<Boolean>()
+
+        /** Each item's own id in the player (Media3's media source holder): kept by moves, new for what goes in. */
+        val uids = ArrayList<Long>()
+        private var nextUid = 1L
+        private fun newUids(n: Int) = List(n) { nextUid++ }
         var current = -1
         var shuffle = false
             private set
@@ -246,8 +251,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** The list played to its end (PlaybackService: ENDED). */
         var ended = false
 
-        /** moveItem calls so far. */
+        /** moveItem and replaceRange calls so far. */
         var moves = 0
+        var replaces = 0
 
         private val events = ArrayDeque<(Listener) -> Unit>()
         private var dispatching = false
@@ -289,6 +295,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             ids.addAll(old.ids)
             auto.clear()
             auto.addAll(old.auto)
+            uids.clear()
+            uids.addAll(old.uids)
             current = old.current + 1
             shuffle = old.shuffle
             repeat = old.repeat
@@ -304,6 +312,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             moves++
             ids.add(to, ids.removeAt(from))
             auto.add(to, auto.removeAt(from))
+            uids.add(to, uids.removeAt(from))
             current = when {
                 current == from -> to
                 current in (from + 1)..to -> current - 1
@@ -317,6 +326,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             require(at in 0..ids.size)
             ids.addAll(at, items)
             this.auto.addAll(at, items.map { auto })
+            uids.addAll(at, newUids(items.size))
             if (current < 0) {
                 current = 0
                 emit(timeline, transition)
@@ -331,6 +341,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             ids.addAll(items)
             this.auto.clear()
             this.auto.addAll(auto)
+            uids.clear()
+            uids.addAll(newUids(items.size))
             current = if (items.isEmpty()) -1 else start.coerceIn(0, items.size - 1)
             ended = false
             emit(timeline, transition)
@@ -341,16 +353,34 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             require(index in ids.indices)
             ids.removeAt(index)
             auto.removeAt(index)
+            uids.removeAt(index)
             val playing = index == current
             if (index < current) current--
             if (current >= ids.size) current = if (ids.isEmpty()) -1 else 0
             if (playing) emit(timeline, transition) else emit(timeline)
         }
 
+        /** Player.replaceMediaItems: new items (new uids) in one timeline change; the playing item is never in it. */
+        override fun replaceRange(from: Int, to: Int, items: List<String>, auto: List<Boolean>) {
+            require(from in 0..to && to <= ids.size && current !in from until to)
+            replaces++
+            repeat(to - from) {
+                ids.removeAt(from)
+                this.auto.removeAt(from)
+                uids.removeAt(from)
+            }
+            ids.addAll(from, items)
+            this.auto.addAll(from, auto)
+            uids.addAll(from, newUids(items.size))
+            if (current >= to) current += items.size - (to - from)
+            emit(timeline)
+        }
+
         /** Media3 adds the new item after the old one and removes the old one: playing, it moves on to the new one. */
         override fun replaceAt(index: Int, item: String) {
             require(index in ids.indices)
             ids[index] = item
+            uids[index] = nextUid++
             if (index == current) emit(timeline, transition) else emit(timeline)
         }
 
@@ -440,6 +470,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override fun insert(at: Int, items: List<String>, auto: Boolean) = player.insert(at, items, auto)
                 override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) = player.setItems(items, start, positionMs, auto)
                 override fun removeAt(index: Int) = player.removeAt(index)
+                override fun replaceRange(from: Int, to: Int, items: List<String>, auto: List<Boolean>) = player.replaceRange(from, to, items, auto)
                 override fun replaceAt(index: Int, item: String) = player.replaceAt(index, item)
                 override fun setAutoAt(index: Int, auto: Boolean) = player.setAutoAt(index, auto)
                 override fun seekTo(index: Int) = player.seekTo(index)

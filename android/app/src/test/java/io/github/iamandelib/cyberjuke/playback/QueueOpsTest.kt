@@ -52,24 +52,39 @@ class QueueOpsTest {
     }
 
     @Test
-    fun aShuffleOf1500SongsTakesAtMost1500MovesEachWay() {
+    fun aShuffleOf1500SongsReplacesTwoRangesAroundThePlayingSongEachWay() {
         val list = (0 until 1_500).map { "t$it" }
         val r = rig(list, start = 700, seed = 5L)
-        r.player.moves = 0
+        val playing = r.player.uids[r.player.current]
         r.player.setShuffleMode(true)
-        assertTrue("${r.player.moves} moves", r.player.moves <= 1_500)
-        // Every song once: a permutation, the playing one first.
+        // No moves: at most the two ranges around the playing song, once each.
+        assertEquals(0, r.player.moves)
+        assertTrue("${r.player.replaces} replaces", r.player.replaces <= 2)
+        // Every song once, the playing one first, and still the same item in the player.
         assertEquals(list.toSet(), r.player.ids.toSet())
         assertEquals(1_500, r.player.ids.size)
         assertEquals(0, r.player.current)
         assertEquals("t700", r.playing)
+        assertEquals(playing, r.player.uids[r.player.current])
         r.assertInStep("shuffled")
-        r.player.moves = 0
+        r.player.replaces = 0
         r.player.setShuffleMode(false)
-        assertTrue("${r.player.moves} moves", r.player.moves <= 1_500)
+        assertEquals(0, r.player.moves)
+        assertTrue("${r.player.replaces} replaces", r.player.replaces <= 2)
         assertEquals(list, r.player.ids)
         assertEquals(700, r.player.current)
+        assertEquals(playing, r.player.uids[r.player.current])
         r.assertInStep("unshuffled")
+    }
+
+    @Test
+    fun aMoveOfOneSongIsOneMove() {
+        // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
+        val r = rig((0 until 10).map { "t$it" }, start = 2)
+        r.queue.move(7, 3)
+        assertEquals(1, r.player.moves)
+        assertEquals(0, r.player.replaces)
+        r.assertInStep()
     }
 
     @Test
@@ -77,8 +92,7 @@ class QueueOpsTest {
         val r = rig((0 until 1_500).map { "t$it" }, start = 700, seed = 5L)
         r.changes = 0
         r.player.setShuffleMode(true)
-        // Up to 1,500 moves, each a timeline event: the service's per-change work runs once.
-        assertTrue(r.player.moves > 1_000)
+        // The service's per-change work runs once, however many host steps the reorder took.
         assertEquals(1, r.changes)
         r.player.setShuffleMode(false)
         assertEquals(2, r.changes)

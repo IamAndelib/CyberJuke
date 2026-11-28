@@ -66,6 +66,12 @@ internal interface QueueHost<T> {
     fun removeAt(index: Int)
 
     /**
+     * Replaces the items in [from] until [to] with [items], item k tagged as autoplay by [auto][k]
+     * (Player.replaceMediaItems: one timeline change). Never a range with the playing item.
+     */
+    fun replaceRange(from: Int, to: Int, items: List<T>, auto: List<Boolean>)
+
+    /**
      * Swaps the item at [index] for [item] (Player.replaceMediaItem). With another source Media3
      * adds it after the old one and removes the old one: if it was playing, playback moves on to it
      * ([NativeQueue.replace] puts it back).
@@ -82,8 +88,9 @@ internal interface QueueHost<T> {
 /**
  * The play queue on the player: [MusicQueue] (the rules shared with the web,
  * tests/spec/queue-rules.json) mirrored onto [host]'s playlist. Each operation runs on the model,
- * then the same change goes to the host: removals and inserts at the model's indices, and
- * [QueueOrder.moves] for a reorder. Afterwards the host's ids are the model's. Navigation (Next,
+ * then the same change goes to the host: removals and inserts at the model's indices, and for a
+ * reorder the two ranges around the playing item replaced (or [QueueOrder.moves], for a move or
+ * two, or with the playing item gone). Afterwards the host's ids are the model's. Navigation (Next,
  * Previous, a song's end, repeat's wrap) is the player's own over its playlist; [onTransition]
  * tells the model. Not thread-safe: call it on the player's thread.
  *
@@ -251,17 +258,19 @@ internal class NativeQueue<T>(
     }
 
     /**
-     * Turns the host's playlist, [before], into the model's entries: removals from the end, moves
-     * for what stayed, then inserts in runs. Then the current item: the model's if it changed,
-     * else the host's (the player may have gone on by itself meanwhile: songs added after the end).
+     * Turns the host's playlist, [before], into the model's entries: removals from the end, the
+     * reorder of what stayed ([reorder]), then inserts in runs. Then the current item: the model's
+     * if it changed, else the host's (the player may have gone on by itself meanwhile: songs added
+     * after the end).
      */
     private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
         val after = model.entries
         val keys = after.mapTo(HashSet()) { it.key }
         for (i in before.indices.reversed()) if (before[i].key !in keys) host.removeAt(i)
+        val stayed = before.filter { it.key in keys }
         val kept = HashMap<Long, Int>()
-        before.filter { it.key in keys }.forEachIndexed { i, e -> kept[e.key] = i }
-        for ((from, to) in QueueOrder.moves(after.mapNotNull { kept[it.key] }.toIntArray())) host.moveItem(from, to)
+        stayed.forEachIndexed { i, e -> kept[e.key] = i }
+        reorder(stayed, after.mapNotNull { kept[it.key] }.toIntArray(), kept[playing])
         var i = 0
         while (i < after.size) {
             if (after[i].key in kept) {
@@ -281,5 +290,28 @@ internal class NativeQueue<T>(
         } else {
             model.currentIndex = host.currentIndex
         }
+    }
+
+    /**
+     * The host's playlist ([stayed], the playing item at [cur]) put in the [order] given (indices
+     * into [stayed]). A move or two are moveItem calls, which keep the items' loaded data; more (a
+     * shuffle: up to n moves, each a timeline change for every player listener and the session)
+     * are the two ranges around the playing item replaced, as PlaybackService.bringInStep does:
+     * the playing item is never touched. Without one (it was removed), moves.
+     */
+    private fun reorder(stayed: List<MusicQueue.Entry<T>>, order: IntArray, cur: Int?) {
+        val moves = QueueOrder.moves(order)
+        if (moves.size <= 2 || cur == null || host.currentIndex != cur) {
+            for ((from, to) in moves) host.moveItem(from, to)
+            return
+        }
+        val items = List(stayed.size) { host.itemAt(it) }
+        val at = order.indexOf(cur)
+        fun put(from: Int, to: Int, part: List<Int>) {
+            if (part != (from until to).toList()) host.replaceRange(from, to, part.map(items::get), part.map { stayed[it].auto })
+        }
+        // After the playing item first: the indices before it stay as they are.
+        put(cur + 1, stayed.size, order.drop(at + 1))
+        put(0, cur, order.take(at))
     }
 }
