@@ -39,6 +39,9 @@ internal data class LastSession(
     /** Where [entries] start in the player's whole list (a long list keeps a window of it). */
     val offset: Int = 0,
 ) {
+    /** The part of Up next an entry was in, as the file writes it ("q", "l", "a"). */
+    enum class Section { QUEUED, LIST, AUTO }
+
     /** One track: the NativeTrack fields and its part of Up next. */
     data class Entry(
         val id: String,
@@ -49,7 +52,7 @@ internal data class LastSession(
         val artworkUrl: String?,
         val by: String?,
         val postUrl: String?,
-        val section: NativeQueue.Section,
+        val section: Section,
         /** A members-only post: the page drops it when signed out. */
         val membersOnly: Boolean = false,
         /** The album it was opened from (MediaMetadata.albumTitle): Crossfade's same-album rule needs it back. */
@@ -87,9 +90,9 @@ internal data class LastSession(
                 e.toNativeTrack().put(
                     "k",
                     when (e.section) {
-                        NativeQueue.Section.QUEUED -> "q"
-                        NativeQueue.Section.AUTO -> "a"
-                        NativeQueue.Section.LIST -> "l"
+                        Section.QUEUED -> "q"
+                        Section.AUTO -> "a"
+                        Section.LIST -> "l"
                     },
                 ).put("h", e.heard),
             )
@@ -232,9 +235,9 @@ internal data class LastSession(
                     by = t.str("by"),
                     postUrl = t.str("postUrl"),
                     section = when (t.optString("k")) {
-                        "q" -> NativeQueue.Section.QUEUED
-                        "a" -> NativeQueue.Section.AUTO
-                        else -> NativeQueue.Section.LIST
+                        "q" -> Section.QUEUED
+                        "a" -> Section.AUTO
+                        else -> Section.LIST
                     },
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),

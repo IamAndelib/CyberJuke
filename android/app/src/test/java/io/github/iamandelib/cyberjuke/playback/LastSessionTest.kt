@@ -1,9 +1,8 @@
 package io.github.iamandelib.cyberjuke.playback
 
-import io.github.iamandelib.cyberjuke.playback.NativeQueue.Section
+import io.github.iamandelib.cyberjuke.playback.LastSession.Section
 import io.github.iamandelib.cyberjuke.yt.YtMusic
 import org.json.JSONObject
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -189,29 +188,24 @@ class LastSessionTest {
         assertNull(LastSession.of(emptyList(), 0, 0L, 0L, false, null, 0, null, null))
     }
 
+    /** PlaybackService.restoreLastSession's queue: each song's autoplay flag from its section, in the saved order. */
+    private fun restore(r: QueueRulesTest.Rig, ids: List<String>, sections: List<Section>, start: Int) =
+        r.queue.restoreSession(ids, sections.map { it == Section.AUTO }, start, 61_000L, shuffled = false, original = null)
+
     @Test
-    fun theQueueComesBackWithItsPartsAndShuffleOrder() {
-        for (seed in 0L until 20L) {
-            val p = QueueRulesTest.FakePlayer(java.util.Random(seed))
-            p.shuffle = true
-            val ids = listOf("a", "b", "c", "q1", "q2", "s1", "s2")
-            val sections = listOf(Section.LIST, Section.LIST, Section.LIST, Section.QUEUED, Section.QUEUED, Section.AUTO, Section.AUTO)
-            // Played: b; current a; then the queued ones, then c, then autoplay.
-            val order = intArrayOf(1, 0, 3, 4, 2, 5, 6)
-            p.queue.restoreSession(ids, sections, start = 0, positionMs = 61_000L, order = order)
-            assertEquals("a", p.ids[p.current])
-            assertEquals("seed $seed", listOf("q1", "q2", "c", "s1", "s2"), p.upNext())
-            assertEquals(2, p.queue.pendingSerials.size)
-            assertEquals(listOf(false, false, false, false, false, true, true), p.auto.toList())
-            assertArrayEquals(order, p.shuffleOrder())
-            // The queued ones are "queued by you" again: they stay next across a new list.
-            p.queue.setList(listOf("x", "y"), 0)
-            assertEquals(listOf("q1", "q2", "y"), p.upNext())
-        }
+    fun theQueueComesBackWithItsAutoplaySongs() {
+        val r = QueueRulesTest.Rig(1L)
+        val ids = listOf("a", "b", "c", "q1", "q2", "s1", "s2")
+        restore(r, ids, listOf(Section.LIST, Section.LIST, Section.LIST, Section.QUEUED, Section.QUEUED, Section.AUTO, Section.AUTO), start = 1)
+        assertEquals(ids, r.player.ids)
+        assertEquals("b", r.player.ids[r.player.current])
+        // Songs queued by you (a 1.4.0 file's q) are list songs now.
+        assertEquals(listOf(false, false, false, false, false, true, true), r.player.auto.toList())
+        r.assertInStep()
     }
 
     @Test
-    fun whatWasHeardComesBackAsPlayed() {
+    fun whatWasHeardIsKeptInTheFile() {
         // Started at c: a and b were never heard; c and d were, and e plays.
         val s = LastSession.of(
             (0 until 5).map { entry(it).copy(heard = it in 2..4) },
@@ -219,9 +213,10 @@ class LastSessionTest {
         )!!
         val back = LastSession.decode(s.encode())!!
         assertEquals(listOf(false, false, true, true, true), back.entries.map { it.heard })
-        val p = QueueRulesTest.FakePlayer(java.util.Random(1))
-        p.queue.restoreSession(back.entries.map { it.id }, back.entries.map { it.section }, back.index, 0L, null, back.entries.map { it.heard })
-        assertEquals(listOf("t2", "t3"), p.played())
+        // History is what is before the playing song, heard or not.
+        val r = QueueRulesTest.Rig(1L)
+        restore(r, back.entries.map { it.id }, back.entries.map { it.section }, back.index)
+        assertEquals(listOf("t0", "t1", "t2", "t3"), r.player.ids.take(r.player.current))
         // A file from before "heard": what was before the current one, as Played showed then.
         val old = JSONObject(s.encode())
         val tracks = old.getJSONArray("tracks")
@@ -240,18 +235,15 @@ class LastSessionTest {
     }
 
     @Test
-    fun withoutShuffleTheQueuedOnesStayRightAfterTheCurrentTrack() {
-        val p = QueueRulesTest.FakePlayer(java.util.Random(1))
-        val ids = listOf("a", "b", "q1", "c", "s1")
-        val sections = listOf(Section.LIST, Section.LIST, Section.QUEUED, Section.LIST, Section.AUTO)
-        p.queue.restoreSession(ids, sections, start = 1, positionMs = 0L, order = null)
-        assertEquals("b", p.ids[p.current])
-        assertEquals(listOf("q1", "c", "s1"), p.upNext())
-        assertEquals(1, p.queue.pendingSerials.size)
-        // A queued item that is the current one is just the current one.
-        val p2 = QueueRulesTest.FakePlayer(java.util.Random(1))
-        p2.queue.restoreSession(listOf("q1", "a"), listOf(Section.QUEUED, Section.LIST), 0, 0L, null)
-        assertEquals(0, p2.queue.pendingSerials.size)
+    fun aQueuedSongComesBackInItsPlaceAsAListSong() {
+        val r = QueueRulesTest.Rig(1L)
+        restore(r, listOf("a", "b", "q1", "c", "s1"), listOf(Section.LIST, Section.LIST, Section.QUEUED, Section.LIST, Section.AUTO), start = 1)
+        assertEquals("b", r.player.ids[r.player.current])
+        assertEquals(listOf("q1", "c", "s1"), r.player.ids.drop(r.player.current + 1))
+        // A new list replaces it all (S1).
+        r.setList(listOf("x", "y"), 0)
+        assertEquals(listOf("x", "y"), r.player.ids)
+        r.assertInStep()
     }
 
     @Test

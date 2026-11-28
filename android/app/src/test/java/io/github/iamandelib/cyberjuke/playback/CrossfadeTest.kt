@@ -682,6 +682,35 @@ class CrossfadeTest {
     }
 
     @Test
+    fun aReorderDuringAFadeKeepsTheIncomingSongNext() {
+        for (seed in 1L..25L) {
+            // The service's queue on its players: a plays, and a fade into b, its next, is under way
+            // on a second player with the same list (PlaybackService.startIncoming).
+            val r = QueueRulesTest.Rig(seed)
+            r.setList(listOf("a", "b", "c", "d"), 0)
+            val (h, c) = fading()
+            val incoming = r.player.incoming()
+            var atHandOver: List<String>? = null
+            h.onHandOver = {
+                atHandOver = r.player.ids.toList()
+                r.handOver(incoming)
+            }
+            r.settle = { c.settle() }
+            // Shuffle on from the notification: the session's player, a's, hears it.
+            r.player.setShuffleMode(true)
+            // b took over first, with the list as it was: nothing was reordered under it.
+            assertEquals(1, h.handOvers)
+            assertEquals("seed $seed", listOf("a", "b", "c", "d"), atHandOver)
+            assertTrue(r.player === incoming)
+            // Then the shuffle, from b: it plays on, first, and the others follow (SH1).
+            assertEquals("b", r.player.ids[r.player.current])
+            assertEquals(0, r.player.current)
+            assertEquals(setOf("a", "c", "d"), r.player.ids.drop(1).toSet())
+            r.assertInStep("seed $seed")
+        }
+    }
+
+    @Test
     fun aNextMidFadeGoesToTheIncomingTrackWhereItIs() {
         // While crossing, the track fading in takes over (no skip, so it doesn't start again).
         val (h, c) = fading()

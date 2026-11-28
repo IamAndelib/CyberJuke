@@ -229,6 +229,13 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         return true
     }
 
+    /** Our addition: the same song from another source (a fresh link, its manifest) keeps its places in both lists. */
+    fun replace(index: Int, item: T) {
+        val e = entries.getOrNull(index)?.copy(item = item) ?: return
+        entries = entries.toMutableList().also { it[index] = e }
+        original = original.map { if (it.key == e.key) e else it }
+    }
+
     /** Every entry with one of these ids goes, the current one too (then the next slides in). Returns how many went. */
     fun removeIds(ids: Set<String>): Int = dropEntries(entries.filter { idOf(it.item) in ids })
 

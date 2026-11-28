@@ -45,7 +45,6 @@ import io.github.iamandelib.cyberjuke.playback.CrossfadePlan
 import io.github.iamandelib.cyberjuke.playback.JukeTracks
 import io.github.iamandelib.cyberjuke.playback.JukeUris
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions
-import io.github.iamandelib.cyberjuke.playback.NativeQueue
 import io.github.iamandelib.cyberjuke.playback.NetPrefsStore
 import io.github.iamandelib.cyberjuke.playback.PlaybackService
 import io.github.iamandelib.cyberjuke.playback.PlayerBus
@@ -86,17 +85,18 @@ import kotlin.math.roundToInt
  * - trackError is { trackId, message, skipped, kind: 'network' | 'track', resumes }: 'network'
  *   when the connection failed (paused on the item; `resumes`: it plays on by itself once the
  *   network is back), 'track' when the track itself did.
- * - setQueue keeps the tracks queued with queueNext next (P1) and starts autoplay over from
- *   the started track (a Global one gets its radio natively, refilled in the service).
- * - state also carries `upNextKinds` (one letter per upNextIds entry: q = queued by you,
- *   l = the list, a = autoplay), `upNextIndex` (K1: each entry's index in the list, always
- *   sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
+ * - setQueue replaces the whole queue (S1), shuffled from the start track with `shuffle` (SH1),
+ *   and starts autoplay over from the started track (a Global one gets its radio natively,
+ *   refilled in the service).
+ * - state also carries `upNextKinds` (one letter per upNextIds entry: l = a list song,
+ *   a = autoplay), `prevIndex` (the last 50 indices before `index`), `upNextIndex` (K1: each
+ *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
  *   current track is loaded past the position; 0 for a restored session not loaded yet).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
  *   sees at `index` / `from`); if the item there has another id the call rejects with code
  *   STALE_INDEX and nothing changes. Checked in the service, on the player itself.
- * - restore({ track, kind: 'played' | 'queued' | 'list' | 'autoplay', beforeId }) (K3): Undo of a
- *   removal, see [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore] and restorePlayed.
+ * - removeItem resolves { removal }, an Undo token; restore({ removal }) puts the song back
+ *   (J2, [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore]).
  * - removeIds({ ids }) (K5): removes every item with one of these ids; if the current one
  *   goes, the next one that stays plays, or playback pauses when none is left.
  * - Size caps (K6): more than 2000 tracks or ids, or a string over 2000 characters, rejects
@@ -490,8 +490,8 @@ class JukePlayerPlugin : Plugin() {
     // ---- plugin methods -----------------------------------------------------------------------
 
     /**
-     * `setQueue({ tracks, startIndex, positionMs?, playWhenReady, context?: { label, mode } })`:
-     * a new list. Tracks queued with queueNext stay next (P1); autoplay starts over.
+     * `setQueue({ tracks, startIndex, positionMs?, playWhenReady, shuffle, context?: { label, mode } })`:
+     * a new list replacing the queue (S1), shuffled from the start track with `shuffle` (SH1); autoplay starts over.
      */
     @PluginMethod
     fun setQueue(call: PluginCall) {
@@ -500,6 +500,7 @@ class JukePlayerPlugin : Plugin() {
         val startIndex = call.intArg("startIndex") ?: 0
         val positionMs = call.longArg("positionMs") ?: 0L
         val playWhenReady = call.getBoolean("playWhenReady", true) ?: true
+        val shuffle = call.getBoolean("shuffle", false) ?: false
         val ctx = call.getObject("context")
         val label = stringArg(call, ctx?.getString("label"), "context.label") ?: return
         Log.i(TAG, "BRIDGE setQueue n=${items.size}")
@@ -511,15 +512,16 @@ class JukePlayerPlugin : Plugin() {
                 putLong(QueueCommands.ARG_POSITION, positionMs.coerceAtLeast(0L))
                 putString(QueueCommands.ARG_LABEL, label)
                 putString(QueueCommands.ARG_MODE, ctx?.getString("mode") ?: "list")
+                putBoolean(QueueCommands.ARG_SHUFFLE, shuffle)
             }
-            sendCommand(call, c, QueueCommands.SET_LIST, args) {
+            sendCommand(call, c, QueueCommands.SET_LIST, args) { mc, _ ->
                 if (items.isEmpty()) {
                     // Nothing to load.
-                } else if (refuseWhileBlocked(it, play = playWhenReady)) {
+                } else if (refuseWhileBlocked(mc, play = playWhenReady)) {
                     // Queue updated, but no extraction until the back-off ends.
                 } else {
-                    it.playWhenReady = playWhenReady
-                    it.prepare()
+                    mc.playWhenReady = playWhenReady
+                    mc.prepare()
                 }
                 call.resolve()
             }
@@ -555,13 +557,13 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c -> sendCommand(call, c, QueueCommands.SET_AUTOPLAY, args) }
     }
 
-    /** Sends a custom command to PlaybackService; [then] runs on success (default: resolve). */
+    /** Sends a custom command to PlaybackService; [then] runs on success, with the result (default: resolve). */
     private fun sendCommand(
         call: PluginCall,
         c: MediaController,
         command: SessionCommand,
         args: Bundle,
-        then: (MediaController) -> Unit = { call.resolve() },
+        then: (MediaController, SessionResult) -> Unit = { _, _ -> call.resolve() },
     ) {
         val name = command.customAction.substringAfterLast('.')
         val future = c.sendCustomCommand(command, args)
@@ -573,7 +575,7 @@ class JukePlayerPlugin : Plugin() {
                 return@addListener
             }
             if (result.resultCode == SessionResult.RESULT_SUCCESS) {
-                runAction(call, c, then)
+                runAction(call, c) { then(it, result) }
             } else {
                 // STALE_INDEX or TOO_LARGE from the service, as the reject code.
                 val code = result.extras.getString(QueueCommands.RESULT_CODE)
@@ -587,8 +589,7 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * "Add to queue": plays [tracks] right after the current item and after tracks queued
-     * earlier (FIFO), then the original queue continues, also with shuffle on. Handled in
+     * Add to queue (Q2): before the first upcoming autoplay song, else at the end. Handled in
      * PlaybackService as a custom session command (see [QueueCommands.QUEUE_NEXT]).
      */
     @PluginMethod
@@ -604,7 +605,7 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c -> sendCommand(call, c, QueueCommands.QUEUE_NEXT, args) }
     }
 
-    /** `removeItem({ index, expectId? })`: done in the service, which checks `expectId` (K2). */
+    /** `removeItem({ index, expectId? })` -> `{ removal }`: done in the service, which checks `expectId` (K2). */
     @PluginMethod
     fun removeItem(call: PluginCall) {
         val index = call.intArg("index") ?: return call.reject("index is required")
@@ -617,7 +618,9 @@ class JukePlayerPlugin : Plugin() {
                     putInt(QueueCommands.ARG_INDEX, index)
                     putExpect(expectId)
                 }
-                sendCommand(call, c, QueueCommands.REMOVE, args)
+                sendCommand(call, c, QueueCommands.REMOVE, args) { _, result ->
+                    call.resolve(JSObject().apply { put("removal", result.extras.getLong(QueueCommands.ARG_REMOVAL, 0L)) })
+                }
             }
         }
     }
@@ -644,27 +647,13 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * `restore({ track, kind: 'played' | 'queued' | 'list' | 'autoplay', beforeId: string | null })`:
-     * Undo of a removal (K3). The track goes back as `kind`, right before the first entry after
-     * the current track with id `beforeId` (a queued one only before a queued one, the others
-     * never before one), else at the end of its section; never at or before the current track.
-     * 'played' goes back before the played entry `beforeId`, else right before the current track.
+     * `restore({ removal })`: Undo of a removeItem by its token (J2): back at its places, and the
+     * same track playing if nothing moved on since. An unknown token does nothing.
      */
     @PluginMethod
     fun restore(call: PluginCall) {
-        val track = call.getObject("track") ?: return call.reject("track is required")
-        val arr = JSONArray().put(track)
-        parseTracksOrReject(call, arr) ?: return
-        val kind = call.getString("kind")
-        if (kind != QueueCommands.KIND_PLAYED && NativeQueue.Section.of(kind) == null) {
-            return call.reject("kind must be 'played', 'queued', 'list' or 'autoplay'")
-        }
-        val beforeId = stringArg(call, call.getString("beforeId"), "beforeId") ?: return
-        val args = Bundle().apply {
-            putString(QueueCommands.ARG_TRACKS, arr.toString())
-            putString(QueueCommands.ARG_KIND, kind)
-            if (beforeId.isNotEmpty()) putString(QueueCommands.ARG_BEFORE, beforeId)
-        }
+        val removal = call.longArg("removal") ?: return call.reject("removal is required")
+        val args = Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, removal) }
         withController(call) { c -> sendCommand(call, c, QueueCommands.RESTORE, args) }
     }
 
@@ -684,11 +673,11 @@ class JukePlayerPlugin : Plugin() {
         if (ids.isEmpty()) return call.resolve()
         val args = Bundle().apply { putStringArrayList(QueueCommands.ARG_IDS, ArrayList(ids)) }
         withController(call) { c ->
-            sendCommand(call, c, QueueCommands.REMOVE_IDS, args) {
-                if (it.playbackState == Player.STATE_IDLE && it.mediaItemCount > 0 && it.playWhenReady &&
-                    !blocked(it)
+            sendCommand(call, c, QueueCommands.REMOVE_IDS, args) { mc, _ ->
+                if (mc.playbackState == Player.STATE_IDLE && mc.mediaItemCount > 0 && mc.playWhenReady &&
+                    !blocked(mc)
                 ) {
-                    it.prepare()
+                    mc.prepare()
                 }
                 call.resolve()
             }
@@ -769,8 +758,8 @@ class JukePlayerPlugin : Plugin() {
                     putInt(QueueCommands.ARG_INDEX, index)
                     putExpect(expectId)
                 }
-                sendCommand(call, c, QueueCommands.SKIP_TO, args) {
-                    if (it.playbackState == Player.STATE_IDLE && !blocked(it)) it.prepare()
+                sendCommand(call, c, QueueCommands.SKIP_TO, args) { mc, _ ->
+                    if (mc.playbackState == Player.STATE_IDLE && !blocked(mc)) mc.prepare()
                     call.resolve()
                 }
             }

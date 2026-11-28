@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.playback
 
+import androidx.media3.common.Player
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -8,15 +9,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import java.io.File
-import java.util.Random
-import kotlin.random.asKotlinRandom
 
 /**
  * Runs each case of the shared queue rule table (tests/spec/queue-rules.json, also run against the
- * web MusicQueue by src/player/queueRules.test.ts) against [MusicQueue], through a [ModelDriver]
- * that navigates it as ExoPlayer navigates the timeline. Shuffled cases run with 25 seeds.
- *
- * [FakePlayer] stays for QueueOpsTest and LastSessionTest, which test the old NativeQueue.
+ * web MusicQueue by src/player/queueRules.test.ts) twice: against [MusicQueue], through a
+ * [ModelDriver] that navigates it as ExoPlayer navigates the timeline, and on the player, through
+ * [NativeQueue] on a [FakePlayer] wired as PlaybackService wires its ExoPlayer ([Rig]), with the
+ * player's ids checked against the model's after every step. Shuffled cases run with 25 seeds.
  */
 @RunWith(Parameterized::class)
 class QueueRulesTest(private val name: String, private val case: JSONObject) {
@@ -49,14 +48,29 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
 
         private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
+
+        private fun repeatMode(name: String) = when (name) {
+            "all" -> Player.REPEAT_MODE_ALL
+            "one" -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    /** Shuffled cases only check sets and fixed positions: they run with 25 seeds. */
+    private val seeds: LongRange get() {
+        val steps = case.getJSONArray("steps")
+        val shuffles = case.optBoolean("shuffled", false) || (0 until steps.length()).any { steps.getJSONObject(it).getString("op") == "setShuffle" }
+        return 1L..(if (shuffles) 25L else 1L)
     }
 
     @Test
     fun rule() {
-        // Shuffled cases only check sets and fixed positions: run them with 25 seeds.
-        val steps = case.getJSONArray("steps")
-        val shuffles = case.optBoolean("shuffled", false) || (0 until steps.length()).any { steps.getJSONObject(it).getString("op") == "setShuffle" }
-        for (seed in 1L..(if (shuffles) 25L else 1L)) runCase(seed)
+        for (seed in seeds) runCase(seed)
+    }
+
+    @Test
+    fun onThePlayer() {
+        for (seed in seeds) runOnPlayer(seed)
     }
 
     private fun runCase(seed: Long) {
@@ -69,14 +83,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         for (k in 0 until steps.length()) {
             val s = steps.getJSONObject(k)
             val where = "'$name' (seed $seed) step $k ${s.getString("op")}"
-            // The first entry with that id after the current one, else the first entry.
-            fun at(id: String): Int {
-                val ids = q.entries.map { it.item }
-                val ahead = (q.currentIndex + 1 until ids.size).firstOrNull { ids[it] == id }
-                val i = ahead ?: ids.indexOf(id)
-                assertTrue("$id in the queue in $where", i >= 0)
-                return i
-            }
+            val at = { id: String -> entryAt(q.entries.map { it.item }, q.currentIndex, id, where) }
             when (s.getString("op")) {
                 "setList" -> q.setQueue(strings(s.getJSONArray("ids")), s.getInt("start"), s.optBoolean("shuffled", false))
                 "addBatch" -> q.addBatch(strings(s.getJSONArray("ids")), s.getBoolean("auto"))
@@ -96,15 +103,67 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 "move" -> q.move(s.getInt("from"), s.getInt("to"))
                 "setShuffle" -> if (s.getBoolean("on") != q.isShuffled) q.toggleShuffle()
                 "setRepeat" -> d.setRepeat(s.getString("mode"))
-                "expect" -> expect(q, s, where)
+                "expect" -> {
+                    val byKey = q.entries.associate { it.key to it.item }
+                    expect(q.entries.map { it.item }, q.currentIndex, q.entries.filter { it.auto }.map { it.item }, q.originalKeys().map(byKey::getValue), s, where)
+                }
                 else -> throw IllegalArgumentException("unknown op in $where")
             }
         }
     }
 
-    private fun expect(q: MusicQueue<String>, s: JSONObject, where: String) {
-        val ids = q.entries.map { it.item }
-        val i = q.currentIndex
+    /** The case on the player: edits through [NativeQueue], navigation and the modes the player's own, as the app and the notification do them. */
+    private fun runOnPlayer(seed: Long) {
+        val r = Rig(seed)
+        val q = r.queue
+        if (case.has("repeat")) r.player.setRepeatMode(repeatMode(case.getString("repeat")))
+        r.setList(strings(case.getJSONArray("list")), case.getInt("start"), case.optBoolean("shuffled", false))
+        r.assertInStep("'$name' (seed $seed) at the start")
+        val steps = case.getJSONArray("steps")
+        var token = 0L
+        for (k in 0 until steps.length()) {
+            val s = steps.getJSONObject(k)
+            val where = "'$name' on the player (seed $seed) step $k ${s.getString("op")}"
+            val p = r.player
+            val at = { id: String -> entryAt(p.ids, p.current, id, where) }
+            when (s.getString("op")) {
+                "setList" -> r.setList(strings(s.getJSONArray("ids")), s.getInt("start"), s.optBoolean("shuffled", false))
+                "addBatch" -> q.addBatch(strings(s.getJSONArray("ids")), s.getBoolean("auto"))
+                "playNext" -> q.playNext(strings(s.getJSONArray("ids")))
+                "addToQueue" -> q.addToQueue(strings(s.getJSONArray("ids")))
+                "skipTo" -> q.skipTo(at(s.getString("id")))
+                "remove" -> q.remove(at(s.getString("id")))
+                "removeRow" -> {
+                    token = q.remove(at(s.getString("id")))
+                    assertTrue("a token in $where", token > 0L)
+                }
+                "undo" -> q.restore(token)
+                "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet())
+                "next" -> p.next()
+                "nextAuto" -> p.nextAuto()
+                "prev" -> p.prev(s.getLong("positionMs"))
+                "move" -> q.move(s.getInt("from"), s.getInt("to"))
+                "setShuffle" -> p.setShuffleMode(s.getBoolean("on"))
+                "setRepeat" -> p.setRepeatMode(repeatMode(s.getString("mode")))
+                "expect" -> expect(
+                    p.ids, p.current, p.ids.filterIndexed { i, _ -> p.auto[i] },
+                    q.originalIndices()?.map { p.ids[it] } ?: p.ids, s, where,
+                )
+                else -> throw IllegalArgumentException("unknown op in $where")
+            }
+            r.assertInStep(where)
+        }
+    }
+
+    /** The first entry with that id after the current one, else the first entry. */
+    private fun entryAt(ids: List<String>, current: Int, id: String, where: String): Int {
+        val ahead = (current + 1 until ids.size).firstOrNull { ids[it] == id }
+        val i = ahead ?: ids.indexOf(id)
+        assertTrue("$id in the queue in $where", i >= 0)
+        return i
+    }
+
+    private fun expect(ids: List<String>, i: Int, autoIds: List<String>, original: List<String>, s: JSONObject, where: String) {
         val upNext = ids.drop(i + 1).take(UP_NEXT_MAX)
         if (s.has("current")) {
             val want = if (s.isNull("current")) null else s.getString("current")
@@ -123,11 +182,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             assertEquals("upNextEndsWith in $where (got $upNext)", want, upNext.takeLast(want.size))
         }
         if (s.has("upNextSet")) assertEquals("upNextSet in $where", strings(s.getJSONArray("upNextSet")).sorted(), upNext.sorted())
-        if (s.has("autoIds")) assertEquals("autoIds in $where", strings(s.getJSONArray("autoIds")), q.entries.filter { it.auto }.map { it.item })
-        if (s.has("original")) {
-            val byKey = q.entries.associate { it.key to it.item }
-            assertEquals("original in $where", strings(s.getJSONArray("original")), q.originalKeys().map(byKey::getValue))
-        }
+        if (s.has("autoIds")) assertEquals("autoIds in $where", strings(s.getJSONArray("autoIds")), autoIds)
+        if (s.has("original")) assertEquals("original in $where", strings(s.getJSONArray("original")), original)
     }
 
     /**
@@ -164,210 +220,178 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
     }
 
-    /** Just enough ExoPlayer for the queue logic; ids are unique within a case. */
-    internal class FakePlayer(private val rnd: Random) : QueueHost<String> {
+    /**
+     * Just enough ExoPlayer: a plain list with an unshuffled shuffle order (PlaybackService.buildPlayer),
+     * the shuffle flag, repeat, Media3's navigation over the list, and its listener callbacks:
+     * after the change, and the ones raised inside a callback queued up after it (Media3's ListenerSet).
+     */
+    internal class FakePlayer : QueueHost<String> {
+        /** PlaybackService's player listener, as far as the queue goes. */
+        interface Listener {
+            fun onTransition()
+            fun onTimeline()
+            fun onShuffle(enabled: Boolean)
+            fun onRepeat(mode: Int)
+        }
+
+        var listener: Listener? = null
         val ids = ArrayList<String>()
-        val serials = ArrayList<Long>()
         val auto = ArrayList<Boolean>()
-        val uids = ArrayList<Long>()
-        private var nextUid = 1L
         var current = -1
         var shuffle = false
-        var repeat = "off"
-        private var order = ArrayList<Int>() // shuffle play order
-        val queue = NativeQueue(this, rnd.asKotlinRandom())
+            private set
+        var repeat = Player.REPEAT_MODE_OFF
+            private set
 
-        private val events = ArrayDeque<() -> Unit>()
+        /** The list played to its end (PlaybackService: ENDED). */
+        var ended = false
+
+        /** moveItem calls so far. */
+        var moves = 0
+
+        private val events = ArrayDeque<(Listener) -> Unit>()
         private var dispatching = false
 
-        /** Listener callbacks run after the operation; ones raised inside a callback queue up. */
-        private fun emit(vararg e: () -> Unit) {
+        private fun emit(vararg e: (Listener) -> Unit) {
             events.addAll(e)
             if (dispatching) return
             dispatching = true
             try {
-                while (events.isNotEmpty()) events.removeFirst()()
+                // The listener there now: a hand-over moves it to another player (PlaybackService.adopt).
+                while (events.isNotEmpty()) events.removeFirst().let { f -> listener?.let(f) }
             } finally {
                 dispatching = false
             }
         }
 
-        /** The list played to its end (PlaybackService: ENDED). */
-        var ended = false
+        private val timeline: (Listener) -> Unit = { it.onTimeline() }
+        private val transition: (Listener) -> Unit = { it.onTransition() }
 
-        /** After the queue saw a timeline change (PlaybackService.onTimelineChanged's own work). */
-        var onTimeline: (() -> Unit)? = null
-
-        private val timelineChanged: () -> Unit = {
-            queue.onPlaylistChanged()
-            onTimeline?.invoke()
+        /** Player.setShuffleModeEnabled, from the app, the notification or a car alike. */
+        fun setShuffleMode(on: Boolean) {
+            if (on == shuffle) return
+            shuffle = on
+            emit({ it.onShuffle(on) })
         }
-        private val transition: () -> Unit = { queue.onTransition() }
+
+        fun setRepeatMode(mode: Int) {
+            if (mode == repeat) return
+            repeat = mode
+            emit({ it.onRepeat(mode) })
+        }
+
+        /** The crossfade's second player: this one's list, modes and the next track (PlaybackService.startIncoming). */
+        fun incoming() = FakePlayer().also { it.takeOver(this) }
+
+        /** PlaybackService.bringInStep: [old]'s list, around [old]'s next track, and its modes; nobody listens yet. */
+        fun takeOver(old: FakePlayer) {
+            ids.clear()
+            ids.addAll(old.ids)
+            auto.clear()
+            auto.addAll(old.auto)
+            current = old.current + 1
+            shuffle = old.shuffle
+            repeat = old.repeat
+        }
 
         // ---- QueueHost ----
         override val count get() = ids.size
-        override val currentIndex get() = current
-        override val shuffleEnabled get() = shuffle
-        override fun serialAt(index: Int) = serials[index]
-        override fun uidAt(index: Int) = uids[index]
-        private fun newUids(n: Int) = List(n) { nextUid++ }
-        override fun shuffleOrder(): IntArray = order.toIntArray()
-
-        override fun setShuffleOrder(order: IntArray) {
-            this.order = ArrayList(order.toList())
-            emit(timelineChanged)
-        }
+        override val currentIndex get() = if (ids.isEmpty()) -1 else current
+        override fun idAt(index: Int) = ids[index]
+        override fun itemAt(index: Int) = ids[index]
 
         override fun moveItem(from: Int, to: Int) {
+            moves++
             ids.add(to, ids.removeAt(from))
-            serials.add(to, serials.removeAt(from))
             auto.add(to, auto.removeAt(from))
-            uids.add(to, uids.removeAt(from))
             current = when {
                 current == from -> to
                 current in (from + 1)..to -> current - 1
                 current in to until from -> current + 1
                 else -> current
             }
-            orderRemove(from)
-            orderInsert(to, 1)
-            emit(timelineChanged)
+            emit(timeline)
         }
 
-        override fun insertTagged(at: Int?, items: List<String>, serials: List<Long>) {
-            val pos = at ?: ids.size
-            ids.addAll(pos, items)
-            this.serials.addAll(pos, serials)
-            auto.addAll(pos, items.map { false })
-            uids.addAll(pos, newUids(items.size))
-            orderInsert(pos, items.size)
+        override fun insert(at: Int, items: List<String>, auto: Boolean) {
+            require(at in 0..ids.size)
+            ids.addAll(at, items)
+            this.auto.addAll(at, items.map { auto })
             if (current < 0) {
                 current = 0
-                emit(timelineChanged, transition)
+                emit(timeline, transition)
                 return
             }
-            if (pos <= current) current += items.size
-            emit(timelineChanged)
+            if (at <= current) current += items.size
+            emit(timeline)
         }
 
-        override fun itemAt(index: Int) = ids[index]
-        override fun idAt(index: Int) = ids[index]
-        override fun isAutoAt(index: Int) = auto[index]
-
-        override fun setItems(items: List<String>, serials: List<Long>, start: Int, positionMs: Long, auto: List<Boolean>) {
+        override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) {
             ids.clear()
-            this.serials.clear()
-            this.auto.clear()
-            uids.clear()
-            uids.addAll(newUids(items.size))
             ids.addAll(items)
-            this.serials.addAll(serials)
-            items.indices.forEach { this.auto.add(auto.getOrElse(it) { false }) }
-            order = ArrayList((items.indices).toList().shuffled(rnd))
+            this.auto.clear()
+            this.auto.addAll(auto)
             current = if (items.isEmpty()) -1 else start.coerceIn(0, items.size - 1)
-            emit(timelineChanged, transition)
+            ended = false
+            emit(timeline, transition)
         }
 
-        override fun insertAuto(at: Int?, items: List<String>) {
-            val pos = at ?: ids.size
-            ids.addAll(pos, items)
-            serials.addAll(pos, items.map { 0L })
-            auto.addAll(pos, items.map { true })
-            uids.addAll(pos, newUids(items.size))
-            orderInsert(pos, items.size)
-            if (current < 0) {
-                current = 0
-                emit(timelineChanged, transition)
-                return
-            }
-            if (pos <= current) current += items.size
-            emit(timelineChanged)
+        /** Media3: the playing item gone, the next one plays; it was the last, the first (no subsequent item). */
+        override fun removeAt(index: Int) {
+            require(index in ids.indices)
+            ids.removeAt(index)
+            auto.removeAt(index)
+            val playing = index == current
+            if (index < current) current--
+            if (current >= ids.size) current = if (ids.isEmpty()) -1 else 0
+            if (playing) emit(timeline, transition) else emit(timeline)
         }
 
-        override fun removeAt(index: Int) = remove(index)
-
-        /**
-         * Media3's replaceMediaItem with another source: it adds the item after the old one and
-         * removes the old one (ExoPlayerImpl.replaceMediaItems). The item keeps its index and uid
-         * (buildUpon keeps the extras), not its place in the shuffle order, and if it was playing,
-         * playback moves on to what comes after it in the play order with the new item in it:
-         * the new item itself in list order, anything with shuffle on.
-         */
+        /** Media3 adds the new item after the old one and removes the old one: playing, it moves on to the new one. */
         override fun replaceAt(index: Int, item: String) {
             require(index in ids.indices)
-            val playing = index == current
-            ids.add(index + 1, item)
-            serials.add(index + 1, serials[index])
-            auto.add(index + 1, auto[index])
-            uids.add(index + 1, uids[index])
-            orderInsert(index + 1, 1)
-            if (current > index) current++
-            // The removed current one's successor, in the play order with the new item in it.
-            var next = if (playing) nextIndex(current, "off") else -1
-            if (next > index) next--
-            if (!playing && current > index) current--
-            ids.removeAt(index)
-            serials.removeAt(index)
-            auto.removeAt(index)
-            uids.removeAt(index)
-            orderRemove(index)
-            if (playing) current = if (next >= 0) next else index.coerceAtMost(ids.size - 1)
-            if (playing && current != index) emit(timelineChanged, transition) else emit(timelineChanged)
+            ids[index] = item
+            if (index == current) emit(timeline, transition) else emit(timeline)
         }
 
-        // ---- ExoPlayer shuffle order bookkeeping (DefaultShuffleOrder) ----
-        private fun orderInsert(at: Int, n: Int) {
-            for (k in order.indices) if (order[k] >= at) order[k] += n
-            for (i in at until at + n) order.add(rnd.nextInt(order.size + 1), i)
+        override fun setAutoAt(index: Int, auto: Boolean) {
+            this.auto[index] = auto
+            emit(timeline)
         }
 
-        private fun orderRemove(index: Int) {
-            order.remove(index)
-            for (k in order.indices) if (order[k] > index) order[k] -= 1
-        }
-
-        // ---- player operations ----
         override fun seekTo(index: Int) {
             require(index in ids.indices)
+            ended = false
             if (index == current) return
             current = index
-            ended = false
             emit(transition)
         }
 
-        private fun playOrder(): List<Int> = if (shuffle) order else ids.indices.toList()
-
-        private fun nextIndex(i: Int, rep: String): Int {
-            val seq = playOrder()
-            val pos = seq.indexOf(i)
-            return when {
-                pos + 1 < seq.size -> seq[pos + 1]
-                rep == "all" && seq.isNotEmpty() -> seq[0]
-                else -> -1
-            }
+        // ---- navigation, Media3's over the list ----
+        private fun nextIndex(i: Int, rep: Int): Int = when {
+            i + 1 < ids.size -> i + 1
+            rep == Player.REPEAT_MODE_ALL && ids.isNotEmpty() -> 0
+            else -> -1
         }
 
-        private fun previousIndex(i: Int, rep: String): Int {
-            val seq = playOrder()
-            val pos = seq.indexOf(i)
-            return when {
-                pos > 0 -> seq[pos - 1]
-                rep == "all" && seq.isNotEmpty() -> seq.last()
-                else -> -1
-            }
+        private fun previousIndex(i: Int, rep: Int): Int = when {
+            i > 0 -> i - 1
+            rep == Player.REPEAT_MODE_ALL && ids.isNotEmpty() -> ids.size - 1
+            else -> -1
         }
 
-        /** User navigation treats repeat-one as off (Player.seekToNext / seekToPrevious). */
-        private val navRepeat get() = if (repeat == "one") "off" else repeat
+        /** Next and Previous count repeat one as off (Player.seekToNext / seekToPrevious). */
+        private val navRepeat get() = if (repeat == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else repeat
 
-        /** JukePlayerPlugin.skipToNext: Media3's (repeat one as off). */
+        /** Player.seekToNext. */
         fun next() {
             val n = nextIndex(current, navRepeat)
             if (n >= 0) seekTo(n)
         }
 
+        /** The song ends by itself. */
         fun nextAuto() {
-            if (repeat == "one") {
+            if (repeat == Player.REPEAT_MODE_ONE) {
                 emit(transition) // MEDIA_ITEM_TRANSITION_REASON_REPEAT
                 return
             }
@@ -380,47 +404,96 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             emit(transition)
         }
 
+        /** Player.seekToPrevious with ExoPlayer.Builder.setMaxSeekToPreviousPositionMs (P1); else a restart. */
         fun prev(positionMs: Long) {
             val p = previousIndex(current, navRepeat)
-            if (p >= 0 && positionMs <= 3000L) seekTo(p) // else: restart the current track
+            if (p >= 0 && positionMs <= QueueCommands.MAX_SEEK_TO_PREVIOUS_MS) seekTo(p)
         }
+    }
 
-        fun remove(index: Int) {
-            require(index in ids.indices)
-            ids.removeAt(index)
-            serials.removeAt(index)
-            auto.removeAt(index)
-            uids.removeAt(index)
-            orderRemove(index)
-            val changed = index == current
-            if (index < current) current--
-            if (current >= ids.size) current = ids.size - 1
-            if (changed) emit(timelineChanged, transition) else emit(timelineChanged)
-        }
+    /**
+     * The queue wired to a [FakePlayer] as PlaybackService wires it to its ExoPlayer: the host
+     * resolves the player now (a crossfade swaps it), the listener's calls, a fade [settle]d before
+     * an edit, the hand-over.
+     */
+    internal class Rig(seed: Long) {
+        var player = FakePlayer()
+            private set
 
-        fun toggleShuffle(on: Boolean) {
-            if (on == shuffle) return
-            shuffle = on
-            emit({ queue.onShuffleModeChanged(on) })
-        }
+        /** PlaybackService's crossfade?.settle(). */
+        var settle: () -> Unit = {}
 
-        /** What played, oldest first: StateEncoder's walk back from the current item (repeat off), heard ones only. */
-        fun played(): List<String> {
-            if (current < 0) return emptyList()
-            val seq = playOrder()
-            return seq.subList(0, seq.indexOf(current)).filter { uids[it] in queue.heardUids }.map { ids[it] }
-        }
+        /** PlaybackService.restoring: the shuffle flag of a session put back. */
+        var restoring = false
 
-        /** Same walk as StateEncoder (to the end of the play order, whatever the repeat mode). */
-        fun upNext(): List<String> {
-            val out = ArrayList<String>()
-            if (current < 0) return out
-            var i = nextIndex(current, "off")
-            while (i >= 0 && i != current && out.size < 50) {
-                out.add(ids[i])
-                i = nextIndex(i, "off")
+        /** onTimelineChanged's own work, after the queue's. */
+        var afterTimeline: () -> Unit = {}
+
+        val queue = NativeQueue(
+            object : QueueHost<String> {
+                override val count get() = player.count
+                override val currentIndex get() = player.currentIndex
+                override fun idAt(index: Int) = player.idAt(index)
+                override fun itemAt(index: Int) = player.itemAt(index)
+                override fun moveItem(from: Int, to: Int) = player.moveItem(from, to)
+                override fun insert(at: Int, items: List<String>, auto: Boolean) = player.insert(at, items, auto)
+                override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) = player.setItems(items, start, positionMs, auto)
+                override fun removeAt(index: Int) = player.removeAt(index)
+                override fun replaceAt(index: Int, item: String) = player.replaceAt(index, item)
+                override fun setAutoAt(index: Int, auto: Boolean) = player.setAutoAt(index, auto)
+                override fun seekTo(index: Int) = player.seekTo(index)
+            },
+            { it },
+            kotlin.random.Random(seed),
+        )
+
+        private val listener = object : FakePlayer.Listener {
+            override fun onTransition() {
+                queue.onTransition()
+                if (player.repeat != Player.REPEAT_MODE_ALL) queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = false)
             }
-            return out
+
+            override fun onTimeline() {
+                queue.onPlaylistChanged()
+                afterTimeline()
+            }
+
+            override fun onShuffle(enabled: Boolean) {
+                if (restoring) return
+                settle()
+                queue.onShuffleModeChanged(enabled)
+            }
+
+            override fun onRepeat(mode: Int) {
+                if (mode == Player.REPEAT_MODE_ALL) settle()
+                queue.onRepeatModeChanged(mode)
+            }
+        }
+
+        init {
+            player.listener = listener
+        }
+
+        /** PlaybackService.setList: the list, then the flag (which then reorders nothing). */
+        fun setList(ids: List<String>, start: Int, shuffled: Boolean = false) {
+            queue.setList(ids, start, 0L, shuffled)
+            player.setShuffleMode(shuffled)
+        }
+
+        /** PlaybackService.handOver: [next], in step, becomes the player and hears of its track as of a jump. */
+        fun handOver(next: FakePlayer) {
+            next.takeOver(player)
+            player.listener = null
+            next.listener = listener
+            player = next
+            listener.onTransition()
+        }
+
+        /** The player holds the model's entries, flags and current one. */
+        fun assertInStep(where: String = "") {
+            assertEquals("ids in $where", queue.entries.map { it.item }, player.ids)
+            assertEquals("autoplay flags in $where", queue.entries.map { it.auto }, player.auto)
+            assertEquals("songs ahead in $where", (player.count - player.currentIndex - 1).coerceAtLeast(0), queue.ahead())
         }
     }
 }
