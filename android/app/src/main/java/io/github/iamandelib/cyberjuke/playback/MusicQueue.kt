@@ -208,9 +208,14 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         return token
     }
 
-    /** J2. MusicQueue.restore: back at its places, and the same song current if nothing moved on. False for an unknown token. */
-    fun restore(token: Long): Boolean {
+    /**
+     * J2. MusicQueue.restore: back at its places, and the same song current if nothing moved on.
+     * False for an unknown token, and for an autoplay song under repeat all or without [autoplay]
+     * (the Autoplay setting off), which would remove it again.
+     */
+    fun restore(token: Long, autoplay: Boolean = true): Boolean {
         val r = removals.remove(token) ?: return false
+        if (r.auto && (!autoplay || repeatAll)) return false
         val e = entry(r.item, r.auto)
         val before = currentIndex
         val cur = current
@@ -248,20 +253,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      */
     fun trimHistory(keep: Int, all: Boolean): Int {
         val played = entries.take(currentIndex.coerceAtLeast(0)).filter { all || it.auto }
-        val gone = played.take((played.size - keep).coerceAtLeast(0))
-        if (gone.isEmpty()) return 0
-        // Pending Undo tokens move down with the entries, so each still lands between the same neighbours.
-        val keys = gone.mapTo(HashSet()) { it.key }
-        val shown = entries.indices.filter { entries[it].key in keys }
-        val listed = original.indices.filter { original[it].key in keys }
-        fun shift(trimmed: List<Int>, k: Int) = k - trimmed.count { it < k }
-        for (r in removals.values) {
-            r.index = shift(shown, r.index)
-            r.originalIndex = shift(listed, r.originalIndex)
-            r.previousCurrentIndex = shift(shown, r.previousCurrentIndex)
-            r.currentIndexAfterRemoval = shift(shown, r.currentIndexAfterRemoval)
-        }
-        return dropEntries(gone)
+        return dropEntries(played.take((played.size - keep).coerceAtLeast(0)))
     }
 
     /** The list order, as entry keys: what a saved session keeps for shuffle off. */
@@ -290,10 +282,20 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     private fun dropEntries(gone: List<Entry<T>>): Int {
         if (gone.isEmpty()) return 0
         val keys = gone.mapTo(HashSet()) { it.key }
-        val behind = entries.take(currentIndex.coerceAtLeast(0)).count { it.key in keys }
+        // Pending Undo tokens move down with the entries, so each still lands between the same neighbours.
+        val shown = entries.indices.filter { entries[it].key in keys }
+        val listed = original.indices.filter { original[it].key in keys }
+        fun shift(dropped: List<Int>, k: Int) = k - dropped.count { it < k }
+        for (r in removals.values) {
+            r.index = shift(shown, r.index)
+            r.originalIndex = shift(listed, r.originalIndex)
+            r.previousCurrentIndex = shift(shown, r.previousCurrentIndex)
+            r.currentIndexAfterRemoval = shift(shown, r.currentIndexAfterRemoval)
+        }
+        val current = shift(shown, currentIndex)
         entries = entries.filterNot { it.key in keys }
         original = original.filterNot { it.key in keys }
-        currentIndex -= behind
+        currentIndex = current
         return keys.size
     }
 

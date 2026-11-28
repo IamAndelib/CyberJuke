@@ -266,11 +266,16 @@ export class MusicQueue<T extends { id: string }> {
     return token;
   }
 
-  /** J2. MusicQueue.restore: back at its places, and the same song current if nothing moved on. False for an unknown token. */
-  restore(token: number): boolean {
+  /**
+   * J2. MusicQueue.restore: back at its places, and the same song current if nothing moved on. False
+   * for an unknown token, and for an autoplay song under repeat all or without `autoplay` (the
+   * Autoplay setting off), which would remove it again.
+   */
+  restore(token: number, autoplay = true): boolean {
     const r = this.removals.get(token);
     if (!r) return false;
     this.removals.delete(token);
+    if (r.auto && (!autoplay || this.rep === 'all')) return false;
     const e = this.entry(r.item, r.auto);
     const before = this.i;
     const current = this.entries[before];
@@ -301,30 +306,27 @@ export class MusicQueue<T extends { id: string }> {
   /** Our addition, for endless queues: keeps at most KEEP_PLAYED played autoplay entries, or played entries of any kind when `all`. */
   trimHistory(all: boolean): void {
     const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.auto);
-    const gone = new Set(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
-    if (!gone.size) return;
-    // Pending Undo tokens move down with the entries, so each still lands between the same neighbours.
-    const at = (xs: Entry<T>[]) => xs.flatMap((e, k) => (gone.has(e) ? [k] : []));
-    const shown = at(this.entries);
-    const listed = at(this.original);
-    const shift = (trimmed: number[], k: number) => k - trimmed.filter((x) => x < k).length;
-    for (const r of this.removals.values()) {
-      r.index = shift(shown, r.index);
-      r.originalIndex = shift(listed, r.originalIndex);
-      r.previousCurrentIndex = shift(shown, r.previousCurrentIndex);
-      r.currentIndexAfterRemoval = shift(shown, r.currentIndexAfterRemoval);
-    }
-    this.drop([...gone]);
+    this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
   }
 
   /** Removes entries from both lists; the current index follows as in MusicQueue.removeAt. Returns how many went. */
   private drop(gone: Entry<T>[]): number {
     if (!gone.length) return 0;
     const set = new Set(gone);
-    const behind = this.entries.slice(0, this.i).filter((e) => set.has(e)).length;
+    // Pending Undo tokens move down with the entries, so each still lands between the same neighbours.
+    const at = (xs: Entry<T>[]) => xs.flatMap((e, k) => (set.has(e) ? [k] : []));
+    const shown = at(this.entries);
+    const listed = at(this.original);
+    const shift = (dropped: number[], k: number) => k - dropped.filter((x) => x < k).length;
+    for (const r of this.removals.values()) {
+      r.index = shift(shown, r.index);
+      r.originalIndex = shift(listed, r.originalIndex);
+      r.previousCurrentIndex = shift(shown, r.previousCurrentIndex);
+      r.currentIndexAfterRemoval = shift(shown, r.currentIndexAfterRemoval);
+    }
     this.entries = this.entries.filter((e) => !set.has(e));
     this.original = this.original.filter((e) => !set.has(e));
-    this.i = Math.min(Math.max(this.i - behind, -1), this.entries.length - 1);
+    this.i = Math.min(Math.max(shift(shown, this.i), -1), this.entries.length - 1);
     return set.size;
   }
 }

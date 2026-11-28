@@ -55,6 +55,31 @@ class MusicQueueTest {
     }
 
     @Test
+    fun undoBringsNoSuggestionBackWhileAutoplayIsOffAListSongStill() {
+        val q = queue()
+        q.setQueue(range(3, "l"), 0)
+        q.addBatch(range(3, "s"), auto = true)
+        val suggestion = q.removeAt(4) // s1
+        val listed = q.removeAt(1) // l1
+        assertFalse(q.restore(suggestion, autoplay = false))
+        assertTrue(q.restore(listed, autoplay = false))
+        assertEquals(listOf("l0", "l1", "l2", "s0", "s2"), ids(q))
+    }
+
+    @Test
+    fun undoAfterAutoplayOffTookSuggestionsBeforeItStillPutsTheSongBackBeforeTheOneThatFollowedIt() {
+        val q = queue()
+        q.setQueue(range(2, "l"), 0)
+        q.addBatch(range(2, "s"), auto = true)
+        q.addToQueue(listOf("q0", "q1", "q2")) // before the suggestions: l0 l1 q0 q1 q2 s0 s1
+        q.move(5, 1) // s0 up: l0 s0 l1 q0 q1 q2 s1
+        val token = q.removeAt(4) // q1
+        q.dropUpcomingAuto()
+        assertTrue(q.restore(token))
+        assertEquals(listOf("l0", "l1", "q0", "q1", "q2"), ids(q))
+    }
+
+    @Test
     fun repeatAllRemovesEveryAutoplaySongButThePlayingOne() {
         val q = queue()
         q.setQueue(range(3, "l"), 0)

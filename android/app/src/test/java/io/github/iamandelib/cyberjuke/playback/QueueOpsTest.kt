@@ -102,6 +102,17 @@ class QueueOpsTest {
     }
 
     @Test
+    fun undoOfASuggestionWithAutoplayOffPutsNothingOnThePlayer() {
+        // PlaybackService's RESTORE with the Autoplay setting off (Stations.keepsGoing false).
+        val r = rig(listOf("a", "b"))
+        r.queue.addBatch(listOf("s1", "s2"), auto = true)
+        val token = r.queue.remove(2)
+        assertFalse(r.queue.restore(token, autoplay = false))
+        assertEquals(listOf("a", "b", "s2"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
     fun aListSetAroundTheQueueBecomesTheQueue() {
         // The debug builds' CI tone: the plugin's controller sets the player's list directly.
         val r = rig(listOf("a", "b"))

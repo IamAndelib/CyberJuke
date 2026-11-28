@@ -10,7 +10,7 @@
     "Q2": "Add to queue inserts before the first upcoming autoplay song, else at the end (in original at the same place, but at its end while shuffled); an upcoming autoplay song is moved there and becomes a list song.",
     "Q3": "With nothing playing, Play next and Add to queue start a list of those songs.",
     "J1": "A tap on a row plays it and every row stays where it is, except that a tapped upcoming autoplay song first moves to right after the current one.",
-    "J2": "✕ removes an entry from both lists (removing the playing song plays the next), and Undo puts it back at its places, playing the same song again if the current one hasn't changed since, unless a new queue has started.",
+    "J2": "✕ removes an entry from both lists (removing the playing song plays the next), and Undo puts it back at its places, playing the same song again if the current one hasn't changed since, unless a new queue has started. An autoplay song doesn't come back under repeat all, and its places follow the songs removed meanwhile.",
     "J3": "A move unshuffled becomes the list order; a move while shuffled is lost on shuffle off.",
     "R2": "Repeat all removes every autoplay song but the playing one and wraps from the last entry to the first, without a reshuffle.",
     "R3": "Repeat one replays the song when it ends by itself, while Next and Previous still move.",
@@ -263,6 +263,29 @@
         { "op": "undo" },
         { "op": "setShuffle", "on": false },
         { "op": "expect", "entries": ["a", "b", "c", "d", "e", "f"] }
+      ]
+    },
+    {
+      "name": "Undo of a suggestion after repeat all brings nothing back",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s1", "s2"], "auto": true },
+        { "op": "removeRow", "id": "s1" },
+        { "op": "setRepeat", "mode": "all" },
+        { "op": "undo" },
+        { "op": "expect", "entries": ["a", "b"], "autoIds": [] }
+      ]
+    },
+    {
+      "name": "Undo after songs before it went puts it back before the song that followed it",
+      "list": ["a", "b", "c", "d", "e", "f", "g", "h"],
+      "start": 0,
+      "steps": [
+        { "op": "removeRow", "id": "g" },
+        { "op": "removeIds", "ids": ["b", "c"] },
+        { "op": "undo" },
+        { "op": "expect", "entries": ["a", "d", "e", "f", "g", "h"], "original": ["a", "d", "e", "f", "g", "h"] }
       ]
     },
     {

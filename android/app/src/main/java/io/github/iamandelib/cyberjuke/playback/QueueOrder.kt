@@ -184,8 +184,11 @@ internal class NativeQueue<T>(
     /** J2: ✕. Returns the Undo token, 0 for none. */
     fun remove(index: Int): Long = edit(0L) { model.removeAt(index) }
 
-    /** J2: Undo by [remove]'s token; false when it is unknown (a new list started since). */
-    fun restore(token: Long): Boolean = edit(false, settles = true) { model.restore(token) }
+    /**
+     * J2: Undo by [remove]'s token; false when it is unknown (a new list started since) or an
+     * autoplay song that can't come back (repeat all, or [autoplay] false: the setting is off).
+     */
+    fun restore(token: Long, autoplay: Boolean = true): Boolean = edit(false, settles = true) { model.restore(token, autoplay) }
 
     /** What [removeIds] did: [stopped] when the playing song went and nothing after it stayed. */
     data class Removal(val removed: Int, val stopped: Boolean)

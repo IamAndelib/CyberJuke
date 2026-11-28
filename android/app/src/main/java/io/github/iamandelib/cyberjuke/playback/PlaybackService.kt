@@ -1897,7 +1897,11 @@ class PlaybackService : MediaSessionService() {
                         ids.forEach { BridgeLimits.checkString(it, "id") }
                         removeIds(p, ids.toHashSet())
                     }
-                    QueueCommands.ACTION_RESTORE -> if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L))) Log.i(TAG, "restore: unknown token")
+                    QueueCommands.ACTION_RESTORE -> {
+                        // An autoplay song doesn't come back while autoplay is off (it'd be dropped).
+                        val autoplay = Stations.keepsGoing(autoplayEnabled, seedId, context?.first)
+                        if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay)) Log.i(TAG, "restore: nothing to put back")
+                    }
                 }
             } catch (e: TooLargeException) {
                 Log.w(TAG, "$action: too large")

@@ -498,7 +498,8 @@ export class WebPlayer implements Player {
   }
 
   async restore(removal: number): Promise<void> {
-    await this.edit(() => this.q.restore(removal));
+    // Autoplay rows don't come back while autoplay is off (they'd be dropped).
+    await this.edit(() => this.q.restore(removal, this.keepsGoing(this.seed?.id)));
   }
 
   async addAutoplay(tracks: Track[], seedId: string): Promise<void> {
