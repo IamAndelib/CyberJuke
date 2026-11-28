@@ -211,6 +211,7 @@ Maintainers: the publishing steps (signing keys, test builds, releases, F-Droid 
 - **[Cyberspace](https://beta.cyberspace.online)** and its creator **[@genghis_khan](https://beta.cyberspace.online/genghis_khan)**, for the site, its look and the Jukebox.
 - **Everyone who posts music** to the Jukebox. Every track in the app is credited to its poster and links to their post.
 - **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** by Team NewPipe (GPL-3.0), for playback and the YouTube Music data behind Global search and "More by".
+- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** by the Metrolist Group (GPL-3.0), whose queue model (shuffle, Play next, Add to queue and Undo) the player follows.
 - **Signal Radio** stations: [hyphen8d/signal](https://github.com/hyphen8d/signal) by hyphen8d (SIGNAL, a standalone project, not Cyberspace's; Cyberspace's Jukebox plays the same stations). The station list, taglines, descriptions and track lists are bundled from it (`scripts/update-stations.mjs`, at a pinned commit) under the MIT License:
 
   > Copyright (c) 2026 Matthew Arevalo

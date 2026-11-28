@@ -755,6 +755,10 @@ export function Settings() {
             <A href="https://github.com/hyphen8d/signal">SIGNAL by hyphen8d (MIT)</A>: the stations Cyberspace's Jukebox
             plays as Signal Radio, bundled with the app.
           </p>
+          <p data-testid="about-metrolist">
+            <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A> (GPL-3.0): the queue (shuffle, Play next, Add to
+            queue and Undo) follows its model.
+          </p>
           <p data-testid="about-musicbrainz">
             <A href="https://musicbrainz.org">MusicBrainz</A> and <A href="https://listenbrainz.org">ListenBrainz</A> (CC0): artist
             names that contain a comma, bundled with the app.
