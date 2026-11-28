@@ -103,7 +103,7 @@ class QueueOpsTest {
 
     @Test
     fun undoOfASuggestionWithAutoplayOffPutsNothingOnThePlayer() {
-        // PlaybackService's RESTORE with the Autoplay setting off (Stations.keepsGoing false).
+        // PlaybackService's RESTORE on a list with the Autoplay setting off.
         val r = rig(listOf("a", "b"))
         r.queue.addBatch(listOf("s1", "s2"), auto = true)
         val token = r.queue.remove(2)

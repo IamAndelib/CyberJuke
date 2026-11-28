@@ -22,4 +22,30 @@ describe('WebPlayer', () => {
     await p.restore(listed);
     expect(ids(p)).toEqual(['a', 'b', 'c']);
   });
+
+  it("a list asks for its suggestions from its start (A1); a radio's batches are its own songs, kept with Autoplay off, more only at 5 or fewer to go (S2, A2, A3)", async () => {
+    const tick = () => new Promise((r) => setTimeout(r));
+    const album = new WebPlayer();
+    const lows: number[] = [];
+    album.onQueueLow((e) => lows.push(e.left));
+    await album.playList([tr('a'), tr('b'), tr('c')], 0);
+    await tick();
+    expect(lows).toEqual([2]);
+
+    const p = new WebPlayer();
+    const low = vi.fn();
+    p.onQueueLow(low);
+    await p.setAutoplay(false);
+    await p.playList([tr('a'), tr('x')], 0, { label: 'Home · Latest', mode: 'radio' });
+    await tick();
+    expect(low).toHaveBeenCalledTimes(1);
+    const batch = ['s1', 's2', 's3', 's4', 's5', 's6'].map(tr);
+    await p.addAutoplay(batch, 'a');
+    expect(p.state.peek().upNext.map((u) => u.auto ?? false)).toEqual([false, false, false, false, false, false, false]);
+    await p.setAutoplay(true);
+    await p.setAutoplay(false);
+    // 7 ahead now: a batch that comes anyway (an older signal) adds nothing.
+    await p.addAutoplay([tr('s7')], 'a');
+    expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6']);
+  });
 });

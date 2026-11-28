@@ -70,7 +70,8 @@ test('four hours of Liked, then autoplay: no message, the history pruned, the li
   const q = await queueState(page);
   expect(q.current?.title).not.toMatch(/^Liked /);
   expect(q.list).toEqual([]);
-  expect(q.autoplay.length).toBeGreaterThanOrEqual(15);
+  // A1: a list keeps at least 10 suggestions ahead.
+  expect(q.autoplay.length).toBeGreaterThanOrEqual(10);
   // Only the new-tracks check asked Cyberspace for anything overnight, about every 15 minutes, in
   // every hour of it: no feed, no catalog. (How many fit in an hour here depends on the machine:
   // a check still out when the fake clock jumps a whole track on runs into its timeout and waits

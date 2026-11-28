@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, start, toastsSeen, waitForTracks } from '../helpers';
+import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, start, toastsSeen, toListEnd, waitForTracks } from '../helpers';
 
 /**
  * Motion and touch: text selection, the marquee, press feedback, pull-to-refresh,
@@ -494,13 +494,14 @@ test('Now Playing says where the music comes from; a list its position too, but 
   await start(page);
   await playAndOpen(page, 0);
   const from = page.getByTestId('np-from');
-  // A Home tap: the feed it came from, no position (the rest is autoplay's).
+  // A Home tap: the feed it came from, no position; its radio's next songs are its own (S2).
   await expect(from).toHaveText('Playing from Home · Latest');
-  // An autoplay song: what autoplay plays, as Up next calls it.
-  const seed = (await page.getByTestId('np-title').textContent())!.trim();
-  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
+  const radioNext = page.locator('[data-testid="upnext-row"][data-section="list"]').first();
+  await expect(radioNext).toBeVisible();
+  const next = (await radioNext.locator('.row-title').textContent())!.trim();
   await page.getByTestId('np-next').click();
-  await expect(from).toHaveText(`Autoplay · similar to ${seed}`);
+  await expect(page.getByTestId('np-title')).toHaveText(next);
+  await expect(from).toHaveText('Playing from Home · Latest');
   await page.getByTestId('np-close').click();
   // A genre's Play: the list, and where in it.
   await page.getByTestId('tab-genres').click();
@@ -510,10 +511,16 @@ test('Now Playing says where the music comes from; a list its position too, but 
   await page.locator('[data-testid="genre-play-all"]:visible').click();
   await openNowPlaying(page);
   await expect(from).toHaveText(new RegExp(`^1 of \\d+ · Playing from ${genre}$`));
+  const seed = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-shuffle').click();
   await expect(from).toHaveText(`Playing from ${genre}`);
   await page.getByTestId('np-shuffle').click();
   await expect(from).toHaveText(new RegExp(` · Playing from ${genre}$`));
+  // After the list, a suggestion: what autoplay plays, as Up next calls it.
+  await toListEnd(page);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
+  await page.getByTestId('np-next').click();
+  await expect(from).toHaveText(`Autoplay · similar to ${seed}`);
 });
 
 /** Tiles in a grid once it's whole (it fills in idle time after its first screen). */

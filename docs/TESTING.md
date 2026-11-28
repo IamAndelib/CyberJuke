@@ -52,16 +52,16 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 - [ ] Fling a long list and tap the search button (or a tab) while it is still moving: it opens on the first tap.
 
 ## Queue and autoplay
-- [ ] Tap a track on Home. **Up next** shows similar songs under "Autoplay · similar to …" (same artist or genre feel).
-- [ ] Play an album from an artist page. It plays in order, with no Autoplay section until its last few tracks; then autoplay continues after the last track.
+- [ ] Tap a track on Home. **Up next** shows similar songs (same artist or genre feel) as the radio's own, with no Autoplay heading; near their end more follow.
+- [ ] Play an album from an artist page. It plays in order, its suggestions already under Autoplay below it; after its last track they play.
 - [ ] **Add to queue** two tracks, then start a different list: it replaces the whole queue, and your two queued tracks are gone.
 - [ ] In Up next, **Remove** a track, then tap **Undo**. It comes back in the same place.
 - [ ] Play an album and skip three songs. Now Playing's Queue shows **[+] Played · 3** above the playing song; tap it to open. Move a played song with ↑ ↓, remove one and tap **Undo** (it comes back in the same place), then ↓ on the last played song: it plays next. With **Repeat all**, the next lap plays the played songs in their new order. With **Shuffle** on, played songs show only ✕.
-- [ ] On Home, pick a genre chip: the Shuffle box reads "Shuffle <genre>". Tap it: only that genre plays, and past the first 50 more of it follow (Autoplay on). With **All**: "Shuffle the Jukebox", from everything.
+- [ ] On Home, pick a genre chip: the Shuffle box reads "Shuffle <genre>". Tap it: only that genre plays, and past the first 50 more of it follow, Autoplay on or off. With **All**: "Shuffle the Jukebox", from everything.
 - [ ] Play a genre to near its end and wait for its suggestions, then turn on **Repeat all**: the heading reads **Queue · Repeat queue**, the suggestions go at once (one already playing stays until it ends), and after the genre's last song its first plays again. No more suggestions are added meanwhile.
 - [ ] Play a genre with **Repeat all** on: after its last song the first plays again, with no suggestions in between. Turn repeat off near the end: suggestions appear.
 - [ ] **Repeat one**: the song replays when it ends and the heading reads **Queue · Repeat song**; Next moves on. With Autoplay off, at a list's last song Next is greyed out in the app and on the notification alike.
-- [ ] Settings → **Autoplay** off: playback stops when the list ends. A tap on a Home song plays Home's list on from it; a genre with one song says "Autoplay is off." in Up next.
+- [ ] Settings → **Autoplay** off: an album or playlist stops at its end, and Up next says "Autoplay is off." A tap on a Home song still plays as its radio and keeps going.
 - [ ] In Up next, tap the 4th suggestion: it plays, and the three it jumped over come next, then the 5th. Remove a few suggestions: they don't come back later.
 - [ ] Play an album, skip four songs, then turn on **Shuffle**: the heading reads **Queue · Shuffled**, the playing song is first (nothing under **Played**), and Up next holds every other song of the album, the four you heard too, mixed, with any suggestions after them in their order. Turn it off: the album's order is back, at the song playing, with the songs before it under **Played**.
 - [ ] Autoplay off, Repeat off: play a 3-song album to song 3 and ✕ it: song 2 starts from its beginning. Do it once while playing and once paused.
@@ -75,7 +75,7 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 
 ## Signal Radio
 - [ ] The **Radio** tab comes after Library; all five tab labels show whole (also on a small phone). Settings opens from the icon at the top right of Home (no label), with no tab highlighted while it shows, and Back returns to Home. From Settings, tap Genres, then Home: Home shows, not Settings. The Radio tab's header says "by hyphen8d", with nothing under the station list. Airplane mode on: the stations dim (the one playing stays bright), and tapping one says "No carrier. Connect to play." It lists the YM and ZM bands, each station with its frequency, name and tagline.
-- [ ] Tap a station: it plays one of its tracks, the station is marked with a radio icon, and Now Playing says "Playing from Signal Radio · " and its name. Up next shows the rest of the station, then "More from …".
+- [ ] Tap a station: it plays one of its tracks, the station is marked with a radio icon, and Now Playing says "Playing from Signal Radio · " and its name. Up next shows the rest of the station, and its next round follows near the end.
 - [ ] Tap the station that's on: Now Playing opens, and the music doesn't restart; paused, the tap plays it on. Tap another station: its tracks play, and the mark moves.
 - [ ] On the Radio tab, Search (Here) finds a song from any station; tapping it plays that song.
 - [ ] The ⓘ button shows what the station plays and how many tracks it has; **Tune in** starts it.

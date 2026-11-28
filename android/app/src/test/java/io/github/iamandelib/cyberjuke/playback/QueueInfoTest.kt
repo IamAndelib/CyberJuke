@@ -11,29 +11,16 @@ class QueueInfoTest {
     fun tearDown() = QueueInfo.clearLow()
 
     @Test
-    fun aSignalRadioStationPlaysOnWhateverTheAutoplaySetting() {
-        val track = "sig:cipher:wmin5WkOuPw"
-        val station = "Signal Radio · CIPHER"
-        assertEquals(true, Stations.keepsGoing(autoplayEnabled = false, seedId = track, contextLabel = station))
-        assertEquals(true, Stations.keepsGoing(autoplayEnabled = true, seedId = track, contextLabel = station))
-        // A station's track in another list (Recently played, Liked) is just a track there.
-        assertEquals(false, Stations.keepsGoing(autoplayEnabled = false, seedId = track, contextLabel = "Recently played"))
-        assertEquals(false, Stations.keepsGoing(autoplayEnabled = false, seedId = track, contextLabel = null))
-        // Anything else stops at the end of its list with Autoplay off.
-        assertEquals(false, Stations.keepsGoing(autoplayEnabled = false, seedId = "post0001", contextLabel = station))
-        assertEquals(false, Stations.keepsGoing(autoplayEnabled = false, seedId = "ytm:wmin5WkOuPw", contextLabel = "Global"))
-        assertEquals(true, Stations.keepsGoing(autoplayEnabled = true, seedId = "post0001", contextLabel = "Liked"))
-    }
-
-    @Test
-    fun repeatAllLoopsWhatYouStartedButASingleSongGetsItsRadio() {
-        assertEquals(true, Stations.mayAutoplay(Player.REPEAT_MODE_OFF, 30))
-        // Repeat one only replays the track when it ends: autoplay goes on as with repeat off.
-        assertEquals(true, Stations.mayAutoplay(Player.REPEAT_MODE_ONE, 30))
-        // A single song started with repeat all: its first batch, for repeat to loop.
-        assertEquals(true, Stations.mayAutoplay(Player.REPEAT_MODE_ALL, 1))
-        // More lined up (a list, or the song and its batch): repeat all loops those.
-        assertEquals(false, Stations.mayAutoplay(Player.REPEAT_MODE_ALL, 2))
+    fun anEndlessQueueLoadsNearItsEndAndAListKeepsItsSuggestionsAhead() {
+        // A2: an endless queue (a radio, a station, Home's Shuffle) at 5 or fewer ahead, whatever the Autoplay setting.
+        assertEquals(true, Stations.wantsMore(ahead = 5, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = false))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = true))
+        // A1: a list with Autoplay on gets its suggestions from its start, and more below 10 ahead.
+        assertEquals(true, Stations.wantsMore(ahead = 40, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = true))
+        assertEquals(false, Stations.wantsMore(ahead = 40, autoAhead = 10, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = true))
+        // R3 (and R2): nothing loads under repeat; a list with Autoplay off ends (A3).
+        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_ONE, endless = true, autoplay = true))
+        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = false))
     }
 
     @Test

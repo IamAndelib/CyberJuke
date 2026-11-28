@@ -16,6 +16,7 @@
 - Starting something new replaces the whole queue.
 - Undo puts a removed song back exactly where it was.
 - Previous restarts the song after 5 seconds.
+- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).

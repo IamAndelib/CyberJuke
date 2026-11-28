@@ -84,10 +84,8 @@ interface JukePlayerPlugin {
    */
   setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'list' } }): Promise<void>;
   /**
-   * Jukebox autoplay picks for `seedId` (after queueLow); dropped if the seed changed, autoplay is off, or repeat all is on but for a single song (mayAutoplay).
-   * A station the Radio tab started (a `sig:…` seed in a list labelled `Signal Radio · <CALLSIGN>`) is not autoplay:
-   * queueLow and its next rounds come whatever the Autoplay setting (setAutoplay(false) keeps them too). A station's
-   * track in any other list (Liked, Recently played) is just a track.
+   * More songs for `seedId` (after queueLow): suggestions on a list, the queue's own songs on an endless one
+   * (context mode `radio`, S2); dropped if the seed changed or the queue no longer wants more (Stations.wantsMore).
    */
   addAutoplay(o: { tracks: NativeTrack[]; seedId: string }): Promise<void>;
   /** The Autoplay setting; off drops the autoplay tracks still to come. */

@@ -47,9 +47,8 @@ export function stationById(id: string): Station | null {
 }
 
 /**
- * The station playing: a list the Radio tab started (its label) whose seed is one of that
- * station's tracks. It plays on round after round whatever the Autoplay setting: it isn't
- * autoplay, it is the station (natively Stations.keepsGoing, the same rule). A station's track
+ * The station playing: a queue the Radio tab started (its label) whose seed is one of that
+ * station's tracks. An endless queue (S2), it plays on round after round. A station's track
  * in any other list (Liked, Recently played) is just a track there.
  */
 export function stationPlaying(context: { label: string } | null | undefined, seedId: string | null | undefined): Station | null {

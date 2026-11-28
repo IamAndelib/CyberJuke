@@ -6,7 +6,7 @@ import type { Track } from '../../data/model';
 import { Icon } from '../../ui/icons';
 import { Screen } from '../../ui/components/Screen';
 import { askConfirm, nowPlayingOpen, useSearchContext } from '../../ui/nav';
-import { list, playFrom } from '../../ui/playAll';
+import { playAll, radio } from '../../ui/playAll';
 import { plural } from '../../core/text';
 
 const BANDS: readonly Band[] = ['ym', 'zm'];
@@ -34,7 +34,7 @@ function tuneIn(s: Station): void {
   }
   // Offline, as its dimmed row says, refused ("No carrier"), even with a song of it saved.
   if (!canStartPlayback()) return;
-  void playFrom(stationQueue(s), 0, list(stationLabel(s)));
+  void playAll(stationQueue(s), { shuffle: false, ctx: radio(stationLabel(s)) });
 }
 
 function showInfo(s: Station): void {

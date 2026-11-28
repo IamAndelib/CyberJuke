@@ -211,9 +211,9 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun addRadioItems(items: List<MediaItem>): Boolean {
-                val p = player ?: return false
-                if (!autoplayEnabled || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount)) return false
-                queue.addBatch(items, auto = true)
+                if (!wantsMore()) return false
+                // An endless queue's songs are list songs (S2).
+                queue.addBatch(items, auto = !endless)
                 return true
             }
 
@@ -1029,8 +1029,9 @@ class PlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             queue.onTransition()
             // Not in repeat all's loop: it would lose its songs lap after lap.
-            val trimmed = if (player?.repeatMode != Player.REPEAT_MODE_ALL) queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = false) else 0
-            if (trimmed > 0) Log.i(TAG, "Trimmed $trimmed played autoplay item(s)")
+            // An endless queue keeps at most that many played songs of any kind.
+            val trimmed = if (player?.repeatMode != Player.REPEAT_MODE_ALL) queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = endless) else 0
+            if (trimmed > 0) Log.i(TAG, "Trimmed $trimmed played item(s)")
             queueChanged()
             // A skip makes any pending prefetch for the old "next" stale.
             StreamResolver.cancelPrefetch()
@@ -1188,12 +1189,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun addAutoplay(items: List<MediaItem>, forSeed: String?) {
-        val p = player ?: return
-        if (!Stations.keepsGoing(autoplayEnabled, seedId, context?.first) || forSeed != seedId || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount)) {
-            Log.i(TAG, "addAutoplay: ${items.size} item(s) dropped (stale or autoplay off)")
+        if (forSeed != seedId || !wantsMore()) {
+            Log.i(TAG, "addAutoplay: ${items.size} item(s) dropped (stale, or no more wanted)")
             return
         }
-        queue.addBatch(items, auto = true)
+        // An endless queue's songs are list songs (S2).
+        queue.addBatch(items, auto = !endless)
         Log.i(TAG, "addAutoplay: ${items.size} item(s), ${queue.ahead()} ahead")
     }
 
@@ -1202,10 +1203,10 @@ class PlaybackService : MediaSessionService() {
         autoplayEnabled = enabled
         PlayerPrefsStore.setAutoplay(this, enabled)
         lowKey = null
-        if (!enabled) {
+        // A3: an endless queue is never touched, nor its radio's page on the way.
+        if (!enabled && !endless) {
             radio.stop()
-            // A station's next rounds stay (Stations.keepsGoing).
-            if (!Stations.keepsGoing(false, seedId, context?.first)) queue.dropUpcomingAuto()
+            queue.dropUpcomingAuto()
         }
         queueChanged()
     }
@@ -1328,26 +1329,29 @@ class PlaybackService : MediaSessionService() {
         likedSaver.check()
     }
 
+    /** The queue is endless (S2): context mode "radio", a song's radio, a station or Home's Shuffle. */
+    private val endless: Boolean get() = context?.second == "radio"
+
+    /** The queue wants more songs now (A1, A2: [Stations.wantsMore]). */
+    private fun wantsMore(): Boolean {
+        val p = player ?: return false
+        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, endless, autoplayEnabled)
+    }
+
     /**
-     * AP4: with 5 items or fewer to go (any kind, as InnerTune's "load more"), get more. A Global radio is refilled here;
-     * Jukebox picks come from the web side (`queueLow`). Nothing with autoplay off, or with repeat
-     * all but for a single song ([Stations.mayAutoplay]).
+     * When the queue wants more ([wantsMore]), get more. A Global radio is refilled here; Jukebox
+     * songs come from the web side (`queueLow`).
      */
     private fun checkLow() {
         val p = player ?: return
         // Nothing loading (a restored session before its first Play): no requests for more yet.
         val idle = p.playbackState == Player.STATE_IDLE && !p.playWhenReady
-        if (!Stations.keepsGoing(autoplayEnabled, seedId, context?.first) || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount) || p.mediaItemCount == 0 || seedId == null || idle) {
+        if (!wantsMore() || seedId == null || idle) {
             lowKey = null
             QueueInfo.clearLow()
             return
         }
         val left = queue.ahead()
-        if (left > QueueCommands.LOW) {
-            lowKey = null
-            QueueInfo.clearLow()
-            return
-        }
         val key = "$seedId|$left|${p.currentMediaItemIndex}|${p.mediaItemCount}"
         if (key == lowKey) return
         lowKey = key
@@ -1898,8 +1902,8 @@ class PlaybackService : MediaSessionService() {
                         removeIds(p, ids.toHashSet())
                     }
                     QueueCommands.ACTION_RESTORE -> {
-                        // An autoplay song doesn't come back while autoplay is off (it'd be dropped).
-                        val autoplay = Stations.keepsGoing(autoplayEnabled, seedId, context?.first)
+                        // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.
+                        val autoplay = autoplayEnabled && !endless
                         if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay)) Log.i(TAG, "restore: nothing to put back")
                     }
                 }

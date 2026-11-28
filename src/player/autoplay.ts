@@ -1,22 +1,22 @@
 /**
- * Autoplay (AP4): when a list is about to end, more follows it, 20-25 tracks at a time.
+ * Loading more (A1, A2), 25 songs at a time: a list's suggestions, and an endless queue's next songs.
  *
- * The player says when it runs low (5 tracks or fewer to go, whatever they are, as InnerTune's
- * and Metrolist's "load more" do: native's `queueLow` event, the web player inline) and this adds more once the app is idle, one refill at a time:
+ * The player says when it wants more (wantsMore: a list with Autoplay on from its start, an endless
+ * queue with 5 or fewer to go; native's `queueLow` event, the web player inline) and this adds more once the app is idle, one refill at a time:
  *  - a Jukebox seed: similar Jukebox tracks from the cached catalog (data/similar);
  *  - a Global seed: YouTube Music's radio for it (web player only; natively the playback
  *    service runs Global radios itself, so they refill with the screen off);
  *  - a Signal Radio station playing: its next round (player/radio), all its tracks again;
  *  - Home's Shuffle (its label, shuffleLabel): more random songs from the same pool.
- * Offline, only songs saved on the phone (playable). Nothing while autoplay is off (the setting,
- * C3), but for a station, or with repeat all but for a single song (mayAutoplay).
+ * Offline, only songs saved on the phone (playable). The player decides whether they are suggestions
+ * (a list) or the queue's own songs (endless, S2), and drops a batch it no longer wants.
  */
 import { whenIdle } from '../core/idle';
 import { shuffled } from '../core/shuffle';
 import { audioKey, isGlobal, isLocal, type Track } from '../data/model';
 import { similarTracks } from '../data/similar';
 import { stationPlaying, stationQueue } from './radio';
-import { AUTOPLAY_FIRST, AUTOPLAY_LOW, AUTOPLAY_MORE, AUTOPLAY_RESERVE, mayAutoplay, type Player, type QueueLow } from './types';
+import { AUTOPLAY_BATCH, endless, wantsMore, type Player, type QueueLow } from './types';
 
 /** How long a batch just added counts as ahead even before the player's state shows it (native's lags the call). */
 const BATCH_LAG_MS = 5000;
@@ -60,8 +60,8 @@ export interface AutoplayDeps {
 }
 
 export interface Autoplay {
-  /** Add more after a low signal (also what the player's onQueueLow calls): with `want` tracks or fewer left. */
-  fill(e: QueueLow, want?: number): Promise<void>;
+  /** Add more after the player's signal (what its onQueueLow calls), if the queue still wants more. */
+  fill(e: QueueLow): Promise<void>;
   /** The catalog has loaded and the player has its state: answer a signal that came before (the player won't send it again). */
   ready(): void;
   stop(): void;
@@ -86,14 +86,13 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
    */
   let starved: QueueLow | null = null;
 
-  async function run(e: QueueLow, want: number): Promise<void> {
+  async function run(e: QueueLow): Promise<void> {
     const s = player.state.peek();
     const seed = s.seed ?? s.current;
     if (!seed || !s.current) {
       starved = e;
       return;
     }
-    if (!mayAutoplay(s.repeat, s.queue.length)) return;
     // A local list ends like an album: nothing from the Jukebox or Global after a song of the phone's own.
     if (isLocal(seed)) return;
     if (e.seedId && e.seedId !== seed.id) return; // a signal for an older seed
@@ -104,9 +103,10 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     if (batch && (batch.seedId !== seed.id || now() - batch.at > BATCH_LAG_MS || (batch.queue && batch.queue !== s.queue) || (!batch.round && batch.ids.some((id) => inQueue.has(id))))) batch = null;
     const lagging = batch?.ids ?? [];
     for (const id of lagging) inQueue.add(id);
-    const left = Math.max(e.left, s.upNext.length) + lagging.length;
-    if (left > want) return;
-    const count = Math.max(left <= 0 ? AUTOPLAY_FIRST : AUTOPLAY_MORE, want - left);
+    // Up next shows the first 50 rows: past them, suggestions are undercounted, and the player drops a batch it doesn't want.
+    const ahead = Math.max(e.left, s.upNext.length) + lagging.length;
+    const autoAhead = s.upNext.filter((u) => u.auto).length + lagging.length;
+    if (!wantsMore({ ahead, autoAhead, repeat: s.repeat, endless: endless(s.context), autoplay: true })) return;
     const add = async (tracks: Track[], round = false) => {
       const b: NonNullable<typeof batch> = { seedId: seed.id, ids: tracks.map((t) => t.id), at: now(), ...(round && { round }) };
       batch = b;
@@ -149,7 +149,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     if (pool) {
       const fresh = pool.filter((t) => !inQueue.has(t.id));
       const from = fresh.length ? fresh : pool.filter((t) => t.id !== s.queue.at(-1)?.id);
-      if (from.length) await add(shuffled(from, deps.rng).slice(0, count), !fresh.length);
+      if (from.length) await add(shuffled(from, deps.rng).slice(0, AUTOPLAY_BATCH), !fresh.length);
       return;
     }
     // What played since this seed started steers it (Jukebox tracks only: similarTracks skips Global ones).
@@ -161,7 +161,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
       recent: deps.history(),
       exclude: inQueue,
       before: [s.current, ...s.upNext.map((u) => u.track)],
-      count,
+      count: AUTOPLAY_BATCH,
       showNsfw: deps.showNsfw(),
       signedIn: deps.signedIn(),
       rng: deps.rng,
@@ -170,22 +170,21 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
   }
 
   /** A signal that came in during a refill: handled right after it (the latest only). */
-  let again: [QueueLow, number] | null = null;
+  let again: QueueLow | null = null;
 
-  /** Add more if `want` tracks or fewer are left (AUTOPLAY_LOW, or the background's AUTOPLAY_RESERVE). */
-  function fill(e: QueueLow, want = AUTOPLAY_LOW): Promise<void> {
+  function fill(e: QueueLow): Promise<void> {
     // One refill at a time.
     if (inflight) {
-      again = [e, want];
+      again = e;
       return inflight;
     }
-    const p = run(e, want)
+    const p = run(e)
       .catch((err) => deps.log?.('autoplay', err))
       .finally(() => {
         if (inflight === p) inflight = null;
         const next = again;
         again = null;
-        if (next) void fill(...next);
+        if (next) void fill(next);
       });
     inflight = p;
     return p;
@@ -208,35 +207,12 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     if (hidden()) void fill(e);
     else idle = whenIdle(() => void fill(e), 1000, 50);
   });
-  // Going to the background: a reserve ahead. Only this page picks Jukebox tracks, and it may
-  // be gone before the list runs low (the app swiped away, its renderer killed by Android);
-  // native plays on through what is queued. (Global radios refill natively, stations too.)
-  // Not for a page that is unloading (a reload): pagehide comes just before its visibilitychange.
-  let leaving = false;
-  const left = (e: Event) => (leaving = e.type === 'pagehide');
-  const reserve = () => {
-    if (leaving) return;
-    const s = player.state.peek();
-    const seed = s.seed ?? s.current;
-    // (Up next holds at most UP_NEXT_MAX = AUTOPLAY_RESERVE: a full one may have more behind it.)
-    if (hidden() && seed && s.upNext.length < AUTOPLAY_RESERVE) void fill({ left: s.upNext.length, seedId: seed.id }, AUTOPLAY_RESERVE);
-  };
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', reserve);
-    globalThis.addEventListener?.('pagehide', left);
-    globalThis.addEventListener?.('pageshow', left);
-  }
   return {
     fill,
     ready,
     stop: () => {
       idle();
       off();
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', reserve);
-        globalThis.removeEventListener?.('pagehide', left);
-        globalThis.removeEventListener?.('pageshow', left);
-      }
     },
   };
 }

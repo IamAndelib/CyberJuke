@@ -529,9 +529,9 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * `addAutoplay({ tracks, seedId })`: Jukebox autoplay picks (after a `queueLow`) for the seed
-     * they were computed for; dropped if the seed changed meanwhile or autoplay may not add now
-     * (off, or repeat all on a list: Stations.mayAutoplay).
+     * `addAutoplay({ tracks, seedId })`: Jukebox songs (after a `queueLow`) for the seed they were
+     * computed for, suggestions on a list or the queue's own on an endless one; dropped if the seed
+     * changed meanwhile or the queue no longer wants more (Stations.wantsMore).
      */
     @PluginMethod
     fun addAutoplay(call: PluginCall) {
@@ -549,7 +549,7 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c -> sendCommand(call, c, QueueCommands.ADD_AUTOPLAY, args) }
     }
 
-    /** `setAutoplay({ enabled })`: the Autoplay setting (C3). Off drops the autoplay tracks to come. */
+    /** `setAutoplay({ enabled })`: the Autoplay setting (C3). Off drops a list's suggestions to come (A3). */
     @PluginMethod
     fun setAutoplay(call: PluginCall) {
         val enabled = call.getBoolean("enabled") ?: return call.reject("enabled is required")

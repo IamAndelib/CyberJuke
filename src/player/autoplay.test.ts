@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
 import { createAutoplay, shuffleLabel, type AutoplayDeps } from './autoplay';
-import { AUTOPLAY_FIRST, AUTOPLAY_MORE, AUTOPLAY_RESERVE, EMPTY_STATE, type Player, type PlayerState, type QueueLow } from './types';
+import { AUTOPLAY_BATCH, EMPTY_STATE, type Player, type PlayerState, type QueueLow } from './types';
 
 const track = (id: string, p: Partial<Track> = {}): Track => ({
   id,
@@ -49,11 +49,11 @@ function setup(state: Partial<PlayerState>, more: Partial<AutoplayDeps> = {}) {
 }
 
 describe('autoplay', () => {
-  it('fills a Jukebox seed from the catalog: 25 at first, 20 on a refill, nothing already queued', async () => {
+  it('fills a Jukebox seed from the catalog, 25 each time, nothing already queued', async () => {
     const seed = track('c0', { artist: 'A0' });
     const { ap, added, s } = setup({ current: seed, seed, queue: [seed, track('c1')], upNext: [] });
     await ap.fill({ left: 0, seedId: 'c0' });
-    expect(added[0][0]).toHaveLength(AUTOPLAY_FIRST);
+    expect(added[0][0]).toHaveLength(AUTOPLAY_BATCH);
     expect(added[0][1]).toBe('c0');
     expect(added[0][0]).not.toContain('c0');
     expect(added[0][0]).not.toContain('c1');
@@ -61,7 +61,7 @@ describe('autoplay', () => {
     const picked = added[0][0].map((id) => track(id));
     s.value = { ...s.value, queue: [seed, track('c1'), ...picked], upNext: picked.slice(-5).map((t, k) => ({ track: t, index: 22 + k, auto: true })) };
     await ap.fill({ left: 5, seedId: 'c0' });
-    expect(added[1][0]).toHaveLength(AUTOPLAY_MORE);
+    expect(added[1][0]).toHaveLength(AUTOPLAY_BATCH);
   });
 
   it("a signal that came before the player's state (a reloaded page) is answered once it is there", async () => {
@@ -72,25 +72,7 @@ describe('autoplay', () => {
     s.value = { ...s.value, current: seed, seed, queue: [seed] };
     ap.ready();
     await vi.waitFor(() => expect(added).toHaveLength(1));
-    expect(added[0][0]).toHaveLength(AUTOPLAY_FIRST);
-  });
-
-  it('going to the background, it lines up a reserve: the page may be gone when the list runs low', async () => {
-    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
-    vi.stubGlobal('document', doc);
-    try {
-      const list = Array.from({ length: 12 }, (_, i) => track(`c${i}`, { artist: `A${i}` }));
-      const { added } = setup({ current: list[0], seed: list[0], index: 0, queue: list, upNext: list.slice(1).map((t, k) => ({ track: t, index: k + 1 })) });
-      doc.dispatchEvent(new Event('visibilitychange'));
-      expect(added).toHaveLength(0);
-      doc.visibilityState = 'hidden';
-      doc.dispatchEvent(new Event('visibilitychange'));
-      await vi.waitFor(() => expect(added).toHaveLength(1));
-      // 11 of the list to go: 39 more, for 50 ahead.
-      expect(added[0][0]).toHaveLength(AUTOPLAY_RESERVE - 11);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    expect(added[0][0]).toHaveLength(AUTOPLAY_BATCH);
   });
 
   it('never picks a track removed from Up next this session', async () => {
@@ -110,17 +92,19 @@ describe('autoplay', () => {
     expect([...added[0][0]].sort()).toEqual(['c12', 'c3', 'c7']);
   });
 
-  it('a list gets more only near its end: with more than 5 tracks of it to go, nothing yet', async () => {
+  it('a list gets its suggestions from its start (A1); a radio gets more only with 5 or fewer to go (A2)', async () => {
     const list = Array.from({ length: 8 }, (_, i) => track(`c${i}`, { artist: `A${i}` }));
-    const at = (i: number) => ({ current: list[i], seed: list[0], index: i, queue: list, upNext: list.slice(i + 1).map((t, k) => ({ track: t, index: i + 1 + k })) });
-    const { ap, added, s } = setup(at(0));
-    await ap.fill({ left: 0, seedId: 'c0' });
-    expect(added).toHaveLength(0);
-    // 5 to go: more follows the list.
-    s.value = { ...s.value, ...at(2) };
-    await ap.fill({ left: 5, seedId: 'c0' });
-    expect(added[0][0]).toHaveLength(AUTOPLAY_MORE);
-    expect(added[0][0].some((id) => list.some((t) => t.id === id))).toBe(false);
+    const at = (i: number, mode: 'radio' | 'list') => ({ current: list[i], seed: list[0], index: i, queue: list, upNext: list.slice(i + 1).map((t, k) => ({ track: t, index: i + 1 + k })), context: { label: 'Home · Latest', mode } });
+    const radio = setup(at(0, 'radio'));
+    await radio.ap.fill({ left: 7, seedId: 'c0' });
+    expect(radio.added).toHaveLength(0);
+    radio.s.value = { ...radio.s.value, ...at(2, 'radio') };
+    await radio.ap.fill({ left: 5, seedId: 'c0' });
+    expect(radio.added[0][0]).toHaveLength(AUTOPLAY_BATCH);
+    expect(radio.added[0][0].some((id) => list.some((t) => t.id === id))).toBe(false);
+    const album = setup(at(0, 'list'));
+    await album.ap.fill({ left: 7, seedId: 'c0' });
+    expect(album.added[0][0]).toHaveLength(AUTOPLAY_BATCH);
   });
 
   it('a signal that came before the catalog loaded is answered once it has (the player asks only once)', async () => {
@@ -133,7 +117,7 @@ describe('autoplay', () => {
     cat = full;
     ap.ready();
     await vi.waitFor(() => expect(added).toHaveLength(1));
-    expect(added[0][0]).toHaveLength(AUTOPLAY_FIRST);
+    expect(added[0][0]).toHaveLength(AUTOPLAY_BATCH);
     // Answered once: another ready signal adds nothing more.
     ap.ready();
     await Promise.resolve();
@@ -235,7 +219,7 @@ describe('autoplay', () => {
     const last = round.at(-1)!;
     // Near the end of the round (3 to go), the next one comes.
     const at = round.length - 4;
-    const a = setup({ current: round[at], seed, index: at, queue: [...round], upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })), context: { label: stationLabel(st), mode: 'list' } });
+    const a = setup({ current: round[at], seed, index: at, queue: [...round], upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })), context: { label: stationLabel(st), mode: 'radio' } });
     (a.player as { kind: string }).kind = 'native';
     await a.ap.fill({ left: 3, seedId: seed.id });
     expect(a.added).toHaveLength(1);
@@ -269,7 +253,7 @@ describe('autoplay', () => {
     const house = Array.from({ length: 30 }, (_, i) => track(`h${i}`, { genre: 'house', artist: 'A' }));
     const seed = rock[0];
     const queue = rock.slice(0, 10);
-    const { ap, added } = setup({ current: seed, seed, index: 0, queue, context: { label: shuffleLabel('rock'), mode: 'list' } }, { catalog: () => [...rock, ...house] });
+    const { ap, added } = setup({ current: seed, seed, index: 0, queue, context: { label: shuffleLabel('rock'), mode: 'radio' } }, { catalog: () => [...rock, ...house] });
     await ap.fill({ left: 0, seedId: seed.id });
     expect(added[0][0]).toHaveLength(20);
     expect(new Set(added[0][0])).toEqual(new Set(rock.slice(10).map((t) => t.id)));
@@ -277,8 +261,8 @@ describe('autoplay', () => {
 
   it("Home's Jukebox shuffle goes on with random songs from the whole catalog, past the variety rules of similar picks", async () => {
     // One artist only: similar picks would hold back on playing them all in a row.
-    const cat = Array.from({ length: AUTOPLAY_FIRST + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
-    const { ap, added } = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: shuffleLabel(null), mode: 'list' } }, { catalog: () => cat });
+    const cat = Array.from({ length: AUTOPLAY_BATCH + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
+    const { ap, added } = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: shuffleLabel(null), mode: 'radio' } }, { catalog: () => cat });
     await ap.fill({ left: 0, seedId: 'a0' });
     expect(new Set(added[0][0])).toEqual(new Set(cat.slice(1).map((t) => t.id)));
   });
@@ -286,26 +270,19 @@ describe('autoplay', () => {
   it("once a shuffle's whole pool is queued, another round of it, without the song just queued (and no members-only songs signed out)", async () => {
     const rock = Array.from({ length: 5 }, (_, i) => track(`r${i}`, { genre: 'rock' }));
     const members = track('m0', { genre: 'rock', membersOnly: true });
-    const { ap, added } = setup({ current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'list' } }, { catalog: () => [...rock, members] });
+    const { ap, added } = setup({ current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } }, { catalog: () => [...rock, members] });
     await ap.fill({ left: 0, seedId: 'r0' });
     expect([...added[0][0]].sort()).toEqual(['r0', 'r1', 'r2', 'r3']);
   });
 
-  it('with repeat all, a single song still gets its first batch: its radio, for repeat to loop', async () => {
-    const seed = track('c0', { artist: 'A0' });
-    const { ap, added } = setup({ current: seed, seed, queue: [seed], repeat: 'all' });
-    await ap.fill({ left: 0, seedId: 'c0' });
-    expect(added[0][0]).toHaveLength(AUTOPLAY_FIRST);
-  });
-
-  it('repeat one adds as repeat off does; repeat all with more lined up and an old seed get nothing', async () => {
+  it('nothing loads under Repeat all or one (R2, R3), nor for an old seed', async () => {
     const seed = track('c0');
-    const one = setup({ current: seed, seed, queue: [seed, track('c1')], repeat: 'one' });
-    await one.ap.fill({ left: 1, seedId: 'c0' });
-    expect(one.added).toHaveLength(1);
-    const { ap, added, s } = setup({ current: seed, seed, queue: [seed, track('c1')], repeat: 'all' });
-    await ap.fill({ left: 1, seedId: 'c0' });
-    s.value = { ...s.value, repeat: 'off' };
+    for (const repeat of ['all', 'one'] as const) {
+      const { ap, added } = setup({ current: seed, seed, queue: [seed], repeat });
+      await ap.fill({ left: 0, seedId: 'c0' });
+      expect(added).toHaveLength(0);
+    }
+    const { ap, added } = setup({ current: seed, seed, queue: [seed, track('c1')] });
     await ap.fill({ left: 1, seedId: 'other' });
     expect(added).toHaveLength(0);
   });
