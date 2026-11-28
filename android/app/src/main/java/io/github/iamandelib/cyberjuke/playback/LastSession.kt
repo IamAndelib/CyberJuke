@@ -217,6 +217,7 @@ internal data class LastSession(
                 1 -> true
                 else -> return null
             }
+            val mode = o.str("mode")
             val arr = o.getJSONArray("tracks")
             if (arr.length() == 0 || arr.length() > MAX_ENTRIES) return null
             val entries = (0 until arr.length()).map { i ->
@@ -239,8 +240,9 @@ internal data class LastSession(
                     artworkUrl = t.str("artworkUrl"),
                     by = t.str("by"),
                     postUrl = t.str("postUrl"),
-                    // 1.4.0's parts of Up next: queued by you ("q") and the list ("l") are list songs now.
-                    auto = if (v1) t.optString("k") == "a" else t.optBoolean("auto", false),
+                    // 1.4.0's parts of Up next: queued by you ("q") and the list ("l") are list songs now,
+                    // and so is every song of an endless queue (S2), which 1.4.0 tagged autoplay's.
+                    auto = mode != "radio" && (if (v1) t.optString("k") == "a" else t.optBoolean("auto", false)),
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),
                     artists = MusicText.creditsOf(t.optJSONArray("artists")),
@@ -253,7 +255,6 @@ internal data class LastSession(
             val order = o.optJSONArray(if (v1) "order" else "original")?.let { a -> IntArray(a.length()) { a.getInt(it) } }
                 ?.takeIf { shuffle && QueueOrder.isPermutation(it, entries.size) }
             val label = o.str("label")
-            val mode = o.str("mode")
             val s = LastSession(
                 entries = entries,
                 index = index,

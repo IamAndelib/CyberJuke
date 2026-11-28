@@ -130,6 +130,8 @@ internal class NativeQueue<T>(
         require(auto.size == items.size) { "one flag per item" }
         quiet {
             model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, auto[i]) }, start, shuffled, original?.map { it.toLong() })
+            // R2 on what came back: the player's repeat is set first (PlaybackService.restoreLastSession).
+            model.setRepeat(model.repeatAll)
             setHost(positionMs)
         }
         changed()

@@ -6,6 +6,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The saved session (what the app reopens on after a restart): codec, window and validation. */
@@ -21,7 +22,7 @@ class LastSessionTest {
     /** [n] songs in play order, the last one autoplay's; shuffled when [original] is given. */
     private fun session(n: Int, index: Int, original: IntArray? = null) = LastSession.of(
         (0 until n).map { entry(it, auto = it == n - 1) },
-        index, 61_000L, 200_000L, shuffle = original != null, original = original, repeat = 2,
+        index, 61_000L, 200_000L, shuffle = original != null, original = original, repeat = 1,
         context = "Liked" to "list", seedId = "t0",
     )!!
 
@@ -40,7 +41,7 @@ class LastSessionTest {
     private val QueueRulesTest.Rig.playing get() = player.ids[player.current]
 
     /** A file as 1.4.0 wrote it: [kinds] ("q", "l", "a") in list order, current at list index [index]. */
-    private fun v1File(kinds: List<String>, index: Int, shuffle: Boolean, order: IntArray?, offset: Int = 0) = JSONObject().apply {
+    private fun v1File(kinds: List<String>, index: Int, shuffle: Boolean, order: IntArray?, offset: Int = 0, mode: String = "list", repeat: Int = 0) = JSONObject().apply {
         put("v", 1)
         put("tracks", JSONArray(kinds.mapIndexed { i, k -> entry(i).toNativeTrack().put("k", k).put("h", i <= index) }))
         put("index", index)
@@ -48,9 +49,9 @@ class LastSessionTest {
         put("durationMs", 200_000L)
         put("shuffle", shuffle)
         order?.let { put("order", JSONArray(it.toList())) }
-        put("repeat", 0)
+        put("repeat", repeat)
         put("label", "Liked")
-        put("mode", "list")
+        put("mode", mode)
         put("seedId", "t0")
         put("savedAtMs", 1_000L)
         put("offset", offset)
@@ -104,6 +105,28 @@ class LastSessionTest {
         assertEquals(listOf("t0", "t1", "t2"), r.player.ids)
         assertEquals("t0", r.playing)
         r.assertInStep("shuffle off")
+    }
+
+    @Test
+    fun aRadioFileFrom140ComesBackAsTheRadiosOwnSongs() {
+        // 1.4.0 tagged a radio's songs autoplay's; an endless queue has none (S2), so Undo brings one back.
+        val s = LastSession.decode(v1File(listOf("l", "a", "a"), index = 0, shuffle = false, order = null, mode = "radio"))!!
+        assertEquals(listOf(false, false, false), s.entries.map { it.auto })
+        val r = restore(s)
+        val token = r.queue.remove(1)
+        assertEquals(listOf("t0", "t2"), r.player.ids)
+        assertTrue(r.queue.restore(token, autoplay = false))
+        assertEquals(listOf("t0", "t1", "t2"), r.player.ids)
+        r.assertInStep("undone")
+    }
+
+    @Test
+    fun aListFileFrom140UnderRepeatAllComesBackWithoutItsSuggestions() {
+        // R2 on the restored queue: repeat all loops the list, not 1.4.0's suggestions after it.
+        val s = LastSession.decode(v1File(listOf("l", "l", "a", "a"), index = 0, shuffle = false, order = null, repeat = 2))!!
+        val r = restore(s)
+        assertEquals(listOf("t0", "t1"), r.player.ids)
+        assertEquals("t0", r.playing)
     }
 
     @Test
