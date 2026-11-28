@@ -199,10 +199,10 @@ export class WebPlayer implements Player {
     this.checkLow();
   }
 
-  /** The queue wants more songs now (A1, A2). */
-  private wantsMore(): boolean {
+  /** The queue wants more songs now (A1, A2); with `reserve`, up to the background's reserve. */
+  private wantsMore(reserve = false): boolean {
     const q = this.q;
-    return !!q.current && wantsMore({ ahead: q.ahead, autoAhead: q.autoAhead, repeat: q.repeat, endless: endless(this.context), autoplay: this.autoplayOn });
+    return !!q.current && wantsMore({ ahead: q.ahead, autoAhead: q.autoAhead, repeat: q.repeat, endless: endless(this.context), autoplay: this.autoplayOn, reserve });
   }
 
   /** Inline, as native's queueLow: when the queue wants more, ask (once per state). */
@@ -497,7 +497,8 @@ export class WebPlayer implements Player {
   }
 
   async addAutoplay(tracks: Track[], seedId: string): Promise<void> {
-    if (!tracks.length || this.seed?.id !== seedId || !this.wantsMore()) return;
+    // A batch may be for the background's reserve, beyond what the low signal asks for.
+    if (!tracks.length || this.seed?.id !== seedId || !this.wantsMore(true)) return;
     // An endless queue's songs are list songs (S2).
     this.q.addBatch(tracks, !endless(this.context));
     this.publish();

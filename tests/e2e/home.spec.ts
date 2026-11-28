@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures';
-import { box, isFeedQuery, openNowPlaying, openSettings, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
+import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
+import { AUTOPLAY_BATCH } from '../../src/player/types';
 
 /** Home: the Latest feed, genre chips, Most saved, the new-tracks pill and the CI autoplay hook. */
 
@@ -258,6 +259,9 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await hero.click();
   await expect.poll(async () => (await queue()).list.length).toBeGreaterThan(0);
   expect((await queue()).context?.label).toBe(`Jukebox shuffle · ${genre}`);
+  // S2: it starts with 25 random songs.
+  const started = (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => (c[1] as { n: number }).n);
+  expect(started).toEqual([AUTOPLAY_BATCH]);
   // Already random: played in that order, and the Shuffle button stays off for the next list.
   await openNowPlaying(page);
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'false');

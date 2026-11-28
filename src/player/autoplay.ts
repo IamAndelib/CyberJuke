@@ -8,7 +8,8 @@
  *    service runs Global radios itself, so they refill with the screen off);
  *  - a Signal Radio station playing: its next round (player/radio), all its tracks again;
  *  - Home's Shuffle (its label, shuffleLabel): more random songs from the same pool.
- * Offline, only songs saved on the phone (playable). The player decides whether they are suggestions
+ * Going to the background, an endless queue is topped up to AUTOPLAY_RESERVE ahead. Offline, only
+ * songs saved on the phone (playable). The player decides whether they are suggestions
  * (a list) or the queue's own songs (endless, S2), and drops a batch it no longer wants.
  */
 import { whenIdle } from '../core/idle';
@@ -86,7 +87,20 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
    */
   let starved: QueueLow | null = null;
 
-  async function run(e: QueueLow): Promise<void> {
+  /** How many songs the last `once` added. */
+  let added = 0;
+
+  /** One batch if the queue still wants more; with `reserve`, batch after batch up to the background's reserve. */
+  async function run(e: QueueLow, reserve: boolean): Promise<void> {
+    let left = e.left;
+    do {
+      added = 0;
+      await once({ ...e, left }, reserve);
+      left += added;
+    } while (reserve && added > 0);
+  }
+
+  async function once(e: QueueLow, reserve: boolean): Promise<void> {
     const s = player.state.peek();
     const seed = s.seed ?? s.current;
     if (!seed || !s.current) {
@@ -104,12 +118,13 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     const lagging = batch?.ids ?? [];
     for (const id of lagging) inQueue.add(id);
     // Up next shows the first 50 rows: past them, suggestions are undercounted, and the player drops a batch it doesn't want.
-    const ahead = Math.max(e.left, s.upNext.length) + lagging.length;
+    const ahead = Math.max(e.left, s.upNext.length + lagging.length);
     const autoAhead = s.upNext.filter((u) => u.auto).length + lagging.length;
-    if (!wantsMore({ ahead, autoAhead, repeat: s.repeat, endless: endless(s.context), autoplay: true })) return;
+    if (!wantsMore({ ahead, autoAhead, repeat: s.repeat, endless: endless(s.context), autoplay: true, reserve })) return;
     const add = async (tracks: Track[], round = false) => {
       const b: NonNullable<typeof batch> = { seedId: seed.id, ids: tracks.map((t) => t.id), at: now(), ...(round && { round }) };
       batch = b;
+      added = tracks.length;
       await player.addAutoplay(tracks, seed.id);
       b.queue = player.state.peek().queue;
     };
@@ -170,21 +185,21 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
   }
 
   /** A signal that came in during a refill: handled right after it (the latest only). */
-  let again: QueueLow | null = null;
+  let again: [QueueLow, boolean] | null = null;
 
-  function fill(e: QueueLow): Promise<void> {
+  function fill(e: QueueLow, reserve = false): Promise<void> {
     // One refill at a time.
     if (inflight) {
-      again = e;
+      again = [e, reserve];
       return inflight;
     }
-    const p = run(e)
+    const p = run(e, reserve)
       .catch((err) => deps.log?.('autoplay', err))
       .finally(() => {
         if (inflight === p) inflight = null;
         const next = again;
         again = null;
-        if (next) void fill(next);
+        if (next) void fill(...next);
       });
     inflight = p;
     return p;
@@ -207,12 +222,34 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     if (hidden()) void fill(e);
     else idle = whenIdle(() => void fill(e), 1000, 50);
   });
+  // Going to the background: an endless queue tops up to a reserve ahead. Its next songs come from
+  // this page (Jukebox picks, a station's rounds), which may be gone before it runs low (the app
+  // swiped away, its renderer killed by Android); native plays on through what is queued. A list
+  // has its suggestions from its start (A1). Not for a page that is unloading (a reload):
+  // pagehide comes just before its visibilitychange.
+  let leaving = false;
+  const onPage = (e: Event) => (leaving = e.type === 'pagehide');
+  const reserve = () => {
+    const s = player.state.peek();
+    const seed = s.seed ?? s.current;
+    if (!leaving && hidden() && seed && endless(s.context)) void fill({ left: s.upNext.length, seedId: seed.id }, true);
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', reserve);
+    globalThis.addEventListener?.('pagehide', onPage);
+    globalThis.addEventListener?.('pageshow', onPage);
+  }
   return {
     fill,
     ready,
     stop: () => {
       idle();
       off();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', reserve);
+        globalThis.removeEventListener?.('pagehide', onPage);
+        globalThis.removeEventListener?.('pageshow', onPage);
+      }
     },
   };
 }

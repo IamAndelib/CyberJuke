@@ -24,6 +24,16 @@ class QueueInfoTest {
     }
 
     @Test
+    fun aBatchForTheBackgroundsReserveGoesInBelow50AheadButNotUnderRepeat() {
+        // The page tops an endless queue up to 50 ahead on going to the background: addAutoplay takes it.
+        assertEquals(true, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = false, reserve = true))
+        assertEquals(false, Stations.wantsMore(ahead = 50, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = true, reserve = true))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_ONE, endless = true, autoplay = true, reserve = true))
+        // A list keeps A1's rule.
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 10, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = true, reserve = true))
+    }
+
+    @Test
     fun aRunningLowIsKeptUntilAnswered() {
         // Said while the app was swiped away: the service won't say it again for this state,
         // so the plugin repeats lastLow to the page's next queueLow listener.

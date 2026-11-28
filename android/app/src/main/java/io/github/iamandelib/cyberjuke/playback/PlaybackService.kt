@@ -1189,7 +1189,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun addAutoplay(items: List<MediaItem>, forSeed: String?) {
-        if (forSeed != seedId || !wantsMore()) {
+        // A batch may be for the page's background reserve, beyond what queueLow asks for.
+        if (forSeed != seedId || !wantsMore(reserve = true)) {
             Log.i(TAG, "addAutoplay: ${items.size} item(s) dropped (stale, or no more wanted)")
             return
         }
@@ -1332,10 +1333,10 @@ class PlaybackService : MediaSessionService() {
     /** The queue is endless (S2): context mode "radio", a song's radio, a station or Home's Shuffle. */
     private val endless: Boolean get() = context?.second == "radio"
 
-    /** The queue wants more songs now (A1, A2: [Stations.wantsMore]). */
-    private fun wantsMore(): Boolean {
+    /** The queue wants more songs now (A1, A2: [Stations.wantsMore]); with [reserve], up to the background's reserve. */
+    private fun wantsMore(reserve: Boolean = false): Boolean {
         val p = player ?: return false
-        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, endless, autoplayEnabled)
+        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, endless, autoplayEnabled, reserve)
     }
 
     /**

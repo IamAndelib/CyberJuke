@@ -26,7 +26,7 @@ import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { usePaged } from '../../ui/usePaged';
 import { feedKey } from '../../stores/feed';
 import { auth } from '../../data/auth';
-import { canStartPlayback, shuffleLabel } from '../../player';
+import { AUTOPLAY_BATCH, canStartPlayback, shuffleLabel } from '../../player';
 import { list as listCtx, playAll, radio, withRest } from '../../ui/playAll';
 
 /** Selected genre chip on Home (null = All). Survives tab switches. */
@@ -39,8 +39,8 @@ const savedRange = signal<SavedRange>('month');
 const SAVED_MAX = 100;
 const SAVED_CTX = radio('Most saved');
 
-/** How many random songs Shuffle starts with. */
-const SHUFFLE_SIZE = 50;
+/** How many random songs Shuffle starts with (S2): one batch, as each one after it. */
+const SHUFFLE_SIZE = AUTOPLAY_BATCH;
 
 /**
  * SHUFFLE_SIZE random songs from the whole Jukebox or the chip's genre, an endless queue (S2) that

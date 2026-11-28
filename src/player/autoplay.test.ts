@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
 import { createAutoplay, shuffleLabel, type AutoplayDeps } from './autoplay';
-import { AUTOPLAY_BATCH, EMPTY_STATE, type Player, type PlayerState, type QueueLow } from './types';
+import { AUTOPLAY_BATCH, AUTOPLAY_RESERVE, EMPTY_STATE, type Player, type PlayerState, type QueueLow } from './types';
 
 const track = (id: string, p: Partial<Track> = {}): Track => ({
   id,
@@ -73,6 +73,36 @@ describe('autoplay', () => {
     ap.ready();
     await vi.waitFor(() => expect(added).toHaveLength(1));
     expect(added[0][0]).toHaveLength(AUTOPLAY_BATCH);
+  });
+
+  it('going to the background, an endless queue tops up to 50 ahead, a batch at a time: the page may be gone when it runs low; not under repeat, nor for a list', async () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    try {
+      const list = Array.from({ length: 7 }, (_, i) => track(`c${i}`, { artist: `A${i}` }));
+      const at = (mode: 'radio' | 'list', repeat: 'off' | 'one' = 'off') => setup({ current: list[0], seed: list[0], index: 0, queue: list, upNext: list.slice(1).map((t, k) => ({ track: t, index: k + 1 })), context: { label: 'Home · Latest', mode }, repeat });
+      const radio = at('radio');
+      // As the web player does: each batch shows in its state at once.
+      vi.mocked(radio.player.addAutoplay).mockImplementation(async (tracks: Track[], seedId: string) => {
+        radio.added.push([tracks.map((t) => t.id), seedId]);
+        const s = radio.s.value;
+        radio.s.value = { ...s, queue: [...s.queue, ...tracks], upNext: [...s.upNext, ...tracks.map((t, k) => ({ track: t, index: s.queue.length + k }))] };
+      });
+      const one = at('radio', 'one');
+      const album = at('list');
+      doc.dispatchEvent(new Event('visibilitychange'));
+      expect(radio.added).toHaveLength(0);
+      doc.visibilityState = 'hidden';
+      doc.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(() => expect(radio.s.value.upNext.length).toBeGreaterThanOrEqual(AUTOPLAY_RESERVE));
+      expect(radio.added.map(([ids]) => ids.length)).toEqual([AUTOPLAY_BATCH, AUTOPLAY_BATCH]);
+      expect(new Set(radio.added.flatMap(([ids]) => ids)).size).toBe(2 * AUTOPLAY_BATCH);
+      expect(one.added).toHaveLength(0);
+      // A list has its suggestions from its start (A1): nothing more for the background.
+      expect(album.added.map(([ids]) => ids.length)).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('never picks a track removed from Up next this session', async () => {

@@ -23,7 +23,7 @@ describe('WebPlayer', () => {
     expect(ids(p)).toEqual(['a', 'b', 'c']);
   });
 
-  it("a list asks for its suggestions from its start (A1); a radio's batches are its own songs, kept with Autoplay off, more only at 5 or fewer to go (S2, A2, A3)", async () => {
+  it("a list asks for its suggestions from its start (A1); a radio's batches are its own songs, kept with Autoplay off, asked for at 5 or fewer to go (S2, A2, A3)", async () => {
     const tick = () => new Promise((r) => setTimeout(r));
     const album = new WebPlayer();
     const lows: number[] = [];
@@ -44,8 +44,11 @@ describe('WebPlayer', () => {
     expect(p.state.peek().upNext.map((u) => u.auto ?? false)).toEqual([false, false, false, false, false, false, false]);
     await p.setAutoplay(true);
     await p.setAutoplay(false);
-    // 7 ahead now: a batch that comes anyway (an older signal) adds nothing.
-    await p.addAutoplay([tr('s7')], 'a');
     expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6']);
+    // 7 ahead: a batch for the background's reserve still goes in (below 50 ahead), but none under repeat (R3).
+    await p.addAutoplay([tr('s7')], 'a');
+    await p.setRepeat('one');
+    await p.addAutoplay([tr('s8')], 'a');
+    expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
   });
 });

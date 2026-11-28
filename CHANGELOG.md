@@ -16,7 +16,7 @@
 - Starting something new replaces the whole queue.
 - Undo puts a removed song back exactly where it was.
 - Previous restarts the song after 5 seconds.
-- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
+- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
@@ -24,7 +24,7 @@
 - **Undo** after ✕ in the queue puts a song back as what it was and where it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion goes back to its place instead of the end.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
-- Home's genre **Shuffle**, tapped before the genres have loaded, plays 50 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
+- Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
 - Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
 - On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
 

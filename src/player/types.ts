@@ -2,6 +2,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { Track } from '../data/model';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
 import type { RepeatMode } from './native';
+import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
@@ -82,13 +83,19 @@ export const AUTOPLAY_BATCH = 25;
 export const AUTOPLAY_LOW = 5;
 /** A1: a list with Autoplay on loads more suggestions once fewer than this are ahead. */
 export const AUTOPLAY_MIN_AHEAD = 10;
+/**
+ * Going to the background, an endless queue is topped up to this many ahead (about three hours): its
+ * next songs come from the page, which Android may close meanwhile (the app swiped away, its renderer killed).
+ */
+export const AUTOPLAY_RESERVE = UP_NEXT_MAX;
 
 /**
- * The queue wants more songs (A1, A2), with repeat off only (R2, R3): an endless queue near its end,
- * or a list with Autoplay on and fewer than 10 suggestions ahead, from its start (Stations.wantsMore, the same rule).
+ * The queue wants more songs (A1, A2), with repeat off only (R2, R3): an endless queue near its end
+ * (with `reserve`, below AUTOPLAY_RESERVE ahead), or a list with Autoplay on and fewer than 10
+ * suggestions ahead, from its start (Stations.wantsMore, the same rule).
  */
-export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatMode; endless: boolean; autoplay: boolean }): boolean {
-  return o.repeat === 'off' && (o.endless ? o.ahead <= AUTOPLAY_LOW : o.autoplay && o.autoAhead < AUTOPLAY_MIN_AHEAD);
+export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatMode; endless: boolean; autoplay: boolean; reserve?: boolean }): boolean {
+  return o.repeat === 'off' && (o.endless ? o.ahead < (o.reserve ? AUTOPLAY_RESERVE : AUTOPLAY_LOW + 1) : o.autoplay && o.autoAhead < AUTOPLAY_MIN_AHEAD);
 }
 
 export interface PlayerState {
