@@ -247,7 +247,7 @@ export function livePosition(s: PlayerState, now = performance.now()): number {
   return s.durationMs > 0 ? Math.min(p, s.durationMs) : p;
 }
 
-/** The NSFW tracks autoplay queued (each once): they go when NSFW is turned off. */
-export function nsfwAutoplayIds(upNext: readonly UpNextItem[]): string[] {
-  return [...new Set(upNext.filter((u) => u.auto && u.track.nsfw).map((u) => u.track.id))];
+/** The NSFW tracks the app lined up (each once): they go when NSFW is turned off. On an endless queue that is every song still to come (S2). */
+export function nsfwAutoplayIds(upNext: readonly UpNextItem[], endless = false): string[] {
+  return [...new Set(upNext.filter((u) => (endless || u.auto) && u.track.nsfw).map((u) => u.track.id))];
 }

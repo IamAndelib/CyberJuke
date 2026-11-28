@@ -30,7 +30,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { stationPlaying } from './radio';
 import { safePlayer } from './safePlayer';
-import { nsfwAutoplayIds, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
+import { endless, nsfwAutoplayIds, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -210,8 +210,8 @@ function sameSections(a: UpNextSections, b: UpNextSections): boolean {
 exposeForTests('__cyberjukeQueue', () => {
   const s = state.peek();
   const sec = upNextSections.peek();
-  const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string } | null) =>
-    x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox' };
+  const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
+    x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
   return { context: s.context, current: t(s.current), seed: t(sec.seed), previous: items(s.previous), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
@@ -313,9 +313,10 @@ function dropMembersFromQueue(): Promise<void> {
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 
-/** NSFW turned off: the NSFW picks autoplay already queued go (what you chose yourself stays). */
+/** NSFW turned off: the NSFW picks the app lined up go, a list's suggestions or an endless queue's songs (a list you chose stays). */
 function dropNsfwAutoplay(): Promise<void> {
-  const ids = nsfwAutoplayIds(state.peek().upNext);
+  const s = state.peek();
+  const ids = nsfwAutoplayIds(s.upNext, endless(s.context));
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 

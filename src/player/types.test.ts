@@ -37,4 +37,14 @@ describe('nsfwAutoplayIds', () => {
     expect(nsfwAutoplayIds(upNext)).toEqual(['c']);
     expect(nsfwAutoplayIds([])).toEqual([]);
   });
+
+  it('on an endless queue, every NSFW song still to come goes: the app lined them all up (S2)', () => {
+    const upNext: UpNextItem[] = [
+      { track: t('a', true), index: 1 },
+      { track: t('b', false), index: 2 },
+      { track: t('a', true), index: 3 },
+      { track: t('c', true), index: 4, auto: true },
+    ];
+    expect(nsfwAutoplayIds(upNext, true)).toEqual(['a', 'c']);
+  });
 });

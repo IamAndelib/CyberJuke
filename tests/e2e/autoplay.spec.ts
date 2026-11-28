@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { expectStable, fakeYt, musicCalls, openNowPlaying, openSearch, openSettings, setOffline, start, toListEnd } from '../helpers';
+import { expectStable, fakeYt, musicCalls, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -14,6 +14,7 @@ interface QTrack {
   genre: string;
   by: string;
   source: string;
+  nsfw: boolean;
 }
 interface QState {
   context: { label: string; mode: 'radio' | 'list' } | null;
@@ -22,6 +23,7 @@ interface QState {
   previous: QTrack[];
   list: QTrack[];
   autoplay: QTrack[];
+  queue: string[];
 }
 
 const queueState = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => QState }).__cyberjukeQueue());
@@ -445,6 +447,29 @@ test("Repeat one at a list's end: Next is off, as on the notification; Repeat al
   await expect(repeat).toHaveAttribute('data-mode', 'all');
   await next.click();
   await expect(page.getByTestId('np-title')).toHaveText(first);
+});
+
+test("NSFW turned off: the NSFW songs a Home song's radio lined up go, the rest stay (S2)", async ({ page }) => {
+  await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', showNsfw: true, quality: 'high' } });
+  await start(page);
+  // About 1 in 25 Jukebox songs is NSFW: tap Home's songs until a radio lines one up.
+  let q: QState;
+  for (let i = 0; ; i++) {
+    expect(i, 'a radio with an NSFW song').toBeLessThan(15);
+    const title = (await visible(page, 'track-title').nth(i).textContent())!.trim();
+    await visible(page, 'track-play').nth(i).click();
+    await expect.poll(async () => (await queueState(page)).seed?.title).toBe(title);
+    q = await withMore(page);
+    if (q.list.some((t) => t.nsfw)) break;
+  }
+  const current = q.current!.id;
+  await openSettings(page);
+  await page.getByTestId('nsfw-toggle').click();
+  await expect(page.getByTestId('nsfw-toggle')).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(async () => (await queueState(page)).list.filter((t) => t.nsfw)).toEqual([]);
+  const after = await queueState(page);
+  expect(after.current?.id).toBe(current);
+  expect(after.queue).toEqual(expect.arrayContaining(q.list.filter((t) => !t.nsfw).map((t) => t.id)));
 });
 
 test("songs removed from a radio's Up next don't come back in its later songs", async ({ page }) => {
