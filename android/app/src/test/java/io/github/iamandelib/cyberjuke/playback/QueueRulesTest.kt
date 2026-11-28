@@ -460,20 +460,24 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         var changes = 0
         var afterChange: () -> Unit = {}
 
+        /** The queue's calls on the host so far, reads too. */
+        var hostCalls = 0
+        private fun <R> call(r: R): R = r.also { hostCalls++ }
+
         val queue = NativeQueue(
             object : QueueHost<String> {
-                override val count get() = player.count
-                override val currentIndex get() = player.currentIndex
-                override fun idAt(index: Int) = player.idAt(index)
-                override fun itemAt(index: Int) = player.itemAt(index)
-                override fun moveItem(from: Int, to: Int) = player.moveItem(from, to)
-                override fun insert(at: Int, items: List<String>, auto: Boolean) = player.insert(at, items, auto)
-                override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) = player.setItems(items, start, positionMs, auto)
-                override fun removeAt(index: Int) = player.removeAt(index)
-                override fun replaceRange(from: Int, to: Int, items: List<String>, auto: List<Boolean>) = player.replaceRange(from, to, items, auto)
-                override fun replaceAt(index: Int, item: String) = player.replaceAt(index, item)
-                override fun setAutoAt(index: Int, auto: Boolean) = player.setAutoAt(index, auto)
-                override fun seekTo(index: Int) = player.seekTo(index)
+                override val count get() = call(player.count)
+                override val currentIndex get() = call(player.currentIndex)
+                override fun idAt(index: Int) = call(player.idAt(index))
+                override fun itemAt(index: Int) = call(player.itemAt(index))
+                override fun moveItem(from: Int, to: Int) = call(player.moveItem(from, to))
+                override fun insert(at: Int, items: List<String>, auto: Boolean) = call(player.insert(at, items, auto))
+                override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) = call(player.setItems(items, start, positionMs, auto))
+                override fun removeAt(index: Int) = call(player.removeAt(index))
+                override fun replaceRange(from: Int, to: Int, items: List<String>, auto: List<Boolean>) = call(player.replaceRange(from, to, items, auto))
+                override fun replaceAt(index: Int, item: String) = call(player.replaceAt(index, item))
+                override fun setAutoAt(index: Int, auto: Boolean) = call(player.setAutoAt(index, auto))
+                override fun seekTo(index: Int) = call(player.seekTo(index))
             },
             { it },
             kotlin.random.Random(seed),

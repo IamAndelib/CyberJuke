@@ -113,6 +113,17 @@ class QueueOpsTest {
     }
 
     @Test
+    fun anEditThatChangesNothingMakesNoHostCall() {
+        val r = rig((0 until 10).map { "t$it" }, start = 2)
+        r.hostCalls = 0
+        r.queue.move(3, 3)
+        r.queue.removeIds(setOf("gone"))
+        r.queue.dropUpcomingAuto()
+        r.queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = true)
+        assertEquals(0, r.hostCalls)
+    }
+
+    @Test
     fun aListSetAroundTheQueueBecomesTheQueue() {
         // The debug builds' CI tone: the plugin's controller sets the player's list directly.
         val r = rig(listOf("a", "b"))

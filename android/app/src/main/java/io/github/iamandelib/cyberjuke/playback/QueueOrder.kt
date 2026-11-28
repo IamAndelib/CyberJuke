@@ -22,17 +22,34 @@ internal object QueueOrder {
      * the playlist 0..n-1 into [target], a permutation of 0..n-1. Selection-style: a position
      * that already holds the right item costs nothing, so it takes fewer than n moves. Returns an
      * empty list if [target] is not a permutation.
+     *
+     * In O(n log n), as it runs on every edit (trimHistory on every track change): once positions
+     * 0 until p hold their items, the items not placed yet follow in their first order, so the
+     * item for p is at p plus how many of them come before it, which a Fenwick tree counts.
      */
     fun moves(target: IntArray): List<Pair<Int, Int>> {
         val n = target.size
         if (!isPermutation(target, n)) return emptyList()
-        val list = (0 until n).toMutableList()
+        // Fenwick tree over the items 0 until n, 1 for each one not placed yet.
+        val tree = IntArray(n + 1)
+        for (k in 1..n) {
+            tree[k]++
+            val up = k + (k and -k)
+            if (up <= n) tree[up] += tree[k]
+        }
         val out = ArrayList<Pair<Int, Int>>()
         for (p in 0 until n) {
-            val at = list.indexOf(target[p])
-            if (at != p) {
-                list.add(p, list.removeAt(at))
-                out.add(at to p)
+            var before = 0
+            var k = target[p]
+            while (k > 0) {
+                before += tree[k]
+                k -= k and -k
+            }
+            if (before > 0) out.add(p + before to p)
+            k = target[p] + 1
+            while (k <= n) {
+                tree[k]--
+                k += k and -k
             }
         }
         return out
@@ -255,19 +272,32 @@ internal class NativeQueue<T>(
         if (settles) settle()
         val before = model.entries
         val at = model.currentIndex
-        val r = quiet { op().also { mirror(before, before.getOrNull(at)?.key) } }
-        if (model.entries !== before || model.currentIndex != at) changed()
+        val same = { model.entries === before && model.currentIndex == at }
+        // An edit that changed nothing (a move onto itself, nothing to remove) costs the host nothing.
+        val r = quiet { op().also { if (!same()) mirror(before, before.getOrNull(at)?.key) } }
+        if (!same()) changed()
         return r
     }
 
     /**
-     * Turns the host's playlist, [before], into the model's entries: removals from the end, the
-     * reorder of what stayed ([reorder]), then inserts in runs. Then the current item: the model's
-     * if it changed, else the host's (the player may have gone on by itself meanwhile: songs added
-     * after the end).
+     * Turns the host's playlist, [before], into the model's entries ([mirrorItems], unless they are
+     * the same: then only the current index moved). Then the current item: the model's if it
+     * changed, else the host's (the player may have gone on by itself meanwhile: songs added after
+     * the end).
      */
     private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
         val after = model.entries
+        if (after !== before) mirrorItems(before, after, playing)
+        val now = after.getOrNull(model.currentIndex) ?: return
+        if (now.key != playing) {
+            if (host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
+        } else {
+            model.currentIndex = host.currentIndex
+        }
+    }
+
+    /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the autoplay tags. */
+    private fun mirrorItems(before: List<MusicQueue.Entry<T>>, after: List<MusicQueue.Entry<T>>, playing: Long?) {
         val keys = after.mapTo(HashSet()) { it.key }
         for (i in before.indices.reversed()) if (before[i].key !in keys) host.removeAt(i)
         val stayed = before.filter { it.key in keys }
@@ -287,12 +317,6 @@ internal class NativeQueue<T>(
         }
         val wasAuto = before.associate { it.key to it.auto }
         after.forEachIndexed { k, e -> if (wasAuto[e.key] == !e.auto) host.setAutoAt(k, e.auto) }
-        val now = after.getOrNull(model.currentIndex) ?: return
-        if (now.key != playing) {
-            if (host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
-        } else {
-            model.currentIndex = host.currentIndex
-        }
     }
 
     /**
