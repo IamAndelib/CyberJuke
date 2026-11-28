@@ -79,7 +79,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
    * state had when the call returned; once that changes, the batch is in it (or was
    * dropped: a new list).
    */
-  let batch: { seedId: string; ids: string[]; at: number; queue?: readonly Track[]; round?: boolean } | null = null;
+  let batch: { seedId: string; tracks: Track[]; at: number; queue?: readonly Track[]; round?: boolean } | null = null;
   /**
    * A signal that came before the player's state or, for a Jukebox seed, while the catalog
    * was still loading (first launch, sign-in, a reloaded WebView, which native hands the
@@ -114,15 +114,17 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     // The signal may be older than the last refill (one that came in during it): count
     // again. A batch the state doesn't show yet is ahead too, and not picked again. (A
     // station's round holds tracks already in the queue: its ids say nothing about that.)
-    if (batch && (batch.seedId !== seed.id || now() - batch.at > BATCH_LAG_MS || (batch.queue && batch.queue !== s.queue) || (!batch.round && batch.ids.some((id) => inQueue.has(id))))) batch = null;
-    const lagging = batch?.ids ?? [];
-    for (const id of lagging) inQueue.add(id);
+    if (batch && (batch.seedId !== seed.id || now() - batch.at > BATCH_LAG_MS || (batch.queue && batch.queue !== s.queue) || (!batch.round && batch.tracks.some((t) => inQueue.has(t.id))))) batch = null;
+    const lagging = batch?.tracks ?? [];
+    for (const t of lagging) inQueue.add(t.id);
+    // The queue ends with that batch, though the state doesn't show it yet (the reserve's next batch).
+    const last = lagging.at(-1) ?? s.queue.at(-1);
     // Up next shows the first 50 rows: past them, suggestions are undercounted, and the player drops a batch it doesn't want.
     const ahead = Math.max(e.left, s.upNext.length + lagging.length);
     const autoAhead = s.upNext.filter((u) => u.auto).length + lagging.length;
     if (!wantsMore({ ahead, autoAhead, repeat: s.repeat, endless: endless(s.context), autoplay: true, reserve })) return;
     const add = async (tracks: Track[], round = false) => {
-      const b: NonNullable<typeof batch> = { seedId: seed.id, ids: tracks.map((t) => t.id), at: now(), ...(round && { round }) };
+      const b: NonNullable<typeof batch> = { seedId: seed.id, tracks, at: now(), ...(round && { round }) };
       batch = b;
       added = tracks.length;
       await player.addAutoplay(tracks, seed.id);
@@ -134,7 +136,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     const playable = deps.playable ?? (() => true);
     const station = stationPlaying(s.context, seed.id);
     if (station) {
-      const round = stationQueue(station, s.queue.at(-1)?.ytId, deps.rng).filter(playable);
+      const round = stationQueue(station, last?.ytId, deps.rng).filter(playable);
       if (round.length) await add(round, true);
       return;
     }
@@ -163,7 +165,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     const pool = shufflePool(s.context?.label, usable)?.filter((t) => !t.membersOnly || deps.signedIn());
     if (pool) {
       const fresh = pool.filter((t) => !inQueue.has(t.id));
-      const from = fresh.length ? fresh : pool.filter((t) => t.id !== s.queue.at(-1)?.id);
+      const from = fresh.length ? fresh : pool.filter((t) => t.id !== last?.id);
       if (from.length) await add(shuffled(from, deps.rng).slice(0, AUTOPLAY_BATCH), !fresh.length);
       return;
     }
@@ -175,7 +177,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
       played: from < 0 ? [] : played.slice(from + 1).reverse(),
       recent: deps.history(),
       exclude: inQueue,
-      before: [s.current, ...s.upNext.map((u) => u.track)],
+      before: [s.current, ...s.upNext.map((u) => u.track), ...lagging],
       count: AUTOPLAY_BATCH,
       showNsfw: deps.showNsfw(),
       signedIn: deps.signedIn(),

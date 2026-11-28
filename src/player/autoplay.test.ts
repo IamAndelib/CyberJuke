@@ -270,6 +270,65 @@ describe('autoplay', () => {
     expect(a.added[1][0][0]).not.toBe(next.at(-1)!.id);
   });
 
+  it("going to the background before native's state shows a station's round, the next round still doesn't start with that round's last track", async () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    try {
+      const { stationById, stationLabel, stationTracks } = await import('./radio');
+      // A station of 32 tracks: one round leaves the reserve short, so a second follows at once.
+      const st = stationById('the-crypt')!;
+      const round = stationTracks(st);
+      const n = round.length - 1;
+      // Round 1 comes out as round[1..], round[0]; round 2 as round[0..] unless it is turned.
+      let calls = 0;
+      const rng = () => (calls++ < n ? 0 : 0.999);
+      const at = round.length - 4;
+      const a = setup({ current: round[at], seed: round[0], index: at, queue: [...round], upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })), context: { label: stationLabel(st), mode: 'radio' } }, { rng });
+      // Native: the state shows a batch only later (setup's player never updates it).
+      (a.player as { kind: string }).kind = 'native';
+      doc.visibilityState = 'hidden';
+      doc.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(() => expect(a.added).toHaveLength(2));
+      const [first, second] = a.added.map(([ids]) => ids);
+      expect(first.at(-1)).toBe(round[0].id);
+      expect(second[0]).not.toBe(first.at(-1));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("going to the background before native's state shows a batch, the next one follows on from it: Jukebox picks keep the variety rules, a shuffle's round leaves out the song just queued", async () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    try {
+      const background = async (state: Partial<PlayerState>, more: Partial<AutoplayDeps> = {}) => {
+        const a = setup(state, more);
+        (a.player as { kind: string }).kind = 'native';
+        doc.visibilityState = 'hidden';
+        doc.dispatchEvent(new Event('visibilitychange'));
+        await vi.waitFor(() => expect(a.added.length).toBeGreaterThanOrEqual(2));
+        a.ap.stop();
+        doc.visibilityState = 'visible';
+        return a.added.map(([ids]) => ids);
+      };
+      // Six artists: the variety rules bind (never the same twice in a row, at most two in ten).
+      const six = Array.from({ length: 60 }, (_, i) => track(`c${i}`, { artist: `A${i % 6}` }));
+      const [first, second] = await background({ current: six[0], seed: six[0], index: 0, queue: [six[0]], context: { label: 'Home · Latest', mode: 'radio' } }, { catalog: () => six });
+      const artists = ['c0', ...first, ...second].map((id) => `A${Number(id.slice(1)) % 6}`);
+      artists.forEach((a, i) => {
+        const window = artists.slice(Math.max(0, i - 9), i);
+        expect(window.at(-1), `pick ${i}`).not.toBe(a);
+        expect(window.filter((b) => b === a).length, `pick ${i}`).toBeLessThan(2);
+      });
+
+      const rock = Array.from({ length: 5 }, (_, i) => track(`r${i}`, { genre: 'rock' }));
+      const rounds = await background({ current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } }, { catalog: () => rock });
+      expect(rounds[1]).not.toContain(rounds[0].at(-1));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a station's track in another list (Recently played) gets similar picks, not the station's rounds", async () => {
     const { stationById, stationTracks } = await import('./radio');
     const seed = stationTracks(stationById('cold-wave')!)[0];
