@@ -443,6 +443,14 @@ The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a t
 
 ### Task 2.1: Bridge, players and menus
 
+**Carried from the PR #169 final review (do these here too, each with a test that fails without it):**
+- Q3 (Play next / Add to queue with nothing playing) resets the queue like a new list on both sides: shuffle flag off (native player flag too), `LIST_CONTEXT`, seed from the first song.
+- `NativeQueue.onPlaylistChanged` also compares the current id, not only the count; pin mirror's else-branch resync with a host that moves during an edit, or drop the branch if nothing can.
+- `index.ts`: clear `removedBy` when a new queue starts (bounded), and clear `removed` once a native restore resolves even if the state event lags.
+- Tests: one TS assertion that two seeds shuffle differently (the model uses its RNG); a shuffled variant of the trimHistory-shifts-Undo test (both sides); an assertion for the 1.4.0 (v1) corrupt `order` fallback in `LastSessionTest`; `webPlayer.test.ts` asserts the suggestion is there before ✕; `radio.spec.ts` ~:176 proves the queue held exactly the two plays.
+- `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
+- Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
+
 **Files:**
 - `QueueCommands.kt` (`PLAY_NEXT` and `ADD_TO_QUEUE` replace `QUEUE_NEXT`), `PlaybackService.kt`, `JukePlayerPlugin.kt`
 - `src/player/native.ts` (`playNext({tracks})` and `addToQueue({tracks})` replace `queueNext`), `nativePlayer.ts`, `webPlayer.ts`, `types.ts` (`Player.playNext(tracks: Track[]): Promise<void>` beside `addToQueue`)
