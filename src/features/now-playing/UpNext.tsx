@@ -88,14 +88,12 @@ function RowBody({ track, playing }: { track: Track; playing?: boolean }) {
 }
 
 /**
- * [Save queue as playlist]: New playlist with the whole queue, each song once. In play order: the
- * list's own order with shuffle off; with shuffle on, the rows as they show (Up next shows at most
- * 50 on each side of the playing song), then the rest of the list.
+ * [Save queue as playlist]: New playlist with the whole queue, each song once, in play order (the
+ * queue is the play order, shuffled or not), not only the 50 rows Up next shows on each side.
  */
-function saveQueue(shown: Track[]): void {
-  const { queue, shuffle } = player.state.peek();
+function saveQueue(): void {
   const seen = new Set<string>();
-  const songs = (shuffle ? [...shown, ...queue] : queue).filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
+  const songs = player.state.peek().queue.filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
   askName({
     title: 'New playlist',
     note: `With ${plural(songs.length, 'song')}`,
@@ -280,7 +278,7 @@ export function UpNext() {
       </div>
       {current && (
         <div class="upnext-save">
-          <button class="link-btn" onClick={() => saveQueue([...played.map((u) => u.track), current, ...sec.runs.flatMap((r) => r.items.map((u) => u.track))])} data-testid="upnext-save">
+          <button class="link-btn" onClick={saveQueue} data-testid="upnext-save">
             [Save queue as playlist]
           </button>
         </div>

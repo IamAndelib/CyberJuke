@@ -208,14 +208,14 @@ function sameSections(a: UpNextSections, b: UpNextSections): boolean {
   return a.seed === b.seed && a.runs.length === b.runs.length && a.runs.every((r, k) => r.kind === b.runs[k].kind && sameItems(r.items, b.runs[k].items));
 }
 
-// e2e: what Up next holds, with the fields similarity works on.
+// e2e: what Up next holds, with the fields similarity works on, and the whole queue's ids in play order.
 exposeForTests('__cyberjukeQueue', () => {
   const s = state.peek();
   const sec = upNextSections.peek();
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox' };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return { context: s.context, current: t(s.current), seed: t(sec.seed), previous: items(s.previous), list: items(sec.list), autoplay: items(sec.autoplay) };
+  return { context: s.context, current: t(s.current), seed: t(sec.seed), previous: items(s.previous), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
 
 interface PositionSample {
