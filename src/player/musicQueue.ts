@@ -109,8 +109,12 @@ export class MusicQueue<T extends { id: string }> {
     return this.current;
   }
 
-  /** addToQueue(recs) and appendPage unshuffled: appended at the end of both lists. */
+  /**
+   * addToQueue(recs) and appendPage unshuffled: appended at the end of both lists. Under repeat all an
+   * autoplay batch is dropped, as Metrolist strips autoplay songs again whenever the queue changes then.
+   */
   addBatch(items: T[], auto: boolean): void {
+    if (auto && this.rep === 'all') return;
     const added = items.map((x) => this.entry(x, auto));
     this.entries = [...this.entries, ...added];
     this.original = [...this.original, ...added];
@@ -297,7 +301,20 @@ export class MusicQueue<T extends { id: string }> {
   /** Our addition, for endless queues: keeps at most KEEP_PLAYED played autoplay entries, or played entries of any kind when `all`. */
   trimHistory(all: boolean): void {
     const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.auto);
-    this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
+    const gone = new Set(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
+    if (!gone.size) return;
+    // Pending Undo tokens move down with the entries, so each still lands between the same neighbours.
+    const at = (xs: Entry<T>[]) => xs.flatMap((e, k) => (gone.has(e) ? [k] : []));
+    const shown = at(this.entries);
+    const listed = at(this.original);
+    const shift = (trimmed: number[], k: number) => k - trimmed.filter((x) => x < k).length;
+    for (const r of this.removals.values()) {
+      r.index = shift(shown, r.index);
+      r.originalIndex = shift(listed, r.originalIndex);
+      r.previousCurrentIndex = shift(shown, r.previousCurrentIndex);
+      r.currentIndexAfterRemoval = shift(shown, r.currentIndexAfterRemoval);
+    }
+    this.drop([...gone]);
   }
 
   /** Removes entries from both lists; the current index follows as in MusicQueue.removeAt. Returns how many went. */

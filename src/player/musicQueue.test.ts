@@ -43,6 +43,29 @@ describe('MusicQueue', () => {
     expect(q.dropAuto()).toBe(0);
   });
 
+  it('takes no autoplay batch under repeat all, but still appends list songs', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(2, 'l'), 0);
+    q.setRepeat('all');
+    q.addBatch([t('s1')], true);
+    expect(ids(q)).toEqual(['l0', 'l1']);
+    q.addBatch([t('x')], false);
+    expect(ids(q)).toEqual(['l0', 'l1', 'x']);
+    expect(q.items.filter((_, i) => q.isAuto(i))).toEqual([]);
+  });
+
+  it('Undo after trimHistory still puts the song back before the one that followed it', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(80, 'l'), 0);
+    for (let k = 0; k < 60; k++) q.next();
+    const token = q.remove(70);
+    q.trimHistory(true); // drops l0–l9
+    expect(q.restore(token)).toBe(true);
+    expect(ids(q).indexOf('l70') + 1).toBe(ids(q).indexOf('l71'));
+    expect(q.originalIds().indexOf('l70') + 1).toBe(q.originalIds().indexOf('l71'));
+    expect(q.current?.id).toBe('l60');
+  });
+
   it('shuffles 1,500 songs on and off into a permutation, the current song in place', () => {
     const q = new MusicQueue<{ id: string }>();
     const list = range(1500, 'l');
