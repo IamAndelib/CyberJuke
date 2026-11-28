@@ -5,132 +5,164 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 import java.io.File
 import java.util.Random
 import kotlin.random.asKotlinRandom
 
 /**
- * Runs the shared queue rule table (tests/spec/queue-rules.json, also run against the
- * web Queue by src/player/queueRules.test.ts) against [NativeQueue], on a fake player that
- * reproduces the ExoPlayer behaviour PlaybackService relies on: index shifts, shuffle orders
- * that place inserted or moved items at random, repeat modes for auto and user navigation,
- * seekToPrevious's 3 s rule, and listener events delivered after each operation.
+ * Runs each case of the shared queue rule table (tests/spec/queue-rules.json, also run against the
+ * web MusicQueue by src/player/queueRules.test.ts) against [MusicQueue], through a [ModelDriver]
+ * that navigates it as ExoPlayer navigates the timeline. Shuffled cases run with 25 seeds.
+ *
+ * [FakePlayer] stays for QueueOpsTest and LastSessionTest, which test the old NativeQueue.
  */
-class QueueRulesTest {
+@RunWith(Parameterized::class)
+class QueueRulesTest(private val name: String, private val case: JSONObject) {
+
+    companion object {
+        /** Up next and history rows, as src/core/guards.ts UP_NEXT_MAX. */
+        private const val UP_NEXT_MAX = 50
+
+        /** P1: Previous restarts the song from 5 s played (Metrolist's RESTART_CURRENT_ITEM_THRESHOLD_MS). */
+        private const val RESTART_MS = 5_000L
+
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> {
+            val spec = JSONObject(specFile().readText())
+            check(spec.getInt("version") == 5) { "queue-rules.json is version ${spec.getInt("version")}, not 5" }
+            val cases = spec.getJSONArray("cases")
+            check(cases.length() > 0)
+            return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
+        }
+
+        private fun specFile(): File {
+            var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+            while (dir != null) {
+                val f = File(dir, "tests/spec/queue-rules.json")
+                if (f.isFile) return f
+                dir = dir.parentFile
+            }
+            throw IllegalStateException("tests/spec/queue-rules.json not found above ${System.getProperty("user.dir")}")
+        }
+
+        private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
+    }
 
     @Test
-    fun sharedRuleTable() {
-        val spec = JSONObject(specFile().readText())
-        val cases = spec.getJSONArray("cases")
-        assertTrue(cases.length() > 0)
-        for (i in 0 until cases.length()) {
-            val c = cases.getJSONObject(i)
-            // Shuffled cases (shuffle on at the start or turned on later) only check sets and
-            // leading ids; run them with several seeds.
-            val steps = c.getJSONArray("steps")
-            val shuffles = c.optBoolean("shuffle", false) || (0 until steps.length()).any { steps.getJSONObject(it).getString("op") == "setShuffle" }
-            val seeds = if (shuffles) 0L until 25L else 0L until 1L
-            for (seed in seeds) runCase(c, seed)
-        }
+    fun rule() {
+        // Shuffled cases only check sets and fixed positions: run them with 25 seeds.
+        val steps = case.getJSONArray("steps")
+        val shuffles = case.optBoolean("shuffled", false) || (0 until steps.length()).any { steps.getJSONObject(it).getString("op") == "setShuffle" }
+        for (seed in 1L..(if (shuffles) 25L else 1L)) runCase(seed)
     }
 
-    private fun specFile(): File {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
-        while (dir != null) {
-            val f = File(dir, "tests/spec/queue-rules.json")
-            if (f.isFile) return f
-            dir = dir.parentFile
-        }
-        throw IllegalStateException("tests/spec/queue-rules.json not found above ${System.getProperty("user.dir")}")
-    }
-
-    private fun runCase(c: JSONObject, seed: Long) {
-        val name = c.getString("name")
-        val p = FakePlayer(Random(seed))
-        p.repeat = c.optString("repeat", "off")
-        p.shuffle = c.optBoolean("shuffle", false)
-        // Like the app: the first list goes through the queue too (shuffle starts at the track).
-        p.queue.setList(strings(c.getJSONArray("list")), c.optInt("start", 0))
-        val steps = c.getJSONArray("steps")
-        var undo: Triple<String, String, String?>? = null
+    private fun runCase(seed: Long) {
+        val d = ModelDriver(seed)
+        val q = d.q
+        if (case.has("repeat")) d.setRepeat(case.getString("repeat"))
+        q.setQueue(strings(case.getJSONArray("list")), case.getInt("start"), case.optBoolean("shuffled", false))
+        val steps = case.getJSONArray("steps")
+        var token = 0L
         for (k in 0 until steps.length()) {
             val s = steps.getJSONObject(k)
             val where = "'$name' (seed $seed) step $k ${s.getString("op")}"
+            // The first entry with that id after the current one, else the first entry.
+            fun at(id: String): Int {
+                val ids = q.entries.map { it.item }
+                val ahead = (q.currentIndex + 1 until ids.size).firstOrNull { ids[it] == id }
+                val i = ahead ?: ids.indexOf(id)
+                assertTrue("$id in the queue in $where", i >= 0)
+                return i
+            }
             when (s.getString("op")) {
-                "setList" -> p.queue.setList(strings(s.getJSONArray("ids")), s.optInt("start", 0))
-                "queueNext" -> p.queue.queueNext(strings(s.getJSONArray("ids")))
-                "addAuto" -> p.queue.addAutoplay(strings(s.getJSONArray("ids")))
-                "restore" -> {
-                    val before = if (s.isNull("beforeId")) null else s.getString("beforeId")
-                    val kind = s.getString("kind")
-                    if (kind == QueueCommands.KIND_PLAYED) {
-                        p.queue.restorePlayed(s.getString("id"), before)
-                    } else {
-                        p.queue.restore(s.getString("id"), NativeQueue.Section.of(kind) ?: throw IllegalArgumentException("kind in $where"), before)
-                    }
-                }
+                "setList" -> q.setQueue(strings(s.getJSONArray("ids")), s.getInt("start"), s.optBoolean("shuffled", false))
+                "addBatch" -> q.addBatch(strings(s.getJSONArray("ids")), s.getBoolean("auto"))
+                "playNext" -> q.playNext(strings(s.getJSONArray("ids")))
+                "addToQueue" -> q.addToQueue(strings(s.getJSONArray("ids")))
+                "skipTo" -> q.skipTo(at(s.getString("id")))
+                "remove" -> q.removeAt(at(s.getString("id")))
                 "removeRow" -> {
-                    // Up next's ✕: Undo puts it back as its row's kind, before the row that followed it.
-                    val up = p.upNext()
-                    val at = up.indexOf(s.getString("id"))
-                    undo = Triple(up[at], sections(p).first { up[at] in it.second }.first, up.getOrNull(at + 1))
-                    p.remove(p.ids.indexOf(up[at]))
+                    token = q.removeAt(at(s.getString("id")))
+                    assertTrue("a token in $where", token > 0L)
                 }
-                "undo" -> undo!!.let { (id, kind, before) -> p.queue.restore(id, NativeQueue.Section.of(kind)!!, before) }
-                "removeIds" -> p.queue.removeIds(strings(s.getJSONArray("ids")).toSet())
-                "skipTo" -> p.queue.skipTo(p.ids.indexOf(s.getString("id")))
-                "next" -> p.next()
-                "nextAuto" -> p.nextAuto()
-                "prev" -> p.prev(s.optLong("positionMs", 0L))
-                "remove" -> p.remove(p.ids.indexOf(s.getString("id")))
-                "move" -> p.moveItem(p.ids.indexOf(s.getString("id")), s.getInt("to"))
-                "setShuffle" -> p.toggleShuffle(s.getBoolean("on"))
-                "setRepeat" -> {
-                    p.repeat = s.getString("mode")
-                    p.queue.onRepeatModeChanged(p.repeat == "all")
-                }
-                "expect" -> expect(p, s, where)
+                "undo" -> q.restore(token)
+                "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet())
+                "next" -> d.next()
+                "nextAuto" -> d.nextAuto()
+                "prev" -> d.prev(s.getLong("positionMs"))
+                "move" -> q.move(s.getInt("from"), s.getInt("to"))
+                "setShuffle" -> if (s.getBoolean("on") != q.isShuffled) q.toggleShuffle()
+                "setRepeat" -> d.setRepeat(s.getString("mode"))
+                "expect" -> expect(q, s, where)
                 else -> throw IllegalArgumentException("unknown op in $where")
             }
         }
     }
 
-    private fun expect(p: FakePlayer, s: JSONObject, where: String) {
-        val up = p.upNext()
+    private fun expect(q: MusicQueue<String>, s: JSONObject, where: String) {
+        val ids = q.entries.map { it.item }
+        val i = q.currentIndex
+        val upNext = ids.drop(i + 1).take(UP_NEXT_MAX)
         if (s.has("current")) {
             val want = if (s.isNull("current")) null else s.getString("current")
-            assertEquals("current in $where", want, p.ids.getOrNull(p.current))
+            assertEquals("current in $where", want, ids.getOrNull(i))
         }
-        if (s.has("upNext")) assertEquals("upNext in $where", strings(s.getJSONArray("upNext")), up)
+        if (s.has("index")) assertEquals("index in $where", s.getInt("index"), i)
+        if (s.has("entries")) assertEquals("entries in $where", strings(s.getJSONArray("entries")), ids)
+        if (s.has("history")) assertEquals("history in $where", strings(s.getJSONArray("history")), ids.subList((i - UP_NEXT_MAX).coerceAtLeast(0), i.coerceAtLeast(0)))
+        if (s.has("upNext")) assertEquals("upNext in $where", strings(s.getJSONArray("upNext")), upNext)
         if (s.has("upNextStartsWith")) {
             val want = strings(s.getJSONArray("upNextStartsWith"))
-            assertEquals("upNextStartsWith in $where (got $up)", want, up.take(want.size))
+            assertEquals("upNextStartsWith in $where (got $upNext)", want, upNext.take(want.size))
         }
-        if (s.has("queued")) {
-            val pending = p.queue.pendingSerials
-            val queued = up.takeWhile { p.serials[p.ids.indexOf(it)] in pending }.size
-            assertEquals("queued in $where", s.getInt("queued"), queued)
+        if (s.has("upNextEndsWith")) {
+            val want = strings(s.getJSONArray("upNextEndsWith"))
+            assertEquals("upNextEndsWith in $where (got $upNext)", want, upNext.takeLast(want.size))
         }
-        if (s.has("list")) assertEquals("list in $where", strings(s.getJSONArray("list")), p.ids.toList())
-        if (s.has("played")) assertEquals("played in $where", strings(s.getJSONArray("played")), p.played())
-        val (lead, list, autos) = sections(p).map { it.second }
-        if (s.has("queuedIds")) assertEquals("queuedIds in $where", strings(s.getJSONArray("queuedIds")), lead)
-        if (s.has("listIds")) assertEquals("listIds in $where", strings(s.getJSONArray("listIds")), list)
-        if (s.has("listSet")) assertEquals("listSet in $where", strings(s.getJSONArray("listSet")).sorted(), list.sorted())
-        if (s.has("autoplayIds")) assertEquals("autoplayIds in $where", strings(s.getJSONArray("autoplayIds")), autos)
-        if (s.has("autoplaySet")) assertEquals("autoplaySet in $where", strings(s.getJSONArray("autoplaySet")).sorted(), autos.sorted())
+        if (s.has("upNextSet")) assertEquals("upNextSet in $where", strings(s.getJSONArray("upNextSet")).sorted(), upNext.sorted())
+        if (s.has("autoIds")) assertEquals("autoIds in $where", strings(s.getJSONArray("autoIds")), q.entries.filter { it.auto }.map { it.item })
+        if (s.has("original")) {
+            val byKey = q.entries.associate { it.key to it.item }
+            assertEquals("original in $where", strings(s.getJSONArray("original")), q.originalKeys().map(byKey::getValue))
+        }
     }
 
-    /** Up next's sections (the page's sectionsOf): each row by the kind StateEncoder sends for it, in play order. */
-    private fun sections(p: FakePlayer): List<Pair<String, List<String>>> {
-        val kinds = p.upNext().groupBy {
-            val i = p.ids.indexOf(it)
-            if (p.serials[i] in p.queue.pendingSerials) "queued" else if (p.auto[i]) "autoplay" else "list"
-        }
-        return listOf("queued", "list", "autoplay").map { it to kinds[it].orEmpty() }
-    }
+    /**
+     * ExoPlayer's navigation over the model, as the service will do it over the timeline: Next
+     * (Player.seekToNext, repeat one counting as off), the song ending by itself, and Previous
+     * (P1: back one before 5 s, wrapping on the first song under repeat all, else a restart).
+     */
+    private class ModelDriver(seed: Long) {
+        val q = MusicQueue<String>({ it }, kotlin.random.Random(seed))
+        private var repeat = "off"
 
-    private fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
+        fun setRepeat(mode: String) {
+            repeat = mode
+            q.setRepeat(mode == "all")
+        }
+
+        fun next() = step(wrap = repeat == "all")
+
+        /** Repeat one replays the song; repeat all wraps; repeat off stops on the last song (P2). */
+        fun nextAuto() {
+            if (repeat != "one") step(wrap = repeat == "all")
+        }
+
+        private fun step(wrap: Boolean) {
+            val i = q.currentIndex
+            if (i < 0) return
+            if (i < q.entries.lastIndex) q.currentIndex = i + 1 else if (wrap) q.currentIndex = 0
+        }
+
+        fun prev(positionMs: Long) {
+            val i = q.currentIndex
+            val back = if (i > 0) i - 1 else if (repeat == "all" && q.entries.size > 1) q.entries.lastIndex else -1
+            if (back >= 0 && positionMs < RESTART_MS) q.currentIndex = back
+        }
+    }
 
     /** Just enough ExoPlayer for the queue logic; ids are unique within a case. */
     internal class FakePlayer(private val rnd: Random) : QueueHost<String> {
