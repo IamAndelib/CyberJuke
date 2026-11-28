@@ -14,8 +14,6 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
     override val count: Int get() = p.mediaItemCount
     override val currentIndex: Int get() = if (p.mediaItemCount == 0) -1 else p.currentMediaItemIndex
 
-    override fun idAt(index: Int): String = p.getMediaItemAt(index).mediaId
-
     override fun itemAt(index: Int): MediaItem = p.getMediaItemAt(index)
 
     override fun moveItem(from: Int, to: Int) = p.moveMediaItem(from, to)

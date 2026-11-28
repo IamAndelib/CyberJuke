@@ -305,7 +305,6 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         // ---- QueueHost ----
         override val count get() = ids.size
         override val currentIndex get() = if (ids.isEmpty()) -1 else current
-        override fun idAt(index: Int) = ids[index]
         override fun itemAt(index: Int) = ids[index]
 
         override fun moveItem(from: Int, to: Int) {
@@ -468,7 +467,6 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             object : QueueHost<String> {
                 override val count get() = call(player.count)
                 override val currentIndex get() = call(player.currentIndex)
-                override fun idAt(index: Int) = call(player.idAt(index))
                 override fun itemAt(index: Int) = call(player.itemAt(index))
                 override fun moveItem(from: Int, to: Int) = call(player.moveItem(from, to))
                 override fun insert(at: Int, items: List<String>, auto: Boolean) = call(player.insert(at, items, auto))

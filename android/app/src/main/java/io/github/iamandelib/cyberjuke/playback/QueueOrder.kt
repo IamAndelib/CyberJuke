@@ -67,9 +67,6 @@ internal interface QueueHost<T> {
     /** -1 when the playlist is empty. */
     val currentIndex: Int
 
-    /** The track id (mediaId) of the item at [index]. */
-    fun idAt(index: Int): String
-
     fun itemAt(index: Int): T
 
     fun moveItem(from: Int, to: Int)
