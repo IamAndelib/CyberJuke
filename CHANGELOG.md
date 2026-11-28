@@ -11,13 +11,16 @@
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - After ↑ or ↓ in the queue, or **Undo** in the queue, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; a screen reader says it ("Moved to 3 of 25", "Back at 3 of 25").
+- Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song.
+- A tap further down Up next plays that song; the ones before it count as played.
+- Starting something new replaces the whole queue.
+- Undo puts a removed song back exactly where it was.
+- Previous restarts the song after 5 seconds.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Autoplay, and Now Playing still says "3 of 8" instead of "Single track". When suggestions and your list's songs take turns, each gets its heading again.
 - **Undo** after ✕ in the queue puts a song back as what it was and where it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion goes back to its place instead of the end.
-- Turning shuffle on no longer moves songs you haven't heard into Played: after Previous, on a second Repeat all lap, or after tapping a played song, everything still to come stays in Up next and gets mixed. Suggestions that arrive while shuffled go after the ones already there.
-- A song you tapped keeps its suggestions when you turn on **Repeat all** after adding a song to the queue. Before, the queued song made it count as a list, so the suggestions went and only the two songs looped.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 50 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
