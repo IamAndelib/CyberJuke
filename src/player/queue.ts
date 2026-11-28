@@ -1,6 +1,8 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
  * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke: translated to TypeScript with legacy shuffle only, one autoplay flag, Undo tokens and the next, previous and repeat rules folded in.
+ * next, prev, setRepeat, skipTo and promote follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
+ * ExoPlaybackPlayer.kt and AndroidPlaybackPolicies.kt (same folder), at the same commit.
  */
 /**
  * The play queue: `entries` in play order (history, the current entry, Up next) and `original`, the
