@@ -214,7 +214,6 @@ class PlaybackService : MediaSessionService() {
                 val p = player ?: return false
                 if (!autoplayEnabled || !Stations.mayAutoplay(p.repeatMode, p.mediaItemCount)) return false
                 queue.addBatch(items, auto = true)
-                queueChanged()
                 return true
             }
 
@@ -574,7 +573,7 @@ class PlaybackService : MediaSessionService() {
 
         adopt(buildPlayer())
         val exo = checkNotNull(player)
-        queue = NativeQueue(ExoQueueHost { checkNotNull(player) }, { it.mediaId })
+        queue = NativeQueue(ExoQueueHost { checkNotNull(player) }, { it.mediaId }, settle = { crossfade?.settle() }, changed = ::listChanged)
 
         // A tap on the media notification (or the lock screen's player) opens Now Playing.
         val openApp = Intent(this, MainActivity::class.java)
@@ -1075,43 +1074,22 @@ class PlaybackService : MediaSessionService() {
             handlePlayerError(p, error)
         }
 
+        /** Our edits report once through [listChanged]; the queue only looks for a list set around it. */
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-            if (reason != Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) return
-            queue.onPlaylistChanged()
-            queueChanged()
-            schedulePrefetch()
-            // Once the queue has arranged the edit (a shuffled insert first lands anywhere): the
-            // crossfade looks at the next track (CrossfadeEvents leaves edits to us).
-            crossfade?.onListChanged()
-            // Something was added after the list had played to its end (late autoplay, Add to
-            // queue, Undo): ExoPlayer stays ENDED, so go on to it.
-            // Only soon after the end: a batch arriving much later (after a long back-off, or on
-            // reopening the app) must not start music by itself.
-            val p = player ?: return
-            if (p.playbackState == Player.STATE_ENDED && p.playWhenReady && p.hasNextMediaItem() &&
-                SystemClock.elapsedRealtime() - endedAt < CONTINUE_AFTER_END_MS
-            ) {
-                Log.i(TAG, "Items added after the end: continuing")
-                p.seekToNextMediaItem()
-            }
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) queue.onPlaylistChanged()
         }
 
-        /** The app's Shuffle, the notification's or a car's: the same reorder (SH1, SH2). */
+        /**
+         * The app's Shuffle, the notification's or a car's: the same reorder (SH1, SH2). During a
+         * fade the track fading in takes over first (NativeQueue's settle): it is never reordered under.
+         */
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-            if (!restoring) {
-                // During a fade, the track fading in takes over first: it is never reordered under.
-                crossfade?.settle()
-                queue.onShuffleModeChanged(shuffleModeEnabled)
-            }
-            queueChanged()
-            schedulePrefetch()
-            crossfade?.onListChanged()
+            if (!restoring) queue.onShuffleModeChanged(shuffleModeEnabled)
             updateModeButtons()
         }
 
         /** Repeat all loops the list without its autoplay songs (R2); off again, autoplay fills up. */
         override fun onRepeatModeChanged(repeatMode: Int) {
-            if (repeatMode == Player.REPEAT_MODE_ALL) crossfade?.settle()
             queue.onRepeatModeChanged(repeatMode)
             lowKey = null
             queueChanged()
@@ -1179,12 +1157,10 @@ class PlaybackService : MediaSessionService() {
 
     // ---- Add to queue (Q2) ----------------------------------------------------------------------
 
+    /** During a fade, after the track fading in: it takes over first (NativeQueue's settle). */
     private fun queueNext(items: List<MediaItem>) {
-        // During a fade, after the track fading in: it takes over first.
-        crossfade?.settle()
         val at = queue.addToQueue(items)
         Log.i(TAG, "addToQueue: ${items.size} item(s) at $at")
-        queueChanged()
     }
 
     // ---- lists and autoplay (S1, AP1, AP4) ---------------------------------------------------
@@ -1219,7 +1195,6 @@ class PlaybackService : MediaSessionService() {
         }
         queue.addBatch(items, auto = true)
         Log.i(TAG, "addAutoplay: ${items.size} item(s), ${queue.ahead()} ahead")
-        queueChanged()
     }
 
     private fun setAutoplay(enabled: Boolean) {
@@ -1230,10 +1205,7 @@ class PlaybackService : MediaSessionService() {
         if (!enabled) {
             radio.stop()
             // A station's next rounds stay (Stations.keepsGoing).
-            if (!Stations.keepsGoing(false, seedId, context?.first)) {
-                crossfade?.settle()
-                queue.dropUpcomingAuto()
-            }
+            if (!Stations.keepsGoing(false, seedId, context?.first)) queue.dropUpcomingAuto()
         }
         queueChanged()
     }
@@ -1268,7 +1240,6 @@ class PlaybackService : MediaSessionService() {
 
     /** Sign-out (K5): every item with one of [ids] goes; with nothing left to play, pause. */
     private fun removeIds(p: ExoPlayer, ids: Set<String>) {
-        crossfade?.settle()
         val r = queue.removeIds(ids)
         Log.i(TAG, "removeIds: ${r.removed} item(s) removed, stopped=${r.stopped}")
         if (r.stopped) p.pause()
@@ -1280,26 +1251,27 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** ✕ (J2): returns the Undo token. */
-    private fun remove(index: Int): Long {
-        // During a fade, the track fading in takes over first (and goes, if it is the one removed).
-        crossfade?.settle()
-        val token = queue.remove(index)
+    /**
+     * Once per change of the list (NativeQueue's changed, or a list set around it), however many
+     * timeline events its steps raised.
+     */
+    private fun listChanged() {
         queueChanged()
-        return token
-    }
-
-    private fun move(from: Int, to: Int) {
-        crossfade?.settle()
-        queue.move(from, to)
-        queueChanged()
-    }
-
-    /** Undo of a ✕ (J2). */
-    private fun restore(token: Long) {
-        crossfade?.settle()
-        if (!queue.restore(token)) Log.i(TAG, "restore: unknown token")
-        queueChanged()
+        schedulePrefetch()
+        // The crossfade looks at the next track (CrossfadeEvents leaves edits to us): removing or
+        // moving the track fading in drops it, and the old one plays on.
+        crossfade?.onListChanged()
+        // Something was added after the list had played to its end (late autoplay, Add to
+        // queue, Undo): ExoPlayer stays ENDED, so go on to it.
+        // Only soon after the end: a batch arriving much later (after a long back-off, or on
+        // reopening the app) must not start music by itself.
+        val p = player ?: return
+        if (p.playbackState == Player.STATE_ENDED && p.playWhenReady && p.hasNextMediaItem() &&
+            SystemClock.elapsedRealtime() - endedAt < CONTINUE_AFTER_END_MS
+        ) {
+            Log.i(TAG, "Items added after the end: continuing")
+            p.seekToNextMediaItem()
+        }
     }
 
     /** Publishes the queue facts for the plugin's state and checks autoplay (posted, once). */
@@ -1910,7 +1882,7 @@ class PlaybackService : MediaSessionService() {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         if (index !in 0 until p.mediaItemCount) return bad
                         if (!matches(index)) return stale
-                        val removal = Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, remove(index)) }
+                        val removal = Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, queue.remove(index)) }
                         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, removal))
                     }
                     QueueCommands.ACTION_MOVE -> {
@@ -1919,7 +1891,7 @@ class PlaybackService : MediaSessionService() {
                         val n = p.mediaItemCount
                         if (from !in 0 until n || to !in 0 until n) return bad
                         if (!matches(from)) return stale
-                        move(from, to)
+                        queue.move(from, to)
                     }
                     QueueCommands.ACTION_REMOVE_IDS -> {
                         val ids = args.getStringArrayList(QueueCommands.ARG_IDS) ?: return bad
@@ -1927,7 +1899,7 @@ class PlaybackService : MediaSessionService() {
                         ids.forEach { BridgeLimits.checkString(it, "id") }
                         removeIds(p, ids.toHashSet())
                     }
-                    QueueCommands.ACTION_RESTORE -> restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L))
+                    QueueCommands.ACTION_RESTORE -> if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L))) Log.i(TAG, "restore: unknown token")
                 }
             } catch (e: TooLargeException) {
                 Log.w(TAG, "$action: too large")

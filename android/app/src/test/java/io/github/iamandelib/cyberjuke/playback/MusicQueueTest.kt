@@ -31,6 +31,19 @@ class MusicQueueTest {
     }
 
     @Test
+    fun aReplacedSongKeepsItsPlaceInBothLists() {
+        val q = queue()
+        q.setQueue(listOf("a", "b", "c"), 0)
+        q.toggleShuffle()
+        val at = ids(q).indexOf("b")
+        q.replace(at, "b2")
+        assertEquals(at, ids(q).indexOf("b2"))
+        // Shuffle off brings back the new one, in b's list place.
+        q.toggleShuffle()
+        assertEquals(listOf("a", "b2", "c"), ids(q))
+    }
+
+    @Test
     fun keepsTheLast20UndoTokens() {
         val q = queue()
         q.setQueue(range(30, "l"), 0)

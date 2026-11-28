@@ -73,6 +73,34 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aShuffleOf1500SongsIsOneChangeForTheService() {
+        val r = rig((0 until 1_500).map { "t$it" }, start = 700, seed = 5L)
+        r.changes = 0
+        r.player.setShuffleMode(true)
+        // Up to 1,500 moves, each a timeline event: the service's per-change work runs once.
+        assertTrue(r.player.moves > 1_000)
+        assertEquals(1, r.changes)
+        r.player.setShuffleMode(false)
+        assertEquals(2, r.changes)
+        // A step that changes nothing is no change.
+        r.queue.move(3, 3)
+        assertEquals(2, r.changes)
+    }
+
+    @Test
+    fun aListSetAroundTheQueueBecomesTheQueue() {
+        // The debug builds' CI tone: the plugin's controller sets the player's list directly.
+        val r = rig(listOf("a", "b"))
+        r.changes = 0
+        r.player.setItems(listOf("tone"), 0, 0L, listOf(false))
+        assertEquals(listOf("tone"), r.queue.entries.map { it.item })
+        assertEquals(1, r.changes)
+        r.queue.addToQueue(listOf("x"))
+        assertEquals(listOf("tone", "x"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
     fun shuffleTurnedOnByTheSessionReordersLikeTheApps() {
         for (seed in 1L..25L) {
             val list = (0 until 12).map { "t$it" }
@@ -157,7 +185,7 @@ class QueueOpsTest {
             r.player.setShuffleMode(true)
             repeat(3) { r.player.nextAuto() }
             assertTrue(r.player.ended)
-            r.afterTimeline = { if (r.player.ended) r.player.next() }
+            r.afterChange = { if (r.player.ended) r.player.next() }
             r.queue.addBatch(listOf("s1", "s2", "s3", "s4"), auto = true)
             assertEquals("seed $seed", "s1", r.playing)
             assertEquals(listOf("s2", "s3", "s4"), r.upNext)

@@ -413,8 +413,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
     /**
      * The queue wired to a [FakePlayer] as PlaybackService wires it to its ExoPlayer: the host
-     * resolves the player now (a crossfade swaps it), the listener's calls, a fade [settle]d before
-     * an edit, the hand-over.
+     * resolves the player now (a crossfade swaps it), the listener's calls, the crossfade's
+     * [settle], the per-change work ([changes], [afterChange]), the hand-over.
      */
     internal class Rig(seed: Long) {
         var player = FakePlayer()
@@ -426,8 +426,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** PlaybackService.restoring: the shuffle flag of a session put back. */
         var restoring = false
 
-        /** onTimelineChanged's own work, after the queue's. */
-        var afterTimeline: () -> Unit = {}
+        /** PlaybackService.listChanged's work: how many times it ran, and what else it does. */
+        var changes = 0
+        var afterChange: () -> Unit = {}
 
         val queue = NativeQueue(
             object : QueueHost<String> {
@@ -445,6 +446,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             },
             { it },
             kotlin.random.Random(seed),
+            settle = { settle() },
+            changed = {
+                changes++
+                afterChange()
+            },
         )
 
         private val listener = object : FakePlayer.Listener {
@@ -453,21 +459,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 if (player.repeat != Player.REPEAT_MODE_ALL) queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = false)
             }
 
-            override fun onTimeline() {
-                queue.onPlaylistChanged()
-                afterTimeline()
-            }
+            override fun onTimeline() = queue.onPlaylistChanged()
 
             override fun onShuffle(enabled: Boolean) {
-                if (restoring) return
-                settle()
-                queue.onShuffleModeChanged(enabled)
+                if (!restoring) queue.onShuffleModeChanged(enabled)
             }
 
-            override fun onRepeat(mode: Int) {
-                if (mode == Player.REPEAT_MODE_ALL) settle()
-                queue.onRepeatModeChanged(mode)
-            }
+            override fun onRepeat(mode: Int) = queue.onRepeatModeChanged(mode)
         }
 
         init {

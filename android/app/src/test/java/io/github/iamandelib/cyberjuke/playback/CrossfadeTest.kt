@@ -711,6 +711,25 @@ class CrossfadeTest {
     }
 
     @Test
+    fun removingTheSongFadingInDropsItAndTheOldOnePlaysOn() {
+        // A fade into b in [a, b, c]; the service's per-change work tells the crossfade (listChanged).
+        val r = QueueRulesTest.Rig(1L)
+        r.setList(listOf("a", "b", "c"), 0)
+        val (h, c) = fading()
+        r.settle = { c.settle() }
+        r.afterChange = {
+            h.incomingNext = r.player.ids.getOrNull(r.player.current + 1) == "b"
+            c.onListChanged()
+        }
+        // ✕ on b: no hand-over first; the incoming song goes, a plays on at full volume.
+        r.queue.remove(1)
+        assertDropped(h, c)
+        assertEquals(listOf("a", "c"), r.player.ids)
+        assertEquals("a", r.player.ids[r.player.current])
+        r.assertInStep()
+    }
+
+    @Test
     fun aNextMidFadeGoesToTheIncomingTrackWhereItIs() {
         // While crossing, the track fading in takes over (no skip, so it doesn't start again).
         val (h, c) = fading()

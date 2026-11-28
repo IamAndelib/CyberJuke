@@ -86,8 +86,19 @@ internal interface QueueHost<T> {
  * [QueueOrder.moves] for a reorder. Afterwards the host's ids are the model's. Navigation (Next,
  * Previous, a song's end, repeat's wrap) is the player's own over its playlist; [onTransition]
  * tells the model. Not thread-safe: call it on the player's thread.
+ *
+ * [settle] runs before an edit that adds or reorders songs (a crossfade's incoming song takes over
+ * first: Crossfader.settle); ✕, a move and the removals don't, so the crossfade drops or keeps the
+ * incoming song by itself. [changed] runs once after an operation changed the playlist, however
+ * many timeline events its steps raised (a shuffle of n songs is up to n moves).
  */
-internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: (T) -> String, random: Random = Random.Default) {
+internal class NativeQueue<T>(
+    private val host: QueueHost<T>,
+    private val idOf: (T) -> String,
+    random: Random = Random.Default,
+    private val settle: () -> Unit = {},
+    private val changed: () -> Unit = {},
+) {
     private val model = MusicQueue(idOf, random)
 
     /** In an operation: the host's own callbacks on the way (a transition as the playing item goes) are ours. */
@@ -97,19 +108,25 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: 
     val entries: List<MusicQueue.Entry<T>> get() = model.entries
 
     /** A new list (S1), replacing the whole queue; with [shuffled] (a Shuffle button) shuffled from [start] (SH1). */
-    fun setList(items: List<T>, start: Int, positionMs: Long = 0L, shuffled: Boolean = false) = quiet {
-        model.setQueue(items, start, shuffled)
-        setHost(positionMs)
+    fun setList(items: List<T>, start: Int, positionMs: Long = 0L, shuffled: Boolean = false) {
+        quiet {
+            model.setQueue(items, start, shuffled)
+            setHost(positionMs)
+        }
+        changed()
     }
 
     /**
      * A saved session put back: [items] in play order, [auto] one flag per item, [start] current at
      * [positionMs]; while [shuffled], [original] (indices into [items]) is the list order for shuffle off.
      */
-    fun restoreSession(items: List<T>, auto: List<Boolean>, start: Int, positionMs: Long, shuffled: Boolean, original: IntArray?) = quiet {
+    fun restoreSession(items: List<T>, auto: List<Boolean>, start: Int, positionMs: Long, shuffled: Boolean, original: IntArray?) {
         require(auto.size == items.size) { "one flag per item" }
-        model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, auto[i]) }, start, shuffled, original?.map { it.toLong() })
-        setHost(positionMs)
+        quiet {
+            model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, auto[i]) }, start, shuffled, original?.map { it.toLong() })
+            setHost(positionMs)
+        }
+        changed()
     }
 
     private fun setHost(positionMs: Long) =
@@ -119,13 +136,13 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: 
     fun addBatch(items: List<T>, auto: Boolean): Unit = edit(Unit) { model.addBatch(items, auto) }
 
     /** Q1; returns the index the first song landed at, or -1. */
-    fun playNext(items: List<T>): Int = edit(-1) { model.playNext(items) }
+    fun playNext(items: List<T>): Int = edit(-1, settles = true) { model.playNext(items) }
 
     /** Q2; returns the index the first song landed at, or -1. */
-    fun addToQueue(items: List<T>): Int = edit(-1) { model.addToQueue(items) }
+    fun addToQueue(items: List<T>): Int = edit(-1, settles = true) { model.addToQueue(items) }
 
     /** The player's shuffle flag changed, whoever changed it (the app, the notification, a car): SH1, SH2. */
-    fun onShuffleModeChanged(enabled: Boolean): Unit = edit(Unit) { if (enabled != model.isShuffled) model.toggleShuffle() }
+    fun onShuffleModeChanged(enabled: Boolean): Unit = edit(Unit, settles = enabled != model.isShuffled) { if (enabled != model.isShuffled) model.toggleShuffle() }
 
     /** The player's repeat mode changed: repeat all drops the autoplay songs but the playing one (R2). */
     fun onRepeatModeChanged(mode: Int): Unit = edit(Unit) { model.setRepeat(mode == Player.REPEAT_MODE_ALL) }
@@ -136,12 +153,14 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: 
     }
 
     /**
-     * The playlist changed. Ours are mirrored already; one made around the queue (a controller's
-     * setMediaItems: the CI tone) becomes a new unshuffled list.
+     * A timeline event. Ours are mirrored and reported ([changed]) already; a list set around the
+     * queue (a controller's setMediaItems: the debug builds' CI tone) becomes the queue, unshuffled,
+     * so the model never runs on a playlist it doesn't hold. By count only: it runs on every event.
      */
     fun onPlaylistChanged() {
         if (busy || host.count == model.entries.size) return
         quiet { model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex) }
+        changed()
     }
 
     /** J1: plays [index] (the playing row starts again). Returns whether the song now playing is autoplay. */
@@ -159,7 +178,7 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: 
     fun remove(index: Int): Long = edit(0L) { model.removeAt(index) }
 
     /** J2: Undo by [remove]'s token; false when it is unknown (a new list started since). */
-    fun restore(token: Long): Boolean = edit(false) { model.restore(token) }
+    fun restore(token: Long): Boolean = edit(false, settles = true) { model.restore(token) }
 
     /** What [removeIds] did: [stopped] when the playing song went and nothing after it stayed. */
     data class Removal(val removed: Int, val stopped: Boolean)
@@ -196,6 +215,7 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: 
             model.replace(index, item)
             if (playing && host.currentIndex != index) host.seekTo(index)
         }
+        changed()
     }
 
     /** While shuffled, the list order as indices into [entries]; null when not shuffled. */
@@ -215,12 +235,19 @@ internal class NativeQueue<T>(private val host: QueueHost<T>, private val idOf: 
         }
     }
 
-    /** [op] on the model, then mirrored onto the host; [none] when called back from inside another operation. */
-    private inline fun <R> edit(none: R, op: () -> R): R {
+    /**
+     * [op] on the model, mirrored onto the host, then [changed] if anything did (the model replaces
+     * its lists on a change); [none] when called back from inside another operation.
+     */
+    private inline fun <R> edit(none: R, settles: Boolean = false, op: () -> R): R {
         if (busy) return none
+        // Before the snapshot: a hand-over moves the current song (onTransition).
+        if (settles) settle()
         val before = model.entries
-        val playing = before.getOrNull(model.currentIndex)?.key
-        return quiet { op().also { mirror(before, playing) } }
+        val at = model.currentIndex
+        val r = quiet { op().also { mirror(before, before.getOrNull(at)?.key) } }
+        if (model.entries !== before || model.currentIndex != at) changed()
+        return r
     }
 
     /**

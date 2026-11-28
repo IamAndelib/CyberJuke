@@ -229,7 +229,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         return true
     }
 
-    /** Our addition: the same song from another source (a fresh link, its manifest) keeps its places in both lists. */
+    /**
+     * Our addition: the same song from another source (a fresh link, its manifest) keeps its places
+     * in both lists, so an Undo or shuffle off brings back the new source, not the stale one.
+     */
     fun replace(index: Int, item: T) {
         val e = entries.getOrNull(index)?.copy(item = item) ?: return
         entries = entries.toMutableList().also { it[index] = e }
