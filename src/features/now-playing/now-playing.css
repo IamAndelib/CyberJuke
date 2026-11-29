@@ -679,6 +679,10 @@ button.lyr-line {
   letter-spacing: 1px;
   text-transform: uppercase;
 }
+.upnext-more {
+  list-style: none;
+  padding: 10px var(--gutter);
+}
 .upnext-empty {
   padding: 4px var(--gutter) 12px;
 }

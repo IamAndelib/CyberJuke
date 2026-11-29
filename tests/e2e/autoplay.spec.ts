@@ -735,6 +735,33 @@ test("the Autoplay row's switch is the Autoplay setting: off removes the suggest
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
 });
 
+test('a list longer than the 50 rows Up next holds ends them with "…and N more", and no Autoplay row until its end is in view (D9)', async ({ page }) => {
+  await start(page);
+  // A genre of 42 songs, its suggestions, then 12 more songs added from Home: 53 of the list ahead.
+  await page.getByTestId('tab-genres').click();
+  await page.getByTestId('genre-tile').nth(1).click();
+  await expect(visible(page, 'track-row').first()).toBeVisible();
+  await visible(page, 'genre-play-all').click();
+  expect((await withAutoplay(page, 5)).list).toHaveLength(41);
+  await page.getByTestId('tab-home').click();
+  for (let i = 0; i < 12; i++) await queueRow(page, i);
+  const q = await queueState(page);
+  expect(q.list).toHaveLength(50);
+  const more = q.queue.length - q.previous.length - 1 - 50;
+  expect(more).toBeGreaterThan(2);
+  await openUpNext(page);
+  await expect(page.getByTestId('upnext-row')).toHaveCount(50);
+  await expect(page.getByTestId('upnext-autoplay')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-more')).toHaveText(`…and ${more} more`);
+  // Four songs on, the list's end is in view (49 of it, then a suggestion): the Autoplay row is back, and the count goes.
+  await closeUpNext(page);
+  for (let k = 0; k < 4; k++) await page.getByTestId('np-next').click();
+  await expect.poll(async () => (await queueState(page)).autoplay.length).toBeGreaterThan(0);
+  await openUpNext(page);
+  await expect(page.getByTestId('upnext-autoplay')).toHaveCount(1);
+  await expect(page.getByTestId('upnext-more')).toHaveCount(0);
+});
+
 test('from the keyboard (or TalkBack), the Autoplay switch keeps focus as it turns off and on', async ({ page }) => {
   await playAlbum(page);
   await withAutoplay(page, 5);

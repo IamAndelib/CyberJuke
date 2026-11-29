@@ -37,15 +37,22 @@ export interface UpItem {
 export interface UpNextRows {
   history: UpItem[];
   upcoming: (UpItem & { auto: boolean })[];
-  /** Right after the last list song in `upcoming` (D8: no list song under the row), else 0. */
-  autoplayAt: number;
+  /**
+   * Right after the last list song in `upcoming` (D8: no list song under the row), else 0. Null while
+   * the rows are all list songs and more follow (D9): the list's end isn't in view yet.
+   */
+  autoplayAt: number | null;
+  /** Then, the songs after the rows that Up next doesn't show ("…and N more"), else 0. */
+  more: number;
 }
 
-export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous'>): UpNextRows {
+export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous' | 'queue' | 'index'>): UpNextRows {
   const upcoming = s.upNext.map((u) => ({ track: u.track, index: u.index, auto: !!u.auto }));
   let autoplayAt = upcoming.length;
   while (autoplayAt > 0 && upcoming[autoplayAt - 1].auto) autoplayAt--;
-  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt };
+  const beyond = Math.max(0, s.queue.length - s.index - 1 - upcoming.length);
+  const hidden = beyond > 0 && autoplayAt === upcoming.length;
+  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt: hidden ? null : autoplayAt, more: hidden ? beyond : 0 };
 }
 
 /** The queue wants more (wantsMore): `left` tracks to go after the current one. */

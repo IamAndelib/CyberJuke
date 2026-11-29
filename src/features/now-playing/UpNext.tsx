@@ -150,7 +150,7 @@ export function UpNextSheet() {
  * shuffled or not (J3); Remove (every row but the playing one) offers Undo.
  */
 export function UpNext({ onClose }: { onClose: () => void }) {
-  const { history, upcoming, autoplayAt } = upNextRows.value;
+  const { history, upcoming, autoplayAt, more } = upNextRows.value;
   const ctx = playContext.value;
   const current = currentTrack.value;
   const autoplay = settings.value.autoplay;
@@ -255,7 +255,14 @@ export function UpNext({ onClose }: { onClose: () => void }) {
   const glowing = movedRow(g?.scope === 'queue' ? g : null, [history, upcoming]);
   // One keyed array with the Autoplay row in it: the row keeps its node (and its switch the focus) as it moves.
   const next = upcoming.map((it, k) => row(it, it.auto ? 'autoplay' : 'list', k));
-  if (autoRow) next.splice(autoplayAt, 0, autoRow);
+  if (autoRow && autoplayAt != null) next.splice(autoplayAt, 0, autoRow);
+  // More of the list than the rows Up next holds (D9): the Autoplay row waits until its end is in view.
+  if (more)
+    next.push(
+      <li key="more" class="upnext-more dim small" data-testid="upnext-more">
+        …and {more} more
+      </li>,
+    );
   return (
     <>
       <div class="sheet-head upnext-head">

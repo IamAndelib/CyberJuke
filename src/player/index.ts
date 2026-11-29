@@ -147,7 +147,7 @@ export const upNextRows = computed<UpNextRows>(() => {
 
 function sameRows(a: UpNextRows, b: UpNextRows): boolean {
   const same = (x: UpItem[], y: UpItem[]) => x.length === y.length && x.every((u, i) => u.track === y[i].track && u.index === y[i].index);
-  return same(a.history, b.history) && same(a.upcoming, b.upcoming) && a.upcoming.every((u, i) => u.auto === b.upcoming[i].auto);
+  return a.more === b.more && same(a.history, b.history) && same(a.upcoming, b.upcoming) && a.upcoming.every((u, i) => u.auto === b.upcoming[i].auto);
 }
 
 // e2e: what Up next holds, with the fields similarity works on, and the whole queue's ids in play order.

@@ -16,21 +16,33 @@ describe('wantsMore', () => {
 });
 
 describe('rowsOf', () => {
-  /** Up next from kinds: l a list song, a an autoplay song, after the playing song at index 1. */
+  /** Up next from kinds: l a list song, a an autoplay song, after the playing song at index 1; `more` songs after them not shown. */
   const up = (kinds: string): UpNextItem[] => [...kinds].map((k, i) => ({ track: t(`${k}${i}`, false), index: 2 + i, ...(k === 'a' && { auto: true }) }));
+  const st = (kinds: string, more = 0) => ({ previous: [], upNext: up(kinds), index: 1, queue: Array.from({ length: 2 + kinds.length + more }, (_, i) => t(`q${i}`, false)) });
 
   it('rowsOf puts the Autoplay row right after the last list song (D8)', () => {
-    const rows = rowsOf({ previous: [{ track: t('p', false), index: 0 }], upNext: up('llaa') });
+    const rows = rowsOf({ ...st('llaa'), previous: [{ track: t('p', false), index: 0 }] });
     expect(rows.history).toEqual([{ track: t('p', false), index: 0 }]);
     expect(rows.upcoming.map((u) => [u.track.id, u.index, u.auto])).toEqual([['l0', 2, false], ['l1', 3, false], ['a2', 4, true], ['a3', 5, true]]);
     expect(rows.autoplayAt).toBe(2);
+    expect(rows.more).toBe(0);
     // An autoplay song before a list song (Previous from a tapped suggestion, or ↑) shows in the list: no list song under the row.
-    expect(rowsOf({ previous: [], upNext: up('lal') }).autoplayAt).toBe(3);
-    expect(rowsOf({ previous: [], upNext: up('alla') }).autoplayAt).toBe(3);
+    expect(rowsOf(st('lal')).autoplayAt).toBe(3);
+    expect(rowsOf(st('alla')).autoplayAt).toBe(3);
     // No list song ahead: at the top; no suggestion: at the end.
-    expect(rowsOf({ previous: [], upNext: up('aa') }).autoplayAt).toBe(0);
-    expect(rowsOf({ previous: [], upNext: up('ll') }).autoplayAt).toBe(2);
-    expect(rowsOf({ previous: [], upNext: [] }).autoplayAt).toBe(0);
+    expect(rowsOf(st('aa')).autoplayAt).toBe(0);
+    expect(rowsOf(st('ll')).autoplayAt).toBe(2);
+    expect(rowsOf(st('')).autoplayAt).toBe(0);
+  });
+
+  it('a full window of list songs with more after it: no Autoplay row yet, and how many more (D9)', () => {
+    const full = rowsOf(st('l'.repeat(50), 27));
+    expect(full.autoplayAt).toBeNull();
+    expect(full.more).toBe(27);
+    // The list's end in the window: the Autoplay row, and no count (the songs after it are suggestions).
+    const end = rowsOf(st('l'.repeat(45) + 'aaaaa', 20));
+    expect(end.autoplayAt).toBe(45);
+    expect(end.more).toBe(0);
   });
 });
 
