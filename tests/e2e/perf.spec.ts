@@ -87,6 +87,15 @@ test('playback with Up next open re-renders the clock, not the queue', async ({ 
   }
   const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
   expect(counts.UpNext ?? 0).toBe(0);
+  // Pause and play (Now Playing's button, under the sheet): only the playing row's badge changes, not the ~100 rows.
+  const toggle = page.getByTestId('np-toggle');
+  for (const label of ['Play', 'Pause']) {
+    await toggle.evaluate((b) => (b as HTMLElement).click());
+    await expect(toggle).toHaveAttribute('aria-label', label);
+  }
+  await expect(page.getByTestId('upnext-current').locator('.bars')).toBeVisible();
+  const after = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  expect(after.UpNext ?? 0, 'Up next renders on pause and play').toBe(0);
 });
 
 /**

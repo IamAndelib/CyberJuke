@@ -53,13 +53,18 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
   return false;
 }
 
+/** The playing track's visualiser (or ⏸) on its art: it alone re-renders on play and pause, not the list. */
+function PlayingBadge() {
+  return <div class="row-art-badge">{isPlaying.value ? <Bars /> : <Icon name="pause" size={18} />}</div>;
+}
+
 /** A row's art and text; the playing track's art carries the visualiser (or ⏸), as in every list. */
 function RowBody({ track, playing }: { track: Track; playing?: boolean }) {
   return (
     <>
       <div class="row-art">
         <Art track={track} size="sm" />
-        {playing != null && <div class="row-art-badge">{playing ? <Bars /> : <Icon name="pause" size={18} />}</div>}
+        {playing && <PlayingBadge />}
       </div>
       <div class="row-text">
         <div class="row-title">{track.title}</div>
@@ -285,7 +290,7 @@ export function UpNext({ onClose }: { onClose: () => void }) {
             <li class={'row is-current' + (!online.value && !currentPlaysOffline.value ? ' off' : '')} data-testid="upnext-current" data-track-id={current.id} data-section="current">
               {/* tabIndex -1: where focus goes on open, and after "Back to the song playing" (ToPlaying). */}
               <div class="row-main" aria-current="true" tabIndex={-1} data-autofocus {...longPress(current)}>
-                <RowBody track={current} playing={isPlaying.value} />
+                <RowBody track={current} playing />
               </div>
             </li>
           )}
