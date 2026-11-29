@@ -139,6 +139,8 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
   - These go: the "[+] Played" fold, the "Queued by you" and "Next from" headings, and the "· Shuffled · Repeat" in the queue heading.
   - Maintainer's decision (2026-11-29): Up next is its own sheet, like YouTube Music's Up next tab. An **Up next** button in Now Playing opens it at once, with no animation, scrolled to the playing row with the played songs above. Back closes it. Now Playing keeps just the player.
   - Maintainer's decision (2026-11-29): the "50+ up next" count and the playing row's "Now playing" label go; the playing row is highlighted instead.
+  - Maintainer's decision (2026-11-29): the Autoplay row goes right after the last upcoming list song, so list songs never sit under it. An autoplay song that comes before a list song (after Previous from a tapped suggestion, or a ↑) shows in the list without a heading.
+  - Maintainer's decision (2026-11-29): the Up next button is a dashed box under the controls, like "Posted by"; the sheet is full height, with "Playing from …", ✕ and [Save queue as playlist] at the top.
 - U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue).
 - U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.

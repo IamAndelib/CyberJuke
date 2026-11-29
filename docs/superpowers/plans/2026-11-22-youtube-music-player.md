@@ -603,7 +603,7 @@ Runs on `claude/play-next` (PR #170) after the fix wave. It covers two of the ma
 - Consumes: `endless(ctx)`, `settings.autoplay`, `updateSettings`, `removeWithUndo` (Task 1.4), `saveQueue`, `useJumpButton` (Task 0.3).
 
 - [ ] **Step 1: Write the failing tests.**
-  - `types.test.ts` "rowsOf puts the Autoplay row before the first autoplay song": upcoming [l,l,a,a] gives `autoplayAt` 2. A list song moved below an autoplay song with ↓ stays in place: [l,a,l] gives 1.
+  - `types.test.ts` "rowsOf puts the Autoplay row before the first autoplay song": upcoming [l,l,a,a] gives `autoplayAt` 2. The Autoplay row goes after the last list song (maintainer, 2026-11-29): [l,a,l] gives 3.
   - e2e:
     - "Up next is one list: played songs, the playing song, what's next, then Autoplay": in that order, with no `upnext-played-fold`, no "Queued by you" and no "Next from".
     - "the Autoplay row's switch is the Autoplay setting": toggling `upnext-autoplay-toggle` changes `settings-autoplay`, and off removes the autoplay rows.
