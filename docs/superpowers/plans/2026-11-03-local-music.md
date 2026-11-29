@@ -1,5 +1,7 @@
 # Local music 1.4.0 Implementation Plan
 
+Status: shipped in 1.4.0.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Songs in folders the person chooses play in CyberJuke under Library → Local, beside the Jukebox, with nothing else on the phone readable by the app.

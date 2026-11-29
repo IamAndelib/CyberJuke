@@ -1,5 +1,7 @@
 # YouTube Music player behaviour: implementation plan
 
+Status: built in #168–#173 and the 1.5.0 release fixes; ships in 1.5.0.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace CyberJuke's custom queue rules with YouTube Music's behaviour, as Metrolist implements it with its default settings, and ship that in 1.5.0 together with the bug fixes made since v1.4.0.

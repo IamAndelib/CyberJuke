@@ -1,6 +1,6 @@
 # The queue: list, shuffle, repeat and autoplay (1.4.1): design
 
-Status: approved by the maintainer on 5 Nov 2026 ("go ahead with the queue rules"); version 2 approved the same day ("approve the doc"); version 3, below, the same day: everything is a list, and some lists lead on to the next: radios, Repeat all, Signal stations and Shuffle the Jukebox.
+Status: approved by the maintainer on 5 Nov 2026 ("go ahead with the queue rules"); version 2 approved the same day ("approve the doc"); version 3, below, the same day: everything is a list, and some lists lead on to the next: radios, Repeat all, Signal stations and Shuffle the Jukebox. Superseded: version 3 was built in #158–#166 and reverted in #168; see `2026-11-22-youtube-music-player-design.md`.
 Main at writing: 0aa6e69 (1.4.0 + #147, #148); version 2 at 02d7ec3 (rules 4 and 3 built: #152, #154).
 
 ## 1. Why

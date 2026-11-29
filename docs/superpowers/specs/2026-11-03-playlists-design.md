@@ -1,6 +1,6 @@
-# Playlists (1.5.0): design
+# Playlists (1.4.0): design
 
-Status: approved by the maintainer on 3 Nov 2026, from the playlist concept screens and two polish rounds. Nothing is built yet.
+Status: approved by the maintainer on 3 Nov 2026, from the playlist concept screens and two polish rounds. Shipped in 1.4.0.
 Main at writing: db554ac (1.3.6). This builds on local music (1.4.0, `2026-11-03-local-music-design.md`), which turns Library into a list.
 
 ## 1. What we're building, and for whom
