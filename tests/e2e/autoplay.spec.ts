@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { closeUpNext, expectStable, fakeYt, musicCalls, openNowPlaying, openSearch, openSettings, openUpNext, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { androidBack, closeUpNext, expectStable, fakeYt, musicCalls, openNowPlaying, openSearch, openSettings, openUpNext, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -642,6 +642,9 @@ test("Up next is one list: played songs, the playing song, what's next, then Aut
   const listTitle = page.locator('[data-testid="upnext-row"][data-section="list"] .row-title').first();
   expect(await color(page.getByTestId('upnext-played').first().locator('.row-title'))).not.toBe(await color(listTitle));
   expect(await color(page.getByTestId('upnext-current').locator('.row-title'))).not.toBe(await color(listTitle));
+  // The playing one is marked as in every list: current, with the visualiser on its art.
+  await expect(page.getByTestId('upnext-current').locator('[aria-current="true"]')).toHaveCount(1);
+  await expect(page.getByTestId('upnext-current').locator('.row-art-badge')).toBeVisible();
   await expect(page.getByTestId('upnext-autoplay')).toHaveText(/^Autoplay/);
   await expect(page.getByTestId('upnext-title')).toHaveText(/^Playing from \S/);
   const sheet = page.getByTestId('upnext-sheet');
@@ -652,6 +655,14 @@ test("Up next is one list: played songs, the playing song, what's next, then Aut
   await expect(page.getByTestId('np-title')).toHaveText(titles[0]);
   await expect(page.getByTestId('upnext-played')).toHaveCount(0);
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText(titles.slice(1));
+  // At the last song with Repeat all, the top it repeats from is there: the list's first song, played.
+  await closeUpNext(page);
+  await toListEnd(page);
+  const repeat = page.getByTestId('np-repeat');
+  while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
+  await openUpNext(page);
+  await expect(page.getByTestId('upnext-played').first().locator('.row-title')).toHaveText(titles[0]);
+  await expect(page.getByTestId('upnext-current').locator('.row-title')).toHaveText(titles.at(-1)!);
 });
 
 test('opening Up next scrolls the playing song into view; Back closes it and Now Playing is as it was', async ({ page }) => {
@@ -674,13 +685,18 @@ test('opening Up next scrolls the playing song into view; Back closes it and Now
   await expect(page.getByTestId('upnext-played')).toHaveCount(15);
   const playing = (await current.locator('.row-title').textContent())!.trim();
   await expect(page.getByTestId('np-title')).toHaveText(playing);
-  await page.keyboard.press('Escape');
+  // Android Back closes it, and focus goes back to the button that opened it.
+  await androidBack(page);
   await expect(page.getByTestId('upnext-sheet')).toBeHidden();
   await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  await expect(button).toBeFocused();
   const npTop = await page.locator('.np-scroll').evaluate((el) => el.scrollTop);
-  // Opened again: at the playing song, the played songs above it, out of view.
+  // Opened again: the playing song at the top of the list, whole, the played songs above it, out of view.
   await openUpNext(page);
   await expect(current).toBeInViewport();
+  const rowAt = () => current.evaluate((r) => r.getBoundingClientRect().top - r.closest('[data-testid="up-next"]')!.getBoundingClientRect().top);
+  await expectStable(rowAt, 300);
+  expect(Math.abs(await rowAt())).toBeLessThan(2);
   await expect(page.getByTestId('upnext-played').first()).not.toBeInViewport();
   expect(await page.getByTestId('up-next').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect(page.getByTestId('upnext-current').locator('.row-main')).toBeFocused();
@@ -690,7 +706,7 @@ test('opening Up next scrolls the playing song into view; Back closes it and Now
   expect(await page.locator('.np-scroll').evaluate((el) => el.scrollTop)).toBe(npTop);
   await expect(page.getByTestId('np-title')).not.toHaveText(title);
   // Back closes Now Playing next.
-  await page.keyboard.press('Escape');
+  await androidBack(page);
   await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
 });
 
