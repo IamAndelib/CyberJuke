@@ -96,6 +96,8 @@ History is `entries[0 until current]`; there is no separate heard set.
   - Removing the playing song plays the next one.
   - The removal remembers the song's places in `entries` and `original`. **Undo puts it back at those places**, and if the playing song hasn't changed since, the same song is playing again (Metrolist `restore`).
   - An Undo after a new queue started does nothing.
+  - Maintainer's decision (2026-11-30, D14): while the playing song is the only one in the queue, its menu offers no Remove from queue, so the queue can't be emptied this way.
+  - Maintainer's decision (2026-11-30, D15): during a crossfade, removing the song fading out (still shown as playing) settles the fade: the song fading in plays on from where it is, and Undo puts the removed song back among the played ones.
 - J3. **↑ ↓ move a row** within the upcoming rows, shuffled or not.
   - Unshuffled, `original` becomes the new `entries`.
   - Shuffled, the move is lost on shuffle off.
