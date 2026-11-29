@@ -848,6 +848,33 @@
   color: var(--color-accent);
 }
 
+/* ---- ON/OFF switch (ui/components/Toggle) ---------------------------------------- */
+
+.toggle {
+  flex: none;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: var(--border-w) solid var(--color-fg);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+.toggle-opt {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 10px;
+  color: var(--color-fg-dim);
+}
+.toggle:not(.on) .toggle-opt.off,
+.toggle.on .toggle-opt.on {
+  background: var(--color-fg);
+  color: var(--color-bg);
+  text-shadow: none;
+}
+
 /* ---- Track menu (bottom sheet) ---------------------------------------------------- */
 
 .sheet-wrap {

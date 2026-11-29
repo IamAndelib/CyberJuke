@@ -131,6 +131,16 @@
       ]
     },
     {
+      "name": "Add to queue of an upcoming autoplay song moves it to the first autoplay place and makes it a list song",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s1", "s2", "s3"], "auto": true },
+        { "op": "addToQueue", "ids": ["s3"] },
+        { "op": "expect", "upNext": ["b", "s3", "s1", "s2"], "autoIds": ["s1", "s2"] }
+      ]
+    },
+    {
       "name": "Add to queue goes before the autoplay songs",
       "list": ["a", "b"],
       "start": 0,

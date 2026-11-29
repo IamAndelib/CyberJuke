@@ -19,8 +19,8 @@ export const KEEP_PLAYED = 50;
 const RESTART_MS = 5000;
 const UNDO_MAX = 20;
 
+/** An entry is known by identity: the same song can be in the queue twice. */
 interface Entry<T> {
-  key: number;
   item: T;
   /** An autoplay song: Metrolist's generated sources (AUTO_MIX, RECOMMENDED). */
   auto: boolean;
@@ -57,7 +57,6 @@ export class MusicQueue<T extends { id: string }> {
   private i = -1;
   private shuf = false;
   private rep: RepeatMode = 'off';
-  private nextKey = 0;
   /** Undo tokens of this queue (Metrolist's undoIdentity): setList clears them. */
   private removals = new Map<number, Removal<T>>();
   private nextToken = 1;
@@ -106,7 +105,7 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   private entry(item: T, auto: boolean): Entry<T> {
-    return { key: this.nextKey++, item, auto };
+    return { item, auto };
   }
 
   /** setQueue: a new queue, unshuffled, at `start`; `shuffled` is a Shuffle button's start (Metrolist's shuffleQueue). */

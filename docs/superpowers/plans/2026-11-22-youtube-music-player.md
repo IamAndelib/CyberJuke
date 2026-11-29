@@ -584,6 +584,18 @@ Runs on `claude/play-next` (PR #170) after the fix wave. It covers two of the ma
 - **F1.** The Autoplay row says just **Autoplay**: no "· similar to <song>". Now Playing's "Playing from" line while an autoplay song plays also says just "Autoplay". Shorten `autoplayLabel` everywhere, and delete its station and "More random picks" branches, which only 1.4.0-restored sessions reach now.
 - **F2.** A suggestion added with Add to queue or Play next appears in the one list, with no "Next from" heading: right before the Autoplay row (Add to queue) or right after the playing song (Play next). e2e: play an album with suggestions showing, ⋯ → Add to queue on a suggestion → its row sits directly above `upnext-autoplay`, and no "Next from" text exists.
 
+**From the maintainer's Q&A (2026-11-29), part of this task:**
+- **D4.** Up next moves out of Now Playing's scroll into its own sheet (design U1). An **Up next** button below the player's controls opens it instantly (no transition; the maintainer rejected screen animations), scrolled so the playing row is in view with played rows above; Back and the sheet's close button close it, and the jump arrow still returns to the playing row inside the sheet. Reuse the app's existing sheet and Back-stack patterns (`src/ui/nav.ts`, the ⋯ and confirm sheets) rather than building a new one. Now Playing keeps only the player. e2e: the button opens the sheet; the playing row is in view on open; Back closes it and Now Playing is unchanged.
+- **D5.** Drop the "50+ up next" count and the playing row's "Now playing" label; the playing row is highlighted.
+
+**Carried into this task from earlier reviews:**
+- `Entry.key` is written but never read (both models). Use it as the Up next row key if that keeps a row's DOM stable across moves; otherwise delete it on both sides and from LastSession v2 decoding, keeping old files readable.
+- Delete the dead `.row.queued` CSS rule.
+- `tests/screenshots/media.spec.ts:~49`: its comment says "three parts"; make it true.
+- ↑ ↓ under shuffle (J3): `autoplay.spec.ts` (~795-803) still asserts the old "hidden while shuffled" rule; the new e2e above replaces it.
+- Spec: add a `queue-rules.json` case for an *unshuffled* Add to queue of an upcoming autoplay song (moved to the first autoplay place, made a list song), run by both sides.
+- `src/player/offlineGuard.test.ts:~218`: rename to "…, online or offline (a saved song)".
+
 **Files:** `src/features/now-playing/UpNext.tsx`, `now-playing.css`, `src/player/types.ts`, `src/player/index.ts` (`upNextSections` → `upNextRows`); tests `types.test.ts`, e2e `autoplay.spec.ts`, `player.spec.ts`, `scrolling.spec.ts`, `press.spec.ts`, `motion.spec.ts`, `playlists.spec.ts`, `tests/screenshots/screens.spec.ts`
 
 **Interfaces:**
@@ -591,7 +603,7 @@ Runs on `claude/play-next` (PR #170) after the fix wave. It covers two of the ma
 - Consumes: `endless(ctx)`, `settings.autoplay`, `updateSettings`, `removeWithUndo` (Task 1.4), `saveQueue`, `useJumpButton` (Task 0.3).
 
 - [ ] **Step 1: Write the failing tests.**
-  - `types.test.ts` "rowsOf puts the Autoplay row before the first autoplay song": upcoming [l,l,a,a] gives `autoplayAt` 2. A list song after an autoplay song (Q2's quirk) stays in place: [l,a,l] gives 1.
+  - `types.test.ts` "rowsOf puts the Autoplay row before the first autoplay song": upcoming [l,l,a,a] gives `autoplayAt` 2. The Autoplay row goes after the last list song (maintainer, 2026-11-29): [l,a,l] gives 3.
   - e2e:
     - "Up next is one list: played songs, the playing song, what's next, then Autoplay": in that order, with no `upnext-played-fold`, no "Queued by you" and no "Next from".
     - "the Autoplay row's switch is the Autoplay setting": toggling `upnext-autoplay-toggle` changes `settings-autoplay`, and off removes the autoplay rows.

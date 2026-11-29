@@ -1,5 +1,5 @@
 import { expect, musicFolder, test, type FakeLocalFolder } from '../fixtures';
-import { nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, saved, seedStorage, setOffline } from '../helpers';
+import { closeUpNext, expectStable, nextFrame, openLibrary, openNowPlaying, openUpNext, openSearch, openSettings, saved, seedStorage, setOffline } from '../helpers';
 
 /**
  * Local music (Settings → Local music, Library → Local) on the fake JukeLocal: the folder
@@ -248,6 +248,28 @@ test.describe('an artist found nowhere', () => {
     await expect(page.getByTestId('artist-page-fav')).toHaveCount(0);
     await expect(nf.locator('.nf-term')).toHaveAttribute('aria-hidden', 'true');
     await expect(nf.locator('.sr-only')).toHaveText(`No artist named "${UPLOADER}" on the Jukebox or on Global.`);
+  });
+});
+
+test.describe('Up next with songs from the phone', () => {
+  const MANY: FakeLocalFolder = { id: 'tree:many', name: 'Many', songs: Array.from({ length: 40 }, (_, i) => ({ hex: (0x300 + i).toString(16).padStart(16, '0'), title: `Song ${i}`, artist: 'Ana Tape' })) };
+  test.use({ localOptions: { folders: [MANY] } });
+
+  test('opens with the playing song whole at the top, its taller "On phone" rows played above it', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-play').click();
+    await openUpNext(page);
+    await page.getByTestId('upnext-row').nth(29).locator('.row-main').click();
+    await expect(page.getByTestId('upnext-played')).toHaveCount(30);
+    await expect(page.getByTestId('upnext-played').first().getByTestId('local-tag')).toHaveCount(1);
+    await closeUpNext(page);
+    await openUpNext(page);
+    const current = page.getByTestId('upnext-current');
+    const rowAt = () => current.evaluate((r) => r.getBoundingClientRect().top - r.closest('[data-testid="up-next"]')!.getBoundingClientRect().top);
+    await expectStable(rowAt, 300);
+    expect(Math.abs(await rowAt())).toBeLessThan(2);
   });
 });
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { bufferedAhead, openNowPlaying, openSettings, playAndOpen, playerCalls, recordToasts, saved, seedStorage, setOffline, start, toastsSeen, openLibrary } from '../helpers';
+import { bufferedAhead, openNowPlaying, openUpNext, openSettings, playAndOpen, playerCalls, recordToasts, saved, seedStorage, setOffline, start, toastsSeen, openLibrary } from '../helpers';
 
 /**
  * The listening cache (native): liked songs saved on the phone play offline, from any list,
@@ -174,6 +174,7 @@ test('offline, Up next tells a screen reader which songs can\u2019t play, and th
   await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Play');
   await bufferedAhead(page, 0);
   await setOffline(page, backend, true);
+  await openUpNext(page);
   const row = page.getByTestId('upnext-row').first();
   await expect(row).toHaveClass(/\boff\b/);
   await expect(row.locator('.row-main')).toHaveAttribute('aria-disabled', 'true');

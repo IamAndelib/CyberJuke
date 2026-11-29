@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures';
-import { clockStart, fakeYt, openNowPlaying, openSearch, playerCalls, recordToasts, runFor, toastsSeen, openLibrary } from '../../helpers';
+import { clockStart, fakeYt, openUpNext, openSearch, playerCalls, recordToasts, runFor, toastsSeen, openLibrary } from '../../helpers';
 
 /**
  * An evening with an album from Global: found, played from the top, and left alone. Each track
@@ -26,10 +26,11 @@ test('an album plays through by itself, one track skipped: Up next shrinks, Rece
   await album.getByTestId('album-play').click();
   await expect(page.getByTestId('mini-title')).toHaveText(titles[0]);
 
-  await openNowPlaying(page);
+  await openUpNext(page);
   const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(listRows).toHaveCount(7);
-  await expect(page.getByTestId('upnext-list-label')).toContainText('Next from:');
+  await expect(page.getByTestId('upnext-title')).toContainText('Playing from ');
+  await page.keyboard.press('Escape');
   await page.getByTestId('np-close').click();
   // Left alone (the screen off), each track ends by itself; a look at Now Playing between two.
   // The second track is gone from YouTube: the player says so once and moves on.
@@ -38,9 +39,10 @@ test('an album plays through by itself, one track skipped: Up next shrinks, Rece
     else await runFor(page, TRACK_MS);
     await expect(page.getByTestId('mini-title')).toHaveText(titles[i]);
     await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
-    await openNowPlaying(page);
+    await openUpNext(page);
     await expect(page.getByTestId('np-title')).toHaveText(titles[i]);
     await expect(listRows).toHaveCount(7 - i);
+    await page.keyboard.press('Escape');
     await page.getByTestId('np-close').click();
   }
   expect(await toastsSeen(page)).toEqual([`Skipped "${titles[1]}": unavailable`]);

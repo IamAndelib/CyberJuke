@@ -3,10 +3,12 @@
 ## [Unreleased]
 
 ### Added
-- In a long queue, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
+- In a long Up next, an arrow button (like back to top) appears once you've scrolled down past the song playing; tap it to jump back up to it.
 - **Play next** in a song's ⋯ menu, above **Add to queue**, puts the song right after the one playing; songs you play next one after another play the last one first. With nothing playing, it plays the song.
 
 ### Changed
+- Up next has a sheet of its own: **Up next**, below the player's controls, opens it at the song playing, with the songs that played above it, dimmed, and what's next below. Now Playing shows just the player.
+- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings. An **Autoplay** row, with the same switch as Settings → Autoplay, comes after your list's songs, with the suggestions below it, and a suggestion you add or play next joins your list. ↑ and ↓ work while shuffled too.
 - **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
@@ -19,13 +21,13 @@
 - **Undo** after ✕ in the queue puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - Previous restarts the song after 5 seconds.
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
-- Press and hold any song in Now Playing's queue, a suggestion or one already played too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**.
-- Now Playing says only where the music comes from ("Playing from …", or the Autoplay line while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
+- Press and hold any song in Up next, a suggestion or one already played too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**.
+- Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
-- After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
+- After you tap a suggestion in the queue and go back with Previous, your list's songs stay your list's songs instead of turning into suggestions.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.

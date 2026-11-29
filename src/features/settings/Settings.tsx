@@ -29,6 +29,7 @@ import { openExternal } from '../../ui/links';
 import { arrowChoice } from '../../ui/arrowChoice';
 import { askConfirm, closeSettings, usePageActive } from '../../ui/nav';
 import { BackButton } from '../../ui/components/BackButton';
+import { Toggle } from '../../ui/components/Toggle';
 import { localAvailable, type LocalFolder } from '../../data/local';
 import { addFolder, localFolderList, localScan, removeFolder, turnOff, turnOn } from '../../stores/local';
 import { plural } from '../../core/text';
@@ -51,24 +52,6 @@ function Swatch({ id }: { id: ThemeId }) {
         </span>
       </span>
       <span class="swatch-name">{THEME_LABELS[id]}</span>
-    </button>
-  );
-}
-
-/** An ON/OFF switch; [describedBy] names the row's description, so a screen reader reads it with the switch. */
-function Toggle({ on, onChange, label, describedBy, testid }: { on: boolean; onChange: (v: boolean) => void; label: string; describedBy?: string; testid: string }) {
-  return (
-    <button
-      class={'toggle' + (on ? ' on' : '')}
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      aria-describedby={describedBy}
-      onClick={() => onChange(!on)}
-      data-testid={testid}
-    >
-      <span class="toggle-opt off">OFF</span>
-      <span class="toggle-opt on">ON</span>
     </button>
   );
 }

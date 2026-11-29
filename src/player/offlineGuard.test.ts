@@ -215,7 +215,7 @@ describe('offlineGuard', () => {
     }
   });
 
-  it("before the player has its first state (native, reopened on a restored session), Play next and Add to queue go to it, online or offline", async () => {
+  it("before the player has its first state (native, reopened on a restored session), Play next and Add to queue go to it, online or offline (a saved song)", async () => {
     const [a, b] = ['a', 'b'].map(t);
     for (const add of ['playNext', 'addToQueue'] as const) {
       const { inner, p, refused, offline } = setup({ synced: false }, [a.ytId]);

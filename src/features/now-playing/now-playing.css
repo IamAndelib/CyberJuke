@@ -174,15 +174,8 @@
   height: 100%;
   overflow-y: auto;
   overscroll-behavior-y: none;
-  padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
-}
-/* At the bottom, room for a message (Toasts.tsx) and the button back to the song playing under the last row (on the content: the button's dock ends the scroller). */
-.np-scroll > .upnext {
-  padding-bottom: calc(18px + 48px + 24px + var(--safe-bottom));
-}
-/* Back to the song playing: back-to-top's button (ui/ui.css) at the bottom edge of the sheet, where a toast goes (Toasts.tsx). */
-.np .totop {
-  bottom: calc(18px + var(--safe-bottom));
+  /* At the bottom, room for a message (Toasts.tsx) under the last line. */
+  padding: var(--safe-top) var(--safe-right) calc(18px + 48px + var(--safe-bottom)) var(--safe-left);
 }
 .np-head {
   display: flex;
@@ -408,38 +401,6 @@
   background: var(--press);
 }
 
-.upnext {
-  margin-top: 10px;
-  border-top: var(--border-w) solid var(--color-border);
-}
-/* "Queue · Shuffled · Repeat queue": the modes beside the title, small; when they don't fit
-   they move together to a line under it. The count on the right always keeps its distance. */
-.upnext .upnext-head {
-  align-items: baseline;
-  gap: 16px;
-}
-.upnext-heading {
-  min-width: 0;
-  white-space: normal;
-  overflow: visible;
-}
-.upnext-modes {
-  display: inline-block;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  color: var(--color-fg-dim);
-  white-space: nowrap;
-}
-.upnext-left {
-  flex: none;
-}
-.upnext-empty {
-  padding: 4px var(--gutter) 12px;
-}
-.upnext .row {
-  padding-right: 6px;
-}
-
 /* ---- Now Playing: grab handle + swipe to close ----------------------------------- */
 
 .np-grab {
@@ -617,26 +578,6 @@ button.lyr-line {
   }
 }
 
-/* ---- Up Next: "Queued by you" ---------------------------------------------------- */
-
-.upnext-label {
-  list-style: none;
-  padding: 10px var(--gutter) 4px;
-  font-family: var(--font-display);
-  font-size: 12px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--color-fg-dim);
-  /* "Next from: <list>": a name with no space in it breaks rather than leave the screen. */
-  overflow-wrap: anywhere;
-}
-.upnext-label::before {
-  content: '// ';
-}
-.row.queued .row-title::before {
-  content: '+ ';
-  color: var(--color-accent);
-}
 .np-members {
   font-size: 12px;
 }
@@ -654,46 +595,99 @@ button.lyr-line {
   min-height: 48px;
 }
 
-/* "[+] Played · N": what played folds away above the playing track, as a bracketed text button
-   ([Show all]) with Settings' [+]/[-] disclosure. Open, its rows are full contrast like the rest. */
-.upnext-fold {
-  list-style: none;
-}
-.upnext-fold .link-btn {
-  /* Only as wide as its words (as [Cancel]): the rest of the row neither taps nor shows a press. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 12px;
-  margin-left: calc(var(--gutter) - 12px);
-}
-.upnext-fold .link-btn::before {
-  content: '[+]';
-  margin-right: 8px;
-}
-.upnext-fold .link-btn[aria-expanded='true']::before {
-  content: '[-]';
-}
+/* ---- Up next: Now Playing's own sheet (UpNext.tsx) ------------------------------- */
 
-/* Autoplay, under "Autoplay · similar to <seed>": the artwork a little dimmed. Not the text,
-   which keeps its theme's contrast (themes.test.ts). */
-.upnext .row.autoplay .row-art {
+/* As tall as the screen, so it doesn't change size as songs come and go; it opens and closes at
+   once, like every screen (no slide, no fading scrim). Its head stays, the list scrolls. */
+.sheet-wrap.upnext-wrap,
+.sheet-wrap.upnext-wrap :is(.scrim, .sheet.upnext-sheet) {
+  transition: none;
+}
+.upnext-sheet {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom));
+  padding: 0;
+  overflow: hidden;
+}
+.upnext-head {
+  flex: none;
+  align-items: flex-start;
+  margin: 0;
+  padding: 6px 4px 2px var(--gutter);
+}
+.upnext-title {
+  flex: 1;
+  min-width: 0;
+  padding-top: 10px;
+}
+/* "Playing from <list>": a long name wraps, and one with no space in it breaks rather than leave the sheet. */
+.upnext-title .section-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.upnext-save {
+  min-height: 44px;
+  margin-left: -4px;
+}
+.upnext-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+/* At the bottom, room for a message (Toasts.tsx) and the button back to the song playing under the last row. */
+.upnext-scroll > .list {
+  padding-bottom: calc(18px + 48px + 24px);
+}
+/* Back to the song playing: back-to-top's button (ui/ui.css) at the bottom edge of the sheet, where a toast goes. */
+.upnext-sheet .totop {
+  bottom: 18px;
+}
+.upnext .row {
+  padding-right: 6px;
+}
+/* D10: the playing row has the pressed-row tint behind it, besides its bar and accent title. */
+.upnext .row.is-current {
+  background: var(--press);
+}
+/* The played rows (50 at most) and the playing one are always laid out, whatever their height (an
+   "On phone" tag, a large font): the list opens with the playing song exactly at the top, and the
+   jump back to it lands there. */
+.upnext .list > .row:is(.played, .is-current) {
+  content-visibility: visible;
+}
+/* Played songs dimmed: their text in the theme's dim colour, which keeps its contrast (themes.test.ts). */
+.upnext .row.played :is(.row-title, .row-artist) {
+  color: var(--color-fg-dim);
+}
+/* Played songs and suggestions: the artwork a little dimmed. */
+.upnext .row:is(.played, .autoplay) .row-art {
   opacity: 0.72;
 }
-.upnext-label.auto {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.upnext-label.auto::before {
-  content: '~ ';
-}
-
-/* [Save queue as playlist]: under the Queue heading, left-aligned with it. */
-.upnext-save {
+/* The Autoplay row: a rule across the list with the setting's switch, above the suggestions. */
+.upnext-auto {
+  list-style: none;
   display: flex;
-  margin: -6px var(--gutter) 0;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 6px 12px 6px var(--gutter);
+  border-top: 1px dashed var(--color-border);
 }
-.upnext-save .link-btn {
-  margin-left: -4px;
+.upnext-auto-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.upnext-more {
+  list-style: none;
+  padding: 10px var(--gutter);
+}
+.upnext-empty {
+  padding: 4px var(--gutter) 12px;
 }

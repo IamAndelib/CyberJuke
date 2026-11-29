@@ -28,7 +28,7 @@ const SHUFFLE = 'Jukebox shuffle';
 export const shuffleLabel = (genre: string | null): string => (genre ? `${SHUFFLE} · ${genre}` : SHUFFLE);
 
 /** A Jukebox shuffle's genre, by its label: null for the whole Jukebox, undefined for any other list. */
-export function shuffleGenre(label: string | undefined): string | null | undefined {
+function shuffleGenre(label: string | undefined): string | null | undefined {
   if (label === SHUFFLE) return null;
   return label?.startsWith(`${SHUFFLE} · `) ? label.slice(SHUFFLE.length + 3) : undefined;
 }

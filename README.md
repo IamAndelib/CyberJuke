@@ -25,7 +25,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 
 | | | |
 |:-:|:-:|:-:|
-| <img src="media/screenshots/home.png" width="230" alt="Home"><br>**Home**: the latest Jukebox posts, genre filters and Shuffle | <img src="media/screenshots/now-playing.png" width="230" alt="Now Playing"><br>**Now Playing**: big artwork, seek, shuffle, repeat, like | <img src="media/screenshots/up-next.png" width="230" alt="Queue"><br>**Queue**: what played, the playing song, your queue, then autoplay |
+| <img src="media/screenshots/home.png" width="230" alt="Home"><br>**Home**: the latest Jukebox posts, genre filters and Shuffle | <img src="media/screenshots/now-playing.png" width="230" alt="Now Playing"><br>**Now Playing**: big artwork, seek, shuffle, repeat, like | <img src="media/screenshots/up-next.png" width="230" alt="Up next"><br>**Up next**: what played, the playing song, what's next, then Autoplay |
 | <img src="media/screenshots/lyrics.png" width="230" alt="Lyrics"><br>**Synced lyrics**: tap the artwork, in any language | <img src="media/screenshots/artist.png" width="230" alt="Artist page"><br>**Artist pages**: what people shared, then the discography | <img src="media/screenshots/genre.png" width="230" alt="Genre page"><br>**Genres**: every genre, with Play and Shuffle |
 | <img src="media/screenshots/search.png" width="230" alt="Search"><br>**Search**: the whole Jukebox, typo-tolerant, or Global | <img src="media/screenshots/here-search.png" width="230" alt="Here search on the Genres tab"><br>**Here**: search just the page you're on | <img src="media/screenshots/library.png" width="230" alt="Library"><br>**Library**: liked tracks, playlists and recently played |
 | <img src="media/screenshots/radio.png" width="230" alt="Signal Radio"><br>**Signal Radio**: hyphen8d's curated stations, played on and on | | |
@@ -51,7 +51,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 - **Gapless playback** (on by default): the next track is readied while this one plays, so they follow without a pause. Off, it loads only when this one ends, so a skip costs little data.
 - **Picks up where you left off**: the app opens on what you last played, paused at the same spot, even after Android stopped it.
 - **Update notices** (off until you turn them on): Settings → Updates checks for a new release once a day (or when you tap Check now) and shows it in Settings with a download link. Installs from F-Droid update through F-Droid instead.
-- **Now Playing**: seek, shuffle, repeat, like, synced lyrics, share, "Playing from …", and the whole queue: what played (folded under [+] Played), the playing song and what's next, each one movable, removable and a tap away.
+- **Now Playing**: seek, shuffle, repeat, like, synced lyrics, share, "Playing from …", and Up next, the whole queue in one list: what played, the playing song and what's next (movable), each one removable and a tap away, with an Autoplay switch above the suggestions.
 - **"Posted by @user"** opens the original post on Cyberspace, so you can see what the poster wrote and reply.
 - **Undo** for unlike, unfavourite, removing from Up next, adding a song to a playlist or taking one out, removing a local folder, and clearing history or recent searches. Any message at the bottom can be swiped away, left or right.
 - **NSFW** posts are hidden unless you turn them on.

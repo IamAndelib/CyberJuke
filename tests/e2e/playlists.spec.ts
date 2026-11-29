@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
+import { openLibrary, openNowPlaying, openUpNext, seedStorage, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -235,7 +235,7 @@ test.describe('adding songs', () => {
     await seedStorage(page, seeded([]));
     await start(page);
     await page.getByTestId('track-play').nth(2).click();
-    await openNowPlaying(page);
+    await openUpNext(page);
     // Type as soon as the field is in the page, before the browser paints it (a quick typist, a busy phone).
     await page.evaluate(() => {
       new MutationObserver((_, mo) => {
@@ -262,7 +262,8 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled · Repeat queue');
+    await expect(page.getByTestId('np-repeat')).toHaveAttribute('data-mode', 'all');
+    await openUpNext(page);
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string }; previous: { id: string }[]; upNext: { id: string }[] } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
@@ -285,7 +286,7 @@ test.describe('adding songs', () => {
     await start(page);
     await openPlaylist(page, 'Big');
     await page.locator('[data-testid="track-play"]:visible').nth(2).click();
-    await openNowPlaying(page);
+    await openUpNext(page);
     const current = (await page.getByTestId('np-title').textContent())!.trim();
     await page.getByTestId('upnext-save').click();
     await page.getByTestId('name-input').fill('Everything');
@@ -306,11 +307,11 @@ test.describe('adding songs', () => {
     await start(page);
     await openPlaylist(page, 'Big');
     await page.getByTestId('pl-shuffle').click();
-    await openNowPlaying(page);
+    await openUpNext(page);
     // 50 songs on, then 10 more: Up next shows only the last 50 played.
     const rows = page.locator('[data-testid="upnext-row"][data-section="list"] .row-main');
     await rows.nth(49).click();
-    await expect(page.getByTestId('upnext-played-fold')).toContainText('50+');
+    await expect(page.getByTestId('upnext-played')).toHaveCount(50);
     await rows.nth(9).click();
     const queue = (await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[] } }).__cyberjukeQueue())).queue;
     expect(queue).toHaveLength(200);

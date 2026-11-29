@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openNowPlaying, openSearch, openSettings, start, openLibrary } from '../helpers';
+import { openNowPlaying, openUpNext, openSearch, openSettings, start, openLibrary } from '../helpers';
 
 // U3: press feedback the way Android's View shows it (ui/press.ts).
 
@@ -219,11 +219,15 @@ for (const { name, open, target } of [
 // These are taken away by their own tap (a row that moves or goes, a panel that replaces
 // them, a list that empties): the press shows for a moment first (afterPress).
 const upNextRow = (p: Page, n: number) => p.getByTestId('upnext-row').nth(n);
+const taggedUpNext = async (p: Page) => {
+  await tagged(p);
+  await openUpNext(p);
+};
 for (const { name, open, target } of [
-  { name: "Up next's ↑", open: tagged, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-up') },
-  { name: "Up next's ↓", open: tagged, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-down') },
-  { name: "Up next's ✕", open: tagged, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-remove') },
-  { name: 'an Up next row (plays it)', open: tagged, target: (p: Page) => upNextRow(p, 1).locator('.row-main') },
+  { name: "Up next's ↑", open: taggedUpNext, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-up') },
+  { name: "Up next's ↓", open: taggedUpNext, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-down') },
+  { name: "Up next's ✕", open: taggedUpNext, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-remove') },
+  { name: 'an Up next row (plays it)', open: taggedUpNext, target: (p: Page) => upNextRow(p, 1).locator('.row-main') },
   { name: 'the art (opens the lyrics)', open: tagged, target: (p: Page) => p.getByTestId('np-art') },
   { name: 'a recent search', open: withRecentSearches, target: (p: Page) => p.getByTestId('recent-search').first() },
   { name: '[Clear all] in recent searches', open: withRecentSearches, target: (p: Page) => p.getByTestId('recent-clear') },

@@ -1,6 +1,6 @@
 import { expect, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { nextFrame, openNowPlaying, openSearch, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
+import { closeUpNext, nextFrame, openNowPlaying, openSearch, openUpNext, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
 
 /**
  * The repository's media (README highlights, theme gallery, social card): one shot per
@@ -46,7 +46,7 @@ test.describe('README highlights', () => {
     await open(page, 'dark', { localMusic: true, version: 3 });
     await shot(page, 'media-01-home');
 
-    // Something liked and queued, then a radio from Home: Up next shows all three parts.
+    // Two songs liked, then a radio from Home with two songs queued: Up next shows the radio's songs and the queued ones in one list.
     for (const i of [2, 4]) {
       await page.getByTestId('track-more').nth(i).click();
       await page.getByTestId('menu-like').click();
@@ -59,13 +59,13 @@ test.describe('README highlights', () => {
     await openNowPlaying(page);
     await settle(page);
     await shot(page, 'media-02-now-playing');
-    await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await openUpNext(page);
     await expect(page.getByTestId('upnext-row').first()).toBeVisible();
     await settle(page);
     await shot(page, 'media-03-up-next');
+    await closeUpNext(page);
 
     await setLyricsMode(page, 'english');
-    await page.getByTestId('now-playing').locator('.np-scroll').evaluate((el) => el.scrollTo(0, 0));
     await page.getByTestId('np-lyrics-toggle').click();
     await expect(page.getByTestId('np-lyrics')).not.toHaveAttribute('data-kind', 'loading');
     await settle(page);
