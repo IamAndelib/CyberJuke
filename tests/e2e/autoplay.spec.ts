@@ -518,7 +518,7 @@ test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) 
   await expect(page.getByTestId('np-title')).toHaveText(titles[7]);
   expect((await expectStable(() => queueState(page), 1500)).autoplay).toEqual([]);
   await expect(page.getByTestId('upnext-row')).toHaveCount(0);
-  await expect(page.getByTestId('up-next')).toContainText('Autoplay is off.');
+  await expect(page.getByTestId('up-next')).toContainText('Autoplay is off. ⋯ → Play next plays a track next.');
   expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(0);
   await expect(page.getByTestId('np-next')).toBeDisabled();
 });
