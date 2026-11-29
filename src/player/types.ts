@@ -183,7 +183,7 @@ export interface Player {
   setShuffle(enabled: boolean): Promise<void>;
   setRepeat(mode: RepeatMode): Promise<void>;
   move(from: number, to: number, expectId?: string): Promise<void>;
-  /** ✕ (J2); the playing track too, then the next plays. Resolves with an Undo token for restore, 0 for none. */
+  /** ✕ (J2); the playing track too, then the next one takes its place. Resolves with an Undo token for restore, 0 for none. */
   remove(index: number, expectId?: string): Promise<number>;
   /** Remove every item with one of these ids (signing out: members-only tracks, K5); with `autoOnly`, only the autoplay ones. */
   removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void>;

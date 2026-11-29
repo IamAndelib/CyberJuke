@@ -290,7 +290,8 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * Every entry with one of these ids goes (with `autoOnly`, every autoplay one), the current one too (then the next
-   * slides in), and so does a pending Undo of one (a sign-out's members-only song can't come back). Returns whether the current entry changed.
+   * slides in), and so does a pending Undo of one. Callers send the ids still queued: a ✕'d song with no copy left keeps
+   * its Undo, and signing out dismisses those toasts (stores/account). Returns whether the current entry changed.
    */
   removeIds(ids: ReadonlySet<string>, autoOnly = false): boolean {
     const current = this.entries[this.i];
