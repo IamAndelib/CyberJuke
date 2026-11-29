@@ -7,7 +7,8 @@
  *    one isn't saved, 'unsaved' for a liked song, 'offline' for anything else;
  *  - Next while a saved song is ahead (native goes to it, past the unsaved ones: OfflineNext.kt),
  *    Previous and a tap in Up next only onto a saved song ('unsaved' for a liked one);
- *  - with nothing loaded, Play next and Add to queue start a list (the players do), so the list rule;
+ *  - with nothing loaded, Play next and Add to queue start a list (the players do), so the list rule
+ *    (not before native's first state: they go to it, a queue edit, as its queue may be a restored session);
  *  - resuming the current track (Play, or the play/pause button while paused) only when it plays
  *    offline ([playsOffline]): saved, or with audio loaded ahead (native plays from its buffer
  *    and says "Signal lost…" if that runs out). The track the app reopens on has none loaded:
@@ -17,7 +18,7 @@
 import { UP_NEXT_MAX } from '../core/guards';
 import type { Track } from '../data/model';
 import { isSaved, savedQueue } from '../stores/savedOffline';
-import { livePosition, wantsPlay, type Player, type PlayerState } from './types';
+import { isEmpty, livePosition, wantsPlay, type Player, type PlayerState } from './types';
 
 /** P1: Previous before 5 s goes to the song before, from then on it starts this one again (the queue's prev). */
 const PREV_RESTARTS_MS = 5000;
@@ -86,15 +87,14 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     if (q) return p.playList(q.tracks, q.start, ctx, opts);
     return refused(why(tracks[start]));
   };
-  const empty = () => p.state.peek().index < 0;
   return {
     ...p,
     play: () => resume(() => p.play()),
     // Playing (or waiting for the network to resume), it pauses: always.
     toggle: () => (wantsPlay(p.state.peek()) ? p.toggle() : resume(() => p.toggle())),
     playList,
-    playNext: (tracks) => (empty() ? playList(tracks, 0) : p.playNext(tracks)),
-    addToQueue: (tracks) => (empty() ? playList(tracks, 0) : p.addToQueue(tracks)),
+    playNext: (tracks) => (isEmpty(p.state.peek()) ? playList(tracks, 0) : p.playNext(tracks)),
+    addToQueue: (tracks) => (isEmpty(p.state.peek()) ? playList(tracks, 0) : p.addToQueue(tracks)),
     next: () => {
       const s = p.state.peek();
       return o.online() || savedAhead(s, o.saved()) ? p.next() : refused(why(s.upNext[0]?.track));

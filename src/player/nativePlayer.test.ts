@@ -92,9 +92,19 @@ describe('NativePlayer: Play next and Add to queue', () => {
     expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
     expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
     const empty = new NativePlayer();
+    emit('state', state({ isPlaying: false, index: -1, trackId: null, seedId: null, queueIds: [], upNextIds: [], upNextKinds: '' }));
     await empty.playNext([tr('D'), tr('E')]);
     expect(fake.plugin.setQueue).toHaveBeenCalledWith(expect.objectContaining({ tracks: [toNative(tr('D')), toNative(tr('E'))], startIndex: 0 }));
     expect(fake.plugin.playNext).toHaveBeenCalledTimes(1);
+  });
+
+  it("before native's first state, each goes to native, which knows whether its queue (a restored session) is empty", async () => {
+    const p = new NativePlayer();
+    await p.playNext([tr('B')]);
+    await p.addToQueue([tr('C')]);
+    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
+    expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
+    expect(fake.plugin.setQueue).not.toHaveBeenCalled();
   });
 });
 

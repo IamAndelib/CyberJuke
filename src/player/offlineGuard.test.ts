@@ -216,6 +216,20 @@ describe('offlineGuard', () => {
     }
   });
 
+  it("before the player has its first state (native, reopened on a restored session), Play next and Add to queue go to it, online or offline", async () => {
+    const [a, b] = ['a', 'b'].map(t);
+    for (const add of ['playNext', 'addToQueue'] as const) {
+      const { inner, p, refused, offline } = setup({ synced: false }, [a.ytId]);
+      await p[add]([b]);
+      offline();
+      await p[add]([a]);
+      await p[add]([b]);
+      expect(inner[add]).toHaveBeenCalledTimes(3);
+      expect(inner.playList).not.toHaveBeenCalled();
+      expect(refused).not.toHaveBeenCalled();
+    }
+  });
+
   it('offline, Next, Previous and Up next go only onto a saved song', async () => {
     const [a, b, c] = ['a', 'b', 'c'].map(t);
     const state: Partial<PlayerState> = { queue: [a, b, c], index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }] };
