@@ -118,7 +118,7 @@ History is `entries[0 until current]`; there is no separate heard set.
   - Jukebox suggestions come from the cached catalog; a Global song's suggestions are its radio.
 - A2. **Endless queues, with repeat off:** the next 25 list songs (the radio, the station's next round, more random songs) load when 5 or fewer songs are left after the playing one (InnerTune).
 - A3. **Turning Autoplay off** removes the upcoming autoplay songs and loads none. It never touches an endless queue.
-  - Maintainer's decision (2026-11-30, D17): Settings → Autoplay says "A song you tap on Home or in Search, a station and Shuffle always keep going.", not "A radio or a station".
+  - Maintainer's decision (2026-11-30, D17): Settings → Autoplay says "A song you tap on Home or in Search, a station and Home's Shuffle always keep going." (Claude made it "Home's Shuffle" overnight: a Shuffle on Liked, an album or a playlist starts a list.), not "A radio or a station".
 
 **Previous and the end**
 - P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(4_999)`, because Media3 goes back while the position is at most that value.
