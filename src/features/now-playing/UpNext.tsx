@@ -111,7 +111,7 @@ export function removeWithUndo(it: UpItem): void {
   if (s.queue[it.index]?.id !== it.track.id) return;
   // Removing the playing song plays the next one, else the one before (J2), which native shows a
   // moment later: the Undo stays while either plays.
-  const playing = [s.current, it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current].map((t) => t?.id ?? null);
+  const after = it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current;
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
   toast('Removed from queue', undefined, {
@@ -124,7 +124,7 @@ export function removeWithUndo(it: UpItem): void {
         await player.restore(r);
         glowRow('queue', it.track.id);
       }),
-    stale: () => playContext.value !== ctx0 || !playing.includes(currentId.value),
+    stale: () => playContext.value !== ctx0 || (currentId.value !== s.current?.id && currentId.value !== after?.id),
     ...(it.track.membersOnly && { membersOnly: true }),
   });
 }
