@@ -660,9 +660,13 @@ test("Up next is one list: played songs, the playing song, what's next, then Aut
   const listTitle = page.locator('[data-testid="upnext-row"][data-section="list"] .row-title').first();
   expect(await color(page.getByTestId('upnext-played').first().locator('.row-title'))).not.toBe(await color(listTitle));
   expect(await color(page.getByTestId('upnext-current').locator('.row-title'))).not.toBe(await color(listTitle));
-  // D10: the playing row has the pressed-row tint behind it.
-  const bg = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(await bg(page.getByTestId('upnext-current'))).not.toBe(await bg(page.locator('[data-testid="upnext-row"][data-section="list"]').first()));
+  // D16: the playing row is outlined, with nothing behind its text.
+  const style = (l: Locator) => l.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, shadow: getComputedStyle(el).boxShadow }));
+  const playing = await style(page.getByTestId('upnext-current'));
+  const other = await style(page.locator('[data-testid="upnext-row"][data-section="list"]').first());
+  expect(playing.bg).toBe(other.bg);
+  expect(playing.shadow).toMatch(/inset/);
+  expect(other.shadow).toBe('none');
   // The playing one is marked as in every list: current, with the visualiser on its art.
   await expect(page.getByTestId('upnext-current').locator('[aria-current="true"]')).toHaveCount(1);
   await expect(page.getByTestId('upnext-current').locator('.row-art-badge')).toBeVisible();

@@ -648,9 +648,11 @@ button.lyr-line {
 .upnext .row {
   padding-right: 6px;
 }
-/* D10: the playing row has the pressed-row tint behind it, besides its bar and accent title. */
+/* D16: the playing row is outlined in the accent, besides its bar and accent title. No tint behind it: one
+   faint enough to keep its text at 4.5:1 in every theme doesn't show (themes.test.ts). */
 .upnext .row.is-current {
-  background: var(--press);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  border-radius: var(--radius);
 }
 /* The played rows (50 at most) and the playing one are always laid out, whatever their height (an
    "On phone" tag, a large font): the list opens with the playing song exactly at the top, and the
