@@ -2,32 +2,35 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-30
+
 ### Added
-- In a long Up next, an arrow button (like back to top) appears once you've scrolled down past the song playing; tap it to jump back up to it.
 - **Play next** in a song's ⋯ menu, above **Add to queue**, puts the song right after the one playing; songs you play next one after another play the last one first. With nothing playing, it plays the song.
+- Press and hold any song in Up next, a suggestion, one already played or the one playing too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**, unless it is the only song in the queue. Removing the song playing lets the next one take its place.
+- In a long Up next, an arrow button (like back to top) appears once you've scrolled down past the song playing; tap it to jump back up to it.
+- After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 
 ### Changed
 - Up next has a sheet of its own: **Up next**, below the player's controls, opens it at the song playing, with the songs that played above it, dimmed, and what's next below. Now Playing shows just the player.
-- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings. An **Autoplay** row, with the same switch as Settings → Autoplay, comes after your list's songs, with the suggestions below it, and a suggestion you add or play next joins your list. ↑ and ↓ work while shuffled too.
-- **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
-- After you delete a playlist, **Undo** brings it back where it was, with all its songs.
-- A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
-- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
-- After ↑ or ↓ in the queue, or **Undo** in the queue, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; a screen reader says it ("Moved to 3 of 25", "Back at 3 of 25").
+- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings, and its heading no longer says "· Shuffled · Repeat". For a list such as an album or a playlist, an **Autoplay** row, with the same switch as Settings → Autoplay, comes after its last song, with the suggestions below it; a list longer than the 50 songs Up next shows ends with "…and N more" until its end is in view. ↑ and ↓ work while shuffled too, and a tap further down plays that song; the ones before it count as played.
+- **Add to queue** puts the song after the rest of the list you're playing, before the suggestions, instead of next; to hear a song next, use **Play next**. A suggestion you add or play next joins your list.
 - Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song. Songs you play next or add to the queue while shuffled keep their place: next, or before the suggestions.
-- A tap further down Up next plays that song; the ones before it count as played.
-- Starting something new replaces the whole queue, with Shuffle off unless you start it with **Shuffle**.
-- **Add to queue** puts the song after the rest of the list you're playing, before the suggestions, instead of next. To hear a song next, use **Play next**.
-- **Undo** after ✕ in the queue puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
-- Previous restarts the song after 5 seconds.
-- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
-- Press and hold any song in Up next, a suggestion, one already played or the one playing too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**. Removing the song playing lets the next one take its place.
-- Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
+- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
+- Starting something new replaces the whole queue, with Shuffle off unless you start it with **Shuffle**.
+- **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
+- Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
+- **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
+- After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
+- **Save queue as playlist** saves the whole queue, in play order, not only the 100 or so songs Up next shows.
+- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
+- A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
+- **Settings → About → Credits** names Metrolist, whose queue the player follows.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
-- After you tap a suggestion in the queue and go back with Previous, your list's songs stay your list's songs instead of turning into suggestions.
+- After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay your list's, above the Autoplay row, instead of turning into suggestions.
+- Turning off NSFW now removes NSFW songs the app lined up anywhere in the queue, not only the first 50.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
