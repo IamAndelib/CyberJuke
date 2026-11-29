@@ -557,6 +557,10 @@ Runs on `claude/play-next` after Task 2.1. Each item has a test that fails witho
 
 ### Task 4.1: The flat Up next (U1, U2)
 
+**From the maintainer's Preview feedback (2026-11-29), part of this task:**
+- **F1.** The Autoplay row says just **Autoplay**: no "· similar to <song>". Now Playing's "Playing from" line while an autoplay song plays also says just "Autoplay". Shorten `autoplayLabel` everywhere, and delete its station and "More random picks" branches, which only 1.4.0-restored sessions reach now.
+- **F2.** A suggestion added with Add to queue or Play next appears in the one list, with no "Next from" heading: right before the Autoplay row (Add to queue) or right after the playing song (Play next). e2e: play an album with suggestions showing, ⋯ → Add to queue on a suggestion → its row sits directly above `upnext-autoplay`, and no "Next from" text exists.
+
 **Files:** `src/features/now-playing/UpNext.tsx`, `now-playing.css`, `src/player/types.ts`, `src/player/index.ts` (`upNextSections` → `upNextRows`); tests `types.test.ts`, e2e `autoplay.spec.ts`, `player.spec.ts`, `scrolling.spec.ts`, `press.spec.ts`, `motion.spec.ts`, `playlists.spec.ts`, `tests/screenshots/screens.spec.ts`
 
 **Interfaces:**
