@@ -1,7 +1,6 @@
 import { effect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
-  autoplayLabel,
   canSkipNext,
   currentAuto,
   currentId,
@@ -720,14 +719,13 @@ function NpControls() {
 }
 
 /**
- * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or
- * for an autoplay track what autoplay plays ("Autoplay · similar to …", as Up next calls it).
- * No count of songs (U3): inserts and suggestions make "3 of 50" meaningless.
+ * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or just
+ * "Autoplay" for a suggestion (U3). No count of songs: inserts and suggestions make "3 of 50" meaningless.
  */
 function NpFrom() {
   const ctx = playContext.value;
   const auto = currentAuto.value;
-  const from = !ctx?.label ? '' : auto ? autoplayLabel.value : `Playing from ${ctx.label}`;
+  const from = !ctx?.label ? '' : auto ? 'Autoplay' : `Playing from ${ctx.label}`;
   return (
     <span class="np-from" data-testid="np-from">
       <Marquee text={from} />

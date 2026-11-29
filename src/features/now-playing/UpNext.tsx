@@ -1,7 +1,7 @@
 import { Fragment } from 'preact';
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { autoplayLabel, currentId, currentPlaysOffline, currentTrack, isPlaying, player, playContext, previousTracks, repeatMode, shuffleOn, upNextSections, type PlayContext, type UpItem, type UpNextKind } from '../../player';
+import { currentId, currentPlaysOffline, currentTrack, isPlaying, player, playContext, previousTracks, repeatMode, shuffleOn, upNextSections, type PlayContext, type UpItem, type UpNextKind } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings } from '../../stores/library';
@@ -258,7 +258,7 @@ export function UpNext() {
       );
     });
 
-  const titles = { list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: autoplayLabel.value };
+  const titles = { list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const played = previousTracks.value;

@@ -511,16 +511,15 @@ test('Now Playing says where the music comes from; a list says so, with no count
   await page.locator('[data-testid="genre-play-all"]:visible').click();
   await openNowPlaying(page);
   await expect(from).toHaveText(`Playing from ${genre}`);
-  const seed = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-shuffle').click();
   await expect(from).toHaveText(`Playing from ${genre}`);
   await page.getByTestId('np-shuffle').click();
   await expect(from).toHaveText(`Playing from ${genre}`);
-  // After the list, a suggestion: what autoplay plays, as Up next calls it.
+  // After the list, a suggestion: just "Autoplay" (U3).
   await toListEnd(page);
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
   await page.getByTestId('np-next').click();
-  await expect(from).toHaveText(`Autoplay · similar to ${seed}`);
+  await expect(from).toHaveText('Autoplay');
 });
 
 /** Tiles in a grid once it's whole (it fills in idle time after its first screen). */

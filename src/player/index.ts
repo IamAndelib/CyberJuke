@@ -25,10 +25,9 @@ import { OFFLINE } from '../core/offlineText';
 import { exposeForTests } from '../core/testHooks';
 import { isLocal, type Track } from '../data/model';
 import { isSaved, savedOffline, savedTracks } from '../stores/savedOffline';
-import { createAutoplay, shuffleGenre, type Autoplay } from './autoplay';
+import { createAutoplay, type Autoplay } from './autoplay';
 import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
-import { stationPlaying } from './radio';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
 import { endless, nsfwAutoplayIds, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
@@ -160,21 +159,6 @@ export const previousTracks = computed<UpItem[]>(() => {
   const next = state.value.previous.map((u) => ({ track: u.track, index: u.index }));
   return sameItems(lastPrevious, next) ? lastPrevious : (lastPrevious = next);
 });
-
-/**
- * What autoplay's tracks are, for Up next's heading and Now Playing while one plays: a station's
- * next rounds, a Jukebox shuffle's more random picks, or songs similar to the seed.
- */
-export const autoplayLabel = computed(() => {
-  const ctx = playContext.value;
-  const seed = upNextSections.value.seed;
-  const station = stationPlaying(ctx, seed?.id);
-  if (station) return `More from ${station.callsign}`;
-  const genre = shuffleGenre(ctx?.label);
-  if (genre !== undefined) return `More random picks from ${genre ?? 'the Jukebox'}`;
-  return seed?.title ? `Autoplay · similar to ${seed.title}` : 'Autoplay';
-});
-
 
 function sameItems(a: UpItem[], b: UpItem[]): boolean {
   return a.length === b.length && a.every((x, i) => x.track === b[i].track && x.index === b[i].index);
