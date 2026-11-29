@@ -670,9 +670,9 @@ test("Up next is one list: played songs, the playing song, what's next, then Aut
   // The playing one is marked as in every list: current, with the visualiser on its art.
   await expect(page.getByTestId('upnext-current').locator('[aria-current="true"]')).toHaveCount(1);
   await expect(page.getByTestId('upnext-current').locator('.row-art-badge')).toBeVisible();
-  // TalkBack hears which row plays, as the other rows say ", played" or ", autoplay".
+  // TalkBack hears which row plays, as the other rows say ", played" or ", autoplay" (a role-less row has no name: its text is read).
   const artist = (await page.getByTestId('upnext-current').locator('.row-artist').textContent())!.trim();
-  await expect(page.getByTestId('upnext-current').locator('.row-main')).toHaveAccessibleName(`${titles[2]} by ${artist}, playing`);
+  expect(await page.getByTestId('upnext-current').ariaSnapshot()).toBe(`- listitem: ${titles[2]} ${artist} , playing`);
   await expect(page.getByTestId('upnext-autoplay')).toHaveText(/^Autoplay/);
   await expect(page.getByTestId('upnext-title')).toHaveText(/^Playing from \S/);
   const sheet = page.getByTestId('upnext-sheet');
