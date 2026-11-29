@@ -491,6 +491,13 @@ describe('NativePlayer: starting a list', () => {
     expect(toasts.value.map((t) => t.text)).toContain("Can't play this track");
   });
 
+  it('an endless queue starts the same way: a station whose first song is unplayable starts at the next one', async () => {
+    const p = new NativePlayer();
+    await p.playList([tr('bad', { ytId: 'nope' }), tr('B'), tr('C')], 0, { label: 'Signal Radio · Cipher', mode: 'radio' });
+    expect(fake.plugin.setQueue.mock.calls[0][0]).toMatchObject({ startIndex: 0, tracks: [toNative(tr('B')), toNative(tr('C'))] });
+    expect(p.state.value.current?.id).toBe('B');
+  });
+
   it('a shuffled start sends shuffle: true; any other start, shuffle: false (S1, SH1)', async () => {
     const p = new NativePlayer();
     await p.playList([tr('A'), tr('B'), tr('C')], 1, { label: 'Liked', mode: 'list' }, { shuffle: true });

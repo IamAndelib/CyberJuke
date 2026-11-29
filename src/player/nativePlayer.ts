@@ -283,9 +283,9 @@ export class NativePlayer implements Player {
   async playList(all: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean }): Promise<void> {
     // Native refuses the whole list over one bad id: drop those, keeping the start track's place.
     const at = Math.max(0, Math.min(startIndex, all.length - 1));
-    // A list starts at the tapped track, or the next one that plays; a radio at its own first song.
-    const start = ctx.mode === 'radio' ? all[at] : all.find((t, j) => j >= at && isPlayable(t));
-    const ok = start && isPlayable(start) ? playable(all) : [];
+    // It starts at the tapped track, or the next one that plays (a station's round too).
+    const start = all.find((t, j) => j >= at && isPlayable(t));
+    const ok = start ? playable(all) : [];
     if (!ok.length) {
       if (all.length) toast("Can't play this track");
       return;
