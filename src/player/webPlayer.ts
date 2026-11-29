@@ -479,7 +479,7 @@ export class WebPlayer implements Player {
   }
 
   async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids]);
+    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids, opts ?? {}]);
     await this.edit(() => this.q.removeIds(new Set(ids), opts?.autoOnly));
   }
 

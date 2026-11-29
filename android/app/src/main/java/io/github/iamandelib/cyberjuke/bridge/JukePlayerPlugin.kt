@@ -679,7 +679,7 @@ class JukePlayerPlugin : Plugin() {
         if (ids.isEmpty()) return call.resolve()
         val args = Bundle().apply {
             putStringArrayList(QueueCommands.ARG_IDS, ArrayList(ids))
-            putBoolean(QueueCommands.ARG_AUTO_ONLY, call.getBoolean("autoOnly", false) == true)
+            putBoolean(QueueCommands.ARG_AUTO_ONLY, call.getBoolean("autoOnly", false) ?: false)
         }
         withController(call) { c ->
             sendCommand(call, c, QueueCommands.REMOVE_IDS, args) { mc, _ ->
