@@ -26,7 +26,7 @@
 <p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (the track list, MP3 covers and the login if you sign in), YouTube (audio, artwork, Global search, artist pages and Global radio), latex.gg (Jukebox MP3s) and LRCLIB (lrclib.net) for lyrics. (Installed from GitHub, it can also ask GitHub once a day for a new release, if you turn that on; never from F-Droid.) Your library, history and saved songs stay on the phone, outside backups; your settings may go into your own Android backup.</p>
 
 <p><b>YouTube and NewPipe</b></p>
-<p>Most Jukebox tracks are YouTube links (some are MP3s). CyberJuke plays the audio with NewPipeExtractor, the library behind NewPipe, and Media3/ExoPlayer. Hence its NonFreeNet anti-feature. It means:</p>
+<p>Most Jukebox tracks are YouTube links (some are MP3s). CyberJuke plays the audio with NewPipeExtractor, the library behind NewPipe, and Media3/ExoPlayer. That's why it has the NonFreeNet anti-feature. It means:</p>
 <ul>
 <li>When YouTube changes something, playback can stop working for everyone until NewPipeExtractor and CyberJuke are updated.</li>
 <li>YouTube sometimes limits requests from a network (VPNs, Tor and some mobile networks more often). CyberJuke switches to IPv4 by itself (YouTube flags IPv6 more often) and retries; if it is still refused, it pauses instead of skipping, says how long, and resumes by itself after a short wait.</li>
