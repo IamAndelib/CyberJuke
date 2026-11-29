@@ -272,19 +272,16 @@ internal class NativeQueue<T>(
 
     /**
      * Turns the host's playlist, [before], into the model's entries ([mirrorItems], unless they are
-     * the same: then only the current index moved). Then the current item: the model's if it
-     * changed, else the host's (the player may have gone on by itself, at a song's end, before its
-     * transition reached [onTransition]).
+     * the same: then only the current index moved). Then the model's current item plays, if it
+     * changed. If it didn't, the host still plays it at the model's index: moves keep the playing
+     * item, and an edit removes or replaces it only when the model does. A song's end reaches the
+     * model before any edit (Media3 tells the listeners as the player moves on: [onTransition]).
      */
     private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
         val after = model.entries
         if (after !== before) mirrorItems(before, after, playing)
         val now = after.getOrNull(model.currentIndex) ?: return
-        if (now.key != playing) {
-            if (host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
-        } else {
-            model.currentIndex = host.currentIndex
-        }
+        if (now.key != playing && host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
     }
 
     /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the autoplay tags. */
