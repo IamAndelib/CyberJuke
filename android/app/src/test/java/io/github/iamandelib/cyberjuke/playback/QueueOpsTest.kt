@@ -264,4 +264,18 @@ class QueueOpsTest {
         // Unknown ids: nothing happens.
         assertEquals(NativeQueue.Removal(0, stopped = false), r.queue.removeIds(setOf("x")))
     }
+
+    @Test
+    fun removeIdsAutoOnlyOfThePlayingSuggestionGoesOnToTheListSongAfterIt() {
+        // NSFW off with an NSFW suggestion playing and a list song of an id sent too after it: that one stays and plays.
+        val r = rig(listOf("a", "b"), start = 1)
+        r.queue.addBatch(listOf("s"), auto = true)
+        r.queue.skipTo(2)
+        r.queue.addToQueue(listOf("l"))
+        assertEquals(listOf("a", "b", "s", "l"), r.player.ids)
+        assertEquals(NativeQueue.Removal(1, stopped = false), r.queue.removeIds(setOf("s", "l"), autoOnly = true))
+        assertEquals(listOf("a", "b", "l"), r.player.ids)
+        assertEquals("l", r.playing)
+        r.assertInStep()
+    }
 }

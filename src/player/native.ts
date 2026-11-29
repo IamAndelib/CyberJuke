@@ -71,7 +71,8 @@ export const STALE_INDEX = 'STALE_INDEX';
 /**
  * setQueue, playNext, addToQueue and addAutoplay reject the whole call ("Invalid tracks: track.ytId
  * invalid") when a track has neither a ytId of 11 characters of [A-Za-z0-9_-] nor (with
- * ytId '') an `mp3` matching MP3_URL_RE: filter before calling (hasAudio).
+ * ytId '') an `mp3` matching MP3_URL_RE or, with `local`, a local song's id (`loc:` and 16 hex):
+ * filter before calling (hasAudio).
  * More than BRIDGE_MAX_ITEMS tracks, or a string over BRIDGE_MAX_STRING, is TOO_LARGE.
  * While blocked, setQueue replaces the queue without preparing it (and resolves), and
  * play() is refused when nothing is loaded. trackError is never sent for blocks.
@@ -99,9 +100,12 @@ interface JukePlayerPlugin {
    * the same track playing if nothing moved on since. An unknown token (a new queue started) does nothing.
    */
   restore(o: { removal: number }): Promise<void>;
-  /** K5: remove every item with one of these ids (at most BRIDGE_MAX_ITEMS); the current one skips to the next that stays, or stops. */
-  removeIds(o: { ids: string[] }): Promise<void>;
-  /** J2: ✕, the playing track too (the next one plays). Resolves with the Undo token for restore. */
+  /**
+   * K5: remove every item with one of these ids (at most BRIDGE_MAX_ITEMS); the current one skips to the next that
+   * stays, or stops. `autoOnly`: only the autoplay ones (NSFW off drops a list's suggestions, past Up next's 50 too).
+   */
+  removeIds(o: { ids: string[]; autoOnly?: boolean }): Promise<void>;
+  /** J2: ✕, the playing track too (the next one takes its place). Resolves with the Undo token for restore. */
   removeItem(o: { index: number; expectId?: string }): Promise<{ removal: number }>;
   /** expectId: the id at `from`. */
   moveItem(o: { from: number; to: number; expectId?: string }): Promise<void>;

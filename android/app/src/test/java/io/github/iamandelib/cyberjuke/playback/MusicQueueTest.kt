@@ -158,6 +158,18 @@ class MusicQueueTest {
     }
 
     @Test
+    fun removeIdsDropsAPendingUndoOfASongItRemoves() {
+        val q = queue()
+        q.setQueue(range(4, "l"), 0)
+        val gone = q.removeAt(1)
+        val kept = q.removeAt(1) // l2
+        q.removeIds(setOf("l1"))
+        assertFalse(q.restore(gone))
+        assertTrue(q.restore(kept))
+        assertEquals(listOf("l0", "l2", "l3"), ids(q))
+    }
+
+    @Test
     fun shuffles1500SongsOnAndOffIntoAPermutationWithTheCurrentSongInPlace() {
         val q = queue()
         val list = range(1500, "l")
