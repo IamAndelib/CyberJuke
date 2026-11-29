@@ -806,7 +806,7 @@ export function TrackMenu() {
   const fav = useLiked(t?.id);
   // A track still being looked up (nothing to play yet) can't be queued, shared or liked.
   const known = hasAudio(t);
-  // A local song has nothing to share or open elsewhere: Play next, Add to queue and Like.
+  // A local song has nothing to share or open elsewhere: Play next, Add to queue, Add to playlist and Like.
   const local = isLocal(t);
   // Held on a row of Now Playing's Up next (U3): Remove from queue too, for that row as the queue
   // has it now. Gone from there (it started playing, or the queue moved), the menu closes rather
