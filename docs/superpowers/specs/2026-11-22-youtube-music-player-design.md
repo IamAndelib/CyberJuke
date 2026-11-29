@@ -148,7 +148,7 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
   - Maintainer's decision (2026-11-30, D12): an endless queue (radio) shows no "…and N more": it keeps loading, so Up next just stops at 50.
   - Maintainer's decision (2026-11-30, D10): the playing row also gets the theme's pressed-row background, so it stands out in every theme.
   - Maintainer's decision (2026-11-30, D11): an endless queue with nothing ahead shows "Nothing queued. ⋯ → Play next plays a song next."; a list with Autoplay off shows no extra line, since the switch already says OFF.
-  - Maintainer's decision (2026-11-30, D16): that background (D10) is lighter, about 8%, so the playing row's text passes AA contrast in every theme.
+  - D16 (2026-11-30): the maintainer asked for a fainter tint so the playing row's text passes AA in every theme, but no tint behind the text can (dim text is only 4.6:1 on the plain background in C64, Matrix and Bubblegum). Claude's call, delegated overnight: the playing row has no background; an accent outline, with its bar, the playing icon and the accent title, marks it instead. For the maintainer to confirm.
 - U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue).
 - U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29, D1: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
