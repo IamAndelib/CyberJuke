@@ -8,9 +8,9 @@ const BEHIND = '.app, .np, .upnext-wrap';
  * A sheet that is modal for real while [open]:
  * - what's behind it is inert (no taps, no focus, no scrolling it from under the sheet);
  * - focus moves to its first control (or the one marked `data-autofocus`), and back to whatever
- *   had it when it closes (or, if that has gone, to the first control on its page), as soon as
- *   that is no longer inert (the app behind Now Playing stops being inert a moment after the
- *   sheet starts closing);
+ *   had it when it closes (or, if that has gone, to its sheet's `data-autofocus` or the first
+ *   control on its page or sheet), as soon as that is no longer inert (the app behind Now Playing
+ *   stops being inert a moment after the sheet starts closing);
  * - it only takes pan gestures itself when its content is taller than it (`scrolls`), so
  *   a drag on a short sheet can't hand the scroll to the page behind (Android WebView).
  */
@@ -20,8 +20,8 @@ export function useModal(open: boolean, sheet: { current: HTMLElement | null }, 
     if (!open) return;
     const el = sheet.current;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    // Its page, in case the sheet's action removes it (Library → Clear history).
-    const page = before?.closest<HTMLElement>('.screen') ?? null;
+    // Its page or sheet, in case the sheet's action removes it (Library → Clear history, a row of Up next).
+    const page = before?.closest<HTMLElement>('.screen, [role="dialog"]') ?? null;
     // What's behind is held inert by this sheet too (not what markup makes inert): it is
     // given back only once nothing else holds it (Now Playing under a menu).
     const made = inertBehind
@@ -51,7 +51,9 @@ const FOCUS_BACK_FRAMES = 20;
  * isn't inert, unless the user has put focus somewhere else meanwhile.
  */
 function giveFocusBack(sheet: HTMLElement | null, before: HTMLElement | null, page: HTMLElement | null, frames = FOCUS_BACK_FRAMES): void {
-  const target = before?.isConnected ? before : page?.isConnected ? page.querySelector<HTMLElement>('button:not([disabled]), [href]') : null;
+  // In a sheet, its own place for focus first (Up next: the playing row).
+  const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
+  const target = before?.isConnected ? before : page?.isConnected ? first(page) : null;
   if (!target) return;
   const now = document.activeElement;
   if (now && now !== document.body && !sheet?.contains(now)) return;

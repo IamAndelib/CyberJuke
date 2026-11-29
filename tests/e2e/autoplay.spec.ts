@@ -1006,6 +1006,29 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
 });
 
+test('after ⋯ → Play next or Remove from queue on an Up next row, focus stays in Up next', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await openUpNext(page);
+  const menu = page.getByTestId('track-menu');
+  const cdp = await page.context().newCDPSession(page);
+  const inSheet = () => page.evaluate(() => document.activeElement?.closest('.upnext-sheet') != null);
+  for (const action of ['menu-play-next', 'menu-remove-queue']) {
+    const row = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(3);
+    await row.scrollIntoViewIfNeeded();
+    // The row has focus (TalkBack is on it) when it's held; Play next and Remove both re-render it.
+    await row.locator('.row-main').focus();
+    const b = (await row.locator('.row-main').boundingBox())!;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+    await expect(menu).toBeVisible();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await menu.getByTestId(action).click();
+    await expect(menu).toBeHidden();
+    await expect.poll(inSheet, { message: action }).toBe(true);
+  }
+  await cdp.detach();
+});
+
 test('a held list row that starts playing while its menu is open: the menu closes, nothing is removed', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
