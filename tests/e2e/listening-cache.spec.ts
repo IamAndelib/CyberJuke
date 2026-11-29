@@ -132,9 +132,11 @@ test('with nothing playing, Play next and Add to queue say "Playing" when they s
   await setOffline(page, backend, true);
   await recordToasts(page);
   for (const item of ['menu-play-next', 'menu-add-queue']) {
+    // The toast still showing is marked: the check below is this refusal's own toast (one replaces it).
+    await page.getByTestId('toast').evaluateAll((els) => els.forEach((el) => el.setAttribute('data-before', '')));
     await page.getByTestId('track-more').first().click();
     await page.getByTestId(item).click();
-    await expect(page.getByTestId('toast').last()).toHaveText(TAP);
+    await expect(page.locator('[data-testid="toast"]:not([data-before])')).toHaveText(TAP);
   }
   expect(await toastsSeen(page)).toEqual([TAP]); // no "Playing" in between
   expect(await queues(page)).toEqual([]);
