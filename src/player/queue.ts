@@ -15,8 +15,8 @@ import type { RepeatMode } from './native';
 
 /** Played entries kept behind the current one by trimHistory. */
 export const KEEP_PLAYED = 50;
-/** Metrolist's RESTART_CURRENT_ITEM_THRESHOLD_MS (ExoPlaybackPlayer.kt). */
-const RESTART_MS = 5000;
+/** P1: Metrolist's RESTART_CURRENT_ITEM_THRESHOLD_MS (ExoPlaybackPlayer.kt): Previous from then on restarts the song. */
+export const RESTART_MS = 5000;
 const UNDO_MAX = 20;
 
 /** An entry is known by identity: the same song can be in the queue twice. */

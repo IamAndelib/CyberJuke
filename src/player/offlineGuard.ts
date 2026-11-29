@@ -20,10 +20,8 @@
 import { UP_NEXT_MAX } from '../core/guards';
 import type { Track } from '../data/model';
 import { isSaved, savedQueue, savedTracks } from '../stores/savedOffline';
+import { RESTART_MS } from './queue';
 import { isEmpty, livePosition, wantsPlay, type Player, type PlayerState } from './types';
-
-/** P1: Previous before 5 s goes to the song before, from then on it starts this one again (the queue's prev). */
-const PREV_RESTARTS_MS = 5000;
 
 /**
  * Offline, Next has somewhere to go: a saved song ahead (with Repeat all, anywhere in the queue but here).
@@ -73,7 +71,7 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
    */
   const behind = () => {
     const s = p.state.peek();
-    if (livePosition(s) >= PREV_RESTARTS_MS) return s.current;
+    if (livePosition(s) >= RESTART_MS) return s.current;
     const before = s.index > 0 ? s.queue[s.index - 1] : undefined;
     return before ?? (s.repeat === 'all' ? s.queue.at(-1) : undefined) ?? s.current;
   };
