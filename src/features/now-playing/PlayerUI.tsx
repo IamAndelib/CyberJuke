@@ -811,14 +811,15 @@ export function TrackMenu() {
   // has it now, the playing one's too (J2). Gone from there (a held row started playing, the playing
   // one ended, or the queue moved), the menu closes rather than act on another row.
   const held = menuRow.value?.track === t ? menuRow.value : null;
-  const live = !held
-    ? []
+  const row = !held
+    ? undefined
     : held.playing
-      ? [held].filter((h) => h.index === currentIndex.value && h.track.id === currentId.value)
-      : [...upNextRows.value.history, ...upNextRows.value.upcoming];
-  const k = held ? live.findIndex((u) => u.index === held.index && u.track.id === held.track.id) : -1;
+      ? held.index === currentIndex.value && held.track.id === currentId.value
+        ? held
+        : undefined
+      : [...upNextRows.value.history, ...upNextRows.value.upcoming].find((u) => u.index === held.index && u.track.id === held.track.id);
   useEffect(() => {
-    if (open && held && k < 0) close();
+    if (open && held && !row) close();
   });
   // Play next (Q1) or Add to queue (Q2); with nothing playing it starts the song (Q3), unless that
   // was refused (offline: the refusal says why).
@@ -850,11 +851,11 @@ export function TrackMenu() {
             <button class="sheet-item" onClick={() => add('addToQueue', 'Added to queue')} disabled={!known} data-testid="menu-add-queue">
               <Icon name="addQueue" size={20} /> Add to queue
             </button>
-            {held && (
+            {row && (
               <button
                 class="sheet-item"
                 onClick={() => {
-                  if (k >= 0) removeWithUndo(live[k]);
+                  removeWithUndo(row);
                   close();
                 }}
                 data-testid="menu-remove-queue"
