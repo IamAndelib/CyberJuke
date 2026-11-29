@@ -234,6 +234,19 @@ test('Now Playing says Playing from the album, with no count', async ({ page }) 
   await expect(from).not.toHaveText(/\d+ of \d+/);
 });
 
+test('Play next with nothing playing starts a list with no label (Q3): its suggestion says "Autoplay" (U3)', async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-more').first().click();
+  await page.getByTestId('menu-play-next').click();
+  const q = await withAutoplay(page, 5);
+  await openNowPlaying(page);
+  const from = page.getByTestId('np-from');
+  await expect(from).toHaveText('');
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).toHaveText(q.autoplay[0].title);
+  await expect(from).toHaveText('Autoplay');
+});
+
 test('a tapped suggestion, then Previous: the album songs stay list songs, Now Playing keeps saying "Playing from", and Undo puts each song back', async ({ page }) => {
   const titles = await playAlbum(page);
   // At the third song five are left: suggestions line up after the album.

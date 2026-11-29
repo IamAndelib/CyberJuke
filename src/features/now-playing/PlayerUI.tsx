@@ -727,7 +727,7 @@ function NpControls() {
 function NpFrom() {
   const ctx = playContext.value;
   const auto = currentAuto.value;
-  const from = !ctx?.label ? '' : auto ? 'Autoplay' : `Playing from ${ctx.label}`;
+  const from = auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
   return (
     <span class="np-from" data-testid="np-from">
       <Marquee text={from} />
