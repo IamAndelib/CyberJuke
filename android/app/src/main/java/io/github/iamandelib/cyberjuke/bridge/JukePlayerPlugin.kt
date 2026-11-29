@@ -757,7 +757,7 @@ class JukePlayerPlugin : Plugin() {
             if (index !in 0 until c.mediaItemCount) {
                 rejectOutOfRange(call, expectId, "index out of range: $index")
             } else {
-                // In the service (J1): a tapped suggestion moves up to play next first; the songs before it count as played.
+                // In the service (J1): a tapped suggestion moves up to play next; a tapped list row makes the songs before it played.
                 val args = Bundle().apply {
                     putInt(QueueCommands.ARG_INDEX, index)
                     putExpect(expectId)
