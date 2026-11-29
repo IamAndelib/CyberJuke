@@ -138,7 +138,7 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
   - The switch is the same setting as Settings → Autoplay.
   - These go: the "[+] Played" fold, the "Queued by you" and "Next from" headings, and the "· Shuffled · Repeat" in the queue heading.
 - U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue).
-- U3. **Now Playing** shows "Playing from …", or the autoplay label while an autoplay song plays.
+- U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
   - Any Up next row held offers Remove from queue.
 
