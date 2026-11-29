@@ -99,8 +99,11 @@ interface JukePlayerPlugin {
    * the same track playing if nothing moved on since. An unknown token (a new queue started) does nothing.
    */
   restore(o: { removal: number }): Promise<void>;
-  /** K5: remove every item with one of these ids (at most BRIDGE_MAX_ITEMS); the current one skips to the next that stays, or stops. */
-  removeIds(o: { ids: string[] }): Promise<void>;
+  /**
+   * K5: remove every item with one of these ids (at most BRIDGE_MAX_ITEMS); the current one skips to the next that
+   * stays, or stops. `autoOnly`: only the autoplay ones (NSFW off drops a list's suggestions, past Up next's 50 too).
+   */
+  removeIds(o: { ids: string[]; autoOnly?: boolean }): Promise<void>;
   /** J2: ✕, the playing track too (the next one plays). Resolves with the Undo token for restore. */
   removeItem(o: { index: number; expectId?: string }): Promise<{ removal: number }>;
   /** expectId: the id at `from`. */

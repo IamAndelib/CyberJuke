@@ -6,6 +6,7 @@ vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ va
 // No page and no IFrame player here: loading a track fails quietly ("Player unavailable"), the queue still works.
 vi.stubGlobal('window', {});
 const { WebPlayer } = await import('./webPlayer');
+const { dropNsfwAutoplay } = await import('./types');
 
 const tr = (id: string) => ({ id, ytId: id.padEnd(11, '_'), title: id, artist: 'A', genre: 'g', by: 'b' }) as unknown as Track;
 const ids = (p: InstanceType<typeof WebPlayer>) => p.state.peek().queue.map((t) => t.id);
@@ -62,6 +63,22 @@ describe('WebPlayer', () => {
       const s = p.state.peek();
       expect([s.current?.id, s.shuffle, s.context, s.seed?.id]).toEqual(['c', false, { label: '', mode: 'list' }, 'c']);
     }
+  });
+
+  it("NSFW off drops a list's NSFW suggestions past Up next's 50 rows, not its own NSFW songs; an endless queue's NSFW songs ahead all go", async () => {
+    const nsfw = (id: string) => ({ ...tr(id), nsfw: true }) as Track;
+    const list = Array.from({ length: 60 }, (_, i) => (i === 55 ? nsfw('l55') : tr(`l${i}`)));
+    const p = new WebPlayer();
+    await p.playList(list, 0);
+    await p.addAutoplay([nsfw('s0'), tr('s1'), nsfw('s2')], 'l0');
+    await dropNsfwAutoplay(p);
+    expect(ids(p).slice(-3)).toEqual(['l58', 'l59', 's1']);
+    expect(ids(p)).toContain('l55');
+
+    const radio = new WebPlayer();
+    await radio.playList([...list, nsfw('r0')], 0, { label: 'Home · Latest', mode: 'radio' });
+    await dropNsfwAutoplay(radio);
+    expect(ids(radio).filter((id) => ['l55', 'r0'].includes(id))).toEqual([]);
   });
 
   it('R1: an endless queue has no Repeat all, set or carried over; repeat one and a list\'s Repeat all carry over (R4)', async () => {

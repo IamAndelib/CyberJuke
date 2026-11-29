@@ -432,9 +432,9 @@ export class NativePlayer implements Player {
     this.s.value = { ...this.s.value, queue, index, current: queue[index] ?? null, upNext, previous };
   }
 
-  async removeIds(ids: string[]): Promise<void> {
+  async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {
     const unique = [...new Set(ids)];
-    for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS) });
+    for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS), ...(opts?.autoOnly && { autoOnly: true }) });
   }
 
   playNext(all: Track[]): Promise<void> {

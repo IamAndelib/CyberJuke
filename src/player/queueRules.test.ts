@@ -60,7 +60,7 @@ function run(c: Case, seed: number) {
         q.restore(token);
         break;
       case 'removeIds':
-        q.removeIds(new Set(s.ids as string[]));
+        q.removeIds(new Set(s.ids as string[]), s.autoOnly === true);
         break;
       case 'next':
         q.next();

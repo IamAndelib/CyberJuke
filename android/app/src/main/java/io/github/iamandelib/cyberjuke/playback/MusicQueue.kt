@@ -240,12 +240,13 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * Every entry with one of these ids goes, the current one too (then the next slides in), and so does a
-     * pending Undo of one (a sign-out's members-only song can't come back). Returns how many entries went.
+     * Every entry with one of these ids goes (with [autoOnly], every autoplay one), the current one too (then the next
+     * slides in), and so does a pending Undo of one (a sign-out's members-only song can't come back). Returns how many entries went.
      */
-    fun removeIds(ids: Set<String>): Int {
-        removals.values.removeAll { idOf(it.item) in ids }
-        return dropEntries(entries.filter { idOf(it.item) in ids })
+    fun removeIds(ids: Set<String>, autoOnly: Boolean = false): Int {
+        fun hit(item: T, auto: Boolean) = idOf(item) in ids && (!autoOnly || auto)
+        removals.values.removeAll { hit(it.item, it.auto) }
+        return dropEntries(entries.filter { hit(it.item, it.auto) })
     }
 
     /**

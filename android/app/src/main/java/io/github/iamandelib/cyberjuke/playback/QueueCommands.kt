@@ -43,7 +43,7 @@ internal object QueueCommands {
     /** Moves [ARG_FROM] to [ARG_TO] if the item at [ARG_FROM] has id [ARG_EXPECT] (when given). */
     const val ACTION_MOVE = "io.github.iamandelib.cyberjuke.MOVE"
 
-    /** Removes every item whose id is in [ARG_IDS] (K5, sign-out). */
+    /** Removes every item whose id is in [ARG_IDS] (K5, sign-out); with [ARG_AUTO_ONLY], only the autoplay ones (NSFW off). */
     const val ACTION_REMOVE_IDS = "io.github.iamandelib.cyberjuke.REMOVE_IDS"
 
     /** Undo of a removal (J2): [ARG_REMOVAL], the token REMOVE gave. */
@@ -62,6 +62,7 @@ internal object QueueCommands {
     const val ARG_TO = "to"
     const val ARG_EXPECT = "expectId"
     const val ARG_IDS = "ids"
+    const val ARG_AUTO_ONLY = "autoOnly"
 
     /** A Shuffle button's start (SH1). */
     const val ARG_SHUFFLE = "shuffle"

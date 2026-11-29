@@ -205,12 +205,12 @@ internal class NativeQueue<T>(
     /** What [removeIds] did: [stopped] when the playing song went and nothing after it stayed. */
     data class Removal(val removed: Int, val stopped: Boolean)
 
-    /** K5: every entry with one of [ids]; the playing one too (the next plays, else the new last). */
-    fun removeIds(ids: Set<String>): Removal {
+    /** K5: every entry with one of [ids] (with [autoOnly], every autoplay one); the playing one too (the next plays, else the new last). */
+    fun removeIds(ids: Set<String>, autoOnly: Boolean = false): Removal {
         val i = model.currentIndex
-        val stopped = model.entries.getOrNull(i)?.let { idOf(it.item) in ids } == true &&
-            model.entries.drop(i + 1).all { idOf(it.item) in ids }
-        return Removal(edit(0) { model.removeIds(ids) }, stopped)
+        val hit = { e: MusicQueue.Entry<T> -> idOf(e.item) in ids && (!autoOnly || e.auto) }
+        val stopped = model.entries.getOrNull(i)?.let(hit) == true && model.entries.drop(i + 1).all(hit)
+        return Removal(edit(0) { model.removeIds(ids, autoOnly) }, stopped)
     }
 
     /** A3: removes the autoplay songs still to come; returns how many went. */
