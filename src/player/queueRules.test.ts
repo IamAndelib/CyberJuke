@@ -1,6 +1,7 @@
 /** Runs the shared queue rule table (also run against the native queue by QueueRulesTest). */
 import { describe, expect, it } from 'vitest';
 import rules from '../../tests/spec/queue-rules.json';
+import { seeded } from '../../tests/seeded';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 
@@ -12,14 +13,6 @@ interface Case {
   shuffled?: boolean;
   repeat?: RepeatMode;
   steps: Step[];
-}
-
-function seeded(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
 }
 
 const t = (id: string) => ({ id });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { seeded } from '../../tests/seeded';
 import { KEEP_PLAYED, MusicQueue } from './queue';
 
 const t = (id: string) => ({ id });
@@ -67,8 +68,8 @@ describe('MusicQueue', () => {
   });
 
   it('Undo after trimHistory while shuffled still puts the song back between the same neighbours, in play and list order', () => {
-    for (let k = 0; k < 25; k++) {
-      const q = new MusicQueue<{ id: string }>();
+    for (let seed = 1; seed <= 25; seed++) {
+      const q = new MusicQueue<{ id: string }>(seeded(seed));
       q.setList(range(80, 'l'), 0, { shuffled: true });
       for (let n = 0; n < 60; n++) q.next();
       const playing = q.current?.id;
