@@ -476,11 +476,13 @@ describe('NativePlayer: edits (K2)', () => {
     expect(fake.plugin.restore).toHaveBeenCalledTimes(1);
   });
 
-  it('removeIds sends at most BRIDGE_MAX_ITEMS ids a call (K5, K6)', async () => {
+  it('removeIds sends at most BRIDGE_MAX_ITEMS ids a call (K5, K6), and autoOnly with each', async () => {
     const p = new NativePlayer();
     const ids = Array.from({ length: BRIDGE_MAX_ITEMS + 5 }, (_, i) => `m${i}`);
     await p.removeIds([...ids, 'm0']);
     expect(fake.plugin.removeIds.mock.calls.map(([o]) => o.ids.length)).toEqual([BRIDGE_MAX_ITEMS, 5]);
+    await p.removeIds(ids, { autoOnly: true });
+    expect(fake.plugin.removeIds.mock.calls.slice(2).map(([o]) => o.autoOnly)).toEqual([true, true]);
   });
 });
 

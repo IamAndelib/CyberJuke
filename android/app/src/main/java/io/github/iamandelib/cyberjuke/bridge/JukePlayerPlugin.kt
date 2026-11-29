@@ -97,8 +97,9 @@ import kotlin.math.roundToInt
  *   STALE_INDEX and nothing changes. Checked in the service, on the player itself.
  * - removeItem resolves { removal }, an Undo token; restore({ removal }) puts the song back
  *   (J2, [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore]).
- * - removeIds({ ids }) (K5): removes every item with one of these ids; if the current one
- *   goes, the next one that stays plays, or playback pauses when none is left.
+ * - removeIds({ ids, autoOnly? }) (K5): removes every item with one of these ids (with autoOnly,
+ *   only the autoplay ones); if the current one goes, the next one that stays plays, or playback
+ *   pauses when none is left.
  * - Size caps (K6): more than 2000 tracks or ids, or a string over 2000 characters, rejects
  *   with code TOO_LARGE.
  * - queueLow { left, seedId }: the queue wants more, with `left` songs still to go after the
@@ -662,8 +663,9 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * `removeIds({ ids })` (K5, sign-out): removes every item with one of [ids]. If the current
-     * item goes, the next one that stays plays; with none left, playback pauses.
+     * `removeIds({ ids, autoOnly? })` (K5, sign-out): removes every item with one of [ids], with
+     * `autoOnly` only the autoplay ones (NSFW off). If the current item goes, the next one that
+     * stays plays; with none left, playback pauses.
      */
     @PluginMethod
     fun removeIds(call: PluginCall) {
@@ -675,7 +677,10 @@ class JukePlayerPlugin : Plugin() {
             return call.reject("Invalid ids: ${e.message}")
         }
         if (ids.isEmpty()) return call.resolve()
-        val args = Bundle().apply { putStringArrayList(QueueCommands.ARG_IDS, ArrayList(ids)) }
+        val args = Bundle().apply {
+            putStringArrayList(QueueCommands.ARG_IDS, ArrayList(ids))
+            putBoolean(QueueCommands.ARG_AUTO_ONLY, call.getBoolean("autoOnly", false) ?: false)
+        }
         withController(call) { c ->
             sendCommand(call, c, QueueCommands.REMOVE_IDS, args) { mc, _ ->
                 if (mc.playbackState == Player.STATE_IDLE && mc.mediaItemCount > 0 && mc.playWhenReady &&

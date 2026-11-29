@@ -172,7 +172,7 @@ interface CacheEntry {
 }
 
 /** Between two background lookups for saved songs (LRCLIB rate-limits; nothing waits on them). */
-export const KEEP_LOOKUP_GAP_MS = 3000;
+const KEEP_LOOKUP_GAP_MS = 3000;
 
 export const LYRICS_CACHE_KEY = 'lyrics.v1';
 /**

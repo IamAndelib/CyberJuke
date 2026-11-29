@@ -105,8 +105,10 @@ function saveQueue(): void {
  * Undo goes once a new list or another track starts, when "back where it was" no longer means
  * anything.
  */
-export function removeWithUndo(it: UpItem): void {
+export function removeWithUndo(it: UpItem & { auto?: boolean }): void {
   const s = player.state.peek();
+  // A suggestion comes back only while Autoplay is on and repeat all off (MusicQueue.restore): else the Undo goes.
+  const auto = it.auto ?? (it.index === s.index && s.currentAuto);
   // A row the queue has moved on from (its track at another place now) stays.
   if (s.queue[it.index]?.id !== it.track.id) return;
   // Removing the playing song plays the next one, else the one before (J2), which native shows a
@@ -124,7 +126,10 @@ export function removeWithUndo(it: UpItem): void {
         await player.restore(r);
         glowRow('queue', it.track.id);
       }),
-    stale: () => playContext.value !== ctx0 || (currentId.value !== s.current?.id && currentId.value !== after?.id),
+    stale: () =>
+      playContext.value !== ctx0 ||
+      (currentId.value !== s.current?.id && currentId.value !== after?.id) ||
+      (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')),
     ...(it.track.membersOnly && { membersOnly: true }),
   });
 }
@@ -295,6 +300,8 @@ export function UpNext({ onClose }: { onClose: () => void }) {
               {/* tabIndex -1: where focus goes on open, and after "Back to the song playing" (ToPlaying). */}
               <div class="row-main" aria-current="true" tabIndex={-1} data-autofocus {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
                 <RowBody track={current} playing />
+                {/* A screen reader hears it plays, as other rows say ", played". */}
+                <span class="sr-only">, playing</span>
               </div>
             </li>
           )}

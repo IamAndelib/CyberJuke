@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { nextRepeat, nsfwAutoplayIds, rowsOf, wantsMore, type UpNextItem } from './types';
+import { nextRepeat, rowsOf, wantsMore, type UpNextItem } from './types';
 
 const t = (id: string, nsfw: boolean) => ({ id, nsfw }) as Track;
 
@@ -64,29 +64,5 @@ describe('nextRepeat', () => {
     expect(nextRepeat('one', false)).toBe('off');
     expect(nextRepeat('off', true)).toBe('one');
     expect(nextRepeat('one', true)).toBe('off');
-  });
-});
-
-describe('nsfwAutoplayIds', () => {
-  it('lists only NSFW autoplay picks, once each; what you added or chose stays', () => {
-    const upNext: UpNextItem[] = [
-      { track: t('a', true), index: 1 },
-      { track: t('b', true), index: 2 },
-      { track: t('c', true), index: 3, auto: true },
-      { track: t('d', false), index: 4, auto: true },
-      { track: t('c', true), index: 5, auto: true },
-    ];
-    expect(nsfwAutoplayIds(upNext)).toEqual(['c']);
-    expect(nsfwAutoplayIds([])).toEqual([]);
-  });
-
-  it('on an endless queue, every NSFW song still to come goes: the app lined them all up (S2)', () => {
-    const upNext: UpNextItem[] = [
-      { track: t('a', true), index: 1 },
-      { track: t('b', false), index: 2 },
-      { track: t('a', true), index: 3 },
-      { track: t('c', true), index: 4, auto: true },
-    ];
-    expect(nsfwAutoplayIds(upNext, true)).toEqual(['a', 'c']);
   });
 });

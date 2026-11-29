@@ -222,7 +222,7 @@ export class NativePlayer implements Player {
     this.last = st;
     const prev = this.s.value;
     // Position ticks change nothing below: keep the same arrays and objects, so the
-    // computeds built on them (upNextSections, playContext) don't change either.
+    // computeds built on them (upNextRows, playContext) don't change either.
     const from = `${st.index}|${st.queueIds.join(',')}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}|${st.prevIndex?.join(',')}`;
     let { queue, upNext, previous, seed } = prev;
     if (from !== this.builtFrom) {
@@ -432,9 +432,9 @@ export class NativePlayer implements Player {
     this.s.value = { ...this.s.value, queue, index, current: queue[index] ?? null, upNext, previous };
   }
 
-  async removeIds(ids: string[]): Promise<void> {
+  async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {
     const unique = [...new Set(ids)];
-    for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS) });
+    for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS), ...(opts?.autoOnly && { autoOnly: true }) });
   }
 
   playNext(all: Track[]): Promise<void> {

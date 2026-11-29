@@ -96,7 +96,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                     assertTrue("a token in $where", token > 0L)
                 }
                 "undo" -> q.restore(token)
-                "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet())
+                "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet(), s.optBoolean("autoOnly", false))
                 "next" -> d.next()
                 "nextAuto" -> d.nextAuto()
                 "prev" -> d.prev(s.getLong("positionMs"))
@@ -138,7 +138,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                     assertTrue("a token in $where", token > 0L)
                 }
                 "undo" -> q.restore(token)
-                "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet())
+                "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet(), s.optBoolean("autoOnly", false))
                 "next" -> p.next()
                 "nextAuto" -> p.nextAuto()
                 "prev" -> p.prev(s.getLong("positionMs"))

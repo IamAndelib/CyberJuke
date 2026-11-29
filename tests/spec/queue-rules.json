@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), except that Play next and Add to queue while shuffled keep their places for shuffle off (Q1, Q2). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); playNext {ids}; addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids} (every entry with one of these ids goes); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds (the autoplay entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
+  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), except that Play next and Add to queue while shuffled keep their places for shuffle off (Q1, Q2). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); playNext {ids}; addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds (the autoplay entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
   "rule": {
     "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue, unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
     "SH1": "Shuffle on moves the playing song to the top and shuffles every other list song after it, the played ones too, with the autoplay songs following in their order.",
@@ -447,6 +447,27 @@
       "steps": [
         { "op": "removeIds", "ids": ["a"] },
         { "op": "expect", "entries": ["b", "c"], "current": "b" }
+      ]
+    },
+    {
+      "name": "removeIds autoOnly drops the autoplay copies only (NSFW off on a list)",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["d", "c"], "auto": true },
+        { "op": "removeIds", "ids": ["b", "c", "d"], "autoOnly": true },
+        { "op": "expect", "entries": ["a", "b", "c"], "autoIds": [], "original": ["a", "b", "c"] }
+      ]
+    },
+    {
+      "name": "removeIds autoOnly of the playing suggestion, its id ahead too: it goes and the next takes its place (NSFW off)",
+      "list": ["a"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s", "t", "s"], "auto": true },
+        { "op": "skipTo", "id": "s" },
+        { "op": "removeIds", "ids": ["s"], "autoOnly": true },
+        { "op": "expect", "entries": ["a", "t"], "current": "t", "autoIds": ["t"] }
       ]
     },
     {

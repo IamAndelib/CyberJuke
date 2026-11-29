@@ -11,6 +11,7 @@ import {
   hasCurrent,
   isAdvancing,
   isBuffering,
+  isEmpty,
   isPlaying,
   livePosition,
   nextRepeat,
@@ -726,7 +727,7 @@ function NpControls() {
 function NpFrom() {
   const ctx = playContext.value;
   const auto = currentAuto.value;
-  const from = !ctx?.label ? '' : auto ? 'Autoplay' : `Playing from ${ctx.label}`;
+  const from = auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
   return (
     <span class="np-from" data-testid="np-from">
       <Marquee text={from} />
@@ -796,6 +797,19 @@ export function ArtistChooser() {
 
 // ---- Track ⋯ menu ------------------------------------------------------------------
 
+/**
+ * Play next (Q1) or Add to queue (Q2), and the toast for it; with nothing loaded it starts the song (Q3), unless
+ * that was refused (offline: the refusal says why). Before native's first state, its queue may be a restored
+ * session (isEmpty is false): the song is queued there, not played.
+ */
+export function queueTrack(t: Track, how: 'playNext' | 'addToQueue', said: string): void {
+  const empty = isEmpty(player.state.peek());
+  // Said first, so a refusal (offline, Play next of an unsaved song) replaces it with why.
+  if (!empty) toast(said);
+  const added = player[how]([t]);
+  if (empty) void added.then(() => player.state.peek().current && toast('Playing'));
+}
+
 export function TrackMenu() {
   const open = menuTrack.value;
   const sheet = useRef<HTMLDivElement>(null);
@@ -823,15 +837,8 @@ export function TrackMenu() {
   useEffect(() => {
     if (open && held && !row) close();
   });
-  // Play next (Q1) or Add to queue (Q2); with nothing playing it starts the song (Q3), unless that
-  // was refused (offline: the refusal says why).
   const add = (how: 'playNext' | 'addToQueue', said: string) => {
-    if (!t) return;
-    const playing = player.state.value.current;
-    // Said first, so a refusal (offline, Play next of an unsaved song) replaces it with why.
-    if (playing) toast(said);
-    const added = player[how]([t]);
-    if (!playing) void added.then(() => player.state.peek().current && toast('Playing'));
+    if (t) queueTrack(t, how, said);
     close();
   };
   return (

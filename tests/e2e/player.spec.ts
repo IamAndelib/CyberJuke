@@ -660,6 +660,21 @@ test('the Now Playing genre tag takes a tap a little above or below it (44px tar
   expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + 10])).toBe(true);
 });
 
+test("Up next from the keyboard: the playing row's focus ring shows inside its accent outline (D16)", async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await page.getByTestId('np-upnext').focus();
+  await page.keyboard.press('Enter');
+  const main = page.getByTestId('upnext-current').locator('.row-main');
+  await expect(main).toBeFocused();
+  // The outline is the row's outer 2px: the ring sits clear of it, or the two look like one where fg and accent are alike.
+  const ring = await main.evaluate((el) => ({ visible: el.matches(':focus-visible'), style: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth), offset: parseFloat(getComputedStyle(el).outlineOffset) }));
+  expect(ring.visible).toBe(true);
+  expect(ring.style).not.toBe('none');
+  expect(ring.offset + ring.width).toBeLessThanOrEqual(-4);
+});
+
 test('Up next from the keyboard: focus follows a moved row, and goes to the next row after a removal', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();

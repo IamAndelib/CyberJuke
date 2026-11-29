@@ -478,9 +478,9 @@ export class WebPlayer implements Player {
     return r;
   }
 
-  async removeIds(ids: string[]): Promise<void> {
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids]);
-    await this.edit(() => this.q.removeIds(new Set(ids)));
+  async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {
+    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids, opts ?? {}]);
+    await this.edit(() => this.q.removeIds(new Set(ids), opts?.autoOnly));
   }
 
   playNext(tracks: Track[]): Promise<void> {

@@ -1261,9 +1261,9 @@ class PlaybackService : MediaSessionService() {
         expiredRetried.clear()
     }
 
-    /** Sign-out (K5): every item with one of [ids] goes; with nothing left to play, pause. */
-    private fun removeIds(p: ExoPlayer, ids: Set<String>) {
-        val r = queue.removeIds(ids)
+    /** Sign-out (K5): every item with one of [ids] goes (with [autoOnly], every autoplay one); with nothing left to play, pause. */
+    private fun removeIds(p: ExoPlayer, ids: Set<String>, autoOnly: Boolean) {
+        val r = queue.removeIds(ids, autoOnly)
         Log.i(TAG, "removeIds: ${r.removed} item(s) removed, stopped=${r.stopped}")
         if (r.stopped) p.pause()
         if (p.mediaItemCount == 0) {
@@ -1923,7 +1923,7 @@ class PlaybackService : MediaSessionService() {
                         val ids = args.getStringArrayList(QueueCommands.ARG_IDS) ?: return bad
                         BridgeLimits.checkCount(ids.size, "ids")
                         ids.forEach { BridgeLimits.checkString(it, "id") }
-                        removeIds(p, ids.toHashSet())
+                        removeIds(p, ids.toHashSet(), args.getBoolean(QueueCommands.ARG_AUTO_ONLY, false))
                     }
                     QueueCommands.ACTION_RESTORE -> {
                         // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.

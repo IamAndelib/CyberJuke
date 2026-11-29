@@ -239,8 +239,16 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         original = original.map { if (it.key == e.key) e else it }
     }
 
-    /** Every entry with one of these ids goes, the current one too (then the next slides in). Returns how many went. */
-    fun removeIds(ids: Set<String>): Int = dropEntries(entries.filter { idOf(it.item) in ids })
+    /**
+     * Every entry with one of these ids goes (with [autoOnly], every autoplay one), the current one too (then the next
+     * slides in), and so does a pending Undo of one. The page sends the ids still queued: a ✕'d song with no copy left
+     * keeps its Undo, and signing out dismisses those toasts (stores/account.ts). Returns how many entries went.
+     */
+    fun removeIds(ids: Set<String>, autoOnly: Boolean = false): Int {
+        fun hit(item: T, auto: Boolean) = idOf(item) in ids && (!autoOnly || auto)
+        removals.values.removeAll { hit(it.item, it.auto) }
+        return dropEntries(entries.filter { hit(it.item, it.auto) })
+    }
 
     /**
      * Our addition, for endless queues: keeps at most [keep] played autoplay entries, or played

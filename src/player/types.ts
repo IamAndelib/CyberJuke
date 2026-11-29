@@ -80,9 +80,9 @@ export const nextRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (e
 /** What each load adds: 25 suggestions, or an endless queue's next 25 songs. */
 export const AUTOPLAY_BATCH = 25;
 /** A2: an endless queue loads more with this many songs or fewer after the playing one (InnerTune). */
-export const AUTOPLAY_LOW = 5;
+const AUTOPLAY_LOW = 5;
 /** A1: a list with Autoplay on loads more suggestions once fewer than this are ahead. */
-export const AUTOPLAY_MIN_AHEAD = 10;
+const AUTOPLAY_MIN_AHEAD = 10;
 /**
  * Going to the background, an endless queue is topped up to this many ahead (about three hours): its
  * next songs come from the page, which Android may close meanwhile (the app swiped away, its renderer killed).
@@ -183,10 +183,10 @@ export interface Player {
   setShuffle(enabled: boolean): Promise<void>;
   setRepeat(mode: RepeatMode): Promise<void>;
   move(from: number, to: number, expectId?: string): Promise<void>;
-  /** ✕ (J2); the playing track too, then the next plays. Resolves with an Undo token for restore, 0 for none. */
+  /** ✕ (J2); the playing track too, then the next one takes its place. Resolves with an Undo token for restore, 0 for none. */
   remove(index: number, expectId?: string): Promise<number>;
-  /** Remove every item with one of these ids (signing out: members-only tracks, K5). */
-  removeIds(ids: string[]): Promise<void>;
+  /** Remove every item with one of these ids (signing out: members-only tracks, K5); with `autoOnly`, only the autoplay ones. */
+  removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void>;
   /**
    * "Play next" (Q1): right after the playing song, so several in a row play last-first; an upcoming
    * autoplay song moves there and becomes a list song, any other song is copied. With nothing playing, plays them (Q3).
@@ -255,7 +255,12 @@ export function livePosition(s: PlayerState, now = performance.now()): number {
   return s.durationMs > 0 ? Math.min(p, s.durationMs) : p;
 }
 
-/** The NSFW tracks the app lined up (each once): they go when NSFW is turned off. On an endless queue that is every song still to come (S2). */
-export function nsfwAutoplayIds(upNext: readonly UpNextItem[], endless = false): string[] {
-  return [...new Set(upNext.filter((u) => (endless || u.auto) && u.track.nsfw).map((u) => u.track.id))];
+/**
+ * NSFW turned off: the NSFW picks the app lined up go, a list's suggestions or an endless queue's songs (a list
+ * you chose stays). The whole queue ahead, not Up next's 50 rows: the player tells a list's suggestions apart (autoOnly).
+ */
+export function dropNsfwAutoplay(p: Player): Promise<void> {
+  const s = p.state.peek();
+  const ids = [...new Set(s.queue.slice(s.index + 1).filter((t) => t.nsfw).map((t) => t.id))];
+  return ids.length ? p.removeIds(ids, { autoOnly: !endless(s.context) }) : Promise.resolve();
 }

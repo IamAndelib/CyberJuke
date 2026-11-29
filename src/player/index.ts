@@ -30,7 +30,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { EMPTY_STATE, endless, nsfwAutoplayIds, rowsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextRows } from './types';
+import { dropNsfwAutoplay, EMPTY_STATE, rowsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextRows } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -258,13 +258,6 @@ function dropMembersFromQueue(): Promise<void> {
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 
-/** NSFW turned off: the NSFW picks the app lined up go, a list's suggestions or an endless queue's songs (a list you chose stays). */
-function dropNsfwAutoplay(): Promise<void> {
-  const s = state.peek();
-  const ids = nsfwAutoplayIds(s.upNext, endless(s.context));
-  return ids.length ? player.removeIds(ids) : Promise.resolve();
-}
-
 /** Local music turned off: its songs leave the queue (they can't play any more). */
 function dropLocalFromQueue(): Promise<void> {
   const ids = [...new Set(state.peek().queue.filter(isLocal).map((t) => t.id))];
@@ -291,7 +284,7 @@ export function startQueuePurge(): void {
   let nsfwWas = showNsfw.peek();
   effect(() => {
     const nsfw = showNsfw.value;
-    if (nsfwWas && !nsfw) untracked(() => void dropNsfwAutoplay());
+    if (nsfwWas && !nsfw) untracked(() => void dropNsfwAutoplay(player));
     nsfwWas = nsfw;
   });
   // Local music off with local songs queued: on turning it off, and at startup.
