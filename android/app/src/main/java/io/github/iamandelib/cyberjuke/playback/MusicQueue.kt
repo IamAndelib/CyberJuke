@@ -260,21 +260,21 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun originalKeys(): List<Long> = original.map { it.key }
 
     /**
-     * A saved queue back (after Metrolist's MusicQueue.restore(snapshot)): [entries] in play order and,
+     * A saved queue back (after Metrolist's MusicQueue.restore(snapshot)): [saved] in play order and,
      * while [shuffled], [originalKeys] for the list order. Keys that don't match the entries fall
      * back to the play order; repeated keys are renewed. Undo tokens are cleared.
      */
-    fun restoreState(entries: List<Entry<T>>, current: Int, shuffled: Boolean, originalKeys: List<Long>?) {
+    fun restoreState(saved: List<Entry<T>>, current: Int, shuffled: Boolean, originalKeys: List<Long>?) {
         removals.clear()
-        val byKey = entries.associateBy { it.key }
-        val unique = byKey.size == entries.size
-        this.entries = if (unique) entries.toList() else entries.map { it.copy(key = nextKey++) }
+        val byKey = saved.associateBy { it.key }
+        val unique = byKey.size == saved.size
+        entries = if (unique) saved.toList() else saved.map { it.copy(key = nextKey++) }
         original = originalKeys
-            ?.takeIf { unique && shuffled && it.size == entries.size && it.toSet() == byKey.keys }
+            ?.takeIf { unique && shuffled && it.size == saved.size && it.toSet() == byKey.keys }
             ?.map(byKey::getValue)
-            ?: this.entries
-        isShuffled = shuffled && entries.isNotEmpty()
-        nextKey = maxOf(nextKey, (this.entries.maxOfOrNull { it.key } ?: -1L) + 1L)
+            ?: entries
+        isShuffled = shuffled && saved.isNotEmpty()
+        nextKey = maxOf(nextKey, (entries.maxOfOrNull { it.key } ?: -1L) + 1L)
         currentIndex = current
     }
 
