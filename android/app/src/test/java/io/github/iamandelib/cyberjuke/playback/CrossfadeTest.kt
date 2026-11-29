@@ -730,6 +730,30 @@ class CrossfadeTest {
     }
 
     @Test
+    fun removingTheSongFadingOutLetsTheIncomingOneTakeOverWhereItIsAndUndoPutsItBackAsPlayed() {
+        // D15: a fade from a into b in [a, b, c]; ✕ on a, still shown as playing.
+        val r = QueueRulesTest.Rig(1L)
+        r.setList(listOf("a", "b", "c"), 0)
+        val (h, c) = fading()
+        val incoming = r.player.incoming()
+        h.onHandOver = { r.handOver(incoming) }
+        r.settle = { c.settle() }
+        val token = r.queue.remove(0)
+        // b took over first, where it is (no jump to its start), and a went from what played.
+        assertEquals(1, h.handOvers)
+        assertTrue(r.player === incoming)
+        assertEquals(listOf("b", "c"), r.player.ids)
+        assertEquals(0, r.player.current)
+        r.assertInStep()
+        // Undo: a is back before b, among the played songs; b plays on.
+        assertTrue(r.queue.restore(token))
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        assertEquals(1, r.player.current)
+        assertEquals(1, h.handOvers)
+        r.assertInStep()
+    }
+
+    @Test
     fun aNextMidFadeGoesToTheIncomingTrackWhereItIs() {
         // While crossing, the track fading in takes over (no skip, so it doesn't start again).
         val (h, c) = fading()

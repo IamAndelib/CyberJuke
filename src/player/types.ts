@@ -31,6 +31,8 @@ export const LIST_CONTEXT: PlayContext = { label: '', mode: 'list' };
 export interface UpItem {
   track: Track;
   index: number;
+  /** The playing row, held in Up next: its menu offers Remove from queue too (U3, J2). */
+  playing?: boolean;
 }
 
 /** Up next's rows (U1): what played, oldest first, then what's next in play order; `autoplayAt` is where the Autoplay row goes. */

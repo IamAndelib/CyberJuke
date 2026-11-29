@@ -1006,6 +1006,60 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
 });
 
+test('held, the playing row offers Remove from queue too: the next song plays, and Undo plays it again where it was (U3, J2)', async ({ page }) => {
+  await start(page);
+  const q = await playGenre(page);
+  await openUpNext(page);
+  const current = page.getByTestId('upnext-current');
+  const title = current.locator('.row-title');
+  await expect(title).toHaveText(q.current!.title);
+  const menu = page.getByTestId('track-menu');
+  const cdp = await page.context().newCDPSession(page);
+  const hold = async () => {
+    const b = (await current.locator('.row-main').boundingBox())!;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+    await expect(menu).toBeVisible();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await hold();
+  await menu.getByTestId('menu-remove-queue').click();
+  // The next one plays (J2), and focus stays in Up next.
+  await expect(title).toHaveText(q.list[0].title);
+  await expect(current.locator('.bars')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest('.upnext-sheet') != null)).toBe(true);
+  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  // Back where it was and playing again, the rest after it as before.
+  await expect(title).toHaveText(q.current!.title);
+  await expect(current.locator('.bars')).toBeVisible();
+  expect((await queueState(page)).queue).toEqual(q.queue);
+  // Held again, it ends while the menu is open: the menu goes, rather than remove a played song.
+  await hold();
+  await cdp.detach();
+  await fakeYt(page, 'end');
+  await expect(title).toHaveText(q.list[0].title);
+  await expect(menu).toBeHidden();
+  expect((await queueState(page)).queue).toEqual(q.queue);
+});
+
+test('held, the only song in the queue offers no Remove from queue: the queue is never emptied that way (D14)', async ({ page }) => {
+  await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
+  await start(page);
+  // Play next with nothing playing starts a list of that song alone (Q3), with no suggestions after it.
+  await visible(page, 'track-more').first().click();
+  await page.getByTestId('menu-play-next').click();
+  await openUpNext(page);
+  await expect(page.locator('[data-testid="up-next"] ol > li')).toHaveCount(2); // the song and the Autoplay row
+  const b = (await page.getByTestId('upnext-current').locator('.row-main').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(menu.getByTestId('menu-play-next')).toBeVisible();
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
+});
+
 test('after ⋯ → Play next or Remove from queue on an Up next row, focus stays in Up next', async ({ page }) => {
   await start(page);
   await playGenre(page);
