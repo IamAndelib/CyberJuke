@@ -865,7 +865,6 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   const row = rows.last();
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
   await hold(row);
-  await cdp.detach();
   await menu.getByTestId('menu-remove-queue').click();
   await expect(rows).toHaveCount(n - 1);
   // Focus stays in Now Playing (TalkBack keeps its place), not back at the top of the page.
@@ -873,6 +872,14 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
   await expect(rows).toHaveCount(n);
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
+  // A played song's row: Remove from queue too, beside Play next and Add to queue.
+  await page.getByTestId('np-next').click();
+  await page.getByTestId('upnext-played-fold').click();
+  await hold(page.getByTestId('upnext-played').first());
+  await cdp.detach();
+  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
+  await expect(menu.getByTestId('menu-play-next')).toBeVisible();
+  await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
 });
 
 test('a held list row that starts playing while its menu is open: the menu closes, nothing is removed', async ({ page }) => {
