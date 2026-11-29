@@ -7,7 +7,7 @@ import { scrollToTop } from './scrollToTop';
 const TAP_MOVE_PX = 10;
 
 /**
- * A button that scrolls a list (back-to-top, Now Playing's back to the song playing) the way every
+ * A button that scrolls a list (back-to-top, Up next's back to the song playing) the way every
  * such button should: a finger down on it only stops a fling, and the jump starts when the finger
  * lifts without having moved TAP_MOVE_PX (so a scroll that starts on the button doesn't jump).
  * Android WebViews often drop that tap's click, so the jump doesn't wait for it, and the click that
