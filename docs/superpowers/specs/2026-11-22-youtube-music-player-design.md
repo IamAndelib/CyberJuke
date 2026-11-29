@@ -80,10 +80,10 @@ History is `entries[0 until current]`; there is no separate heard set.
 - Q1. **Play next** inserts at `current + 1` in `entries`. In `original` it goes at `indexOf(current) + 1`.
   - Several in a row play last-first.
   - An upcoming autoplay song played next is moved, not copied, and becomes a list song. Any other song is copied, so the same song can be in the queue twice.
-  - Maintainer's decision (2026-11-29), replacing a Metrolist quirk: a song played next while shuffled, whether moved or copied, takes the place right after the playing song in `original` too. So it is still next after shuffle off.
-  - Maintainer's decision (2026-11-29): offline, Play next of a song that isn't saved on the phone is refused with "No carrier", the same as starting an unsaved list offline. Add to queue still adds it.
+  - Maintainer's decision (2026-11-29, D2), replacing a Metrolist quirk: a song played next while shuffled, whether moved or copied, takes the place right after the playing song in `original` too. So it is still next after shuffle off.
+  - Maintainer's decision (2026-11-29, D3): offline, Play next of a song that isn't saved on the phone is refused with "No carrier", the same as starting an unsaved list offline. Add to queue still adds it.
 - Q2. **Add to queue** inserts in `entries` before the first upcoming autoplay song, else at the end.
-  - In `original` it goes before the first autoplay song too, shuffled or not. Maintainer's decision (2026-11-29), replacing Metrolist's quirk of appending it to the end of `original` while shuffled: after shuffle off, a song added while shuffled still comes before the suggestions.
+  - In `original` it goes before the first autoplay song too, shuffled or not. Maintainer's decision (2026-11-29, D2), replacing Metrolist's quirk of appending it to the end of `original` while shuffled: after shuffle off, a song added while shuffled still comes before the suggestions.
   - An upcoming autoplay song added is moved to the first autoplay place and becomes a list song, in `original` too.
 - Q3. With nothing playing, either one starts a list of those songs.
 
@@ -118,6 +118,7 @@ History is `entries[0 until current]`; there is no separate heard set.
   - Jukebox suggestions come from the cached catalog; a Global song's suggestions are its radio.
 - A2. **Endless queues, with repeat off:** the next 25 list songs (the radio, the station's next round, more random songs) load when 5 or fewer songs are left after the playing one (InnerTune).
 - A3. **Turning Autoplay off** removes the upcoming autoplay songs and loads none. It never touches an endless queue.
+  - Maintainer's decision (2026-11-30, D17): Settings → Autoplay says "A song you tap on Home or in Search, a station and Shuffle always keep going.", not "A radio or a station".
 
 **Previous and the end**
 - P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(4_999)`, because Media3 goes back while the position is at most that value.
@@ -139,16 +140,17 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
 - U1. **The rows, in order:** history rows, the playing row, upcoming rows. Then, for a list, an **Autoplay** row with its switch, and the autoplay songs below it.
   - The switch is the same setting as Settings → Autoplay.
   - These go: the "[+] Played" fold, the "Queued by you" and "Next from" headings, and the "· Shuffled · Repeat" in the queue heading.
-  - Maintainer's decision (2026-11-29): Up next is its own sheet, like YouTube Music's Up next tab. An **Up next** button in Now Playing opens it at once, with no animation, scrolled to the playing row with the played songs above. Back closes it. Now Playing keeps just the player.
-  - Maintainer's decision (2026-11-29): the "50+ up next" count and the playing row's "Now playing" label go; the playing row is highlighted instead.
-  - Maintainer's decision (2026-11-29): the Autoplay row goes right after the last upcoming list song, so list songs never sit under it. An autoplay song that comes before a list song (after Previous from a tapped suggestion, or a ↑) shows in the list without a heading.
-  - Maintainer's decision (2026-11-29): the Up next button is a dashed box under the controls, like "Posted by"; the sheet is full height, with "Playing from …", ✕ and [Save queue as playlist] at the top.
-  - Maintainer's decision (2026-11-30): when more of the list follows the 50 rows Up next holds, a plain "…and N more" line ends it and there is no Autoplay row yet; the Autoplay row appears once the list's end is within the window.
-  - Maintainer's decision (2026-11-30): an endless queue (radio) shows no "…and N more": it keeps loading, so Up next just stops at 50.
-  - Maintainer's decision (2026-11-30): the playing row also gets the theme's pressed-row background, so it stands out in every theme.
-  - Maintainer's decision (2026-11-30): an endless queue with nothing ahead shows "Nothing queued. ⋯ → Play next plays a song next."; a list with Autoplay off shows no extra line, since the switch already says OFF.
+  - Maintainer's decision (2026-11-29, D4): Up next is its own sheet, like YouTube Music's Up next tab. An **Up next** button in Now Playing opens it at once, with no animation, scrolled to the playing row with the played songs above. Back closes it. Now Playing keeps just the player.
+  - Maintainer's decision (2026-11-29, D5): the "50+ up next" count and the playing row's "Now playing" label go; the playing row is highlighted instead.
+  - Maintainer's decision (2026-11-29, D8): the Autoplay row goes right after the last upcoming list song, so list songs never sit under it. An autoplay song that comes before a list song (after Previous from a tapped suggestion, or a ↑) shows in the list without a heading.
+  - Maintainer's decision (2026-11-29, D6 and D7): the Up next button is a dashed box under the controls, like "Posted by"; the sheet is full height, with "Playing from …", ✕ and [Save queue as playlist] at the top.
+  - Maintainer's decision (2026-11-30, D9): when more of the list follows the 50 rows Up next holds, a plain "…and N more" line ends it and there is no Autoplay row yet; the Autoplay row appears once the list's end is within the window.
+  - Maintainer's decision (2026-11-30, D12): an endless queue (radio) shows no "…and N more": it keeps loading, so Up next just stops at 50.
+  - Maintainer's decision (2026-11-30, D10): the playing row also gets the theme's pressed-row background, so it stands out in every theme.
+  - Maintainer's decision (2026-11-30, D11): an endless queue with nothing ahead shows "Nothing queued. ⋯ → Play next plays a song next."; a list with Autoplay off shows no extra line, since the switch already says OFF.
+  - Maintainer's decision (2026-11-30, D16): that background (D10) is lighter, about 8%, so the playing row's text passes AA contrast in every theme.
 - U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue).
-- U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29: no "· similar to <song>").
+- U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29, D1: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
   - Any Up next row held offers Remove from queue.
 
