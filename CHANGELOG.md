@@ -30,13 +30,13 @@
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay your list's, above the Autoplay row, instead of turning into suggestions.
-- Turning off NSFW now removes NSFW songs the app lined up anywhere in the queue, not only the first 50.
+- Turning off NSFW now removes NSFW songs the app lined up anywhere ahead in the queue, not only the first 50.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
 - Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
 - On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
-- **Add to queue** or **Play next** tapped the moment the app reopens adds the song to the queue it reopened with. Before, it could replace that queue with just that song.
+- **Add to queue** tapped the moment the app reopens adds the song to the queue it reopened with. Before, it could replace that queue with just that song.
 
 ## [1.4.0] - 2026-11-04
 
