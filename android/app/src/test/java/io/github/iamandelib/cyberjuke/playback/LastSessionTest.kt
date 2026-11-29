@@ -304,6 +304,11 @@ class LastSessionTest {
         // A list order that doesn't fit is just left out.
         val badOrder = JSONObject(good.toString()).put("shuffle", true).put("original", JSONArray(listOf(0, 0, 1)))
         assertNull(LastSession.decode(badOrder.toString())!!.original)
+        // So is a 1.4.0 shuffle order that doesn't: it comes back in its list order, at its list index.
+        val badV1 = LastSession.decode(v1File(listOf("l", "l", "l"), index = 1, shuffle = true, order = intArrayOf(0, 0, 1)))!!
+        assertEquals(listOf("t0", "t1", "t2"), badV1.entries.map { it.id })
+        assertEquals(1, badV1.index)
+        assertNull(badV1.original)
         // A track only this build may play (the CI tone in debug builds).
         val tone = JSONObject(good.toString())
         tone.getJSONArray("tracks").getJSONObject(0).put("ytId", "ci-tone")

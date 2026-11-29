@@ -439,17 +439,11 @@ The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a t
 
 ---
 
-## Phase 2 · PR 3 `claude/play-next`: Play next and Add to queue in the menu
+## Phase 2 · PR 3 `claude/play-next` (stacked on `claude/flat-queue` until #169 merges): Play next and Add to queue in the menu
 
 ### Task 2.1: Bridge, players and menus
 
-**Carried from the PR #169 final review (do these here too, each with a test that fails without it):**
-- Q3 (Play next / Add to queue with nothing playing) resets the queue like a new list on both sides: shuffle flag off (native player flag too), `LIST_CONTEXT`, seed from the first song.
-- `NativeQueue.onPlaylistChanged` also compares the current id, not only the count; pin mirror's else-branch resync with a host that moves during an edit, or drop the branch if nothing can.
-- `index.ts`: clear `removedBy` when a new queue starts (bounded), and clear `removed` once a native restore resolves even if the state event lags.
-- Tests: one TS assertion that two seeds shuffle differently (the model uses its RNG); a shuffled variant of the trimHistory-shifts-Undo test (both sides); an assertion for the 1.4.0 (v1) corrupt `order` fallback in `LastSessionTest`; `webPlayer.test.ts` asserts the suggestion is there before ✕; `radio.spec.ts` ~:176 proves the queue held exactly the two plays.
-- `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
-- Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
+**Also in this task (parked from the #169 final review):** reword `JukePlayerPlugin.kt:757` (a tapped suggestion moves up to play next; a tapped list row makes the songs before it played), and rewrite CHANGELOG `[Unreleased]` line ~17's "A **Play next** comes later" now that it exists.
 
 **Files:**
 - `QueueCommands.kt` (`PLAY_NEXT` and `ADD_TO_QUEUE` replace `QUEUE_NEXT`), `PlaybackService.kt`, `JukePlayerPlugin.kt`
@@ -470,6 +464,40 @@ The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a t
   - With nothing playing, both start a list (Q3), and `offlineGuard` treats both as Add to queue did.
 - [ ] **Step 4: Run** `npm run check` and `npm run e2e`, and push for CI. Expected: PASS.
 - [ ] **Step 5: Commit and open the PR.** Commit `Now Playing: ⋯ has Play next and Add to queue` with a CHANGELOG line, then open the PR and drive CI to green.
+
+### Task 2.2: Follow-ups carried from the PR #169 final review
+
+Runs on `claude/play-next` after Task 2.1. Each item has a test that fails without it, and is its own commit. Kotlin RED/GREEN goes through CI, as before.
+
+- Q3 (Play next / Add to queue with nothing playing) resets the queue like a new list on both sides: shuffle flag off (native player flag too), `LIST_CONTEXT`, seed from the first song.
+- `NativeQueue.onPlaylistChanged` also compares the current id, not only the count; pin mirror's else-branch resync with a host that moves during an edit, or drop the branch if nothing can.
+- `index.ts`: clear `removedBy` when a new queue starts (bounded), and clear `removed` once a native restore resolves even if the state event lags.
+- Tests: one TS assertion that two seeds shuffle differently (the model uses its RNG); a shuffled variant of the trimHistory-shifts-Undo test (both sides); an assertion for the 1.4.0 (v1) corrupt `order` fallback in `LastSessionTest`; `webPlayer.test.ts` asserts the suggestion is there before ✕; `radio.spec.ts` ~:176 proves the queue held exactly the two plays.
+- `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
+- Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
+
+### Task 2.3: The maintainer's decisions on shuffled adds and offline Play next
+
+Runs on `claude/play-next` (PR #170) after the fix wave. It covers two of the maintainer's Q&A decisions from 2026-11-29, written into the design's Q1/Q2 as "Maintainer's decision". The TS and Kotlin models change together with the shared spec, and each change has a test that fails without it.
+
+- [ ] **D2: Play next or Add to queue while shuffled keeps its place after shuffle off.**
+  - Play next while shuffled puts the song right after the playing song in `original`, whether it is moved (an upcoming suggestion) or copied. So after shuffle off it is still next.
+  - Add to queue while shuffled puts the song before the first autoplay song in `original` too, not at its end.
+  - Changes go in `src/player/queue.ts` (`insertNext`, `insertQueued`, `promote`) and `playback/MusicQueue.kt`, the same on both sides.
+  - Spec: case 14 ("Add to queue while shuffled lands after autoplay on shuffle off (Metrolist's quirk)") becomes "Add to queue while shuffled stays before the suggestions on shuffle off": list a–c start 0; addBatch [s1] auto; setShuffle on; addToQueue [X]; setShuffle off → entries [a,b,c,X,s1].
+  - Spec: add "Play next of an upcoming autoplay song while shuffled is next on shuffle off": list a,b,c,d start 0; addBatch [s1,s2,s3] auto; setShuffle on; playNext [s3]; setShuffle off → upNext starts with [s3], then b,c,d, then [s1,s2] as autoplay.
+  - Spec: add "Add to queue of an upcoming autoplay song while shuffled stays before the suggestions on shuffle off": list a,b,c,d start 0; addBatch [s1,s2,s3] auto; setShuffle on; addToQueue [s2]; setShuffle off → entries [a,b,c,d,s2,s1,s3], autoIds [s1,s3].
+  - Both runners must pass all three, and update the case-count checks.
+- [ ] **D3: offline, Play next of an unsaved song is refused.**
+  - In `src/player/offlineGuard.ts`, while offline and something is loaded, `playNext` of songs none of which is playable offline (saved or local) is refused with the same "No carrier" toast the list rule uses, and nothing is sent to the player.
+  - With some playable and some not, only the playable ones go in.
+  - Add to queue is unchanged.
+  - Tests: `offlineGuard.test.ts` (refused / partial / Add to queue still adds), plus the `listening-cache.spec.ts` offline e2e (Play next of an unsaved song shows the refusal toast and changes nothing).
+- [ ] **CHANGELOG:** fold D2 into the existing Unreleased Shuffle or Add to queue lines in plain words, with no Metrolist and no "YouTube Music". D3 is part of the unreleased Play next, so it needs no separate line.
+- [ ] **Gates:**
+  - `npm run check` and `PW_WORKERS=2 npm run e2e`.
+  - Push; the PR's CI (all 7 jobs) must be green.
+  - Show Kotlin RED for D2 on a throwaway branch.
 
 ---
 
@@ -551,6 +579,10 @@ The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a t
 ## Phase 4 · PR 5 `claude/flat-up-next`: Up next as one list
 
 ### Task 4.1: The flat Up next (U1, U2)
+
+**From the maintainer's Preview feedback (2026-11-29), part of this task:**
+- **F1.** The Autoplay row says just **Autoplay**: no "· similar to <song>". Now Playing's "Playing from" line while an autoplay song plays also says just "Autoplay". Shorten `autoplayLabel` everywhere, and delete its station and "More random picks" branches, which only 1.4.0-restored sessions reach now.
+- **F2.** A suggestion added with Add to queue or Play next appears in the one list, with no "Next from" heading: right before the Autoplay row (Add to queue) or right after the playing song (Play next). e2e: play an album with suggestions showing, ⋯ → Add to queue on a suggestion → its row sits directly above `upnext-autoplay`, and no "Next from" text exists.
 
 **Files:** `src/features/now-playing/UpNext.tsx`, `now-playing.css`, `src/player/types.ts`, `src/player/index.ts` (`upNextSections` → `upNextRows`); tests `types.test.ts`, e2e `autoplay.spec.ts`, `player.spec.ts`, `scrolling.spec.ts`, `press.spec.ts`, `motion.spec.ts`, `playlists.spec.ts`, `tests/screenshots/screens.spec.ts`
 

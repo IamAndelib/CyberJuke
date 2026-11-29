@@ -221,17 +221,39 @@ test.describe('an artist that searching their name does not find', () => {
 
 // ---- Queue ---------------------------------------------------------------------------
 
-/** ⋯ → Add to queue on row i (a real tap: the fast scroller's thumb stays clear of ⋯). */
-async function queue(page: Page, i: number) {
+/** ⋯ → Add to queue (or another item) on row i (a real tap: the fast scroller's thumb stays clear of ⋯). */
+async function queue(page: Page, i: number, item = 'menu-add-queue') {
   await page.locator('[data-testid="track-more"]:visible').nth(i).click();
   await expect(page.getByTestId('track-menu')).toBeVisible();
-  await page.getByTestId('menu-add-queue').click();
+  await page.getByTestId(item).click();
   // The sheet slides away; a tap meanwhile would land on its scrim.
   await expect(page.getByTestId('track-menu')).toBeHidden();
   await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
 }
 
-test('Add to queue goes after the list, before the suggestions, in the order added (Q2)', async ({ page }) => {
+test('⋯ → Play next puts the song right after the playing one; a second plays first (Q1)', async ({ page }) => {
+  await start(page);
+  const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  // Play next sits above Add to queue.
+  await page.locator('[data-testid="track-more"]:visible').nth(5).click();
+  const items = page.getByTestId('track-menu').locator('.sheet-item');
+  await expect(items.nth(0)).toHaveAttribute('data-testid', 'menu-play-next');
+  await expect(items.nth(1)).toHaveAttribute('data-testid', 'menu-add-queue');
+  await page.locator('.sheet-cancel button').click();
+  await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
+  await queue(page, 5, 'menu-play-next');
+  await expect(page.getByTestId('toast').last()).toHaveText('Plays next');
+  await queue(page, 6, 'menu-play-next');
+  await openNowPlaying(page);
+  const rows = page.getByTestId('upnext-row');
+  await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[6]);
+  await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[5]);
+  expect((await playerCalls(page)).filter((c) => c[0] === 'playNext')).toEqual([['playNext', [expect.any(String)]], ['playNext', [expect.any(String)]]]);
+});
+
+test('⋯ → Add to queue puts it after the list, before Autoplay, in the order added (Q2)', async ({ page }) => {
   await start(page);
   const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
   // A list of one song, a genre's (the last tile of the Popular grid once it is whole), then its suggestions (A1).
@@ -247,7 +269,7 @@ test('Add to queue goes after the list, before the suggestions, in the order add
   await page.getByTestId('tab-home').click();
   for (const i of [5, 6]) {
     await queue(page, i);
-    await expect(page.getByTestId('menu-play-next')).toHaveCount(0); // merged into Add to queue
+    await expect(page.getByTestId('toast').last()).toHaveText('Added to queue');
   }
   await openNowPlaying(page);
   const rows = page.getByTestId('upnext-row');
@@ -256,7 +278,7 @@ test('Add to queue goes after the list, before the suggestions, in the order add
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
   const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(listRows).toHaveCount(2);
-  expect((await playerCalls(page)).filter((c) => c[0] === 'queueNext')).toHaveLength(2);
+  expect((await playerCalls(page)).filter((c) => c[0] === 'addToQueue')).toHaveLength(2);
 
   // With shuffle on they are list songs, mixed among themselves, still before the suggestions (SH1).
   await page.getByTestId('np-shuffle').click();

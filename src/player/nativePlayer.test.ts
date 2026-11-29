@@ -26,7 +26,8 @@ const fake = vi.hoisted(() => {
       moveItem: cmd(),
       restore: cmd(),
       removeIds: cmd(),
-      queueNext: cmd(),
+      playNext: cmd(),
+      addToQueue: cmd(),
       addAutoplay: cmd(),
       play: cmd(),
       pause: cmd(),
@@ -80,6 +81,31 @@ beforeEach(() => {
   lib.history.value = [];
   (catalog.all as Signal<Track[]>).value = [];
   toasts.value = [];
+});
+
+describe('NativePlayer: Play next and Add to queue', () => {
+  it('each goes to its own bridge command; with nothing playing, either starts a list of those songs (Q3)', async () => {
+    const p = new NativePlayer();
+    emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '' }));
+    await p.playNext([tr('B')]);
+    await p.addToQueue([tr('C')]);
+    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
+    expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
+    const empty = new NativePlayer();
+    emit('state', state({ isPlaying: false, index: -1, trackId: null, seedId: null, queueIds: [], upNextIds: [], upNextKinds: '' }));
+    await empty.playNext([tr('D'), tr('E')]);
+    expect(fake.plugin.setQueue).toHaveBeenCalledWith(expect.objectContaining({ tracks: [toNative(tr('D')), toNative(tr('E'))], startIndex: 0 }));
+    expect(fake.plugin.playNext).toHaveBeenCalledTimes(1);
+  });
+
+  it("before native's first state, each goes to native, which knows whether its queue (a restored session) is empty", async () => {
+    const p = new NativePlayer();
+    await p.playNext([tr('B')]);
+    await p.addToQueue([tr('C')]);
+    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
+    expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
+    expect(fake.plugin.setQueue).not.toHaveBeenCalled();
+  });
 });
 
 describe('NativePlayer: Up next rows (K1)', () => {
@@ -473,6 +499,13 @@ describe('NativePlayer: starting a list', () => {
     await p.playList([tr('A'), tr('bad', { ytId: 'nope' })], 1, { label: 'Liked', mode: 'list' });
     expect(fake.plugin.setQueue).toHaveBeenCalledTimes(1);
     expect(toasts.value.map((t) => t.text)).toContain("Can't play this track");
+  });
+
+  it('an endless queue starts the same way: a station whose first song is unplayable starts at the next one', async () => {
+    const p = new NativePlayer();
+    await p.playList([tr('bad', { ytId: 'nope' }), tr('B'), tr('C')], 0, { label: 'Signal Radio · Cipher', mode: 'radio' });
+    expect(fake.plugin.setQueue.mock.calls[0][0]).toMatchObject({ startIndex: 0, tracks: [toNative(tr('B')), toNative(tr('C'))] });
+    expect(p.state.value.current?.id).toBe('B');
   });
 
   it('a shuffled start sends shuffle: true; any other start, shuffle: false (S1, SH1)', async () => {

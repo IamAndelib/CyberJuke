@@ -29,6 +29,7 @@ import { createAutoplay, shuffleGenre, type Autoplay } from './autoplay';
 import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { stationPlaying } from './radio';
+import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
 import { endless, nsfwAutoplayIds, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
 import { WebPlayer } from './webPlayer';
@@ -89,37 +90,14 @@ export function playableNow(tracks: Track[]): Track[] | null {
   return null;
 }
 
-const guarded = offlineGuard(safePlayer(Capacitor.isNativePlatform() ? new NativePlayer() : new WebPlayer(), commandFailed), {
+const { player: tracked, removed } = withRemoved(safePlayer(Capacitor.isNativePlatform() ? new NativePlayer() : new WebPlayer(), commandFailed));
+
+export const player: Player = offlineGuard(tracked, {
   online: () => online.peek(),
   saved: () => savedOffline.peek(),
   liked: (t) => likedIds.peek().has(t.id),
   refuse: refuseOffline,
 });
-
-/** Tracks removed from Up next this session: autoplay doesn't pick them again (Spotify, YouTube Music). Undo puts one back. */
-const removed = new Set<string>();
-/** The track each pending Undo token removed. */
-const removedBy = new Map<number, string>();
-
-export const player: Player = {
-  ...guarded,
-  remove: async (index, expectId) => {
-    const id = guarded.state.peek().queue[index]?.id;
-    const removal = await guarded.remove(index, expectId);
-    if (removal && id) {
-      removed.add(id);
-      removedBy.set(removal, id);
-    }
-    return removal;
-  },
-  restore: async (removal) => {
-    await guarded.restore(removal);
-    const id = removedBy.get(removal);
-    removedBy.delete(removal);
-    // Back in the queue (an Undo after a new queue started puts nothing back): autoplay may pick it again.
-    if (id && guarded.state.peek().queue.some((t) => t.id === id)) removed.delete(id);
-  },
-};
 
 const state = player.state;
 

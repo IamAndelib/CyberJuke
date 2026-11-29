@@ -62,7 +62,7 @@ import kotlin.math.roundToInt
 
 /**
  * Capacitor bridge to PlaybackService. Contract (TS side):
- *   setQueue, queueNext, removeItem, moveItem, play, pause, seekTo, skipToNext,
+ *   setQueue, playNext, addToQueue, removeItem, moveItem, play, pause, seekTo, skipToNext,
  *   skipToPrevious, skipToIndex, setShuffle, setRepeat, setQuality, setCrossfade, setGapless, getState,
  *   setCanGoBack (Android back then comes as the `backbutton` document event),
  *   getAppInfo, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
@@ -589,12 +589,15 @@ class JukePlayerPlugin : Plugin() {
         }, ContextCompat.getMainExecutor(context))
     }
 
-    /**
-     * Add to queue (Q2): before the first upcoming autoplay song, else at the end. Handled in
-     * PlaybackService as a custom session command (see [QueueCommands.QUEUE_NEXT]).
-     */
+    /** Play next (Q1): right after the current song. In PlaybackService, as [QueueCommands.PLAY_NEXT]. */
     @PluginMethod
-    fun queueNext(call: PluginCall) {
+    fun playNext(call: PluginCall) = addTracks(call, QueueCommands.PLAY_NEXT)
+
+    /** Add to queue (Q2): before the first upcoming autoplay song, else at the end. In PlaybackService, as [QueueCommands.ADD_TO_QUEUE]. */
+    @PluginMethod
+    fun addToQueue(call: PluginCall) = addTracks(call, QueueCommands.ADD_TO_QUEUE)
+
+    private fun addTracks(call: PluginCall, command: SessionCommand) {
         val tracks = call.getArray("tracks")
         // Validate here so bad input rejects with a clear message.
         val count = parseTracksOrReject(call, tracks)?.size ?: return
@@ -603,7 +606,7 @@ class JukePlayerPlugin : Plugin() {
             return
         }
         val args = Bundle().apply { putString(QueueCommands.ARG_TRACKS, tracks.toString()) }
-        withController(call) { c -> sendCommand(call, c, QueueCommands.QUEUE_NEXT, args) }
+        withController(call) { c -> sendCommand(call, c, command, args) }
     }
 
     /** `removeItem({ index, expectId? })` -> `{ removal }`: done in the service, which checks `expectId` (K2). */
@@ -754,7 +757,7 @@ class JukePlayerPlugin : Plugin() {
             if (index !in 0 until c.mediaItemCount) {
                 rejectOutOfRange(call, expectId, "index out of range: $index")
             } else {
-                // In the service (J1): a tapped suggestion moves up to play next first; the songs before it count as played.
+                // In the service (J1): a tapped suggestion moves up to play next; a tapped list row makes the songs before it played.
                 val args = Bundle().apply {
                     putInt(QueueCommands.ARG_INDEX, index)
                     putExpect(expectId)

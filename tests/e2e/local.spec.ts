@@ -265,6 +265,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('now-playing')).toContainText('Playing from Local');
     await page.getByTestId('np-more').click();
     const menu = page.getByTestId('track-menu');
+    await expect(menu.getByTestId('menu-play-next')).toBeVisible();
     await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
     await expect(menu.getByTestId('menu-like')).toBeVisible();
     for (const id of ['menu-share', 'menu-more-by', 'menu-open-post', 'menu-open-youtube']) await expect(menu.getByTestId(id)).toHaveCount(0);

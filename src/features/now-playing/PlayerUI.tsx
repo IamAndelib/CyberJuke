@@ -18,6 +18,7 @@ import {
   player,
   playWanted,
   positionSample,
+  previousTracks,
   repeatMode,
   shuffleOn,
   upNextSections,
@@ -27,7 +28,7 @@ import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuQueued, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openMenu } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openMenu } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -805,17 +806,28 @@ export function TrackMenu() {
   const fav = useLiked(t?.id);
   // A track still being looked up (nothing to play yet) can't be queued, shared or liked.
   const known = hasAudio(t);
-  // A local song has nothing to share or open elsewhere: Add to queue and Like.
+  // A local song has nothing to share or open elsewhere: Play next, Add to queue, Add to playlist and Like.
   const local = isLocal(t);
-  // Held on a list row of Now Playing's Up next: Remove from queue takes Add to queue's place, for
-  // that row as the queue has it now. Gone from there (it started playing, or the queue moved),
-  // the menu closes rather than act on another row.
-  const held = menuQueued.value?.track === t ? menuQueued.value : null;
-  const live = held ? upNextSections.value.list : [];
+  // Held on a row of Now Playing's Up next (U3): Remove from queue too, for that row as the queue
+  // has it now. Gone from there (it started playing, or the queue moved), the menu closes rather
+  // than act on another row.
+  const held = menuRow.value?.track === t ? menuRow.value : null;
+  const live = held ? [...previousTracks.value, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
   const k = held ? live.findIndex((u) => u.index === held.index && u.track.id === held.track.id) : -1;
   useEffect(() => {
     if (open && held && k < 0) close();
   });
+  // Play next (Q1) or Add to queue (Q2); with nothing playing it starts the song (Q3), unless that
+  // was refused (offline: the refusal says why).
+  const add = (how: 'playNext' | 'addToQueue', said: string) => {
+    if (!t) return;
+    const playing = player.state.value.current;
+    // Said first, so a refusal (offline, Play next of an unsaved song) replaces it with why.
+    if (playing) toast(said);
+    const added = player[how]([t]);
+    if (!playing) void added.then(() => player.state.peek().current && toast('Playing'));
+    close();
+  };
   return (
     <div class={'sheet-wrap' + (open ? ' open' : '')} aria-hidden={!open} inert={!open}>
       <div class="scrim" onClick={close} />
@@ -829,7 +841,13 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
-            {held ? (
+            <button class="sheet-item" onClick={() => add('playNext', 'Plays next')} disabled={!known} data-testid="menu-play-next">
+              <Icon name="playNext" size={20} /> Play next
+            </button>
+            <button class="sheet-item" onClick={() => add('addToQueue', 'Added to queue')} disabled={!known} data-testid="menu-add-queue">
+              <Icon name="addQueue" size={20} /> Add to queue
+            </button>
+            {held && (
               <button
                 class="sheet-item"
                 onClick={() => {
@@ -839,23 +857,6 @@ export function TrackMenu() {
                 data-testid="menu-remove-queue"
               >
                 <Icon name="close" size={20} /> Remove from queue
-              </button>
-            ) : (
-              <button
-                class="sheet-item"
-                onClick={() => {
-                  const playing = player.state.value.current;
-                  const added = player.addToQueue([t]);
-                  // Q2: it goes before the suggestions, after the rest of the list.
-                  if (playing) toast('Added to queue');
-                  // With nothing playing it starts it, unless that was refused (offline: the refusal says why).
-                  else void added.then(() => player.state.peek().current && toast('Playing'));
-                  close();
-                }}
-                disabled={!known}
-                data-testid="menu-add-queue"
-              >
-                <Icon name="playNext" size={20} /> Add to queue
               </button>
             )}
             <button class="sheet-item" onClick={() => addToPlaylist(t)} disabled={!known} data-testid="menu-add-playlist">

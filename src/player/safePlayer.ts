@@ -23,6 +23,7 @@ export const COMMAND_ERRORS: Record<Command, string> = {
   move: "Couldn't move that track",
   remove: "Couldn't remove that track",
   removeIds: "Couldn't remove those tracks",
+  playNext: "Couldn't add to the queue",
   addToQueue: "Couldn't add to the queue",
   restore: "Couldn't put that track back",
   addAutoplay: "Couldn't add autoplay tracks",
@@ -64,6 +65,7 @@ export function safePlayer(p: Player, notify: Notify): Player {
     // A failed remove gives no Undo token.
     remove: (index, expectId) => wrap('remove')(index, expectId).then((r) => r ?? 0),
     removeIds: wrap('removeIds'),
+    playNext: wrap('playNext'),
     addToQueue: wrap('addToQueue'),
     restore: wrap('restore'),
     addAutoplay: wrap('addAutoplay'),

@@ -137,6 +137,17 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aListOfTheSameLengthSetAroundTheQueueBecomesTheQueue() {
+        // As the CI tone, over a queue of as many songs: the count alone doesn't tell.
+        val r = rig(listOf("a", "b"))
+        r.player.setItems(listOf("tone", "x"), 0, 0L, listOf(false, false))
+        assertEquals(listOf("tone", "x"), r.queue.entries.map { it.item })
+        r.queue.playNext(listOf("y"))
+        assertEquals(listOf("tone", "y", "x"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
     fun shuffleTurnedOnByTheSessionReordersLikeTheApps() {
         for (seed in 1L..25L) {
             val list = (0 until 12).map { "t$it" }

@@ -13,7 +13,7 @@ import { logError } from '../core/log';
 import { trackErrorText } from './errorText';
 import { stationTrack } from './radio';
 import { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING, JukePlayer, STALE_INDEX, type NativeState, type NativeTrack, type RepeatMode } from './native';
-import { EMPTY_STATE, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextItem } from './types';
+import { EMPTY_STATE, LIST_CONTEXT, isEmpty, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextItem } from './types';
 
 /** K6: text native would refuse as too long is cut (a link that long is dropped). */
 const clip = (s: string) => (s.length > BRIDGE_MAX_STRING ? s.slice(0, BRIDGE_MAX_STRING) : s);
@@ -96,7 +96,7 @@ function placeholder(id: string): Track {
 
 export class NativePlayer implements Player {
   readonly kind = 'native' as const;
-  private readonly s = signal<PlayerState>({ ...EMPTY_STATE });
+  private readonly s = signal<PlayerState>({ ...EMPTY_STATE, synced: false });
   readonly state = this.s;
   /** Every Track we've handed to native, so ids in native state resolve to full Tracks. */
   private known = new Map<string, Track>();
@@ -277,15 +277,16 @@ export class NativePlayer implements Player {
       currentAuto: st.currentAuto === true,
       waitingForNetwork: st.waitingForNetwork === true,
       bufferedAheadMs: st.bufferedAheadMs ?? 0,
+      synced: true,
     };
   }
 
   async playList(all: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean }): Promise<void> {
     // Native refuses the whole list over one bad id: drop those, keeping the start track's place.
     const at = Math.max(0, Math.min(startIndex, all.length - 1));
-    // A list starts at the tapped track, or the next one that plays; a radio at its own first song.
-    const start = ctx.mode === 'radio' ? all[at] : all.find((t, j) => j >= at && isPlayable(t));
-    const ok = start && isPlayable(start) ? playable(all) : [];
+    // It starts at the tapped track, or the next one that plays (a station's round too).
+    const start = all.find((t, j) => j >= at && isPlayable(t));
+    const ok = start ? playable(all) : [];
     if (!ok.length) {
       if (all.length) toast("Can't play this track");
       return;
@@ -436,15 +437,27 @@ export class NativePlayer implements Player {
     for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS) });
   }
 
-  async addToQueue(all: Track[]): Promise<void> {
+  playNext(all: Track[]): Promise<void> {
+    return this.add(all, (o) => JukePlayer.playNext(o));
+  }
+
+  addToQueue(all: Track[]): Promise<void> {
+    return this.add(all, (o) => JukePlayer.addToQueue(o));
+  }
+
+  /**
+   * Play next or Add to queue: with nothing playing, a list of those songs (Q3). Before native's
+   * first state, native decides (its own empty-queue branch): its queue may be a restored session.
+   */
+  private async add(all: Track[], send: (o: { tracks: NativeTrack[] }) => Promise<void>): Promise<void> {
     const tracks = playable(all).slice(0, BRIDGE_MAX_ITEMS);
     if (!tracks.length) {
       if (all.length) toast("Can't play this track");
       return;
     }
-    if (this.s.value.index < 0) return this.playList(tracks, 0);
+    if (isEmpty(this.s.value)) return this.playList(tracks, 0);
     this.remember(tracks);
-    await JukePlayer.queueNext({ tracks: tracks.map(toNative) });
+    await send({ tracks: tracks.map(toNative) });
   }
 
   async restore(removal: number): Promise<void> {

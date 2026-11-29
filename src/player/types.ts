@@ -138,6 +138,11 @@ export interface PlayerState {
    * track the app reopens on). Offline, a track that isn't saved resumes only with some.
    */
   bufferedAheadMs: number;
+  /**
+   * This is the player's own state. False on native until its first state arrives: reopened, its
+   * queue may hold the session it restored, so whether anything is loaded isn't known yet.
+   */
+  synced: boolean;
 }
 
 export const EMPTY_STATE: PlayerState = {
@@ -158,6 +163,7 @@ export const EMPTY_STATE: PlayerState = {
   currentAuto: false,
   waitingForNetwork: false,
   bufferedAheadMs: 0,
+  synced: true,
 };
 
 /** Same interface for the native (Android) and web (YouTube IFrame) implementations. */
@@ -189,6 +195,11 @@ export interface Player {
   remove(index: number, expectId?: string): Promise<number>;
   /** Remove every item with one of these ids (signing out: members-only tracks, K5). */
   removeIds(ids: string[]): Promise<void>;
+  /**
+   * "Play next" (Q1): right after the playing song, so several in a row play last-first; an upcoming
+   * autoplay song moves there and becomes a list song, any other song is copied. With nothing playing, plays them (Q3).
+   */
+  playNext(tracks: Track[]): Promise<void>;
   /**
    * "Add to queue" (Q2): before the first upcoming autoplay song, else at the end; an upcoming
    * autoplay song moves there and becomes a list song. With nothing playing, plays them (Q3).
@@ -230,6 +241,11 @@ export interface NetStatus {
   autoIpv4: boolean;
   /** The last time YouTube limited us. */
   lastLimit?: { at: number; reason: string; surface: 'playback' | 'music' };
+}
+
+/** Nothing loaded, as far as is known: Play next and Add to queue then start a list (Q3). */
+export function isEmpty(s: Pick<PlayerState, 'index' | 'synced'>): boolean {
+  return s.synced && s.index < 0;
 }
 
 /**

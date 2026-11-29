@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { seeded } from '../../tests/seeded';
 import type { Track } from './model';
 import { genreFamilies, MAX_PER_ARTIST, similarIndex, similarTracks, VARIETY_WINDOW, type SimilarOptions } from './similar';
 
@@ -25,21 +26,12 @@ function track(p: Partial<Track> & { artist: string }): Track {
   };
 }
 
-/** Deterministic PRNG. */
-function seeded(seed = 7) {
-  let s = seed;
-  return () => {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
-}
-
 const opts = (seed: Track, more: Partial<SimilarOptions> = {}): SimilarOptions => ({
   seed,
   count: 10,
   showNsfw: false,
   signedIn: false,
-  rng: seeded(),
+  rng: seeded(7),
   now: Date.parse('2026-10-08T00:00:00Z'),
   ...more,
 });

@@ -15,6 +15,7 @@ describe('WebPlayer', () => {
     const p = new WebPlayer();
     await p.playList([tr('a'), tr('b'), tr('c')], 0);
     await p.addAutoplay([tr('s1'), tr('s2')], 'a');
+    expect(ids(p)).toEqual(['a', 'b', 'c', 's1', 's2']);
     const suggestion = await p.remove(3);
     const listed = await p.remove(1);
     await p.setAutoplay(false);
@@ -50,6 +51,17 @@ describe('WebPlayer', () => {
     await p.setRepeat('one');
     await p.addAutoplay([tr('s8')], 'a');
     expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
+  });
+
+  it('Q3: with nothing playing, Play next and Add to queue start a new list: unshuffled, a list, autoplay following its first song', async () => {
+    for (const how of ['playNext', 'addToQueue'] as const) {
+      const p = new WebPlayer();
+      await p.playList([tr('a'), tr('b')], 0, { label: 'Home · Latest', mode: 'radio' }, { shuffle: true });
+      await p.removeIds(['a', 'b']);
+      await p[how]([tr('c'), tr('d')]);
+      const s = p.state.peek();
+      expect([s.current?.id, s.shuffle, s.context, s.seed?.id]).toEqual(['c', false, { label: '', mode: 'list' }, 'c']);
+    }
   });
 
   it('R1: an endless queue has no Repeat all, set or carried over; repeat one and a list\'s Repeat all carry over (R4)', async () => {

@@ -163,12 +163,19 @@ internal class NativeQueue<T>(
     /**
      * A timeline event. Ours are mirrored and reported ([changed]) already; a list set around the
      * queue (a controller's setMediaItems: the debug builds' CI tone) becomes the queue, unshuffled,
-     * so the model never runs on a playlist it doesn't hold. By count only: it runs on every event.
+     * so the model never runs on a playlist it doesn't hold. By the count and the playing item's id
+     * only: it runs on every event.
      */
     fun onPlaylistChanged() {
-        if (busy || host.count == model.entries.size) return
+        if (busy || host.count == model.entries.size && holdsCurrent()) return
         quiet { model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex) }
         changed()
+    }
+
+    /** The host's playing item is the model's entry at its index (the model may not have heard of a transition yet). */
+    private fun holdsCurrent(): Boolean {
+        val i = host.currentIndex
+        return i < 0 || idOf(host.itemAt(i)) == idOf(model.entries[i].item)
     }
 
     /** J1: plays [index] (the playing row starts again). Returns whether the song now playing is autoplay. */
@@ -265,19 +272,16 @@ internal class NativeQueue<T>(
 
     /**
      * Turns the host's playlist, [before], into the model's entries ([mirrorItems], unless they are
-     * the same: then only the current index moved). Then the current item: the model's if it
-     * changed, else the host's (the player may have gone on by itself, at a song's end, before its
-     * transition reached [onTransition]).
+     * the same: then only the current index moved). Then the model's current item plays, if it
+     * changed. If it didn't, the host still plays it at the model's index: moves keep the playing
+     * item, and an edit removes or replaces it only when the model does. A song's end reaches the
+     * model before any edit (Media3 tells the listeners as the player moves on: [onTransition]).
      */
     private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
         val after = model.entries
         if (after !== before) mirrorItems(before, after, playing)
         val now = after.getOrNull(model.currentIndex) ?: return
-        if (now.key != playing) {
-            if (host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
-        } else {
-            model.currentIndex = host.currentIndex
-        }
+        if (now.key != playing && host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
     }
 
     /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the autoplay tags. */

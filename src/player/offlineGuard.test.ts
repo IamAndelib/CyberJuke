@@ -26,6 +26,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     move: cmd(),
     remove: vi.fn((..._a: unknown[]): Promise<number> => Promise.resolve(0)),
     removeIds: cmd(),
+    playNext: cmd(),
     addToQueue: cmd(),
     restore: cmd(),
     addAutoplay: cmd(),
@@ -150,7 +151,7 @@ describe('offlineGuard', () => {
     expect(refused).not.toHaveBeenCalled();
   });
 
-  it('offline, pausing, seeking, queue edits and settings still work', async () => {
+  it('offline, pausing, seeking, queue edits but Play next, and settings still work', async () => {
     const { inner, p, refused, offline } = setup({ queue: [track], index: 0, current: track, isPlaying: true });
     offline();
     await p.toggle(); // playing: a pause
@@ -197,19 +198,54 @@ describe('offlineGuard', () => {
     expect(inner.playList).not.toHaveBeenCalled();
   });
 
-  it('offline with nothing loaded, Add to queue starts a list: its saved songs only; Undo is a queue edit and goes through', async () => {
+  it('offline with nothing loaded, Play next and Add to queue start a list (Q3): its saved songs only; Undo is a queue edit and goes through', async () => {
     const [a, b] = ['a', 'b'].map(t);
-    const { inner, p, refused, offline } = setup({}, [b.ytId]);
-    offline();
-    await p.addToQueue([a]);
-    expect(refused).toHaveBeenCalledTimes(1);
-    expect(refused).toHaveBeenLastCalledWith('offline');
-    // Saved, it plays (the saved songs of what was added, from the first).
-    await p.addToQueue([b, a]);
-    expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
-    expect(inner.addToQueue).not.toHaveBeenCalled();
-    await p.restore(3);
-    expect(inner.restore).toHaveBeenCalledWith(3);
+    for (const add of ['playNext', 'addToQueue'] as const) {
+      const { inner, p, refused, offline } = setup({}, [b.ytId]);
+      offline();
+      await p[add]([a]);
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(refused).toHaveBeenLastCalledWith('offline');
+      // Saved, it plays (the saved songs of what was added, from the first).
+      await p[add]([b, a]);
+      expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
+      expect(inner[add]).not.toHaveBeenCalled();
+      await p.restore(3);
+      expect(inner.restore).toHaveBeenCalledWith(3);
+    }
+  });
+
+  it("before the player has its first state (native, reopened on a restored session), Play next and Add to queue go to it, online or offline", async () => {
+    const [a, b] = ['a', 'b'].map(t);
+    for (const add of ['playNext', 'addToQueue'] as const) {
+      const { inner, p, refused, offline } = setup({ synced: false }, [a.ytId]);
+      await p[add]([b]);
+      offline();
+      await p[add]([a]);
+      expect(inner[add]).toHaveBeenCalledTimes(2);
+      expect(inner.playList).not.toHaveBeenCalled();
+      expect(refused).not.toHaveBeenCalled();
+    }
+  });
+
+  it('offline with something loaded, Play next adds only its saved songs and refuses as a list does when none is; Add to queue adds them all', async () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(t);
+    // Playing, or before native's first state (its queue may be a restored session).
+    for (const state of [{ queue: [track], index: 0, current: track, isPlaying: true }, { synced: false }]) {
+      const { inner, p, refused, offline } = setup(state, [a.ytId], [b.id]);
+      offline();
+      await p.playNext([c]);
+      expect(refused).toHaveBeenLastCalledWith('offline');
+      await p.playNext([b, c]);
+      expect(refused).toHaveBeenLastCalledWith('unsaved');
+      expect(inner.playNext).not.toHaveBeenCalled();
+      await p.playNext([b, a, c]);
+      expect(inner.playNext).toHaveBeenCalledExactlyOnceWith([a]);
+      await p.addToQueue([b, c]);
+      expect(inner.addToQueue).toHaveBeenCalledExactlyOnceWith([b, c]);
+      expect(refused).toHaveBeenCalledTimes(2);
+      expect(inner.playList).not.toHaveBeenCalled();
+    }
   });
 
   it('offline, Next, Previous and Up next go only onto a saved song', async () => {
