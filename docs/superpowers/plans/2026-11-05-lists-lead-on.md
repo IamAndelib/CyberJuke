@@ -1,5 +1,7 @@
 # Lists that lead on (the core): Implementation Plan
 
+Status: dropped. Built in #158 and reverted in #168 with the rest of the queue rules; see `2026-11-22-youtube-music-player.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Step 3 of the queue rules, version 3. The queue knows which list you're in and what's on the way, both in the web player and on the phone. On top of that:

@@ -1,6 +1,6 @@
 # Local music (1.4.0): design
 
-Status: approved by the maintainer on 3 Nov 2026, with every recommended option, and updated the same day after the playlist concepts (Library becomes a list). Nothing is built yet.
+Status: approved by the maintainer on 3 Nov 2026, with every recommended option, and updated the same day after the playlist concepts (Library becomes a list). Shipped in 1.4.0.
 Main at writing: db554ac (1.3.6).
 
 ## 1. What we're building, and for whom
