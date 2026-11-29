@@ -295,7 +295,12 @@ export function UpNext({ onClose }: { onClose: () => void }) {
         <p class="sr-only" aria-live="polite" data-testid="upnext-moved">
           {glowing ? `${g?.to == null ? 'Back at' : 'Moved to'} ${glowing.place} of ${glowing.of}` : ''}
         </p>
-        {!upcoming.length && list && !autoplay && <div class="dim small upnext-empty">Autoplay is off.</div>}
+        {/* D11: an endless queue with nothing ahead says how to line a song up; a list's switch already says OFF. */}
+        {!upcoming.length && !list && (
+          <div class="dim small upnext-empty" data-testid="upnext-empty">
+            Nothing queued. ⋯ → Play next plays a song next.
+          </div>
+        )}
         <ToPlaying />
       </section>
     </>

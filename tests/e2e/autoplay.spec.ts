@@ -410,7 +410,10 @@ test("R1: on a Home song's radio, Repeat goes off → one → off; under Repeat 
   const one = await expectStable(() => queueState(page), 1500);
   expect(one.seed?.title).toBe(title);
   expect([...one.list, ...one.autoplay]).toEqual([]);
-  await openNowPlaying(page);
+  // D11: an endless queue with nothing ahead says how to line a song up.
+  await openUpNext(page);
+  await expect(page.getByTestId('upnext-empty')).toHaveText('Nothing queued. ⋯ → Play next plays a song next.');
+  await closeUpNext(page);
   await expect(repeat).toHaveAttribute('data-mode', 'one');
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'off');
@@ -552,8 +555,10 @@ test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) 
   await expect(page.getByTestId('np-next')).toBeDisabled();
   await openUpNext(page);
   await expect(page.getByTestId('upnext-row')).toHaveCount(0);
-  await expect(page.getByTestId('up-next')).toContainText('Autoplay is off.');
+  // D11: the switch says OFF; no line under it.
   await expect(page.getByTestId('upnext-autoplay-toggle')).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByTestId('up-next').getByText('Autoplay is off.')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-empty')).toHaveCount(0);
 });
 
 test("offline, Up next's rows that can't play are dimmed, as in every list", async ({ page, backend }) => {
@@ -642,6 +647,9 @@ test("Up next is one list: played songs, the playing song, what's next, then Aut
   const listTitle = page.locator('[data-testid="upnext-row"][data-section="list"] .row-title').first();
   expect(await color(page.getByTestId('upnext-played').first().locator('.row-title'))).not.toBe(await color(listTitle));
   expect(await color(page.getByTestId('upnext-current').locator('.row-title'))).not.toBe(await color(listTitle));
+  // D10: the playing row has the pressed-row tint behind it.
+  const bg = (l: Locator) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await bg(page.getByTestId('upnext-current'))).not.toBe(await bg(page.locator('[data-testid="upnext-row"][data-section="list"]').first()));
   // The playing one is marked as in every list: current, with the visualiser on its art.
   await expect(page.getByTestId('upnext-current').locator('[aria-current="true"]')).toHaveCount(1);
   await expect(page.getByTestId('upnext-current').locator('.row-art-badge')).toBeVisible();

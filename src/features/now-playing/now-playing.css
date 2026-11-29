@@ -648,6 +648,10 @@ button.lyr-line {
 .upnext .row {
   padding-right: 6px;
 }
+/* D10: the playing row has the pressed-row tint behind it, besides its bar and accent title. */
+.upnext .row.is-current {
+  background: var(--press);
+}
 /* The played rows (50 at most) and the playing one are always laid out, whatever their height (an
    "On phone" tag, a large font): the list opens with the playing song exactly at the top, and the
    jump back to it lands there. */
