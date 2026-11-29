@@ -19,14 +19,18 @@ describe('rowsOf', () => {
   /** Up next from kinds: l a list song, a an autoplay song, after the playing song at index 1. */
   const up = (kinds: string): UpNextItem[] => [...kinds].map((k, i) => ({ track: t(`${k}${i}`, false), index: 2 + i, ...(k === 'a' && { auto: true }) }));
 
-  it('rowsOf puts the Autoplay row before the first autoplay song', () => {
+  it('rowsOf puts the Autoplay row right after the last list song (D8)', () => {
     const rows = rowsOf({ previous: [{ track: t('p', false), index: 0 }], upNext: up('llaa') });
     expect(rows.history).toEqual([{ track: t('p', false), index: 0 }]);
     expect(rows.upcoming.map((u) => [u.track.id, u.index, u.auto])).toEqual([['l0', 2, false], ['l1', 3, false], ['a2', 4, true], ['a3', 5, true]]);
     expect(rows.autoplayAt).toBe(2);
-    // A list song moved below an autoplay song with ↓ stays where it was put.
-    expect(rowsOf({ previous: [], upNext: up('lal') }).autoplayAt).toBe(1);
+    // An autoplay song before a list song (Previous from a tapped suggestion, or ↑) shows in the list: no list song under the row.
+    expect(rowsOf({ previous: [], upNext: up('lal') }).autoplayAt).toBe(3);
+    expect(rowsOf({ previous: [], upNext: up('alla') }).autoplayAt).toBe(3);
+    // No list song ahead: at the top; no suggestion: at the end.
+    expect(rowsOf({ previous: [], upNext: up('aa') }).autoplayAt).toBe(0);
     expect(rowsOf({ previous: [], upNext: up('ll') }).autoplayAt).toBe(2);
+    expect(rowsOf({ previous: [], upNext: [] }).autoplayAt).toBe(0);
   });
 });
 

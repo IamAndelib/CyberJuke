@@ -250,13 +250,12 @@ test('a tapped suggestion, then Previous: the album songs stay list songs, Now P
   await page.getByTestId('np-prev').click();
   await page.getByTestId('np-prev').click();
   await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
-  // The suggestion is next, below the Autoplay row; the album's songs after it stay the album's.
+  // The suggestion is next; the album's songs after it stay the album's.
   await openUpNext(page);
   const rows = page.getByTestId('upnext-row');
   await expect(rows.first()).toHaveAttribute('data-track-id', q.autoplay[0].id);
   await expect(rows.first()).toHaveAttribute('data-section', 'autoplay');
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText(titles.slice(3));
-  expect(runsOf(await rowKinds(page))).toEqual(['played', 'current', 'Autoplay', 'autoplay', 'list', 'autoplay']);
   await expect(page.getByTestId('np-from')).toHaveText(/^Playing from /);
   // ✕ then Undo, on the suggestion and on the album's last song: each comes back as it was, where it was.
   const order = await rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`));
@@ -267,6 +266,25 @@ test('a tapped suggestion, then Previous: the album songs stay list songs, Now P
     await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
     await expect.poll(() => rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`))).toEqual(order);
   }
+});
+
+test('after Previous from a tapped suggestion, the Autoplay row comes after the last album song: no list song sits under it (D8)', async ({ page }) => {
+  const titles = await playAlbum(page);
+  await page.getByTestId('np-next').click();
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
+  const q = await withAutoplay(page, 5);
+  await openUpNext(page);
+  await page.locator('[data-testid="upnext-row"][data-section="autoplay"] .row-main').first().click();
+  await expect(page.getByTestId('np-title')).toHaveText(q.autoplay[0].title);
+  await closeUpNext(page);
+  for (let k = 0; k < 2; k++) await page.getByTestId('np-prev').click();
+  await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
+  await openUpNext(page);
+  // The suggestion shows first, with no heading; the album's songs, then the Autoplay row and the other suggestions.
+  expect(runsOf(await rowKinds(page))).toEqual(['played', 'current', 'autoplay', 'list', 'Autoplay', 'autoplay']);
+  await expect(page.getByTestId('upnext-autoplay').locator('xpath=following-sibling::li[@data-section="list"]')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-autoplay').locator('xpath=preceding-sibling::li[1]')).toHaveAttribute('data-section', 'list');
 });
 
 test("a Global result starts a Global radio: its pages are the radio's own songs, the next one near their end (S2, A2)", async ({ page }) => {

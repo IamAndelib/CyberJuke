@@ -146,7 +146,7 @@ export function UpNextSheet() {
 /**
  * The whole queue as one list, top to bottom as it plays (U1): what played (dimmed; a tap plays it
  * again), the playing song (highlighted), what's next, and for a list the Autoplay row with its
- * switch (the Autoplay setting) above the suggestions. Up and Down move a song among what's next,
+ * switch (the Autoplay setting) after the last list song (D8). Up and Down move a song among what's next,
  * shuffled or not (J3); Remove (every row but the playing one) offers Undo.
  */
 export function UpNext({ onClose }: { onClose: () => void }) {

@@ -37,14 +37,15 @@ export interface UpItem {
 export interface UpNextRows {
   history: UpItem[];
   upcoming: (UpItem & { auto: boolean })[];
-  /** The place in `upcoming` of the first autoplay song, else `upcoming.length`. */
+  /** Right after the last list song in `upcoming` (D8: no list song under the row), else 0. */
   autoplayAt: number;
 }
 
 export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous'>): UpNextRows {
   const upcoming = s.upNext.map((u) => ({ track: u.track, index: u.index, auto: !!u.auto }));
-  const at = upcoming.findIndex((u) => u.auto);
-  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt: at < 0 ? upcoming.length : at };
+  let autoplayAt = upcoming.length;
+  while (autoplayAt > 0 && upcoming[autoplayAt - 1].auto) autoplayAt--;
+  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt };
 }
 
 /** The queue wants more (wantsMore): `left` tracks to go after the current one. */
