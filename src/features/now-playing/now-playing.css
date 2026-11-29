@@ -654,6 +654,10 @@ button.lyr-line {
   box-shadow: inset 0 0 0 2px var(--color-accent);
   border-radius: var(--radius);
 }
+/* Its focus ring (opened from the keyboard, focus lands here) inside the outline, which it matches in some themes. */
+.upnext .row.is-current .row-main:focus-visible {
+  outline-offset: -6px;
+}
 /* The played rows (50 at most) and the playing one are always laid out, whatever their height (an
    "On phone" tag, a large font): the list opens with the playing song exactly at the top, and the
    jump back to it lands there. */
