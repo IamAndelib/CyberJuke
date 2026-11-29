@@ -1,6 +1,7 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
- * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke: generic items with one autoplay flag, legacy shuffle only, Undo by token, no StateFlow or serialization.
+ * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke: generic items with one autoplay flag, legacy shuffle only, Undo by token, no StateFlow or serialization, and Play next and Add
+ * to queue while shuffled keeping their places for shuffle off.
  * The upcoming-autoplay moves follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt and repeat all's
  * autoplay rule androidApp/src/main/kotlin/com/metrolist/android/playback/AndroidPlaybackPolicies.kt, at the same commit.
  */
@@ -86,10 +87,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun playNext(items: List<T>): Int {
         if (current == null) return start(items)
         // PlayerConnection.addToQueue walks Play next in reverse, so each lands right after the current entry.
-        for (item in items.asReversed()) {
-            val k = upcomingAuto(idOf(item))
-            if (k >= 0) promote(k, currentIndex + 1) else insertNext(entry(item, false))
-        }
+        for (item in items.asReversed()) insert(item, currentIndex + 1, next = true)
         return if (items.isEmpty()) -1 else currentIndex + 1
     }
 
@@ -101,9 +99,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         if (current == null) return start(items)
         var first = -1
         for (item in items) {
-            val k = upcomingAuto(idOf(item))
-            val at = (currentIndex + 1 until entries.size).firstOrNull { entries[it].auto } ?: entries.size
-            if (k >= 0) promote(k, at) else insertQueued(entry(item, false), at)
+            val at = entries.queuedAt(current)
+            insert(item, at, next = false)
             if (first < 0) first = at
         }
         return first
@@ -114,34 +111,32 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         return currentIndex
     }
 
-    /** MusicQueue.playNext for one entry: after the current one, and in `original` after its list place while shuffled. */
-    private fun insertNext(e: Entry<T>) {
-        val at = currentIndex + 1
-        val originalAt = if (isShuffled) original.at(current) + 1 else at
-        entries = merged(entries, at, e)
-        original = merged(original, originalAt, e)
-    }
-
-    /** MusicQueue.addToQueue for one entry at `at` (after the current one): in `original` at the end while shuffled. */
-    private fun insertQueued(e: Entry<T>, at: Int) {
-        val originalAt = if (isShuffled) original.size else at
-        entries = merged(entries, at, e)
-        original = merged(original, originalAt, e)
+    /** Q2's place in this list: before the first autoplay entry after [cur], else at the end. */
+    private fun List<Entry<T>>.queuedAt(cur: Entry<T>?): Int {
+        val from = at(cur)
+        return (from + 1 until size).firstOrNull { this[it].auto } ?: size
     }
 
     /**
-     * Our addition, Metrolist's PlayerConnection.playNextQueueEntry / addQueueEntry: Play next or Add to
-     * queue of an upcoming autoplay song moves it to [to] as a list song instead of copying it.
+     * MusicQueue.playNext / addToQueue for one song at [to] (after the current entry). An upcoming
+     * autoplay song is moved there as a list song (PlayerConnection.playNextQueueEntry /
+     * addQueueEntry), any other song copied. While shuffled it goes in `original` right after the
+     * current entry for Play next ([next]), else before the first autoplay entry after it: the
+     * maintainer's decision, where Metrolist leaves a moved song's list place and appends Add to queue.
      */
-    private fun promote(from: Int, to: Int) {
-        val e = entries[from].copy(auto = false)
-        entries = entries.toMutableList().also { it[from] = e }
-        original = original.map { if (it.key == e.key) e else it }
-        move(from, to)
+    private fun insert(item: T, to: Int, next: Boolean) {
+        val moved = (currentIndex + 1 until entries.size).firstOrNull { entries[it].auto && idOf(entries[it].item) == idOf(item) }
+        val e = moved?.let { entries[it].copy(auto = false) } ?: entry(item, false)
+        val cur = current
+        fun others(xs: List<Entry<T>>) = xs.filterNot { it.key == e.key }
+        entries = merged(others(entries), to, e)
+        if (!isShuffled) {
+            original = entries
+            return
+        }
+        val listed = others(original)
+        original = merged(listed, if (next) listed.at(cur) + 1 else listed.queuedAt(cur), e)
     }
-
-    private fun upcomingAuto(id: String): Int =
-        (currentIndex + 1 until entries.size).firstOrNull { entries[it].auto && idOf(entries[it].item) == id } ?: -1
 
     /**
      * J1. Plays [index]; a tapped upcoming autoplay song moves right after the current one first

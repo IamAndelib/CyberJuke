@@ -1,7 +1,8 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
- * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke: translated to TypeScript with legacy shuffle only, one autoplay flag, Undo tokens and the next, previous and repeat rules folded in.
- * next, prev, setRepeat, skipTo and promote follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
+ * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke: translated to TypeScript with legacy shuffle only, one autoplay flag, Undo tokens, the next, previous and repeat rules folded in, and Play next and Add to queue
+ * while shuffled keeping their places for shuffle off.
+ * next, prev, setRepeat, skipTo and insert follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
  * ExoPlaybackPlayer.kt and AndroidPlaybackPolicies.kt (same folder), at the same commit.
  */
 /**
@@ -40,6 +41,13 @@ interface Removal<T> {
 const merged = <E>(retained: E[], index: number, entry: E): E[] => {
   const at = Math.min(index, retained.length);
   return [...retained.slice(0, at), entry, ...retained.slice(at)];
+};
+
+/** Q2's place in `list`: before the first autoplay entry after `current`, else at the end. */
+const queuedAt = <T>(list: Entry<T>[], current: Entry<T>): number => {
+  const from = list.indexOf(current);
+  const k = list.findIndex((e, j) => j > from && e.auto);
+  return k >= 0 ? k : list.length;
 };
 
 export class MusicQueue<T extends { id: string }> {
@@ -129,11 +137,7 @@ export class MusicQueue<T extends { id: string }> {
       return;
     }
     // PlayerConnection.addToQueue walks Play next in reverse, so each lands right after the current entry.
-    for (const item of [...items].reverse()) {
-      const k = this.upcomingAuto(item.id);
-      if (k >= 0) this.promote(k, this.i + 1);
-      else this.insertNext(this.entry(item, false));
-    }
+    for (const item of [...items].reverse()) this.insert(item, this.i + 1, true);
   }
 
   /** Q2. Before the first upcoming autoplay song, else at the end; with nothing playing they start a list. */
@@ -142,41 +146,28 @@ export class MusicQueue<T extends { id: string }> {
       this.setList(items, 0);
       return;
     }
-    for (const item of items) {
-      const k = this.upcomingAuto(item.id);
-      const first = this.entries.findIndex((e, j) => j > this.i && e.auto);
-      const at = first >= 0 ? first : this.entries.length;
-      if (k >= 0) this.promote(k, at);
-      else this.insertQueued(this.entry(item, false), at);
-    }
-  }
-
-  /** MusicQueue.playNext for one entry: after the current one, and in `original` after its list place while shuffled. */
-  private insertNext(e: Entry<T>): void {
-    const at = this.i + 1;
-    const originalAt = this.shuf ? this.original.indexOf(this.entries[this.i]) + 1 : at;
-    this.entries = merged(this.entries, at, e);
-    this.original = merged(this.original, originalAt, e);
-  }
-
-  /** MusicQueue.addToQueue for one entry at `at` (after the current one): in `original` at the end while shuffled. */
-  private insertQueued(e: Entry<T>, at: number): void {
-    const originalAt = this.shuf ? this.original.length : at;
-    this.entries = merged(this.entries, at, e);
-    this.original = merged(this.original, originalAt, e);
+    for (const item of items) this.insert(item, queuedAt(this.entries, this.entries[this.i]), false);
   }
 
   /**
-   * Our addition, Metrolist's PlayerConnection.playNextQueueEntry / addQueueEntry: Play next or Add to
-   * queue of an upcoming autoplay song moves it to `to` as a list song instead of copying it.
+   * MusicQueue.playNext / addToQueue for one song at `at` (after the current entry). An upcoming
+   * autoplay song is moved there as a list song (PlayerConnection.playNextQueueEntry /
+   * addQueueEntry), any other song copied. While shuffled it goes in `original` right after the
+   * current entry for Play next (`next`), else before the first autoplay entry after it: the
+   * maintainer's decision, where Metrolist leaves a moved song's list place and appends Add to queue.
    */
-  private promote(from: number, to: number): void {
-    this.entries[from].auto = false;
-    this.move(from, to);
-  }
-
-  private upcomingAuto(id: string): number {
-    return this.entries.findIndex((e, j) => j > this.i && e.auto && e.item.id === id);
+  private insert(item: T, at: number, next: boolean): void {
+    const e = this.entries.find((x, j) => j > this.i && x.auto && x.item.id === item.id) ?? this.entry(item, false);
+    e.auto = false;
+    const others = (xs: Entry<T>[]) => xs.filter((x) => x !== e);
+    const current = this.entries[this.i];
+    this.entries = merged(others(this.entries), at, e);
+    if (!this.shuf) {
+      this.original = this.entries;
+      return;
+    }
+    const listed = others(this.original);
+    this.original = merged(listed, next ? listed.indexOf(current) + 1 : queuedAt(listed, current), e);
   }
 
   /**

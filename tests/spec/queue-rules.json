@@ -1,13 +1,13 @@
 {
   "version": 5,
-  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); playNext {ids}; addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids} (every entry with one of these ids goes); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds (the autoplay entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
+  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), except that Play next and Add to queue while shuffled keep their places for shuffle off (Q1, Q2). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); playNext {ids}; addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids} (every entry with one of these ids goes); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds (the autoplay entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
   "rule": {
     "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue, unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
     "SH1": "Shuffle on moves the playing song to the top and shuffles every other list song after it, the played ones too, with the autoplay songs following in their order.",
     "SH2": "Shuffle off puts back entries = original, with the playing song's place in it as current.",
     "SH3": "Songs arriving while shuffled (autoplay, a radio's next songs) are appended at the end of both lists, unshuffled.",
-    "Q1": "Play next inserts right after the current entry (in original, after the current song's list place), so several in a row play last-first; an upcoming autoplay song is moved there and becomes a list song, any other song is copied.",
-    "Q2": "Add to queue inserts before the first upcoming autoplay song, else at the end (in original at the same place, but at its end while shuffled); an upcoming autoplay song is moved there and becomes a list song.",
+    "Q1": "Play next inserts right after the current entry (in original, after the current song's list place, so it is still next after shuffle off), so several in a row play last-first; an upcoming autoplay song is moved there and becomes a list song, any other song is copied.",
+    "Q2": "Add to queue inserts before the first upcoming autoplay song, else at the end (in original before the first autoplay song after the current song's list place, shuffled or not); an upcoming autoplay song is moved there and becomes a list song.",
     "Q3": "With nothing playing, Play next and Add to queue start a list of those songs.",
     "J1": "A tap on a row plays it and every row stays where it is, except that a tapped upcoming autoplay song first moves to right after the current one.",
     "J2": "✕ removes an entry from both lists (removing the playing song plays the next), and Undo puts it back at its places, playing the same song again if the current one hasn't changed since, unless a new queue has started. An autoplay song doesn't come back under repeat all, and its places follow the songs removed meanwhile.",
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "name": "Add to queue while shuffled lands after autoplay on shuffle off (Metrolist's quirk)",
+      "name": "Add to queue while shuffled stays before the suggestions on shuffle off",
       "list": ["a", "b", "c"],
       "start": 0,
       "steps": [
@@ -159,7 +159,31 @@
         { "op": "setShuffle", "on": true },
         { "op": "addToQueue", "ids": ["X"] },
         { "op": "setShuffle", "on": false },
-        { "op": "expect", "entries": ["a", "b", "c", "s1", "X"] }
+        { "op": "expect", "entries": ["a", "b", "c", "X", "s1"] }
+      ]
+    },
+    {
+      "name": "Play next of an upcoming autoplay song while shuffled is next on shuffle off",
+      "list": ["a", "b", "c", "d"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s1", "s2", "s3"], "auto": true },
+        { "op": "setShuffle", "on": true },
+        { "op": "playNext", "ids": ["s3"] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "upNext": ["s3", "b", "c", "d", "s1", "s2"], "autoIds": ["s1", "s2"] }
+      ]
+    },
+    {
+      "name": "Add to queue of an upcoming autoplay song while shuffled stays before the suggestions on shuffle off",
+      "list": ["a", "b", "c", "d"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s1", "s2", "s3"], "auto": true },
+        { "op": "setShuffle", "on": true },
+        { "op": "addToQueue", "ids": ["s2"] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "entries": ["a", "b", "c", "d", "s2", "s1", "s3"], "autoIds": ["s1", "s3"] }
       ]
     },
     {

@@ -12,7 +12,7 @@
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - After ↑ or ↓ in the queue, or **Undo** in the queue, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; a screen reader says it ("Moved to 3 of 25", "Back at 3 of 25").
-- Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song.
+- Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song. Songs you play next or add to the queue while shuffled keep their place: next, or before the suggestions.
 - A tap further down Up next plays that song; the ones before it count as played.
 - Starting something new replaces the whole queue, with Shuffle off unless you start it with **Shuffle**.
 - **Add to queue** puts the song after the rest of the list you're playing, before the suggestions, instead of next. To hear a song next, use **Play next**.
