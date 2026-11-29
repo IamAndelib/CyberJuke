@@ -253,6 +253,9 @@ export function UpNext({ onClose }: { onClose: () => void }) {
   );
   const g = glow.value;
   const glowing = movedRow(g?.scope === 'queue' ? g : null, [history, upcoming]);
+  // One keyed array with the Autoplay row in it: the row keeps its node (and its switch the focus) as it moves.
+  const next = upcoming.map((it, k) => row(it, it.auto ? 'autoplay' : 'list', k));
+  if (autoRow) next.splice(autoplayAt, 0, autoRow);
   return (
     <>
       <div class="sheet-head upnext-head">
@@ -279,8 +282,7 @@ export function UpNext({ onClose }: { onClose: () => void }) {
               </div>
             </li>
           )}
-          {upcoming.map((it, k) => [k === autoplayAt && autoRow, row(it, it.auto ? 'autoplay' : 'list', k)])}
-          {autoplayAt === upcoming.length && autoRow}
+          {next}
         </ol>
         {/* A screen reader hears where the song went (moved, or put back by Undo), as the glow shows it. */}
         <p class="sr-only" aria-live="polite" data-testid="upnext-moved">

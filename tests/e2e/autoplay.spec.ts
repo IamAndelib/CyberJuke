@@ -719,6 +719,20 @@ test("the Autoplay row's switch is the Autoplay setting: off removes the suggest
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
 });
 
+test('from the keyboard (or TalkBack), the Autoplay switch keeps focus as it turns off and on', async ({ page }) => {
+  await playAlbum(page);
+  await withAutoplay(page, 5);
+  await openUpNext(page);
+  const toggle = page.getByTestId('upnext-autoplay-toggle');
+  await toggle.focus();
+  for (const on of ['false', 'true']) {
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-checked', on);
+    await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeAttached({ attached: on === 'true' });
+    await expect(toggle).toBeFocused();
+  }
+});
+
 test('a suggestion added with Add to queue or Play next joins the list, with no "Next from" heading (Q1, Q2)', async ({ page }) => {
   await playAlbum(page);
   const q = await withAutoplay(page, 5);
