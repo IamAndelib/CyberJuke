@@ -1,3 +1,4 @@
+import type { Signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { UpItem } from '../../player';
 
@@ -11,12 +12,13 @@ const fake = vi.hoisted(() => ({
 vi.mock('../../player', async () => {
   const { signal: s } = await import('@preact/signals');
   const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  return { player: { ...fake, state: s({ queue }) }, playContext: s(null), currentId: s('a') };
+  return { player: { ...fake, state: s({ queue, index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
 });
 
 const { removeWithUndo } = await import('./UpNext');
 const { toasts } = await import('../../stores/toast');
 const { glow } = await import('../../stores/glow');
+const currentId = (await import('../../player')).currentId as unknown as Signal<string | null>;
 
 describe('removeWithUndo', () => {
   it('a ✕ that removed nothing: Undo restores nothing and nothing glows', async () => {
@@ -27,5 +29,16 @@ describe('removeWithUndo', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(fake.restore).not.toHaveBeenCalled();
     expect(glow.peek()).toBeNull();
+  });
+
+  it('✕ on the playing song: Undo stays while the next one starts (native shows it a moment later), and goes after', async () => {
+    fake.remove.mockResolvedValueOnce(7);
+    removeWithUndo({ track: { id: 'a' }, index: 0 } as unknown as UpItem);
+    currentId.value = 'b';
+    await new Promise((r) => setTimeout(r, 0));
+    expect(toasts.peek()[0]?.action?.label).toBe('Undo');
+    currentId.value = 'c';
+    await new Promise((r) => setTimeout(r, 0));
+    expect(toasts.peek()[0]?.action).toBeUndefined();
   });
 });

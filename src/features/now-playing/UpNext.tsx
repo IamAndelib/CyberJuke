@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentPlaysOffline, currentTrack, endless, isPlaying, player, playContext, upNextRows, type UpItem } from '../../player';
+import { currentId, currentIndex, currentPlaysOffline, currentTrack, endless, isPlaying, player, playContext, upNextRows, type UpItem } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings, updateSettings } from '../../stores/library';
@@ -106,11 +106,14 @@ function saveQueue(): void {
  * anything.
  */
 export function removeWithUndo(it: UpItem): void {
-  // A row the queue has moved on from (its track playing now, or at another place) stays.
-  if (player.state.peek().queue[it.index]?.id !== it.track.id) return;
+  const s = player.state.peek();
+  // A row the queue has moved on from (its track at another place now) stays.
+  if (s.queue[it.index]?.id !== it.track.id) return;
+  // Removing the playing song plays the next one, else the one before (J2), which native shows a
+  // moment later: the Undo stays while either plays.
+  const playing = [s.current, it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current].map((t) => t?.id ?? null);
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
-  const cur0 = currentId.peek();
   toast('Removed from queue', undefined, {
     label: 'Undo',
     // The glow starts once the song is back, so a slow restore doesn't eat into it. A ✕ that removed
@@ -121,7 +124,7 @@ export function removeWithUndo(it: UpItem): void {
         await player.restore(r);
         glowRow('queue', it.track.id);
       }),
-    stale: () => playContext.value !== ctx0 || currentId.value !== cur0,
+    stale: () => playContext.value !== ctx0 || !playing.includes(currentId.value),
     ...(it.track.membersOnly && { membersOnly: true }),
   });
 }
@@ -152,7 +155,8 @@ export function UpNextSheet() {
  * The whole queue as one list, top to bottom as it plays (U1): what played (dimmed; a tap plays it
  * again), the playing song (highlighted), what's next, and for a list the Autoplay row with its
  * switch (the Autoplay setting) after the last list song (D8). Up and Down move a song among what's next,
- * shuffled or not (J3); Remove (every row but the playing one) offers Undo.
+ * shuffled or not (J3). ✕ removes any other row, and held, any row offers Remove from queue, the
+ * playing one too (U3, J2); both offer Undo.
  */
 export function UpNext({ onClose }: { onClose: () => void }) {
   const { history, upcoming, autoplayAt, more } = upNextRows.value;
@@ -289,7 +293,7 @@ export function UpNext({ onClose }: { onClose: () => void }) {
           {current && (
             <li class={'row is-current' + (!online.value && !currentPlaysOffline.value ? ' off' : '')} data-testid="upnext-current" data-track-id={current.id} data-section="current">
               {/* tabIndex -1: where focus goes on open, and after "Back to the song playing" (ToPlaying). */}
-              <div class="row-main" aria-current="true" tabIndex={-1} data-autofocus {...longPress(current)}>
+              <div class="row-main" aria-current="true" tabIndex={-1} data-autofocus {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
                 <RowBody track={current} playing />
               </div>
             </li>

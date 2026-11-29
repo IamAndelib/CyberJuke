@@ -103,6 +103,7 @@ const state = player.state;
 /** The current track (same object until the track changes). */
 export const currentTrack = computed(() => state.value.current);
 export const currentId = computed(() => state.value.current?.id ?? null);
+export const currentIndex = computed(() => state.value.index);
 /** The current track came from autoplay. */
 export const currentAuto = computed(() => state.value.currentAuto);
 export const hasCurrent = computed(() => state.value.current != null);

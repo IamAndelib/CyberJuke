@@ -4,6 +4,7 @@ import {
   canSkipNext,
   currentAuto,
   currentId,
+  currentIndex,
   currentTrack,
   durationMs,
   endless,
@@ -807,10 +808,14 @@ export function TrackMenu() {
   // A local song has nothing to share or open elsewhere: Play next, Add to queue, Add to playlist and Like.
   const local = isLocal(t);
   // Held on a row of Now Playing's Up next (U3): Remove from queue too, for that row as the queue
-  // has it now. Gone from there (it started playing, or the queue moved), the menu closes rather
-  // than act on another row.
+  // has it now, the playing one's too (J2). Gone from there (a held row started playing, the playing
+  // one ended, or the queue moved), the menu closes rather than act on another row.
   const held = menuRow.value?.track === t ? menuRow.value : null;
-  const live = held ? [...upNextRows.value.history, ...upNextRows.value.upcoming] : [];
+  const live = !held
+    ? []
+    : held.playing
+      ? [held].filter((h) => h.index === currentIndex.value && h.track.id === currentId.value)
+      : [...upNextRows.value.history, ...upNextRows.value.upcoming];
   const k = held ? live.findIndex((u) => u.index === held.index && u.track.id === held.track.id) : -1;
   useEffect(() => {
     if (open && held && k < 0) close();
