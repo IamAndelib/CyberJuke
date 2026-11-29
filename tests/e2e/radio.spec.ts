@@ -17,6 +17,8 @@ interface QState {
   seed: QTrack | null;
   list: QTrack[];
   autoplay: QTrack[];
+  /** The whole queue's ids, in play order. */
+  queue: string[];
 }
 const queueState = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => QState }).__cyberjukeQueue());
 
@@ -174,8 +176,11 @@ test("a station's track played from another list is just a track there: with Aut
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toContainText('Recently played');
   // The two plays and nothing after them, no round of the station (U3: Now Playing has no count to say so).
-  await expectStable(() => page.getByTestId('upnext-row').count(), 1000);
-  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
+  const held = await expectStable(async () => {
+    const q = await queueState(page);
+    return { queue: q.queue.length, current: q.current?.title };
+  }, 1000);
+  expect(held).toEqual({ queue: 2, current: first });
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
 });
 

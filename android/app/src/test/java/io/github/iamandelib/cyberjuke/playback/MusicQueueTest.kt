@@ -12,6 +12,7 @@ class MusicQueueTest {
     private fun range(n: Int, p: String) = List(n) { "$p$it" }
     private fun ids(q: MusicQueue<String>) = q.entries.map { it.item }
     private fun current(q: MusicQueue<String>) = q.entries.getOrNull(q.currentIndex)?.item
+    private fun listOrder(q: MusicQueue<String>) = q.originalKeys().map { k -> q.entries.first { it.key == k }.item }
 
     @Test
     fun trimHistoryKeepsPlayedAutoplayThenAnyKind() {
@@ -114,9 +115,30 @@ class MusicQueueTest {
         assertEquals(10, q.trimHistory(50, all = true)) // drops l0–l9
         assertTrue(q.restore(token))
         assertEquals(ids(q).indexOf("l70") + 1, ids(q).indexOf("l71"))
-        val original = q.originalKeys().map { k -> q.entries.first { it.key == k }.item }
+        val original = listOrder(q)
         assertEquals(original.indexOf("l70") + 1, original.indexOf("l71"))
         assertEquals("l60", current(q))
+    }
+
+    @Test
+    fun undoAfterTrimHistoryWhileShuffledStillLandsBetweenTheSameNeighboursInBothOrders() {
+        for (seed in 1L..25L) {
+            val q = MusicQueue<String>({ it }, kotlin.random.Random(seed))
+            q.setQueue(range(80, "l"), 0, shuffled = true)
+            q.currentIndex = 60
+            val playing = current(q)
+            val trimmed = ids(q).take(10).toSet()
+            val (removed, after) = ids(q)[70] to ids(q)[71]
+            val listed = listOrder(q)
+            val listedAfter = listed.drop(listed.indexOf(removed) + 1).firstOrNull { it !in trimmed }
+            val token = q.removeAt(70)
+            assertEquals(10, q.trimHistory(50, all = true)) // drops the first 10 played
+            assertTrue(q.restore(token))
+            assertEquals("seed $seed", after, ids(q)[ids(q).indexOf(removed) + 1])
+            val back = listOrder(q)
+            assertEquals("seed $seed", listedAfter, back.getOrNull(back.indexOf(removed) + 1))
+            assertEquals(playing, current(q))
+        }
     }
 
     @Test

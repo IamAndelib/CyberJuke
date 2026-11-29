@@ -15,6 +15,7 @@ describe('WebPlayer', () => {
     const p = new WebPlayer();
     await p.playList([tr('a'), tr('b'), tr('c')], 0);
     await p.addAutoplay([tr('s1'), tr('s2')], 'a');
+    expect(ids(p)).toEqual(['a', 'b', 'c', 's1', 's2']);
     const suggestion = await p.remove(3);
     const listed = await p.remove(1);
     await p.setAutoplay(false);

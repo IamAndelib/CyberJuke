@@ -66,6 +66,26 @@ describe('MusicQueue', () => {
     expect(q.current?.id).toBe('l60');
   });
 
+  it('Undo after trimHistory while shuffled still puts the song back between the same neighbours, in play and list order', () => {
+    for (let k = 0; k < 25; k++) {
+      const q = new MusicQueue<{ id: string }>();
+      q.setList(range(80, 'l'), 0, { shuffled: true });
+      for (let n = 0; n < 60; n++) q.next();
+      const playing = q.current?.id;
+      const trimmed = new Set(ids(q).slice(0, 10));
+      const [removed, after] = ids(q).slice(70, 72);
+      const listed = q.originalIds();
+      const listedAfter = listed.slice(listed.indexOf(removed) + 1).find((id) => !trimmed.has(id));
+      const token = q.remove(70);
+      q.trimHistory(true); // drops the first 10 played
+      expect(q.restore(token)).toBe(true);
+      expect(ids(q)[ids(q).indexOf(removed) + 1]).toBe(after);
+      const back = q.originalIds();
+      expect(back[back.indexOf(removed) + 1]).toBe(listedAfter);
+      expect(q.current?.id).toBe(playing);
+    }
+  });
+
   it('Undo brings no suggestion back while autoplay is off, a list song still', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(3, 'l'), 0);

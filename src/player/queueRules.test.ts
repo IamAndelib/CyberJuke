@@ -115,6 +115,15 @@ function run(c: Case, seed: number) {
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
   it('is version 5', () => expect(rules.version).toBe(5));
+  it('runs each seed with its own order: the model shuffles with the random numbers it is given', () => {
+    const order = (seed: number) => {
+      const q = new MusicQueue<{ id: string }>(seeded(seed));
+      q.setList(tracks(Array.from({ length: 12 }, (_, i) => `t${i}`)), 0, { shuffled: true });
+      return q.items.map((x) => x.id);
+    };
+    expect(order(1)).toEqual(order(1));
+    expect(order(1)).not.toEqual(order(2));
+  });
   for (const c of rules.cases as Case[]) {
     // Shuffled cases only check sets and fixed positions: run them with 25 seeds.
     const shuffles = c.shuffled === true || c.steps.some((s) => s.op === 'setShuffle');
