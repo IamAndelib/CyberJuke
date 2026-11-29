@@ -8,7 +8,7 @@
 
 ### Changed
 - Up next has a sheet of its own: **Up next**, below the player's controls, opens it at the song playing, with the songs that played above it, dimmed, and what's next below. Now Playing shows just the player.
-- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings. An **Autoplay** row, with the same switch as Settings → Autoplay, sits above the suggestions, and a suggestion you add or play next joins your list. ↑ and ↓ work while shuffled too.
+- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings. An **Autoplay** row, with the same switch as Settings → Autoplay, comes after your list's songs, with the suggestions below it, and a suggestion you add or play next joins your list. ↑ and ↓ work while shuffled too.
 - **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
@@ -21,7 +21,7 @@
 - **Undo** after ✕ in the queue puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - Previous restarts the song after 5 seconds.
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in the queue from the list's first song.
-- Press and hold any song in Now Playing's queue, a suggestion or one already played too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**.
+- Press and hold any song in Up next, a suggestion or one already played too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
 
