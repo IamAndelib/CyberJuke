@@ -80,9 +80,9 @@ export const nextRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (e
 /** What each load adds: 25 suggestions, or an endless queue's next 25 songs. */
 export const AUTOPLAY_BATCH = 25;
 /** A2: an endless queue loads more with this many songs or fewer after the playing one (InnerTune). */
-export const AUTOPLAY_LOW = 5;
+const AUTOPLAY_LOW = 5;
 /** A1: a list with Autoplay on loads more suggestions once fewer than this are ahead. */
-export const AUTOPLAY_MIN_AHEAD = 10;
+const AUTOPLAY_MIN_AHEAD = 10;
 /**
  * Going to the background, an endless queue is topped up to this many ahead (about three hours): its
  * next songs come from the page, which Android may close meanwhile (the app swiped away, its renderer killed).
