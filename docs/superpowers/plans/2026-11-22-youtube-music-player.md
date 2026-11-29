@@ -476,6 +476,29 @@ Runs on `claude/play-next` after Task 2.1. Each item has a test that fails witho
 - `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
 - Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
 
+### Task 2.3: The maintainer's decisions on shuffled adds and offline Play next
+
+Runs on `claude/play-next` (PR #170) after the fix wave. It covers two of the maintainer's Q&A decisions from 2026-11-29, written into the design's Q1/Q2 as "Maintainer's decision". The TS and Kotlin models change together with the shared spec, and each change has a test that fails without it.
+
+- [ ] **D2: Play next or Add to queue while shuffled keeps its place after shuffle off.**
+  - Play next while shuffled puts the song right after the playing song in `original`, whether it is moved (an upcoming suggestion) or copied. So after shuffle off it is still next.
+  - Add to queue while shuffled puts the song before the first autoplay song in `original` too, not at its end.
+  - Changes go in `src/player/queue.ts` (`insertNext`, `insertQueued`, `promote`) and `playback/MusicQueue.kt`, the same on both sides.
+  - Spec: case 14 ("Add to queue while shuffled lands after autoplay on shuffle off (Metrolist's quirk)") becomes "Add to queue while shuffled stays before the suggestions on shuffle off": list a–c start 0; addBatch [s1] auto; setShuffle on; addToQueue [X]; setShuffle off → entries [a,b,c,X,s1].
+  - Spec: add "Play next of an upcoming autoplay song while shuffled is next on shuffle off": list a,b,c,d start 0; addBatch [s1,s2,s3] auto; setShuffle on; playNext [s3]; setShuffle off → upNext starts with [s3], then b,c,d, then [s1,s2] as autoplay.
+  - Spec: add "Add to queue of an upcoming autoplay song while shuffled stays before the suggestions on shuffle off": list a,b,c,d start 0; addBatch [s1,s2,s3] auto; setShuffle on; addToQueue [s2]; setShuffle off → entries [a,b,c,d,s2,s1,s3], autoIds [s1,s3].
+  - Both runners must pass all three, and update the case-count checks.
+- [ ] **D3: offline, Play next of an unsaved song is refused.**
+  - In `src/player/offlineGuard.ts`, while offline and something is loaded, `playNext` of songs none of which is playable offline (saved or local) is refused with the same "No carrier" toast the list rule uses, and nothing is sent to the player.
+  - With some playable and some not, only the playable ones go in.
+  - Add to queue is unchanged.
+  - Tests: `offlineGuard.test.ts` (refused / partial / Add to queue still adds), plus the `listening-cache.spec.ts` offline e2e (Play next of an unsaved song shows the refusal toast and changes nothing).
+- [ ] **CHANGELOG:** fold D2 into the existing Unreleased Shuffle or Add to queue lines in plain words, with no Metrolist and no "YouTube Music". D3 is part of the unreleased Play next, so it needs no separate line.
+- [ ] **Gates:**
+  - `npm run check` and `PW_WORKERS=2 npm run e2e`.
+  - Push; the PR's CI (all 7 jobs) must be green.
+  - Show Kotlin RED for D2 on a throwaway branch.
+
 ---
 
 ## Phase 3 · runs on `claude/flat-queue` as part of PR #169 (moved ahead of Phase 2 on 2026-11-29; see Task 1.7): endless queues, repeat, and loading more

@@ -31,7 +31,7 @@ The custom queue rules built after v1.4.0 are dropped: queue rules v2–v4 (PRs 
 ## Anti-goals
 
 - No "YouTube Music" in visible text (CLAUDE.md). Copy the behaviour, not the name.
-- No rule of our own where YouTube Music or Metrolist has one. That includes Metrolist's quirks, which are copied as they are.
+- No rule of our own where YouTube Music or Metrolist has one. That includes Metrolist's quirks, which are copied as they are, except where the maintainer decided otherwise (marked "Maintainer's decision" below).
 - Don't bring back the old rule machinery: list markers, laps, heard sets, "queued by you" pinning, "on the way".
 
 ## Approaches considered
@@ -80,10 +80,11 @@ History is `entries[0 until current]`; there is no separate heard set.
 - Q1. **Play next** inserts at `current + 1` in `entries`. In `original` it goes at `indexOf(current) + 1`.
   - Several in a row play last-first.
   - An upcoming autoplay song played next is moved, not copied, and becomes a list song. Any other song is copied, so the same song can be in the queue twice.
+  - Maintainer's decision (2026-11-29), replacing a Metrolist quirk: a song played next while shuffled, whether moved or copied, takes the place right after the playing song in `original` too. So it is still next after shuffle off.
+  - Maintainer's decision (2026-11-29): offline, Play next of a song that isn't saved on the phone is refused with "No carrier", the same as starting an unsaved list offline. Add to queue still adds it.
 - Q2. **Add to queue** inserts in `entries` before the first upcoming autoplay song, else at the end.
-  - In `original` it goes at the same place, but while shuffled at the end of `original`.
-  - So after shuffle off, a song added while shuffled comes after the autoplay songs (Metrolist's quirk, copied).
-  - An upcoming autoplay song added is moved to the first autoplay place and becomes a list song.
+  - In `original` it goes before the first autoplay song too, shuffled or not. Maintainer's decision (2026-11-29), replacing Metrolist's quirk of appending it to the end of `original` while shuffled: after shuffle off, a song added while shuffled still comes before the suggestions.
+  - An upcoming autoplay song added is moved to the first autoplay place and becomes a list song, in `original` too.
 - Q3. With nothing playing, either one starts a list of those songs.
 
 **Jumping and editing** (Metrolist `skipTo`, `removeAt`, `restore`, `move`)
