@@ -30,7 +30,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { stationPlaying } from './radio';
 import { safePlayer } from './safePlayer';
-import { nsfwAutoplayIds, placeOf, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
+import { endless, nsfwAutoplayIds, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -98,17 +98,26 @@ const guarded = offlineGuard(safePlayer(Capacitor.isNativePlatform() ? new Nativ
 
 /** Tracks removed from Up next this session: autoplay doesn't pick them again (Spotify, YouTube Music). Undo puts one back. */
 const removed = new Set<string>();
+/** The track each pending Undo token removed. */
+const removedBy = new Map<number, string>();
 
 export const player: Player = {
   ...guarded,
-  remove: (index, expectId) => {
-    const t = guarded.state.peek().queue[index];
-    if (t && (expectId == null || t.id === expectId)) removed.add(t.id);
-    return guarded.remove(index, expectId);
+  remove: async (index, expectId) => {
+    const id = guarded.state.peek().queue[index]?.id;
+    const removal = await guarded.remove(index, expectId);
+    if (removal && id) {
+      removed.add(id);
+      removedBy.set(removal, id);
+    }
+    return removal;
   },
-  restore: (track, kind, beforeId) => {
-    removed.delete(track.id);
-    return guarded.restore(track, kind, beforeId);
+  restore: async (removal) => {
+    await guarded.restore(removal);
+    const id = removedBy.get(removal);
+    removedBy.delete(removal);
+    // Back in the queue (an Undo after a new queue started puts nothing back): autoplay may pick it again.
+    if (id && guarded.state.peek().queue.some((t) => t.id === id)) removed.delete(id);
   },
 };
 
@@ -145,19 +154,17 @@ export const shuffleOn = computed(() => state.value.shuffle);
 export const repeatMode = computed(() => state.value.repeat);
 /** The current track's length (0 until known). */
 export const durationMs = computed(() => state.value.durationMs);
-/** Where the current track is in the list you started (placeOf). */
-export const queuePlace = computed(() => placeOf(state.value));
 /** "Next" does something: a track after this one, or repeat wraps around. */
 export const canSkipNext = computed(() => state.value.upNext.length > 0 || state.value.repeat === 'all');
 
 /** The context the current list was started with (C2); null before the first. Changes only with the list. */
 export const playContext = computed<PlayContext | null>(() => state.value.context);
 
-const NO_SECTIONS: UpNextSections = { queued: [], list: [], autoplay: [], runs: [], seed: null };
+const NO_SECTIONS: UpNextSections = { list: [], autoplay: [], runs: [], seed: null };
 let lastSections = NO_SECTIONS;
 
 /**
- * Up next as its sections (C2, sectionsOf): queued by you, the rest of the list, autoplay; and
+ * Up next as its sections (C2, sectionsOf): the list's songs, autoplay's; and
  * the track autoplay follows. The same object until a row or the seed changes (never on a
  * position tick).
  */
@@ -199,14 +206,14 @@ function sameSections(a: UpNextSections, b: UpNextSections): boolean {
   return a.seed === b.seed && a.runs.length === b.runs.length && a.runs.every((r, k) => r.kind === b.runs[k].kind && sameItems(r.items, b.runs[k].items));
 }
 
-// e2e: what Up next holds, with the fields similarity works on.
+// e2e: what Up next holds, with the fields similarity works on, and the whole queue's ids in play order.
 exposeForTests('__cyberjukeQueue', () => {
   const s = state.peek();
   const sec = upNextSections.peek();
-  const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string } | null) =>
-    x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox' };
+  const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
+    x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return { context: s.context, current: t(s.current), seed: t(sec.seed), previous: items(s.previous), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay) };
+  return { context: s.context, current: t(s.current), seed: t(sec.seed), previous: items(s.previous), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
 
 interface PositionSample {
@@ -306,9 +313,10 @@ function dropMembersFromQueue(): Promise<void> {
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 
-/** NSFW turned off: the NSFW picks autoplay already queued go (what you chose yourself stays). */
+/** NSFW turned off: the NSFW picks the app lined up go, a list's suggestions or an endless queue's songs (a list you chose stays). */
 function dropNsfwAutoplay(): Promise<void> {
-  const ids = nsfwAutoplayIds(state.peek().upNext);
+  const s = state.peek();
+  const ids = nsfwAutoplayIds(s.upNext, endless(s.context));
   return ids.length ? player.removeIds(ids) : Promise.resolve();
 }
 

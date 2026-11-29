@@ -1,187 +1,256 @@
 package io.github.iamandelib.cyberjuke.playback
 
-import io.github.iamandelib.cyberjuke.playback.NativeQueue.Section
-import io.github.iamandelib.cyberjuke.playback.QueueRulesTest.FakePlayer
+import io.github.iamandelib.cyberjuke.playback.QueueRulesTest.Rig
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Random
 
-/** Native-only queue operations beyond the shared rule table: shuffle, trimming, edge cases. */
+/** Native-only queue operations beyond the shared rule table: the player's side, long lists, edge cases. */
 class QueueOpsTest {
 
-    private fun player(list: List<String>, start: Int = 0, shuffle: Boolean = false, seed: Long = 0L) =
-        FakePlayer(Random(seed)).apply {
-            this.shuffle = shuffle
-            queue.setList(list, start)
-        }
+    private fun rig(list: List<String>, start: Int = 0, seed: Long = 0L) = Rig(seed).apply { setList(list, start) }
 
-    private fun section(p: FakePlayer, id: String): Section {
-        val i = p.ids.indexOf(id)
-        return when {
-            p.serials[i] in p.queue.pendingSerials -> Section.QUEUED
-            p.auto[i] -> Section.AUTO
-            else -> Section.LIST
-        }
-    }
+    private val Rig.playing get() = player.ids[player.current]
+    private val Rig.upNext get() = player.ids.drop(player.current + 1)
 
     @Test
-    fun aRefreshedLinkKeepsTheSongPlayingInItsPlaceWithShuffleOn() {
-        for (seed in 0L until 30L) {
-            val p = player((0 until 8).map { "t$it" }, start = 2, shuffle = true, seed = seed)
-            p.next()
-            val playing = p.current
-            val id = p.ids[playing]
-            val up = p.upNext()
-            val played = p.played()
+    fun aRefreshedLinkKeepsThePlaceAndThePlaybackShuffledOrNot() {
+        for (seed in 0L until 20L) for (shuffled in listOf(false, true)) {
+            val r = rig((0 until 8).map { "t$it" }, start = 2, seed = seed)
+            r.player.setShuffleMode(shuffled)
+            r.player.next()
+            val at = r.player.current
+            val ids = r.player.ids.toList()
             // The playing song gets another source (a fresh link, or its manifest).
-            p.queue.replace(playing, id)
-            assertEquals("seed $seed: still playing", playing, p.current)
-            assertEquals("seed $seed: what's next is unchanged", up, p.upNext())
-            assertEquals("seed $seed: what played is unchanged", played, p.played())
+            r.queue.replace(at, ids[at])
+            assertEquals("seed $seed, shuffled $shuffled: still playing", at, r.player.current)
+            assertEquals("seed $seed, shuffled $shuffled", ids, r.player.ids)
             // A song further on, the same: its place stays.
-            val later = p.ids.indexOf(up[1])
-            p.queue.replace(later, up[1])
-            assertEquals("seed $seed", playing, p.current)
-            assertEquals("seed $seed", up, p.upNext())
+            r.queue.replace(at + 1, ids[at + 1])
+            assertEquals(at, r.player.current)
+            assertEquals(ids, r.player.ids)
+            r.assertInStep("seed $seed, shuffled $shuffled")
         }
-    }
-
-    @Test
-    fun aRefreshedLinkKeepsTheSongPlayingWithShuffleOff() {
-        val p = player(listOf("a", "b", "c", "d"), start = 1)
-        p.queue.replace(1, "b")
-        assertEquals(1, p.current)
-        assertEquals(listOf("c", "d"), p.upNext())
     }
 
     @Test
     fun turningShuffleOnAgainShufflesAfresh() {
         for (seed in 0L until 20L) {
-            val p = player((0 until 12).map { "t$it" }, start = 3, seed = seed)
-            p.toggleShuffle(true)
-            val first = p.upNext()
-            p.toggleShuffle(false)
-            p.toggleShuffle(true)
-            val second = p.upNext()
+            val r = rig((0 until 12).map { "t$it" }, start = 3, seed = seed)
+            r.player.setShuffleMode(true)
+            val first = r.upNext
+            r.player.setShuffleMode(false)
+            r.player.setShuffleMode(true)
+            val second = r.upNext
             assertEquals("seed $seed: same tracks ahead", first.sorted(), second.sorted())
             assertNotEquals("seed $seed: a new order", first, second)
+            r.assertInStep("seed $seed")
         }
     }
 
     @Test
-    fun shuffledListRestoreGoesBeforeItsAnchorInPlayOrder() {
-        for (seed in 0L until 40L) {
-            val p = player(listOf("a", "b", "c", "d", "e", "f"), shuffle = true, seed = seed)
-            p.queue.addAutoplay(listOf("s1", "s2"))
-            val up = p.upNext()
-            val listAhead = up.filter { section(p, it) == Section.LIST }
-            val anchor = listAhead[2]
-            p.queue.restore("z", Section.LIST, anchor)
-            val after = p.upNext()
-            assertEquals("seed $seed: $after", after.indexOf(anchor) - 1, after.indexOf("z"))
-            assertEquals("seed $seed", Section.LIST, section(p, "z"))
-            // Autoplay stays last, mixed too with shuffle on.
-            assertEquals("seed $seed: autoplay stays last", setOf("s1", "s2"), after.takeLast(2).toSet())
-            // Without an anchor: after the list, before autoplay.
-            p.queue.restore("y", Section.LIST, null)
-            val last = p.upNext()
-            assertEquals("seed $seed: $last", "y", last[last.size - 3])
-            assertEquals("seed $seed: $last", setOf("s1", "s2"), last.takeLast(2).toSet())
+    fun aShuffleOf1500SongsReplacesTwoRangesAroundThePlayingSongEachWay() {
+        val list = (0 until 1_500).map { "t$it" }
+        val r = rig(list, start = 700, seed = 5L)
+        val playing = r.player.uids[r.player.current]
+        r.player.setShuffleMode(true)
+        // No moves: at most the two ranges around the playing song, once each.
+        assertEquals(0, r.player.moves)
+        assertTrue("${r.player.replaces} replaces", r.player.replaces <= 2)
+        // Every song once, the playing one first, and still the same item in the player.
+        assertEquals(list.toSet(), r.player.ids.toSet())
+        assertEquals(1_500, r.player.ids.size)
+        assertEquals(0, r.player.current)
+        assertEquals("t700", r.playing)
+        assertEquals(playing, r.player.uids[r.player.current])
+        r.assertInStep("shuffled")
+        r.player.replaces = 0
+        r.player.setShuffleMode(false)
+        assertEquals(0, r.player.moves)
+        assertTrue("${r.player.replaces} replaces", r.player.replaces <= 2)
+        assertEquals(list, r.player.ids)
+        assertEquals(700, r.player.current)
+        assertEquals(playing, r.player.uids[r.player.current])
+        r.assertInStep("unshuffled")
+    }
+
+    @Test
+    fun aMoveOfOneSongIsOneMove() {
+        // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
+        val r = rig((0 until 10).map { "t$it" }, start = 2)
+        r.queue.move(7, 3)
+        assertEquals(1, r.player.moves)
+        assertEquals(0, r.player.replaces)
+        r.assertInStep()
+    }
+
+    @Test
+    fun aShuffleOf1500SongsIsOneChangeForTheService() {
+        val r = rig((0 until 1_500).map { "t$it" }, start = 700, seed = 5L)
+        r.changes = 0
+        r.player.setShuffleMode(true)
+        // The service's per-change work runs once, however many host steps the reorder took.
+        assertEquals(1, r.changes)
+        r.player.setShuffleMode(false)
+        assertEquals(2, r.changes)
+        // A step that changes nothing is no change.
+        r.queue.move(3, 3)
+        assertEquals(2, r.changes)
+    }
+
+    @Test
+    fun undoOfASuggestionWithAutoplayOffPutsNothingOnThePlayer() {
+        // PlaybackService's RESTORE on a list with the Autoplay setting off.
+        val r = rig(listOf("a", "b"))
+        r.queue.addBatch(listOf("s1", "s2"), auto = true)
+        val token = r.queue.remove(2)
+        assertFalse(r.queue.restore(token, autoplay = false))
+        assertEquals(listOf("a", "b", "s2"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
+    fun anEditThatChangesNothingMakesNoHostCall() {
+        val r = rig((0 until 10).map { "t$it" }, start = 2)
+        r.hostCalls = 0
+        r.queue.move(3, 3)
+        r.queue.removeIds(setOf("gone"))
+        r.queue.dropUpcomingAuto()
+        r.queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = true)
+        assertEquals(0, r.hostCalls)
+    }
+
+    @Test
+    fun aListSetAroundTheQueueBecomesTheQueue() {
+        // The debug builds' CI tone: the plugin's controller sets the player's list directly.
+        val r = rig(listOf("a", "b"))
+        r.changes = 0
+        r.player.setItems(listOf("tone"), 0, 0L, listOf(false))
+        assertEquals(listOf("tone"), r.queue.entries.map { it.item })
+        assertEquals(1, r.changes)
+        r.queue.addToQueue(listOf("x"))
+        assertEquals(listOf("tone", "x"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
+    fun shuffleTurnedOnByTheSessionReordersLikeTheApps() {
+        for (seed in 1L..25L) {
+            val list = (0 until 12).map { "t$it" }
+            // In the app, Shuffle is the model's (the shared rules' setShuffle), with this seed.
+            val app = MusicQueue<String>({ it }, kotlin.random.Random(seed)).apply {
+                setQueue(list, 4)
+                toggleShuffle()
+            }
+            // A notification or Bluetooth press: the session sets the player's flag, the listener hears it.
+            val r = rig(list, start = 4, seed = seed)
+            r.player.setShuffleMode(true)
+            assertEquals("seed $seed", app.entries.map { it.item }, r.player.ids)
+            assertEquals(app.currentIndex, r.player.current)
+            r.assertInStep("seed $seed")
+            // And off again: the list order, from either.
+            app.toggleShuffle()
+            r.player.setShuffleMode(false)
+            assertEquals(app.entries.map { it.item }, r.player.ids)
         }
     }
 
     @Test
-    fun shuffledAutoplayRestoreWithoutAnAnchorGoesLast() {
+    fun aRestoredShuffledSessionGoesBackToItsListOrderOnShuffleOff() {
+        val r = Rig(1L)
+        // PlaybackService.restoreLastSession: the flag first, not as a press.
+        r.restoring = true
+        r.player.setShuffleMode(true)
+        r.restoring = false
+        // Play order c, a, b with c playing; the list order a, b, c.
+        r.queue.restoreSession(listOf("c", "a", "b"), listOf(false, false, false), start = 0, positionMs = 61_000L, shuffled = true, original = intArrayOf(1, 2, 0))
+        assertEquals(listOf("c", "a", "b"), r.player.ids)
+        assertArrayEquals(intArrayOf(1, 2, 0), r.queue.originalIndices())
+        r.assertInStep("restored")
+        r.player.setShuffleMode(false)
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        assertEquals("c", r.playing)
+        assertEquals(null, r.queue.originalIndices())
+        r.assertInStep("shuffle off")
+    }
+
+    @Test
+    fun trimmingHistoryOfAnyKindKeepsTheLast50Played() {
+        val r = rig((0 until 80).map { "t$it" })
+        repeat(70) { r.player.nextAuto() }
+        assertEquals("t70", r.playing)
+        assertEquals(20, r.queue.trimHistory(50, all = true))
+        assertEquals((20 until 80).map { "t$it" }, r.player.ids)
+        assertEquals(50, r.player.current)
+        assertEquals("t70", r.playing)
+        r.assertInStep()
+    }
+
+    @Test
+    fun playedAutoplaySongsAreTrimmedToTheLast50AsTheyPlay() {
+        val r = rig(listOf("a", "b"))
+        r.queue.addBatch((1..80).map { "s$it" }, auto = true)
+        repeat(1 + 61) { r.player.nextAuto() } // b, then s1..s61: 60 autoplay songs played
+        assertEquals("s61", r.playing)
+        // The list songs and the 50 most recent played autoplay songs stay, in order.
+        assertEquals(listOf("a", "b") + (11..80).map { "s$it" }, r.player.ids)
+        assertEquals(0, r.queue.trimHistory(50, all = false))
+        assertEquals((62..80).map { "s$it" }, r.upNext)
+        r.assertInStep()
+    }
+
+    @Test
+    fun anUndoTokenFromBeforeANewListDoesNothing() {
+        val r = rig(listOf("a", "b", "c"))
+        val token = r.queue.remove(1)
+        assertTrue(token > 0L)
+        r.setList(listOf("x", "y"), 0)
+        assertFalse(r.queue.restore(token))
+        assertEquals(listOf("x", "y"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
+    fun aBatchAfterTheEndPlaysOnFromItsFirstSong() {
+        // PlaybackService goes on to songs added after the end while they are being added (SH3: at the end, unshuffled).
         for (seed in 0L until 20L) {
-            val p = player(listOf("a", "b"), shuffle = true, seed = seed)
-            p.queue.addAutoplay(listOf("s1", "s2", "s3", "s4", "s5"))
-            p.queue.restore("z", Section.AUTO, null)
-            assertEquals("seed $seed: ${p.upNext()}", "z", p.upNext().last())
+            val r = rig(listOf("a", "b", "c"), seed = seed)
+            r.player.setShuffleMode(true)
+            repeat(3) { r.player.nextAuto() }
+            assertTrue(r.player.ended)
+            r.afterChange = { if (r.player.ended) r.player.next() }
+            r.queue.addBatch(listOf("s1", "s2", "s3", "s4"), auto = true)
+            assertEquals("seed $seed", "s1", r.playing)
+            assertEquals(listOf("s2", "s3", "s4"), r.upNext)
+            r.assertInStep("seed $seed")
         }
     }
 
     @Test
-    fun aBatchAfterTheEndKeepsThePlayingOneAndTheOthersAhead() {
-        // PlaybackService goes on to a batch added after the end while it is being added.
-        for (seed in 0L until 40L) {
-            val p = player(listOf("a", "b", "c"), shuffle = true, seed = seed)
-            repeat(3) { p.nextAuto() }
-            assertTrue(p.ended)
-            p.onTimeline = { if (p.ended) p.next() }
-            p.queue.addAutoplay(listOf("s1", "s2", "s3", "s4"))
-            val cur = p.ids[p.current]
-            assertTrue("seed $seed: $cur", cur.startsWith("s"))
-            assertEquals("seed $seed: ${p.upNext()}", setOf("s1", "s2", "s3", "s4") - cur, p.upNext().toSet())
-        }
-    }
-
-    @Test
-    fun whatWasHeardIsForgottenOnceItIsGone() {
-        val p = player(listOf("a", "b", "c", "d"))
-        p.next()
-        p.next()
-        assertEquals(3, p.queue.heardUids.size)
-        p.remove(0)
-        assertEquals(2, p.queue.heardUids.size)
-    }
-
-    @Test
-    fun shuffledQueuedRestoreStaysInTheQueuedRun() {
+    fun removeIdsOfThePlayingSongGoesOnToTheNextThatStays() {
         for (seed in 0L until 20L) {
-            val p = player(listOf("a", "b", "c", "d"), shuffle = true, seed = seed)
-            p.queue.queueNext(listOf("X", "Z"))
-            p.queue.restore("Y", Section.QUEUED, "Z")
-            assertEquals("seed $seed", listOf("X", "Y", "Z"), p.upNext().take(3))
-            p.queue.restore("W", Section.QUEUED, "b") // anchor in another section: end of the run
-            assertEquals("seed $seed", listOf("X", "Y", "Z", "W"), p.upNext().take(4))
+            val r = rig(listOf("a", "m1", "b", "m2", "c"), start = 1, seed = seed)
+            r.player.setShuffleMode(true)
+            val expected = r.upNext.first { it != "m2" }
+            val gone = r.queue.removeIds(setOf("m1", "m2"))
+            assertEquals(NativeQueue.Removal(2, stopped = false), gone)
+            assertEquals("seed $seed", expected, r.playing)
+            assertFalse(r.player.ids.contains("m1") || r.player.ids.contains("m2"))
+            r.assertInStep("seed $seed")
         }
     }
 
     @Test
-    fun aRestoreWithAStaleAnchorBehindTheCurrentTrackGoesAhead() {
-        val p = player(listOf("a", "b", "c"), start = 2)
-        p.queue.restore("z", Section.LIST, "a") // "a" already played
-        assertEquals(listOf("z"), p.upNext())
-        assertEquals(listOf("a", "b", "c", "z"), p.ids.toList())
-    }
-
-    @Test
-    fun removeIdsInShuffleMovesOnInPlayOrder() {
-        for (seed in 0L until 20L) {
-            val p = player(listOf("a", "m1", "b", "m2", "c"), start = 1, shuffle = true, seed = seed)
-            val expected = p.upNext().first { it != "m2" }
-            val r = p.queue.removeIds(setOf("m1", "m2"))
-            assertEquals(2, r.removed)
-            assertFalse(r.stopped)
-            assertEquals("seed $seed", expected, p.ids[p.current])
-            assertFalse(p.ids.contains("m1") || p.ids.contains("m2"))
-        }
-    }
-
-    @Test
-    fun removeIdsStopsWhenNothingAfterTheCurrentStays() {
-        val p = player(listOf("a", "b", "m1", "m2"), start = 2)
-        val r = p.queue.removeIds(setOf("m1", "m2"))
-        assertTrue(r.stopped)
-        assertEquals(listOf("a", "b"), p.ids.toList())
+    fun removeIdsStopsWhenNothingAfterThePlayingSongStays() {
+        val r = rig(listOf("a", "b", "m1", "m2"), start = 2)
+        assertEquals(NativeQueue.Removal(2, stopped = true), r.queue.removeIds(setOf("m1", "m2")))
+        assertEquals(listOf("a", "b"), r.player.ids)
+        assertEquals("b", r.playing)
+        r.assertInStep()
         // Unknown ids: nothing happens.
-        assertEquals(NativeQueue.Removal(0, false), p.queue.removeIds(setOf("x")))
-    }
-
-    @Test
-    fun playedAutoplayItemsAreTrimmedToTheLastFifty() {
-        val p = player(listOf("a", "b"))
-        p.queue.addAutoplay((1..80).map { "s$it" })
-        repeat(1 + 61) { p.nextAuto() } // b, then s1..s61: 60 autoplay items played
-        assertEquals("s61", p.ids[p.current])
-        assertEquals(10, p.queue.trimPlayedAuto(50))
-        assertEquals("s61", p.ids[p.current])
-        // The list items and the 50 most recent played autoplay items stay, in order.
-        assertEquals(listOf("a", "b") + (11..80).map { "s$it" }, p.ids.toList())
-        assertEquals(0, p.queue.trimPlayedAuto(50))
-        assertEquals((62..80).map { "s$it" }, p.upNext())
+        assertEquals(NativeQueue.Removal(0, stopped = false), r.queue.removeIds(setOf("x")))
     }
 }

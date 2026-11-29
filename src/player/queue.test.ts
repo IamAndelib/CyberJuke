@@ -1,473 +1,115 @@
 import { describe, expect, it } from 'vitest';
-import { KEEP_PLAYED, Queue } from './queue';
+import { KEEP_PLAYED, MusicQueue } from './queue';
 
 const t = (id: string) => ({ id });
-const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
-const abc = () => ['a', 'b', 'c', 'd', 'e'].map(t);
+const range = (n: number, p: string) => Array.from({ length: n }, (_, i) => t(`${p}${i}`));
+const ids = (q: MusicQueue<{ id: string }>) => q.items.map((x) => x.id);
 
-/** Deterministic PRNG so shuffles are reproducible. */
-function seeded(seed = 42) {
-  let s = seed;
-  return () => {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x80000000;
-  };
-}
-
-describe('Queue: play from list', () => {
-  it('starts empty', () => {
-    const q = new Queue();
-    expect(q.current).toBeNull();
-    expect(q.index).toBe(-1);
-    expect(q.next()).toBeNull();
-    expect(q.prev(0)).toBe('restart');
-    expect(q.upNext()).toEqual([]);
+describe('MusicQueue', () => {
+  it('trimHistory keeps KEEP_PLAYED played autoplay songs, then KEEP_PLAYED of any kind', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(60, 'l'), 0);
+    q.addBatch(range(70, 's'), true);
+    for (let k = 0; k < 129; k++) q.next(); // to the last autoplay song: 60 list and 69 autoplay songs played
+    q.trimHistory(false);
+    expect(q.previousIndices(200).filter((i) => q.isAuto(i))).toHaveLength(KEEP_PLAYED);
+    expect(q.index).toBe(60 + KEEP_PLAYED);
+    expect(q.current?.id).toBe('s69');
+    expect(ids(q).slice(0, 61)).toEqual([...range(60, 'l').map((x) => x.id), 's19']);
+    q.trimHistory(true);
+    expect(q.index).toBe(KEEP_PLAYED);
+    expect(ids(q)[0]).toBe('s19');
+    expect(q.originalIds()).toHaveLength(KEEP_PLAYED + 1);
   });
 
-  it('plays from a list at an index', () => {
-    const q = new Queue();
-    expect(q.setList(abc(), 2)?.id).toBe('c');
-    expect(q.index).toBe(2);
-    expect(ids(q.upNext())).toEqual(['d', 'e']);
+  it('keeps the last 20 Undo tokens', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(30, 'l'), 0);
+    const tokens = Array.from({ length: 21 }, () => q.remove(1));
+    expect(q.restore(tokens[0])).toBe(false);
+    expect(q.restore(tokens[1])).toBe(true);
+    expect(q.restore(tokens[1])).toBe(false);
+    expect(q.remove(99)).toBe(0);
   });
 
-  it('clamps the start index and handles an empty list', () => {
-    const q = new Queue();
-    expect(q.setList(abc(), 99)?.id).toBe('e');
-    expect(q.setList([], 0)).toBeNull();
-    expect(q.index).toBe(-1);
-  });
-
-  it('caps upNext', () => {
-    const q = new Queue();
-    q.setList(Array.from({ length: 80 }, (_, i) => t(String(i))), 0);
-    expect(q.upNext()).toHaveLength(50);
-    expect(q.upNext(3)).toHaveLength(3);
-  });
-});
-
-describe('Queue: previous (Up next shows them above the current track)', () => {
-  it('lists what came before in play order, oldest first, and follows a jump back', () => {
-    const q = new Queue(seeded());
-    q.setList(abc(), 0);
-    q.next();
-    q.next();
-    expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(['a', 'b']);
-    q.skipTo(0);
-    expect(q.previousIndices()).toEqual([]);
-  });
-
-  it('with shuffle turned on, keeps them, as they played', () => {
-    const q = new Queue(seeded(3));
-    q.setList(abc(), 0);
-    q.next();
-    q.setShuffle(true);
-    expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(['a']);
-    const n = q.next()!.id;
-    expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(['a', 'b']);
-    expect(['c', 'd', 'e']).toContain(n);
-  });
-});
-
-describe('Queue: next / prev', () => {
-  it('advances and stops at the end with repeat off', () => {
-    const q = new Queue();
-    q.setList(abc(), 3);
-    expect(q.next()?.id).toBe('e');
-    expect(q.next()).toBeNull();
-    expect(q.current?.id).toBe('e');
-  });
-
-  it('wraps with repeat all (manual and auto)', () => {
-    const q = new Queue();
-    q.setList(abc(), 4);
+  it('repeat all removes every autoplay song but the playing one, played ones too', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(3, 'l'), 0);
+    q.addBatch(range(4, 's'), true);
+    for (let k = 0; k < 5; k++) q.next(); // to s2: s0 and s1 are played, s3 is ahead
     q.setRepeat('all');
-    expect(q.next(true)?.id).toBe('a');
-    expect(q.prev(0)).toBe('moved');
-    expect(q.next()?.id).toBe('a');
+    expect(ids(q)).toEqual(['l0', 'l1', 'l2', 's2']);
+    expect(q.current?.id).toBe('s2');
+    expect(q.dropAuto()).toBe(0);
   });
 
-  it('repeat one replays on auto-advance but skips on manual next, but past the end (Media3)', () => {
-    const q = new Queue();
-    q.setList(abc(), 1);
-    q.setRepeat('one');
-    expect(q.next(true)?.id).toBe('b');
-    expect(q.next()?.id).toBe('c');
-    q.next();
-    q.next();
-    expect(q.next()).toBeNull();
-    expect(q.current?.id).toBe('e');
-  });
-
-  it('prev restarts when more than 3 s in', () => {
-    const q = new Queue();
-    q.setList(abc(), 2);
-    expect(q.prev(3001)).toBe('restart');
-    expect(q.current?.id).toBe('c');
-  });
-
-  it('prev moves back when within 3 s', () => {
-    const q = new Queue();
-    q.setList(abc(), 2);
-    expect(q.prev(3000)).toBe('moved');
-    expect(q.current?.id).toBe('b');
-    expect(q.prev(0)).toBe('moved');
-    expect(q.current?.id).toBe('a');
-  });
-
-  it('prev at the first track restarts, or wraps with repeat all', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    expect(q.prev(0)).toBe('restart');
-    expect(q.current?.id).toBe('a');
+  it('takes no autoplay batch under repeat all, but still appends list songs', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(2, 'l'), 0);
     q.setRepeat('all');
-    expect(q.prev(0)).toBe('moved');
-    expect(q.current?.id).toBe('e');
+    q.addBatch([t('s1')], true);
+    expect(ids(q)).toEqual(['l0', 'l1']);
+    q.addBatch([t('x')], false);
+    expect(ids(q)).toEqual(['l0', 'l1', 'x']);
+    expect(q.items.filter((_, i) => q.isAuto(i))).toEqual([]);
   });
 
-  it('skipTo jumps by list index and ignores bad indices', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    expect(q.skipTo(3)?.id).toBe('d');
-    expect(q.skipTo(9)).toBeNull();
-    expect(q.current?.id).toBe('d');
-  });
-});
-
-describe('Queue: shuffle', () => {
-  it('turned on, mixes every track not heard yet, also those before where the list started; the heard ones stay behind', () => {
-    const q = new Queue(seeded());
-    q.setList(abc(), 2);
-    q.next();
-    q.setShuffle(true);
-    expect(q.current?.id).toBe('d');
-    expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(['c']);
-    const played = [];
-    let n;
-    while ((n = q.next())) played.push(n.id);
-    expect(played.sort()).toEqual(['a', 'b', 'e']);
-    // Repeat all comes back to what was heard first, then the mix.
-    q.setRepeat('all');
-    expect(q.next()?.id).toBe('c');
-    expect(q.next()?.id).toBe('d');
+  it('Undo after trimHistory still puts the song back before the one that followed it', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(80, 'l'), 0);
+    for (let k = 0; k < 60; k++) q.next();
+    const token = q.remove(70);
+    q.trimHistory(true); // drops l0–l9
+    expect(q.restore(token)).toBe(true);
+    expect(ids(q).indexOf('l70') + 1).toBe(ids(q).indexOf('l71'));
+    expect(q.originalIds().indexOf('l70') + 1).toBe(q.originalIds().indexOf('l71'));
+    expect(q.current?.id).toBe('l60');
   });
 
-  it('a list started mid-way has played nothing; what is heard is played, also after shuffle goes off', () => {
-    const q = new Queue(seeded());
-    q.setList(abc(), 2);
-    expect(q.previousIndices()).toEqual([]);
-    q.setShuffle(true);
-    q.next();
-    const second = q.current!.id;
-    q.setShuffle(false);
-    // List order again: only c and the one after it were heard.
-    const before = q.previousIndices().map((i) => q.items[i].id);
-    expect(before.every((id) => id === 'c' || id === second)).toBe(true);
-    expect(before).not.toContain('a');
-    expect(before).not.toContain('b');
+  it('Undo brings no suggestion back while autoplay is off, a list song still', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(3, 'l'), 0);
+    q.addBatch(range(3, 's'), true);
+    const suggestion = q.remove(4); // s1
+    const listed = q.remove(1); // l1
+    expect(q.restore(suggestion, false)).toBe(false);
+    expect(q.restore(listed, false)).toBe(true);
+    expect(ids(q)).toEqual(['l0', 'l1', 'l2', 's0', 's2']);
   });
 
-  it('a radio (one song, then suggestions) shuffles its suggestions; off puts them back in order', () => {
-    const q = new Queue(seeded());
-    const ids = Array.from({ length: 10 }, (_, i) => `s${i}`);
-    q.setList([t('a')], 0);
-    q.addAuto(ids.map(t));
-    q.setShuffle(true);
-    const mixed = q.upNext().map((x) => x.id);
-    expect(mixed.slice().sort()).toEqual(ids.slice().sort());
-    expect(mixed).not.toEqual(ids);
-    q.setShuffle(false);
-    expect(q.upNext().map((x) => x.id)).toEqual(ids);
+  it('Undo after Autoplay off took suggestions before it still puts the song back before the one that followed it', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(2, 'l'), 0);
+    q.addBatch(range(2, 's'), true);
+    q.addToQueue([t('q0'), t('q1'), t('q2')]); // before the suggestions: l0 l1 q0 q1 q2 s0 s1
+    q.move(5, 1); // s0 up: l0 s0 l1 q0 q1 q2 s1
+    const token = q.remove(4); // q1
+    q.dropAuto();
+    expect(q.restore(token)).toBe(true);
+    expect(ids(q)).toEqual(['l0', 'l1', 'q0', 'q1', 'q2']);
   });
 
-  it('a new list started with shuffle on has every other track ahead', () => {
-    const q = new Queue(seeded());
-    q.setShuffle(true);
-    q.setList(abc(), 2);
-    const played = ['c'];
-    let n;
-    while ((n = q.next())) played.push(n.id);
-    expect(played.sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
-  });
-
-  it('upNext follows play order while list order is unchanged', () => {
-    const q = new Queue(seeded(7));
-    q.setList(abc(), 0);
-    q.setShuffle(true);
-    expect(ids(q.items)).toEqual(['a', 'b', 'c', 'd', 'e']);
-    const up = ids(q.upNext());
-    expect(up.sort()).toEqual(['b', 'c', 'd', 'e']);
-    expect(q.upNextIndices().map((i) => q.items[i].id)).toEqual(ids(q.upNext()));
-  });
-
-  it('turning shuffle on again shuffles afresh (natively too: QueueOpsTest)', () => {
-    const q = new Queue(seeded(5));
-    q.setList(Array.from({ length: 12 }, (_, i) => t(`t${i}`)), 3);
-    q.setShuffle(true);
-    const first = ids(q.upNext());
-    q.setShuffle(false);
-    q.setShuffle(true);
-    const second = ids(q.upNext());
-    expect(second.slice().sort()).toEqual(first.slice().sort());
-    expect(second).not.toEqual(first);
-  });
-
-  it('setList while shuffled shuffles with the start track first', () => {
-    const q = new Queue(seeded(3));
-    q.setShuffle(true);
-    q.setList(abc(), 4);
-    expect(q.current?.id).toBe('e');
-    expect(ids(q.upNext()).sort()).toEqual(['a', 'b', 'c', 'd']);
-  });
-
-  it('turning shuffle off resumes list order after the current track', () => {
-    const q = new Queue(seeded(9));
-    q.setList(abc(), 0);
-    q.setShuffle(true);
-    q.next();
-    const cur = q.current!.id;
-    q.setShuffle(false);
-    expect(q.current?.id).toBe(cur);
-    expect(ids(q.upNext())).toEqual(ids(q.items).slice(q.index + 1));
-  });
-});
-
-describe('Queue: editing', () => {
-  it('moves items in list order and keeps the current track', () => {
-    const q = new Queue();
-    q.setList(abc(), 1);
-    q.move(4, 2);
-    expect(ids(q.items)).toEqual(['a', 'b', 'e', 'c', 'd']);
-    expect(q.current?.id).toBe('b');
-    expect(q.index).toBe(1);
-    expect(ids(q.upNext())).toEqual(['e', 'c', 'd']);
-    q.move(1, 4);
-    expect(q.index).toBe(4);
-    expect(q.current?.id).toBe('b');
-    q.move(0, 0);
-    q.move(-1, 2);
-    q.move(0, 9);
-    expect(ids(q.items)).toEqual(['a', 'e', 'c', 'd', 'b']);
-  });
-
-  it('removes a non-current item', () => {
-    const q = new Queue();
-    q.setList(abc(), 2);
-    expect(q.remove(0)).toBe(false);
-    expect(ids(q.items)).toEqual(['b', 'c', 'd', 'e']);
-    expect(q.index).toBe(1);
-    expect(q.current?.id).toBe('c');
-    expect(q.remove(42)).toBe(false);
-  });
-
-  it('removing the current item moves to the next, or the previous at the end', () => {
-    const q = new Queue();
-    q.setList(abc(), 2);
-    expect(q.remove(2)).toBe(true);
-    expect(q.current?.id).toBe('d');
-    q.skipTo(3);
-    expect(q.current?.id).toBe('e');
-    expect(q.remove(3)).toBe(true);
-    expect(q.current?.id).toBe('d');
-  });
-
-  it('removing the last item empties the queue', () => {
-    const q = new Queue();
-    q.setList([t('a')], 0);
-    q.remove(0);
+  it('removeIds says whether the playing song changed', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(3, 'l'), 1);
+    expect(q.removeIds(new Set(['l0', 'zz']))).toBe(false);
+    expect(q.current?.id).toBe('l1');
+    expect(q.removeIds(new Set(['l1']))).toBe(true);
+    expect(q.current?.id).toBe('l2');
+    expect(q.removeIds(new Set(['l2']))).toBe(true);
     expect(q.current).toBeNull();
-    expect(q.length).toBe(0);
   });
 
-  it('queueNext inserts right after the current track', () => {
-    const q = new Queue();
-    q.setList(abc(), 1);
-    q.queueNext([t('x'), t('y')]);
-    expect(ids(q.items)).toEqual(['a', 'b', 'x', 'y', 'c', 'd', 'e']);
-    expect(ids(q.upNext(2))).toEqual(['x', 'y']);
-    expect(q.queuedCount).toBe(2);
-    expect(q.next()?.id).toBe('x');
-    expect(q.queuedCount).toBe(1);
-  });
-
-  it('queueNext is first in, first out: A then B gives A, B, then the rest', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    q.queueNext([t('A')]);
-    q.queueNext([t('B')]);
-    expect(ids(q.upNext())).toEqual(['A', 'B', 'b', 'c', 'd', 'e']);
-    q.next(); // A plays
-    q.queueNext([t('C')]);
-    expect(ids(q.upNext())).toEqual(['B', 'C', 'b', 'c', 'd', 'e']);
-    q.next();
-    q.next();
-    expect(q.queuedCount).toBe(0);
-    q.queueNext([t('D')]);
-    expect(ids(q.upNext(2))).toEqual(['D', 'b']);
-  });
-
-  it('queueNext plays next with shuffle on, in order, and survives reshuffles', () => {
-    const q = new Queue(seeded(5));
-    q.setList(abc(), 0);
+  it('shuffles 1,500 songs on and off into a permutation, the current song in place', () => {
+    const q = new MusicQueue<{ id: string }>();
+    const list = range(1500, 'l');
+    q.setList(list, 700);
     q.setShuffle(true);
-    q.queueNext([t('x')]);
-    q.queueNext([t('y')]);
-    expect(ids(q.upNext(2))).toEqual(['x', 'y']);
+    expect(q.current?.id).toBe('l700');
+    expect(q.index).toBe(0);
+    expect([...ids(q)].sort()).toEqual(list.map((x) => x.id).sort());
     q.setShuffle(false);
-    expect(ids(q.upNext(2))).toEqual(['x', 'y']);
-    q.setShuffle(true);
-    expect(ids(q.upNext(2))).toEqual(['x', 'y']);
-    expect(q.queuedCount).toBe(2);
-  });
-
-  it('removing a queued track forgets it; a new list keeps the rest (P1)', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    q.queueNext([t('x'), t('y')]);
-    q.remove(1);
-    expect(q.queuedCount).toBe(1);
-    q.setList(abc(), 0);
-    expect(q.queuedCount).toBe(1);
-    expect(ids(q.upNext(2))).toEqual(['y', 'b']);
-  });
-
-  it('restore puts a removed list track back before the track that followed it (Undo)', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    q.addAuto([t('s1')]);
-    q.remove(2);
-    q.restore(t('c'), 'list', 'd');
-    expect(ids(q.upNext())).toEqual(['b', 'c', 'd', 'e', 's1']);
-    expect(ids(q.items)).toEqual(['a', 'b', 'c', 'd', 'e', 's1']);
-    const r = new Queue(seeded(3));
-    r.setList(abc(), 0);
-    r.setShuffle(true);
-    r.addAuto([t('s1')]);
-    r.restore(t('z'), 'list', null);
-    expect(ids(r.upNext()).at(-1)).toBe('s1');
-    expect(ids(r.upNext()).at(-2)).toBe('z');
-  });
-
-  it('restore after another Add to queue: the list track stays out of the queued run', () => {
-    const q = new Queue();
-    q.setList([t('A'), t('B'), t('C')], 0);
-    q.queueNext([t('Q1')]);
-    q.remove(2); // B
-    q.queueNext([t('Q2')]);
-    q.restore(t('B'), 'list', 'C');
-    expect(ids(q.upNext())).toEqual(['Q1', 'Q2', 'B', 'C']);
-    expect(q.queuedCount).toBe(2);
-  });
-
-  it('restore after the track moved on: never behind the current track', () => {
-    const q = new Queue();
-    q.setList([t('A'), t('B'), t('C'), t('D')], 0);
-    q.remove(1); // B, followed by C
-    q.next(true); // A ended: C plays
-    q.restore(t('B'), 'list', 'C');
-    expect(q.current?.id).toBe('C');
-    expect(ids(q.upNext())).toEqual(['D', 'B']);
-  });
-
-  it('restore of a queued track goes back into the queued run, in place', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    q.queueNext([t('x'), t('y'), t('z')]);
-    q.remove(2); // y
-    q.restore(t('y'), 'queued', 'z');
-    expect(ids(q.upNext())).toEqual(['x', 'y', 'z', 'b', 'c', 'd', 'e']);
-    expect(q.queuedCount).toBe(3);
-    q.remove(3); // z, the last queued
-    q.restore(t('z'), 'queued', 'gone');
-    expect(ids(q.upNext())).toEqual(['x', 'y', 'z', 'b', 'c', 'd', 'e']);
-    expect(q.queuedCount).toBe(3);
-  });
-
-  it('restore of an autoplay track goes back into autoplay', () => {
-    const q = new Queue();
-    q.setList([t('a'), t('b')], 0);
-    q.addAuto([t('s1'), t('s2'), t('s3')]);
-    q.remove(3); // s2
-    q.restore(t('s2'), 'autoplay', 's3');
-    expect(q.upNextItems().filter((x) => x.auto).map((x) => x.item.id)).toEqual(['s1', 's2', 's3']);
-    q.remove(4); // s3
-    q.restore(t('s3'), 'autoplay', null);
-    expect(q.upNextItems().filter((x) => x.auto).map((x) => x.item.id)).toEqual(['s1', 's2', 's3']);
-  });
-
-  it('removeIds drops every copy; the current one moves on to the next that stays', () => {
-    const q = new Queue();
-    q.setList([t('a'), t('m'), t('b'), t('m2')], 1);
-    q.queueNext([t('m2')]);
-    expect(q.removeIds(['m', 'm2'])).toBe(true);
-    expect(q.current?.id).toBe('b');
-    expect(ids(q.items)).toEqual(['a', 'b']);
-    expect(q.queuedCount).toBe(0);
-    expect(q.removeIds(['nope'])).toBe(false);
-    expect(q.removeIds(['a', 'b'])).toBe(true);
-    expect(q.current).toBeNull();
-    expect(q.length).toBe(0);
-  });
-
-  it(`keeps at most ${KEEP_PLAYED} tracks behind the current one: older played autoplay tracks go`, () => {
-    const q = new Queue();
-    q.setList([t('a'), t('b')], 0);
-    const autos = Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`));
-    q.addAuto(autos);
-    for (let i = 0; i < KEEP_PLAYED + 10; i++) q.next(true);
-    expect(q.current?.id).toBe(`s${KEEP_PLAYED + 8}`);
-    // The list tracks stay (they're within the oldest); only played autoplay tracks went.
-    expect(ids(q.items).slice(0, 3)).toEqual(['a', 'b', 's8']);
-    expect(q.index).toBe(KEEP_PLAYED + 2);
-    expect(q.upNext()).toHaveLength(11);
-  });
-
-  it('with repeat on, nothing is trimmed: a long loop keeps all its tracks lap after lap', () => {
-    const q = new Queue();
-    q.setList([t('a')], 0);
-    q.addAuto(Array.from({ length: KEEP_PLAYED + 20 }, (_, i) => t(`s${i}`)));
-    q.setRepeat('all');
-    for (let i = 0; i < 3 * (KEEP_PLAYED + 21); i++) q.next(true);
-    expect(q.current?.id).toBe('a');
-    expect(q.length).toBe(KEEP_PLAYED + 21);
-  });
-
-  it('add appends to list and play order', () => {
-    const q = new Queue(seeded(5));
-    q.setList(abc(), 0);
-    q.setShuffle(true);
-    q.add([t('z')]);
-    expect(q.items.at(-1)?.id).toBe('z');
-    expect(q.upNext().at(-1)?.id).toBe('z');
-  });
-
-  it('queueNext / add on an empty queue makes the first item current', () => {
-    const q = new Queue();
-    q.add([t('a'), t('b')]);
-    expect(q.current?.id).toBe('a');
-    const q2 = new Queue();
-    q2.queueNext([t('x'), t('y')]);
-    expect(q2.current?.id).toBe('x');
-    expect(q2.queuedCount).toBe(1);
-  });
-
-  it('allows the same track twice and tracks them independently', () => {
-    const q = new Queue();
-    q.setList([t('a'), t('b')], 0);
-    q.add([t('a')]);
-    q.next();
-    q.next();
-    expect(q.index).toBe(2);
-    q.remove(0);
-    expect(q.index).toBe(1);
-    expect(q.current?.id).toBe('a');
-  });
-
-  it('clear empties everything', () => {
-    const q = new Queue();
-    q.setList(abc(), 0);
-    q.clear();
-    expect(q.length).toBe(0);
-    expect(q.current).toBeNull();
+    expect(ids(q)).toEqual(list.map((x) => x.id));
+    expect(q.index).toBe(700);
   });
 });

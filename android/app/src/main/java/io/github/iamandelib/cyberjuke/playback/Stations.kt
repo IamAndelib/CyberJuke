@@ -3,30 +3,30 @@ package io.github.iamandelib.cyberjuke.playback
 import androidx.media3.common.Player
 
 /**
- * Signal Radio (Cyberspace 4.0): a station's tracks have ids `sig:<station>:<ytId>`, and the
- * Radio tab starts a station as a list labelled `Signal Radio · <CALLSIGN>` (web player/radio.ts,
- * STATION_LABEL), which nothing else does. Also what may follow a list ([keepsGoing], [mayAutoplay]).
+ * When a queue wants more songs: a list's suggestions, and an endless queue's next songs (a song's
+ * radio, a Signal Radio station, Home's Shuffle all play on, whatever the Autoplay setting).
  * Pure: no Android classes, Media3's repeat constants only (inlined), so JVM tests load it (QueueInfoTest).
  */
 internal object Stations {
-    const val PREFIX = "sig:"
-    const val LABEL = "Signal Radio · "
+    /** A2: an endless queue loads more with this many items or fewer after the playing one (InnerTune). */
+    const val AUTOPLAY_LOW = 5
+
+    /** A1: a list with Autoplay on loads more suggestions once fewer than this are ahead. */
+    const val AUTOPLAY_MIN_AHEAD = 10
 
     /**
-     * More follows the list for [seedId] (queueLow, addAutoplay, autoplay rows, kept when Autoplay
-     * goes off): Autoplay on, or a station playing (its list's [contextLabel], a station track as
-     * the seed), which plays on round after round whatever the setting: it isn't autoplay, it is
-     * the station. A station's track in another list (Liked, Recently played) is just a track.
-     * The web (player/radio.ts stationPlaying) also checks that the label names the seed's own
-     * station; native doesn't know callsigns, and only the Radio tab makes such a label.
+     * Going to the background, the page tops an endless queue up to this many ahead (web
+     * AUTOPLAY_RESERVE): its Jukebox songs come from the page, which Android may close meanwhile.
      */
-    fun keepsGoing(autoplayEnabled: Boolean, seedId: String?, contextLabel: String?): Boolean =
-        autoplayEnabled || (seedId?.startsWith(PREFIX) == true && contextLabel?.startsWith(LABEL) == true)
+    const val AUTOPLAY_RESERVE = 50
 
     /**
-     * Autoplay may add to a list of [count] items: but with repeat all, which loops what you
-     * started; then only a single song gets its first batch, its radio, for repeat to loop (web
-     * player/types.ts mayAutoplay, the same rule).
+     * The queue wants more (A1, A2), with repeat off only (R2, R3): an [endless] queue (context mode
+     * "radio": a song's radio, a station, Home's Shuffle) with [AUTOPLAY_LOW] or fewer [ahead] (with
+     * [reserve], below [AUTOPLAY_RESERVE]), whatever the Autoplay setting; a list with [autoplay] on and fewer than [AUTOPLAY_MIN_AHEAD]
+     * suggestions ahead, from its start (web player/types.ts wantsMore, the same rule).
      */
-    fun mayAutoplay(repeatMode: Int, count: Int): Boolean = repeatMode != Player.REPEAT_MODE_ALL || count == 1
+    fun wantsMore(ahead: Int, autoAhead: Int, repeatMode: Int, endless: Boolean, autoplay: Boolean, reserve: Boolean = false): Boolean =
+        repeatMode == Player.REPEAT_MODE_OFF &&
+            if (endless) ahead < (if (reserve) AUTOPLAY_RESERVE else AUTOPLAY_LOW + 1) else autoplay && autoAhead < AUTOPLAY_MIN_AHEAD
 }

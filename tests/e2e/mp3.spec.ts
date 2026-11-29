@@ -10,7 +10,7 @@ const [first, second] = MP3_POSTS;
 const postUrl = (p: (typeof MP3_POSTS)[number]) => `https://beta.cyberspace.online/${p.by}/${p.id.toLowerCase()}`;
 
 async function findInSearch(page: Page, title: string) {
-  await openSearch(page);
+  if (!(await page.getByTestId('search').isVisible())) await openSearch(page);
   await page.getByTestId('search-input').fill(title);
   const row = page.getByTestId('search-results').getByTestId('track-row').filter({ hasText: title }).first();
   await expect(row).toBeVisible();
@@ -22,22 +22,31 @@ async function menu(page: Page, row: ReturnType<Page['getByTestId']>, item: stri
   await page.getByTestId(item).click();
 }
 
+/**
+ * Both MP3s liked, the second first: Liked (newest first) is a list of the first, then the second.
+ * (Played from Search, an MP3 is a radio, where songs added to the queue come after its own, S2.)
+ */
+async function likedPair(page: Page) {
+  for (const p of [second, first]) await menu(page, await findInSearch(page, p.title), 'menu-like');
+  await page.reload();
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'liked');
+  const liked = page.getByTestId('liked-list').getByTestId('track-row');
+  await expect(liked.getByTestId('track-title')).toHaveText([first.title, second.title]);
+  return liked;
+}
+
 test('an MP3 post shows its cover, plays to its end, and the next MP3 follows', async ({ page }) => {
   await start(page);
   const row = await findInSearch(page, first.title);
   await expect(row.locator('img')).toHaveAttribute('src', coverUrl(first.file));
   // The cover is shown whole (square), not cropped like a video frame.
   await expect(row.locator('.art')).toHaveClass(/art-cover/);
-  await row.getByTestId('track-play').click();
+  const liked = await likedPair(page);
+  await liked.first().getByTestId('track-play').click();
   await expect(page.getByTestId('mini-title')).toHaveText(first.title);
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
-  // Paused while the second MP3 is queued next (the first is only seconds long).
-  await page.getByTestId('mini-toggle').click();
-  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Play');
-  await page.getByTestId('search-input').fill(second.title);
-  await menu(page, page.getByTestId('search-results').getByTestId('track-row').filter({ hasText: second.title }).first(), 'menu-add-queue');
-  // Played on: when the first ends by itself (the audio really played), the second starts.
-  await page.getByTestId('mini-toggle').click();
+  // When the first ends by itself (the audio really played), the second starts.
   await expect(page.getByTestId('mini-title')).toHaveText(second.title, { timeout: (FAKE_MP3_SECONDS + 8) * 1000 });
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
 });
@@ -74,11 +83,8 @@ test('skipping between MP3s that are still loading keeps showing Pause', async (
     await route.fallback();
   });
   await start(page);
-  const row = await findInSearch(page, first.title);
-  await row.getByTestId('track-play').click();
-  await page.getByTestId('search-input').fill(second.title);
-  await menu(page, page.getByTestId('search-results').getByTestId('track-row').filter({ hasText: second.title }).first(), 'menu-add-queue');
-  await page.keyboard.press('Escape');
+  const liked = await likedPair(page);
+  await liked.first().getByTestId('track-play').click();
   await openNowPlaying(page);
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).toHaveText(second.title);

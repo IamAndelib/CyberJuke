@@ -6,24 +6,22 @@ import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
-/** The queue's sections (what played, then Up next's three), which is also what Undo of a remove puts a track back into. */
-export type UpNextKind = 'played' | 'queued' | 'list' | 'autoplay';
+/** The queue's parts: what played, then Up next's list songs and autoplay songs. */
+export type UpNextKind = 'played' | 'list' | 'autoplay';
 
 export interface UpNextItem {
   track: Track;
-  /** Index in list order (what move/remove/skipTo take). */
+  /** Index in play order (what move/remove/skipTo take). */
   index: number;
-  /** Added with "Add to queue" and not played yet (shown under "Queued by you"). */
-  queued?: boolean;
-  /** Added by autoplay (shown under "Autoplay"). */
+  /** An autoplay song (shown under "Autoplay"). */
   auto?: boolean;
 }
 
 /**
- * Where playback comes from (C2). `radio` (feeds and results): the tapped track, then
- * similar tracks; the rest of the list is not queued. `list` (an album, Liked, a genre,
- * Play/Shuffle): the list in order, then similar tracks. `label` is the source shown in
- * Now Playing ("Home · Latest", "Liked", ...).
+ * Where playback comes from (S2). `radio`, an endless queue (a song tapped in a feed or results, a
+ * station, Home's Shuffle): its songs, and more of them as it runs low, whatever the Autoplay
+ * setting. `list` (an album, Liked, a genre, Play/Shuffle): the list in order, then with Autoplay
+ * on similar tracks. `label` is the source shown in Now Playing ("Home · Latest", "Liked", ...).
  */
 export interface PlayContext {
   label: string;
@@ -47,12 +45,10 @@ export interface UpRun {
 }
 
 /**
- * Up next's three sections (C2): each row by its own kind, never by its place (a tapped
- * suggestion, moved next, stays a suggestion and the list after it stays the list), each in
- * play order; the same rows as `runs`; and the track autoplay follows.
+ * Up next's sections (C2): each row by its own kind, never by its place, each in play order;
+ * the same rows as `runs`; and the track autoplay follows.
  */
 export interface UpNextSections {
-  queued: UpItem[];
   list: UpItem[];
   autoplay: UpItem[];
   runs: UpRun[];
@@ -60,10 +56,10 @@ export interface UpNextSections {
 }
 
 export function sectionsOf(upNext: UpNextItem[], seed: UpNextSections['seed']): UpNextSections {
-  const out: UpNextSections = { queued: [], list: [], autoplay: [], runs: [], seed };
+  const out: UpNextSections = { list: [], autoplay: [], runs: [], seed };
   for (const u of upNext) {
     const item: UpItem = { track: u.track, index: u.index };
-    const kind = u.queued ? 'queued' : u.auto ? 'autoplay' : 'list';
+    const kind = u.auto ? 'autoplay' : 'list';
     out[kind].push(item);
     const run = out.runs.at(-1);
     if (run?.kind === kind) run.items.push(item);
@@ -72,32 +68,46 @@ export function sectionsOf(upNext: UpNextItem[], seed: UpNextSections['seed']): 
   return out;
 }
 
-/** Autoplay is running low: `left` tracks to go after the current one. */
+/** The queue wants more (wantsMore): `left` tracks to go after the current one. */
 export interface QueueLow {
   left: number;
   seedId: string | null;
 }
 
-/** Tracks left (any kind) when autoplay adds more (AP4). */
+/** S2: an endless queue (a song's radio, a station, Home's Shuffle) keeps loading, whatever the Autoplay setting. */
+export const endless = (ctx: PlayContext | null): boolean => ctx?.mode === 'radio';
+
+/** R1: an endless queue has no Repeat all, as most music apps offer it for albums and playlists only: it is off there (ModeButtons.allowedRepeat). */
+export const allowedRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (endless && mode === 'all' ? 'off' : mode);
+
+const NEXT_REPEAT = { off: 'all', all: 'one', one: 'off' } as const;
+
+/** R1: Repeat's next mode, off → all → one → off on a list, off ↔ one on an endless queue (ModeButtons.nextRepeat). */
+export const nextRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (endless ? (mode === 'off' ? 'one' : 'off') : NEXT_REPEAT[mode]);
+
+/** What each load adds: 25 suggestions, or an endless queue's next 25 songs. */
+export const AUTOPLAY_BATCH = 25;
+/** A2: an endless queue loads more with this many songs or fewer after the playing one (InnerTune). */
 export const AUTOPLAY_LOW = 5;
-/** Autoplay tracks added after a list or a single song, and on each refill. */
-export const AUTOPLAY_FIRST = 25;
-export const AUTOPLAY_MORE = 20;
+/** A1: a list with Autoplay on loads more suggestions once fewer than this are ahead. */
+export const AUTOPLAY_MIN_AHEAD = 10;
 /**
- * Tracks kept ahead once the app goes to the background (about three hours): Jukebox picks come
- * from the page, which Android may close meanwhile (the app swiped away, its renderer killed).
+ * Going to the background, an endless queue is topped up to this many ahead (about three hours): its
+ * next songs come from the page, which Android may close meanwhile (the app swiped away, its renderer killed).
  */
 export const AUTOPLAY_RESERVE = UP_NEXT_MAX;
 
 /**
- * Autoplay may add to a queue of `count` tracks: but with repeat all, which loops what you
- * started; then only a single song gets its first batch, its radio, for repeat to loop
- * (Stations.mayAutoplay, the same rule).
+ * The queue wants more songs (A1, A2), with repeat off only (R2, R3): an endless queue near its end
+ * (with `reserve`, below AUTOPLAY_RESERVE ahead), or a list with Autoplay on and fewer than 10
+ * suggestions ahead, from its start (Stations.wantsMore, the same rule).
  */
-export const mayAutoplay = (repeat: RepeatMode, count: number): boolean => repeat !== 'all' || count === 1;
+export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatMode; endless: boolean; autoplay: boolean; reserve?: boolean }): boolean {
+  return o.repeat === 'off' && (o.endless ? o.ahead < (o.reserve ? AUTOPLAY_RESERVE : AUTOPLAY_LOW + 1) : o.autoplay && o.autoAhead < AUTOPLAY_MIN_AHEAD);
+}
 
 export interface PlayerState {
-  /** Full queue in list order. */
+  /** The whole queue in play order (history, the current track, Up next). */
   queue: Track[];
   /** Index of the current track in `queue`, -1 if none. */
   index: number;
@@ -111,15 +121,15 @@ export interface PlayerState {
   sampledAt: number;
   shuffle: boolean;
   repeat: RepeatMode;
-  /** Next tracks in actual play order (respects shuffle). */
+  /** The next tracks in play order (at most UP_NEXT_MAX). */
   upNext: UpNextItem[];
-  /** The tracks before the current one in play order, oldest first (at most UP_NEXT_MAX): Up next shows them above it. */
+  /** History: the tracks before the current one, oldest first (the last UP_NEXT_MAX): Up next shows them above it. */
   previous: UpNextItem[];
   /** The context of the current list (same object until it changes); null before the first. */
   context: PlayContext | null;
   /** The track autoplay follows: the started track, or the autoplay track tapped. */
   seed: Track | null;
-  /** The current track was added by autoplay (a station's next round too). */
+  /** The current track is a list's suggestion (autoplay). */
   currentAuto: boolean;
   /** The connection dropped and playback paused; it resumes by itself once it's back (native only). */
   waitingForNetwork: boolean;
@@ -155,10 +165,11 @@ export interface Player {
   readonly kind: 'native' | 'web';
   readonly state: ReadonlySignal<PlayerState>;
   /**
-   * Start a list (C2). `radio` plays only `tracks[startIndex]`, then autoplay; `list` plays
-   * the list from there, then autoplay. Tracks added with "Add to queue" stay next (P1).
+   * Start `tracks` at `startIndex`, replacing the whole queue (S1); `ctx` says whether it is endless
+   * (S2). A new queue starts with shuffle off; `shuffle` (a Shuffle button) starts it shuffled, the
+   * start track first (SH1).
    */
-  playList(tracks: Track[], startIndex: number, ctx?: PlayContext): Promise<void>;
+  playList(tracks: Track[], startIndex: number, ctx?: PlayContext, opts?: { shuffle?: boolean }): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
   toggle(): Promise<void>;
@@ -174,26 +185,28 @@ export interface Player {
   setShuffle(enabled: boolean): Promise<void>;
   setRepeat(mode: RepeatMode): Promise<void>;
   move(from: number, to: number, expectId?: string): Promise<void>;
-  remove(index: number, expectId?: string): Promise<void>;
+  /** ✕ (J2); the playing track too, then the next plays. Resolves with an Undo token for restore, 0 for none. */
+  remove(index: number, expectId?: string): Promise<number>;
   /** Remove every item with one of these ids (signing out: members-only tracks, K5). */
   removeIds(ids: string[]): Promise<void>;
   /**
-   * "Add to queue": play next, after the current track and anything queued before
-   * (first in, first out), shuffle or not. With nothing playing, plays them.
+   * "Add to queue" (Q2): before the first upcoming autoplay song, else at the end; an upcoming
+   * autoplay song moves there and becomes a list song. With nothing playing, plays them (Q3).
    */
   addToQueue(tracks: Track[]): Promise<void>;
   /**
-   * Undo a remove (K3): put `track` back as `kind`, right before `beforeId` (the row that
-   * followed it in Up next) if that is still ahead (a queued track only before a queued one,
-   * the others never before one), else at the end of its section. Never at or before the
-   * current track.
+   * Undo a remove (J2) by the token `remove` gave: back at its places, and the same track
+   * playing if nothing moved on since. Nothing for an unknown token (a new queue started).
    */
-  restore(track: Track, kind: UpNextKind, beforeId: string | null): Promise<void>;
-  /** Autoplay tracks computed for `seedId`; ignored if the seed changed meanwhile. */
+  restore(removal: number): Promise<void>;
+  /**
+   * More songs for `seedId`: suggestions on a list, an endless queue's own songs on a radio (S2).
+   * Ignored if the seed changed meanwhile, or the queue no longer wants more (wantsMore).
+   */
   addAutoplay(tracks: Track[], seedId: string): Promise<void>;
-  /** The Autoplay setting (C3). Off drops the autoplay tracks still to come. */
+  /** The Autoplay setting (C3). Off drops a list's suggestions still to come, and never touches an endless queue (A3). */
   setAutoplay(enabled: boolean): Promise<void>;
-  /** Called when autoplay needs more tracks (native: the `queueLow` event). Returns an unsubscribe. */
+  /** Called when the queue wants more (native: the `queueLow` event). Returns an unsubscribe. */
   onQueueLow(cb: (e: QueueLow) => void): () => void;
   setQuality(q: Quality): Promise<void>;
   /** Crossfade between tracks (native only; the web player ignores it). */
@@ -234,18 +247,7 @@ export function livePosition(s: PlayerState, now = performance.now()): number {
   return s.durationMs > 0 ? Math.min(p, s.durationMs) : p;
 }
 
-/** The NSFW tracks autoplay queued (each once): they go when NSFW is turned off. */
-export function nsfwAutoplayIds(upNext: readonly UpNextItem[]): string[] {
-  return [...new Set(upNext.filter((u) => u.auto && u.track.nsfw).map((u) => u.track.id))];
-}
-
-/**
- * Where the current track is in the list you started (autoplay's tracks ahead not counted):
- * "3 of 50", or "Single track". Once an autoplay row is in Up next, every list track ahead is
- * too (autoplay adds only once fewer than 50 are ahead), while more autoplay tracks may wait
- * past the 50 shown, and a tapped one may sit among the list's.
- */
-export function placeOf(s: PlayerState): string {
-  const n = s.upNext.some((u) => u.auto) ? s.index + 1 + s.upNext.filter((u) => !u.auto).length : s.queue.length;
-  return n > 1 ? `${s.index + 1} of ${n}` : 'Single track';
+/** The NSFW tracks the app lined up (each once): they go when NSFW is turned off. On an endless queue that is every song still to come (S2). */
+export function nsfwAutoplayIds(upNext: readonly UpNextItem[], endless = false): string[] {
+  return [...new Set(upNext.filter((u) => (endless || u.auto) && u.track.nsfw).map((u) => u.track.id))];
 }

@@ -5,16 +5,15 @@ import androidx.media3.session.SessionCommand
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * Custom session commands for the queue model (P1, autoplay) between JukePlayerPlugin and
- * PlaybackService. Custom commands because the queue bookkeeping ([NativeQueue]), the shuffle
- * order and the radio state live in the service, next to its ExoPlayer (a MediaController
- * can't set them).
+ * Custom session commands for the queue between JukePlayerPlugin and PlaybackService. Custom
+ * commands because the queue model ([NativeQueue]) and the radio state live in the service, next
+ * to its ExoPlayer (a MediaController can't set them).
  */
 internal object QueueCommands {
-    /** Add to queue: [ARG_TRACKS], played after the current one and earlier queued ones. */
+    /** Add to queue (Q2): [ARG_TRACKS]. */
     const val ACTION_QUEUE_NEXT = "io.github.iamandelib.cyberjuke.QUEUE_NEXT"
 
-    /** A new list: [ARG_TRACKS], [ARG_START], [ARG_POSITION], [ARG_LABEL], [ARG_MODE]. Queued items stay next. */
+    /** A new list replacing the queue (S1): [ARG_TRACKS], [ARG_START], [ARG_POSITION], [ARG_LABEL], [ARG_MODE], [ARG_SHUFFLE]. */
     const val ACTION_SET_LIST = "io.github.iamandelib.cyberjuke.SET_LIST"
 
     /** Autoplay tracks computed by the web side: [ARG_TRACKS] and the [ARG_SEED] they follow. */
@@ -35,7 +34,7 @@ internal object QueueCommands {
      */
     const val ACTION_SKIP_TO = "io.github.iamandelib.cyberjuke.SKIP_TO"
 
-    /** Removes the item at [ARG_INDEX] if its id is [ARG_EXPECT] (when given). */
+    /** ✕ (J2): removes the item at [ARG_INDEX] if its id is [ARG_EXPECT] (when given); the result's extras carry [ARG_REMOVAL]. */
     const val ACTION_REMOVE = "io.github.iamandelib.cyberjuke.REMOVE"
 
     /** Moves [ARG_FROM] to [ARG_TO] if the item at [ARG_FROM] has id [ARG_EXPECT] (when given). */
@@ -44,7 +43,7 @@ internal object QueueCommands {
     /** Removes every item whose id is in [ARG_IDS] (K5, sign-out). */
     const val ACTION_REMOVE_IDS = "io.github.iamandelib.cyberjuke.REMOVE_IDS"
 
-    /** Undo of a removal (K3): one track in [ARG_TRACKS], [ARG_KIND], [ARG_BEFORE]. */
+    /** Undo of a removal (J2): [ARG_REMOVAL], the token REMOVE gave. */
     const val ACTION_RESTORE = "io.github.iamandelib.cyberjuke.RESTORE"
 
     /** The NativeTrack[] JSON. */
@@ -60,11 +59,12 @@ internal object QueueCommands {
     const val ARG_TO = "to"
     const val ARG_EXPECT = "expectId"
     const val ARG_IDS = "ids"
-    const val ARG_KIND = "kind"
 
-    /** [ARG_KIND] for a played item (NativeQueue.restorePlayed); the others are NativeQueue.Section's. */
-    const val KIND_PLAYED = "played"
-    const val ARG_BEFORE = "beforeId"
+    /** A Shuffle button's start (SH1). */
+    const val ARG_SHUFFLE = "shuffle"
+
+    /** An Undo token (Long), [NativeQueue.remove]'s. */
+    const val ARG_REMOVAL = "removal"
     const val ARG_MS = "ms"
 
     /** SessionResult extra: the reject code for the web (see [STALE_INDEX], [TOO_LARGE]). */
@@ -89,23 +89,20 @@ internal object QueueCommands {
     val SET_GAPLESS = SessionCommand(ACTION_SET_GAPLESS, Bundle.EMPTY)
     val ALL = listOf(QUEUE_NEXT, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS)
 
-    /** Played autoplay items kept behind the current one (older ones are trimmed). */
+    /** Played autoplay items kept behind the current one, or played items of any kind on an endless queue (older ones are trimmed). */
     const val KEEP_PLAYED_AUTO = 50
 
-    /** MediaMetadata extra (Long) marking a user-queued item; unique per queueNext insert. */
-    const val EXTRA_QUEUE_SERIAL = "cyberjukeQueueSerial"
+    /**
+     * P1: Previous goes back one only before 5 s have played (Metrolist's 5 s), else restarts the
+     * song. Media3 goes back while the position is at most this (ExoPlayer.Builder.setMaxSeekToPreviousPositionMs).
+     */
+    const val MAX_SEEK_TO_PREVIOUS_MS = 4_999L
 
     /** MediaMetadata extra (Boolean) marking an item added by autoplay. */
     const val EXTRA_AUTOPLAY = "cyberjukeAutoplay"
 
-    /** MediaMetadata extra (Long): the item's own id in the playlist, set as it goes in ([QueueHost.uidAt]). */
-    const val EXTRA_UID = "cyberjukeUid"
-
     /** Track ids of Global (YouTube Music) tracks: `ytm:<ytId>`, as on the web side. */
     const val GLOBAL_PREFIX = "ytm:"
-
-    /** Items left (any kind) when the queue is "low" and autoplay adds more (AP4). */
-    const val LOW = 5
 }
 
 /**
@@ -113,14 +110,6 @@ internal object QueueCommands {
  * PlaybackService, read by JukePlayerPlugin, both on the main thread of the app process.
  */
 internal object QueueInfo {
-    /** "Add to queue" serials still waiting to play (see [NativeQueue.pendingSerials]). */
-    @Volatile
-    var pendingSerials: Set<Long> = emptySet()
-
-    /** The uids ([QueueCommands.EXTRA_UID]) of the items heard in this list (see [NativeQueue.heardUids]). */
-    @Volatile
-    var heardUids: Set<Long> = emptySet()
-
     /** The play context of the current list (C2); null before the first list. */
     @Volatile
     var context: Pair<String, String>? = null

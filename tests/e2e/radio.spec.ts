@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, openLibrary } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
@@ -28,12 +28,6 @@ interface StationData {
 const STATIONS = (JSON.parse(readFileSync(new URL('../../src/data/radio/stations.json', import.meta.url), 'utf8')) as { stations: StationData[] }).stations;
 const station = (id: string) => STATIONS.find((s) => s.id === id)!;
 const titlesOf = (id: string) => station(id).tracks.map((t) => t.title);
-
-/** "3 of 64 · Playing from …": the place in the list, and the list's length. */
-async function place(page: Page): Promise<{ at: number; of: number }> {
-  const m = /^(\d+) of (\d+)/.exec((await page.getByTestId('np-from').textContent()) ?? '');
-  return m ? { at: Number(m[1]), of: Number(m[2]) } : { at: 0, of: 0 };
-}
 
 async function openRadio(page: Page) {
   await page.getByTestId('tab-radio').click();
@@ -66,19 +60,20 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   await expect(cipher.getByTestId('station-on')).toBeVisible();
   await expect(screen.locator('[aria-current]')).toHaveCount(1);
 
-  // The round is the list (all 50 tracks, once each); the next round comes near its end.
+  // A station is an endless queue (S2): its round (all 50 tracks, once each), the next one near its end.
   const q = await queueState(page);
-  expect(q.context).toEqual({ label: 'Signal Radio · CIPHER', mode: 'list' });
+  expect(q.context).toEqual({ label: 'Signal Radio · CIPHER', mode: 'radio' });
+  expect([q.current, ...q.list]).toHaveLength(50);
+  expect(q.autoplay).toEqual([]);
   expect(q.current?.source).toBe('signal');
   expect(q.current?.id).toMatch(/^sig:cipher:[A-Za-z0-9_-]{11}$/);
 
   await openNowPlaying(page);
-  await expect(page.getByTestId('np-from')).toContainText('Signal Radio · CIPHER');
+  await expect(page.getByTestId('np-from')).toHaveText('Playing from Signal Radio · CIPHER');
   await expect(page.getByTestId('np-signal')).toHaveText('On Signal Radio · CIPHER');
   // No post to open, no genre page for a callsign.
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
-  await expect.poll(() => place(page)).toEqual({ at: 1, of: 50 });
   await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from: Signal Radio · CIPHER');
   await page.getByTestId('np-close').click();
 
@@ -108,14 +103,15 @@ test('a station plays on past its rounds, and its tracks are kept like any other
   await tune(page, 'the-crypt');
   await openNowPlaying(page);
   // The first round; the next comes near its end.
-  await expect.poll(() => place(page)).toEqual({ at: 1, of: 32 });
+  expect((await queueState(page)).list).toHaveLength(31);
   // Past both of them but the last few: another round comes.
   await playOn(page, 60 * (FAKE_TRACK_MS + 200));
-  // On the station's later rounds, Now Playing says so, as Up next does.
-  await expect(page.getByTestId('np-from')).toHaveText('More from THE CRYPT');
-  await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('More from THE CRYPT');
+  // The station's later rounds are its own songs, as its first (S2): no Autoplay heading.
+  await expect(page.getByTestId('np-from')).toHaveText('Playing from Signal Radio · THE CRYPT');
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   const q = await queueState(page);
-  expect(q.autoplay).toHaveLength(96 - 61);
+  expect(q.list).toHaveLength(96 - 61);
+  expect(q.autoplay).toEqual([]);
   expect(q.context?.label).toBe('Signal Radio · THE CRYPT');
   expect([...q.list, ...q.autoplay].every((t) => t.id.startsWith('sig:the-crypt:'))).toBe(true);
   const now = q.current!.title;
@@ -130,7 +126,7 @@ test('a station plays on past its rounds, and its tracks are kept like any other
   await expect(recent.first()).toHaveText(now);
 });
 
-test('a station plays on with Autoplay off too: it is the station, not autoplay', async ({ page }) => {
+test("a station's next round loads with Autoplay off, and turning Autoplay off leaves it alone (S2, A2, A3)", async ({ page }) => {
   await start(page);
   await openSettings(page);
   const toggle = page.getByTestId('autoplay-toggle');
@@ -138,13 +134,14 @@ test('a station plays on with Autoplay off too: it is the station, not autoplay'
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await openRadio(page);
   await tune(page, 'slow-orbit');
-  // Near the end of the round its next one (32 more) follows, as with Autoplay on.
   await openNowPlaying(page);
-  await expect.poll(() => place(page)).toEqual({ at: 1, of: 32 });
-  await toListEnd(page);
-  await expect.poll(() => place(page)).toEqual({ at: 32, of: 32 });
-  await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('More from SLOW ORBIT');
-  // Turning Autoplay off while a station plays leaves its rounds alone.
+  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  await expect(rows).toHaveCount(31);
+  // A tap 27 songs on leaves 4 of the round: its next one (32 more) follows, as with Autoplay on.
+  await rows.nth(26).locator('.row-main').click();
+  await expect(rows).toHaveCount(4 + 32);
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
+  // Turning Autoplay on and off again while a station plays leaves its rounds alone.
   await page.getByTestId('np-close').click();
   await openSettings(page);
   await toggle.click();
@@ -152,8 +149,7 @@ test('a station plays on with Autoplay off too: it is the station, not autoplay'
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await openNowPlaying(page);
-  await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('More from SLOW ORBIT');
-  expect(await place(page)).toEqual({ at: 32, of: 32 });
+  await expect(rows).toHaveCount(4 + 32);
 });
 
 test("a station's track played from another list is just a track there: with Autoplay off it stops at the end", async ({ page }) => {
@@ -177,9 +173,9 @@ test("a station's track played from another list is just a track there: with Aut
   await expect(page.getByTestId('mini-title')).toHaveText(first);
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toContainText('Recently played');
-  // The two plays and nothing after them: no round of the station.
-  await expectStable(() => place(page), 1000);
-  expect(await place(page)).toEqual({ at: 2, of: 2 });
+  // The two plays and nothing after them, no round of the station (U3: Now Playing has no count to say so).
+  await expectStable(() => page.getByTestId('upnext-row').count(), 1000);
+  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
 });
 

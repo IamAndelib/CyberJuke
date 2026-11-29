@@ -7,7 +7,7 @@
  *    one isn't saved, 'unsaved' for a liked song, 'offline' for anything else;
  *  - Next while a saved song is ahead (native goes to it, past the unsaved ones: OfflineNext.kt),
  *    Previous and a tap in Up next only onto a saved song ('unsaved' for a liked one);
- *  - with nothing loaded, Add to queue and Undo start a list (the players do), so the list rule;
+ *  - with nothing loaded, Add to queue starts a list (the players do), so the list rule;
  *  - resuming the current track (Play, or the play/pause button while paused) only when it plays
  *    offline ([playsOffline]): saved, or with audio loaded ahead (native plays from its buffer
  *    and says "Signal lost…" if that runs out). The track the app reopens on has none loaded:
@@ -19,20 +19,18 @@ import type { Track } from '../data/model';
 import { isSaved, savedQueue } from '../stores/savedOffline';
 import { livePosition, wantsPlay, type Player, type PlayerState } from './types';
 
-/** Previous in the first 3 s goes to the song before, later it starts this one again (Media3's default). */
-const PREV_RESTARTS_MS = 3000;
+/** P1: Previous before 5 s goes to the song before, from then on it starts this one again (the queue's prev). */
+const PREV_RESTARTS_MS = 5000;
 
 /**
- * Offline, Next has somewhere to go: a saved song ahead (with Repeat all, anywhere in the list but here).
+ * Offline, Next has somewhere to go: a saved song ahead (with Repeat all, anywhere in the queue but here).
  * Up next holds the first UP_NEXT_MAX rows; when full, the rest ahead is in the queue too (a whole station
- * on the way): after this song in list order, or shuffled, any song not played yet.
+ * on the way): after this song in play order.
  */
-function savedAhead(s: Pick<PlayerState, 'upNext' | 'queue' | 'index' | 'repeat' | 'shuffle' | 'previous'>, saved: ReadonlySet<string>): boolean {
+function savedAhead(s: Pick<PlayerState, 'upNext' | 'queue' | 'index' | 'repeat'>, saved: ReadonlySet<string>): boolean {
   if (s.upNext.some((u) => isSaved(u.track, saved))) return true;
   if (s.repeat === 'all') return s.queue.some((t, i) => i !== s.index && isSaved(t, saved));
-  if (s.upNext.length < UP_NEXT_MAX) return false;
-  const played = new Set(s.previous.map((u) => u.index));
-  return s.queue.some((t, i) => (s.shuffle ? i !== s.index && !played.has(i) : i > s.index) && isSaved(t, saved));
+  return s.upNext.length >= UP_NEXT_MAX && s.queue.some((t, i) => i > s.index && isSaved(t, saved));
 }
 
 /**
@@ -66,17 +64,15 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
   /** Online, or `t` saved: run it; else refused. */
   const onto = (t: Track | null | undefined, run: () => Promise<void>) => (o.online() || isSaved(t, o.saved()) ? run() : refused(why(t)));
   /**
-   * The song Previous lands on: in its first seconds the one before in play order, heard or not
-   * (the list's, or with shuffle the last one heard), going round to the last with Repeat all
-   * (the list's; with shuffle the end of Up next, when it shows all of it); else this one from
-   * its start. As the player's Previous does (Repeat one counts as off).
+   * The song Previous lands on: in its first seconds the one before in play order, going round to
+   * the last with Repeat all; else this one from its start. As the player's Previous does (P1;
+   * Repeat one counts as off).
    */
   const behind = () => {
     const s = p.state.peek();
     if (livePosition(s) >= PREV_RESTARTS_MS) return s.current;
-    const before = s.shuffle ? s.previous.at(-1)?.track : s.index > 0 ? s.queue[s.index - 1] : undefined;
-    const last = !s.shuffle ? s.queue.at(-1) : s.upNext.length < UP_NEXT_MAX ? s.upNext.at(-1)?.track : undefined;
-    return before ?? (s.repeat === 'all' ? last : undefined) ?? s.current;
+    const before = s.index > 0 ? s.queue[s.index - 1] : undefined;
+    return before ?? (s.repeat === 'all' ? s.queue.at(-1) : undefined) ?? s.current;
   };
   /** Online, or the current track plays offline: run it; else refused as its row would be. */
   const resume = (run: () => Promise<void>) => {
@@ -84,10 +80,10 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     if (o.online() || playsOffline(s, o.saved())) return run();
     return refused(why(s.current));
   };
-  const playList: Player['playList'] = (tracks, start, ctx) => {
-    if (o.online()) return p.playList(tracks, start, ctx);
+  const playList: Player['playList'] = (tracks, start, ctx, opts) => {
+    if (o.online()) return p.playList(tracks, start, ctx, opts);
     const q = savedQueue(tracks, start, o.saved());
-    if (q) return p.playList(q.tracks, q.start, ctx);
+    if (q) return p.playList(q.tracks, q.start, ctx, opts);
     return refused(why(tracks[start]));
   };
   const empty = () => p.state.peek().index < 0;
@@ -98,7 +94,6 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     toggle: () => (wantsPlay(p.state.peek()) ? p.toggle() : resume(() => p.toggle())),
     playList,
     addToQueue: (tracks) => (empty() ? playList(tracks, 0) : p.addToQueue(tracks)),
-    restore: (track, kind, beforeId) => (empty() ? playList([track], 0) : p.restore(track, kind, beforeId)),
     next: () => {
       const s = p.state.peek();
       return o.online() || savedAhead(s, o.saved()) ? p.next() : refused(why(s.upNext[0]?.track));

@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Track } from '../data/model';
+
+vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ value: null }), set: async () => {}, remove: async () => {} } }));
+
+// No page and no IFrame player here: loading a track fails quietly ("Player unavailable"), the queue still works.
+vi.stubGlobal('window', {});
+const { WebPlayer } = await import('./webPlayer');
+
+const tr = (id: string) => ({ id, ytId: id.padEnd(11, '_'), title: id, artist: 'A', genre: 'g', by: 'b' }) as unknown as Track;
+const ids = (p: InstanceType<typeof WebPlayer>) => p.state.peek().queue.map((t) => t.id);
+
+describe('WebPlayer', () => {
+  it('Undo brings no suggestion back while Autoplay is off; a list song comes back', async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b'), tr('c')], 0);
+    await p.addAutoplay([tr('s1'), tr('s2')], 'a');
+    const suggestion = await p.remove(3);
+    const listed = await p.remove(1);
+    await p.setAutoplay(false);
+    await p.restore(suggestion);
+    await p.restore(listed);
+    expect(ids(p)).toEqual(['a', 'b', 'c']);
+  });
+
+  it("a list asks for its suggestions from its start (A1); a radio's batches are its own songs, kept with Autoplay off, asked for at 5 or fewer to go (S2, A2, A3)", async () => {
+    const tick = () => new Promise((r) => setTimeout(r));
+    const album = new WebPlayer();
+    const lows: number[] = [];
+    album.onQueueLow((e) => lows.push(e.left));
+    await album.playList([tr('a'), tr('b'), tr('c')], 0);
+    await tick();
+    expect(lows).toEqual([2]);
+
+    const p = new WebPlayer();
+    const low = vi.fn();
+    p.onQueueLow(low);
+    await p.setAutoplay(false);
+    await p.playList([tr('a'), tr('x')], 0, { label: 'Home · Latest', mode: 'radio' });
+    await tick();
+    expect(low).toHaveBeenCalledTimes(1);
+    const batch = ['s1', 's2', 's3', 's4', 's5', 's6'].map(tr);
+    await p.addAutoplay(batch, 'a');
+    expect(p.state.peek().upNext.map((u) => u.auto ?? false)).toEqual([false, false, false, false, false, false, false]);
+    await p.setAutoplay(true);
+    await p.setAutoplay(false);
+    expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6']);
+    // 7 ahead: a batch for the background's reserve still goes in (below 50 ahead), but none under repeat (R3).
+    await p.addAutoplay([tr('s7')], 'a');
+    await p.setRepeat('one');
+    await p.addAutoplay([tr('s8')], 'a');
+    expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
+  });
+
+  it('R1: an endless queue has no Repeat all, set or carried over; repeat one and a list\'s Repeat all carry over (R4)', async () => {
+    const radio = { label: 'Home · Latest', mode: 'radio' } as const;
+    const repeat = (p: InstanceType<typeof WebPlayer>) => p.state.peek().repeat;
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b')], 0);
+    await p.setRepeat('all');
+    await p.playList([tr('c'), tr('d')], 0);
+    expect(repeat(p)).toBe('all');
+    await p.playList([tr('e')], 0, radio);
+    expect(repeat(p)).toBe('off');
+    await p.setRepeat('all');
+    expect(repeat(p)).toBe('off');
+    await p.setRepeat('one');
+    await p.playList([tr('f')], 0, radio);
+    expect(repeat(p)).toBe('one');
+  });
+});

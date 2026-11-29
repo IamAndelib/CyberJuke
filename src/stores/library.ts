@@ -60,7 +60,7 @@ export interface Settings {
    * force it either way. Before 1.0.0 this was an on/off `preferIpv4`.
    */
   ipv4: Ipv4Mode;
-  /** C3: when a list ends, keep playing similar songs. */
+  /** C3, A1: when a list ends, keep playing similar songs. A radio or a station keeps going anyway (S2). */
   autoplay: boolean;
   /** Look for a newer release by itself (daily at most; never for F-Droid installs). */
   checkUpdates: boolean;

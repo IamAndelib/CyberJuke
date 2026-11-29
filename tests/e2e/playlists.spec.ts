@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { homeSettled, openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
+import { openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -255,7 +255,10 @@ test.describe('adding songs', () => {
   test('Save queue as playlist saves the queue as it shows, played, playing and up next, with shuffle and repeat on', async ({ page }) => {
     await seedStorage(page, seeded([]));
     await start(page);
-    await page.getByTestId('track-play').nth(2).click();
+    // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
+    await page.getByTestId('tab-genres').click();
+    await page.getByTestId('genre-tile').nth(5).click();
+    await page.locator('[data-testid="genre-play-all"]:visible').click();
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
@@ -273,23 +276,51 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save queue as playlist saves the whole list, not only the 101 songs Up next shows', async ({ page, backend }) => {
-    // Autoplay off: a tap on Home plays its whole feed as a list (hundreds of songs).
-    await seedStorage(page, { ...seeded([]), [SETTINGS_KEY]: { autoplay: false } });
+  test('Save queue as playlist saves the whole list, not only the 101 songs Up next shows', async ({ page }) => {
+    // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
+    const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
+    const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
+    // Autoplay off: the queue is the playlist alone (A3).
+    await seedStorage(page, { ...seeded([big]), [SETTINGS_KEY]: { autoplay: false } });
     await start(page);
-    // The whole Jukebox is in (until then a tap plays the page shown, 25 songs).
-    await homeSettled(page, backend);
-    await page.getByTestId('track-play').nth(2).click();
+    await openPlaylist(page, 'Big');
+    await page.locator('[data-testid="track-play"]:visible').nth(2).click();
     await openNowPlaying(page);
     const current = (await page.getByTestId('np-title').textContent())!.trim();
     await page.getByTestId('upnext-save').click();
     await page.getByTestId('name-input').fill('Everything');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Saved as Everything');
-    const tracks = (await saved(page)).playlists[0].tracks as { title: string }[];
-    expect(tracks.length).toBeGreaterThan(102);
+    const made = ((await saved(page)).playlists as { name: string; tracks: { title: string }[] }[]).find((p) => p.name === 'Everything')!;
+    expect(made.tracks).toHaveLength(200);
     // In list order: the two songs above the one tapped come first.
-    expect(tracks[2].title).toBe(current);
+    expect(made.tracks[2].title).toBe(current);
+  });
+
+  test('Save queue as playlist keeps a shuffled queue in its play order, 60 songs in', async ({ page }) => {
+    // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
+    const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
+    const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
+    // Autoplay off: the queue is the playlist alone, no suggestions after it (A1, A3).
+    await seedStorage(page, { ...seeded([big]), [SETTINGS_KEY]: { autoplay: false } });
+    await start(page);
+    await openPlaylist(page, 'Big');
+    await page.getByTestId('pl-shuffle').click();
+    await openNowPlaying(page);
+    // 50 songs on, then 10 more: Up next shows only the last 50 played.
+    const rows = page.locator('[data-testid="upnext-row"][data-section="list"] .row-main');
+    await rows.nth(49).click();
+    await expect(page.getByTestId('upnext-played-fold')).toContainText('50+');
+    await rows.nth(9).click();
+    const queue = (await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[] } }).__cyberjukeQueue())).queue;
+    expect(queue).toHaveLength(200);
+    await page.getByTestId('upnext-save').click();
+    await page.getByTestId('name-input').fill('Shuffled');
+    await page.getByTestId('name-ok').click();
+    await expect(page.getByTestId('toast').last()).toContainText('Saved as Shuffled');
+    const file = await saved(page);
+    const made = (file.playlists as { name: string; tracks: { id: string }[] }[]).find((p) => p.name === 'Shuffled')!;
+    expect(made.tracks.map((t) => t.id)).toEqual(queue);
   });
 
   test('≡+ and ♥ are drawn on the same rows: their tops and bottoms line up', async ({ page }) => {

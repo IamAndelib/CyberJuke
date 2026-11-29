@@ -1,42 +1,33 @@
 /**
- * Every way the UI starts a list goes through here, with a play context (C2) saying
- * where it came from and how it continues:
- *  - 'radio' for feeds and results (Home, Most saved, Search, Global): the tapped track,
- *    then similar ones; with Autoplay off, the feed from the tapped track on instead (as
- *    Spotify plays a playlist), or it would stop after one song;
- *  - 'list' for lists (Album, Liked, History, a genre, an artist, Play/Shuffle): the
- *    list in order, then similar ones.
+ * Every way the UI starts a list goes through here, with a play context saying where it came
+ * from and how it continues:
+ *  - 'radio', an endless queue (S2): a song tapped in a feed or results (Home, Most saved,
+ *    Search, Global) plays as its radio, the rest of the list not queued; a station's round and
+ *    Home's Shuffle play whole. Each keeps loading more, whatever the Autoplay setting;
+ *  - 'list' for lists (Album, Liked, History, a genre, an artist, Play/Shuffle): the list in
+ *    order, then with Autoplay on similar ones.
  */
 import type { Track } from '../data/model';
 import { playableNow, player, type PlayContext } from '../player';
-import { settings } from '../stores/library';
 
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 export const list = (label: string): PlayContext => ({ label, mode: 'list' });
 
-/** Start `tracks` at `i`. */
+/** A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone. */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
-  return player.playList(tracks, i, ctx.mode === 'radio' && !settings.peek().autoplay ? list(ctx.label) : ctx);
+  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, ctx) : player.playList(tracks, i, ctx);
 }
 
 /**
- * P3, the Play and Shuffle buttons: Play always plays in order with shuffle off;
- * Shuffle always turns shuffle on (from a random track). Offline only the list's saved songs
- * play; with none, neither changes anything.
+ * P3, the Play and Shuffle buttons (and a station's round, Home's Shuffle): the whole list. Play plays in order (a new queue starts unshuffled, S1);
+ * Shuffle starts shuffled from a random track (SH1), in the same one call. Offline only the
+ * list's saved songs play; with none, neither changes anything.
  */
 export async function playAll(all: Track[], { shuffle, ctx }: { shuffle: boolean; ctx: PlayContext }): Promise<void> {
   const tracks = all.length ? playableNow(all) : null;
   if (!tracks?.length) return;
-  if (!shuffle) {
-    // Both sent now, in this order (native takes its commands in turn): the list doesn't
-    // wait for shuffle's answer.
-    const off = player.setShuffle(false);
-    await playFrom(tracks, 0, ctx);
-    await off;
-    return;
-  }
-  await playFrom(tracks, Math.floor(Math.random() * tracks.length), ctx);
-  await player.setShuffle(true);
+  if (shuffle) await player.playList(tracks, Math.floor(Math.random() * tracks.length), ctx, { shuffle: true });
+  else await player.playList(tracks, 0, ctx);
 }
 
 /**

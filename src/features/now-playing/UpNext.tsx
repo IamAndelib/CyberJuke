@@ -88,14 +88,12 @@ function RowBody({ track, playing }: { track: Track; playing?: boolean }) {
 }
 
 /**
- * [Save queue as playlist]: New playlist with the whole queue, each song once. In play order: the
- * list's own order with shuffle off; with shuffle on, the rows as they show (Up next shows at most
- * 50 on each side of the playing song), then the rest of the list.
+ * [Save queue as playlist]: New playlist with the whole queue, each song once, in play order (the
+ * queue is the play order, shuffled or not), not only the 50 rows Up next shows on each side.
  */
-function saveQueue(shown: Track[]): void {
-  const { queue, shuffle } = player.state.peek();
+function saveQueue(): void {
   const seen = new Set<string>();
-  const songs = (shuffle ? [...shown, ...queue] : queue).filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
+  const songs = player.state.peek().queue.filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
   askName({
     title: 'New playlist',
     note: `With ${plural(songs.length, 'song')}`,
@@ -112,20 +110,26 @@ function saveQueue(shown: Track[]): void {
 const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
 
 /**
- * Removes a queue row, with Undo: back as its kind, before the row that followed it, `beforeId`
- * (K3). The Undo goes once a new list or another track starts, when "back where it was" no
- * longer means anything.
+ * Removes a queue row, with Undo: back at its places by the token the remove gave (J2). The
+ * Undo goes once a new list or another track starts, when "back where it was" no longer means
+ * anything.
  */
-export function removeWithUndo(it: UpItem, kind: Kind, beforeId: string | null): void {
+export function removeWithUndo(it: UpItem): void {
   // A row the queue has moved on from (its track playing now, or at another place) stays.
   if (player.state.peek().queue[it.index]?.id !== it.track.id) return;
-  void player.remove(it.index, it.track.id);
+  const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
   const cur0 = currentId.peek();
   toast('Removed from queue', undefined, {
     label: 'Undo',
-    // The glow starts once the song is back, so a slow restore doesn't eat into it.
-    run: () => void player.restore(it.track, kind, beforeId).then(() => glowRow('queue', it.track.id)),
+    // The glow starts once the song is back, so a slow restore doesn't eat into it. A ✕ that removed
+    // nothing (the queue had moved on: no token) has nothing to put back, and nothing glows.
+    run: () =>
+      void removal.then(async (r) => {
+        if (!r) return;
+        await player.restore(r);
+        glowRow('queue', it.track.id);
+      }),
     stale: () => playContext.value !== ctx0 || currentId.value !== cur0,
     ...(it.track.membersOnly && { membersOnly: true }),
   });
@@ -138,16 +142,15 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * Now Playing → Queue: the whole list, top to bottom as it plays (Spotify's Queue). What played
  * comes first, folded under "[+] Played · N" (a tap on one plays from there), then the playing
  * track, marked as in every list, then Up next, each song under its own kind's heading (AP1),
- * one each time the kind changes: queued by you, the rest of the list ("Next from: <source>"),
- * autoplay ("Autoplay · similar to <seed>"). Up and Down move a track under its heading, and the
- * last played one's Down past the playing track, to hear it again; Remove (every row but the
- * playing one) offers Undo.
+ * one each time the kind changes: the list ("Next from: <source>"), autoplay ("Autoplay ·
+ * similar to <seed>"). Up and Down move a track under its heading, and the last played one's
+ * Down past the playing track, to hear it again; Remove (every row but the playing one) offers Undo.
  */
 export function UpNext() {
   const sec = upNextSections.value;
   const shuffle = shuffleOn.value;
   const ctx = playContext.value;
-  const total = sec.queued.length + sec.list.length + sec.autoplay.length;
+  const total = sec.list.length + sec.autoplay.length;
   const guardUntil = useRef(0);
   const guarded = () => performance.now() < guardUntil.current;
   const root = useRef<HTMLElement>(null);
@@ -163,10 +166,10 @@ export function UpNext() {
     if (document.activeElement === b && r) refocus.current = { ...r, until: performance.now() + REFOCUS_MS };
   };
 
-  const remove = (it: UpItem, kind: Kind, beforeId: string | null) => {
+  const remove = (it: UpItem) => {
     if (guarded()) return false;
     guardUntil.current = performance.now() + REMOVE_GUARD_MS;
-    removeWithUndo(it, kind, beforeId);
+    removeWithUndo(it);
     return true;
   };
   // The row moves or goes, and a tap on it plays it: each shows its press first (afterPress).
@@ -179,11 +182,10 @@ export function UpNext() {
     });
 
   /**
-   * A heading's rows (`after`: the row under the next heading). Played ones too, whose last ↓
-   * moves it past the playing track (`past`: the row it then follows), to play next after
-   * anything queued by you: to hear it again.
+   * A heading's rows. Played ones too, whose last ↓ moves it past the playing track (`past`: the
+   * row it then follows), to play next: to hear it again.
    */
-  const rows = (kind: Kind, items: UpItem[], past?: UpItem, after?: UpItem) =>
+  const rows = (kind: Kind, items: UpItem[], past?: UpItem) =>
     items.map((it, k) => {
       const down = items[k + 1] ?? past;
       return (
@@ -194,15 +196,14 @@ export function UpNext() {
           data-track-id={it.track.id}
           data-index={it.index}
           data-section={kind}
-          data-queued={kind === 'queued' ? 'true' : undefined}
         >
           <button
             class="row-main"
             // Offline and not saved: a screen reader hears it can't play, as the dimmed row shows.
             aria-disabled={offClass(it.track) ? true : undefined}
-            {...longPress(it.track, kind === 'queued' ? it : null)}
+            {...longPress(it.track, kind === 'list' ? it : null)}
             onClick={(e) => afterPress(e.currentTarget, () => player.skipTo(it.index, it.track.id))}
-            aria-label={`Play ${it.track.title}${{ played: ', played', queued: ', queued by you', list: '', autoplay: ', autoplay' }[kind]}`}
+            aria-label={`Play ${it.track.title}${{ played: ', played', list: '', autoplay: ', autoplay' }[kind]}`}
           >
             <RowBody track={it.track} />
           </button>
@@ -244,7 +245,7 @@ export function UpNext() {
                 const other = rows[at + 1] ?? rows[at - 1];
                 const to = near ? { id: near.track.id, kind } : other && { id: other.dataset.trackId!, kind: other.dataset.section as Kind };
                 afterPress(b, () => {
-                  if (remove(it, kind, (items[k + 1] ?? after)?.track.id ?? null)) keepFocus(b, to ? { ...to, index: null, button: 'remove', gone: [it.track.id, it.index] } : null);
+                  if (remove(it)) keepFocus(b, to ? { ...to, index: null, button: 'remove', gone: [it.track.id, it.index] } : null);
                 });
               }}
               data-role="remove"
@@ -257,7 +258,7 @@ export function UpNext() {
       );
     });
 
-  const titles = { queued: 'Queued by you', list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: autoplayLabel.value };
+  const titles = { list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: autoplayLabel.value };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const played = previousTracks.value;
@@ -283,7 +284,7 @@ export function UpNext() {
       </div>
       {current && (
         <div class="upnext-save">
-          <button class="link-btn" onClick={() => saveQueue([...played.map((u) => u.track), current, ...sec.runs.flatMap((r) => r.items.map((u) => u.track))])} data-testid="upnext-save">
+          <button class="link-btn" onClick={saveQueue} data-testid="upnext-save">
             [Save queue as playlist]
           </button>
         </div>
@@ -303,7 +304,7 @@ export function UpNext() {
           </li>
         )}
         {/* peek: the index only matters with the rows, which change with it (not every tick). */}
-        {open && rows('played', played, shuffle || !current ? undefined : { track: current, index: sec.queued.at(-1)?.index ?? player.state.peek().index })}
+        {open && rows('played', played, shuffle || !current ? undefined : { track: current, index: player.state.peek().index })}
         {current && (
           <>
             <li class="upnext-label" data-testid="upnext-current-label" aria-hidden="true">
@@ -322,7 +323,7 @@ export function UpNext() {
             <li class={'upnext-label' + (r.kind === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.kind}-label`} aria-hidden="true">
               {titles[r.kind]}
             </li>
-            {rows(r.kind, r.items, undefined, sec.runs[k + 1]?.items[0])}
+            {rows(r.kind, r.items)}
           </Fragment>
         ))}
       </ol>

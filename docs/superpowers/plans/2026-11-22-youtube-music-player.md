@@ -352,7 +352,7 @@ Shuffled cases assert with sets and fixed positions only. Both runners run them 
   - `QueueInfoTest`: drop the serial and heard expectations.
 - [ ] **Step 2: Rewrite `NativeQueue` as the adapter, and `QueueHost`/`ExoQueueHost`.**
 - [ ] **Step 3: The service.**
-  - Players: `buildPlayer()` builds every ExoPlayer, the incoming crossfade player included. It uses `ExoPlayer.Builder(...).setMaxSeekToPreviousPositionMs(5000)` (P1) and calls `setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))` before any item is set. `startIncoming` keeps copying `old.shuffleOrder`, which is the unshuffled one.
+  - Players: `buildPlayer()` builds every ExoPlayer, the incoming crossfade player included. It uses `ExoPlayer.Builder(...).setMaxSeekToPreviousPositionMs(4_999)` (P1: Media3 goes back while the position is <= that value, and P1 restarts at 5,000 ms, so 4,999 gives exactly P1) and calls `setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(0))` before any item is set. `startIncoming` keeps copying `old.shuffleOrder`, which is the unshuffled one.
   - Listeners:
     - `onShuffleModeEnabledChanged` calls `queue.onShuffleModeChanged(enabled)`, except while `restoring`. That flag is set around `restoreLastSession`'s `p.shuffleModeEnabled = s.shuffle`.
     - `onRepeatModeChanged` calls `queue.onRepeatModeChanged(mode)`.
@@ -407,11 +407,49 @@ Shuffled cases assert with sets and fixed positions only. Both runners run them 
   - Open the PR "Player: Metrolist's queue, as YouTube Music has it", and drive CI to green.
   - Run `/code-review` and the `android-reviewer` agent on the diff, and verify their findings before acting.
 
+### Task 1.7: Fixes from the PR review of #169
+
+The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a test that fails without its fix; all of them land on `claude/flat-queue` before #169 merges.
+
+**Order change (ruling, 2026-11-29):** after this task, Tasks 3.1 and 3.2 also run on `claude/flat-queue`, as part of PR #169, so that `main` never has R2 (Repeat all removes suggestions) without R1 (endless queues offer only off ↔ one) and S2 (a radio's songs are list songs). Phase 2 (Play next in the menu) follows once #169 is merged.
+
+**Files:** `src/features/now-playing/UpNext.tsx`, `src/player/queue.ts` (+ tests), `src/player/webPlayer.ts`, `android/.../playback/MusicQueue.kt`, `QueueOrder.kt`, `ExoQueueHost.kt`, `PlaybackService.kt` (+ JVM tests), `tests/spec/queue-rules.json` (only if a fix is a pure model rule), `docs/TESTING.md`
+
+- [ ] **Fix 1: Save queue as playlist keeps a shuffled queue's play order.** `saveQueue` in `UpNext.tsx` (~:95-98) still builds `[...shown, ...queue]` when shuffled, but `queue` is the play order now, shuffled or not. Always save `queue` (the whole queue, as before), and update its docstring. Test: a 200-song shuffled album, 60 songs in → the saved playlist is exactly the queue's play order (e2e in `playlists.spec.ts`, or a unit test if `saveQueue` can be tested directly).
+- [ ] **Fix 2: Undo never brings back a suggestion that a mode change removed, and stays at its place after any purge.** In both models:
+  - `restore` refuses an autoplay entry while repeat is all (as `addBatch` does).
+  - The players refuse it while the Autoplay setting is off: `webPlayer.restore` and the service's `RESTORE`, as main's `webPlayer.restore` did ("Autoplay rows don't come back while autoplay is off").
+  - Move the pending-removal shifting from `trimHistory` into the shared `drop()` path, so `removeIds` (sign-out, NSFW off, local music off), `dropAuto`/`dropUpcomingAuto` and `setRepeat('all')` shift pending Undo positions too.
+  - Tests (TS and Kotlin): ✕ an autoplay row, then `setRepeat('all')`, then Undo → no autoplay entry. ✕ a list row at index 6, `removeIds` of two songs before it, then Undo → it's back right before the song that followed it.
+- [ ] **Fix 3: a failed ✕ doesn't glow or announce "Back at".** In `UpNext.tsx` (~:122-131), when `player.remove` resolves 0, Undo does nothing visible: no `restore(0)`, no glow, no announcement. Test: a stale-index remove (the native stub's STALE_INDEX path, or `webPlayer` with a mismatched `expectId`) → Undo leaves no glowing row.
+- [ ] **Fix 4 (native): no full reorder check on edits that changed nothing; a linear `moves`.**
+  - In `NativeQueue.edit`, skip `mirror`'s remove/reorder/insert when the model's entries are unchanged (only the current-index seek).
+  - Make `QueueOrder.moves` O(n) with a position map, so `trimHistory` on every track change doesn't cost O(n²) on a 2,000-song list.
+  - Tests: `QueueOpsTest` — an edit that changes nothing makes 0 host calls; `QueueOrderTest` — `moves` gives the same result as before on random permutations (25 seeds) and handles 2,000 items.
+- [ ] **Fix 5 (native): remove `QueueHost.idAt`**, which no production code calls. The test fake may keep its own `idAt`.
+- [ ] **Fix 6 (docs): the phone checklist matches the new rules.**
+  - In `docs/TESTING.md`, rewrite the steps at ~:57 (queued songs survive a new list → S1: a new list replaces the queue), ~:61 (Repeat all fills with suggestions → R2: Repeat all removes them) and ~:66 (Shuffle on keeps played songs behind → SH1: the playing song goes first and everything else is mixed, played ones included).
+  - Add four device steps:
+    - (A) Autoplay off, Repeat off: play a 3-song album to song 3, ✕ it → song 2 starts from its beginning. Do it once playing and once paused.
+    - (B) Crossfade 10 s: during a fade, tap Shuffle in the app and once on the notification → the fading-in song becomes current, the old one is gone within about ¼ s, Shuffle is lit everywhere, Up next is mixed, and nothing crashes.
+    - (C) Update over 1.4.0 with a shuffled album plus 2 queued songs, paused at about 1:00 → it opens paused at about 1:00 on the same song, with the same Up next and Shuffle lit; Shuffle off gives the album order.
+    - (D) Previous at about 4 s and about 6 s, from the app, the notification and Bluetooth → at 4 s it goes back a song; at 6 s it restarts the song.
+- [ ] **Gates:** `npm run check`, `PW_WORKERS=2 npm run e2e`, then push and `gh workflow run ci.yml --ref claude/flat-queue` (CI also runs on the open PR), all jobs green. Commits are `Player: …` / `Now Playing: …` / `Docs: …`, one per fix.
+
+
 ---
 
 ## Phase 2 · PR 3 `claude/play-next`: Play next and Add to queue in the menu
 
 ### Task 2.1: Bridge, players and menus
+
+**Carried from the PR #169 final review (do these here too, each with a test that fails without it):**
+- Q3 (Play next / Add to queue with nothing playing) resets the queue like a new list on both sides: shuffle flag off (native player flag too), `LIST_CONTEXT`, seed from the first song.
+- `NativeQueue.onPlaylistChanged` also compares the current id, not only the count; pin mirror's else-branch resync with a host that moves during an edit, or drop the branch if nothing can.
+- `index.ts`: clear `removedBy` when a new queue starts (bounded), and clear `removed` once a native restore resolves even if the state event lags.
+- Tests: one TS assertion that two seeds shuffle differently (the model uses its RNG); a shuffled variant of the trimHistory-shifts-Undo test (both sides); an assertion for the 1.4.0 (v1) corrupt `order` fallback in `LastSessionTest`; `webPlayer.test.ts` asserts the suggestion is there before ✕; `radio.spec.ts` ~:176 proves the queue held exactly the two plays.
+- `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
+- Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
 
 **Files:**
 - `QueueCommands.kt` (`PLAY_NEXT` and `ADD_TO_QUEUE` replace `QUEUE_NEXT`), `PlaybackService.kt`, `JukePlayerPlugin.kt`
@@ -435,7 +473,7 @@ Shuffled cases assert with sets and fixed positions only. Both runners run them 
 
 ---
 
-## Phase 3 · PR 4 `claude/repeat-autoplay`: endless queues, repeat, and loading more
+## Phase 3 · runs on `claude/flat-queue` as part of PR #169 (moved ahead of Phase 2 on 2026-11-29; see Task 1.7): endless queues, repeat, and loading more
 
 ### Task 3.1: Endless queues and the loading rules (S2, A1–A3)
 

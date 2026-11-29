@@ -39,12 +39,11 @@ const SILENT: ReadonlySet<Command> = new Set<Command>(['addAutoplay', 'setAutopl
 const quiet: Notify = () => {};
 
 export function safePlayer(p: Player, notify: Notify): Player {
+  type Result<K extends Command> = Awaited<ReturnType<Player[K]>>;
   const wrap =
     <K extends Command>(name: K) =>
-    (...args: Parameters<Player[K]>): Promise<void> =>
-      safe(`player.${name}`, () => (p[name] as (...a: Parameters<Player[K]>) => Promise<void>)(...args), SILENT.has(name) ? quiet : notify, COMMAND_ERRORS[name]).then(
-        () => {},
-      );
+    (...args: Parameters<Player[K]>): Promise<Result<K> | undefined> =>
+      safe(`player.${name}`, () => (p[name] as (...a: Parameters<Player[K]>) => Promise<Result<K>>)(...args), SILENT.has(name) ? quiet : notify, COMMAND_ERRORS[name]);
   return {
     kind: p.kind,
     state: p.state,
@@ -62,7 +61,8 @@ export function safePlayer(p: Player, notify: Notify): Player {
     setShuffle: wrap('setShuffle'),
     setRepeat: wrap('setRepeat'),
     move: wrap('move'),
-    remove: wrap('remove'),
+    // A failed remove gives no Undo token.
+    remove: (index, expectId) => wrap('remove')(index, expectId).then((r) => r ?? 0),
     removeIds: wrap('removeIds'),
     addToQueue: wrap('addToQueue'),
     restore: wrap('restore'),

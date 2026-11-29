@@ -24,7 +24,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     setShuffle: cmd(),
     setRepeat: cmd(),
     move: cmd(),
-    remove: cmd(),
+    remove: vi.fn((..._a: unknown[]): Promise<number> => Promise.resolve(0)),
     removeIds: cmd(),
     addToQueue: cmd(),
     restore: cmd(),
@@ -57,7 +57,7 @@ describe('offlineGuard', () => {
     await p.next();
     await p.prev();
     await p.skipTo(1, 'b');
-    expect(inner.playList).toHaveBeenCalledWith([track], 0, undefined);
+    expect(inner.playList).toHaveBeenCalledWith([track], 0, undefined, undefined);
     expect(inner.skipTo).toHaveBeenCalledWith(1, 'b');
     for (const c of [inner.play, inner.toggle, inner.next, inner.prev]) expect(c).toHaveBeenCalledTimes(1);
     expect(refused).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe('offlineGuard', () => {
     await p.play();
     expect(inner.play).toHaveBeenCalledTimes(1);
     await p.playList([unsaved, saved], 1);
-    expect(inner.playList).toHaveBeenCalledWith([saved], 0, undefined);
+    expect(inner.playList).toHaveBeenCalledWith([saved], 0, undefined, undefined);
     await p.playList([unsaved, saved], 0);
     expect(inner.playList).toHaveBeenCalledTimes(1);
     expect(refused.mock.calls).toEqual([['unsaved']]);
@@ -177,7 +177,7 @@ describe('offlineGuard', () => {
       const { inner, p, refused, offline } = setup({}, [a.ytId, c.ytId, d.ytId]);
       offline();
       await p.playList([a, b, c, d], 2, ctx);
-      expect(inner.playList).toHaveBeenCalledWith([a, c, d], 1, ctx);
+      expect(inner.playList).toHaveBeenCalledWith([a, c, d], 1, ctx, undefined);
       expect(refused).not.toHaveBeenCalled();
     }
   });
@@ -197,19 +197,19 @@ describe('offlineGuard', () => {
     expect(inner.playList).not.toHaveBeenCalled();
   });
 
-  it('offline with nothing loaded, Add to queue and Undo start a list: its saved songs only', async () => {
+  it('offline with nothing loaded, Add to queue starts a list: its saved songs only; Undo is a queue edit and goes through', async () => {
     const [a, b] = ['a', 'b'].map(t);
     const { inner, p, refused, offline } = setup({}, [b.ytId]);
     offline();
     await p.addToQueue([a]);
-    await p.restore(a, 'queued', null);
-    expect(refused).toHaveBeenCalledTimes(2);
+    expect(refused).toHaveBeenCalledTimes(1);
     expect(refused).toHaveBeenLastCalledWith('offline');
     // Saved, it plays (the saved songs of what was added, from the first).
     await p.addToQueue([b, a]);
-    expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined);
+    expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
     expect(inner.addToQueue).not.toHaveBeenCalled();
-    expect(inner.restore).not.toHaveBeenCalled();
+    await p.restore(3);
+    expect(inner.restore).toHaveBeenCalledWith(3);
   });
 
   it('offline, Next, Previous and Up next go only onto a saved song', async () => {
@@ -248,12 +248,12 @@ describe('offlineGuard', () => {
     behind.offline();
     await behind.p.next();
     expect(behind.inner.next).not.toHaveBeenCalled();
-    // Shuffled: a song of the list not played yet counts wherever it is; a played one doesn't.
-    const mixed = { queue: q, index: 60, current: q[60], shuffle: true, upNext: rows(70), previous: [{ track: q[5], index: 5 }] };
-    const unheard = setup(mixed, [q[3].ytId]);
-    unheard.offline();
-    await unheard.p.next();
-    expect(unheard.inner.next).toHaveBeenCalledTimes(1);
+    // Shuffled too: the queue is in play order, so a song before the playing one is history (SH1).
+    const mixed = { queue: q, index: 60, current: q[60], shuffle: true, upNext: rows(61) };
+    const later = setup(mixed, [q[115].ytId]);
+    later.offline();
+    await later.p.next();
+    expect(later.inner.next).toHaveBeenCalledTimes(1);
     const heard = setup(mixed, [q[5].ytId]);
     heard.offline();
     await heard.p.next();
@@ -288,7 +288,7 @@ describe('offlineGuard', () => {
     expect(other.refused).toHaveBeenCalledWith('offline');
   });
 
-  it('offline, Previous checks the song it lands on: the one before in the first 3 s, else this one again', async () => {
+  it('offline, Previous checks the song it lands on: the one before in the first 5 s, else this one again (P1)', async () => {
     const [a, b] = ['a', 'b'].map(t);
     const state: Partial<PlayerState> = { queue: [a, b], index: 1, current: b, previous: [{ track: a, index: 0 }], upNext: [] };
     const early = setup({ ...state, positionMs: 1000 }, [b.ytId]);

@@ -26,7 +26,7 @@ import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { usePaged } from '../../ui/usePaged';
 import { feedKey } from '../../stores/feed';
 import { auth } from '../../data/auth';
-import { canStartPlayback, shuffleLabel } from '../../player';
+import { AUTOPLAY_BATCH, canStartPlayback, shuffleLabel } from '../../player';
 import { list as listCtx, playAll, radio, withRest } from '../../ui/playAll';
 
 /** Selected genre chip on Home (null = All). Survives tab switches. */
@@ -39,19 +39,19 @@ const savedRange = signal<SavedRange>('month');
 const SAVED_MAX = 100;
 const SAVED_CTX = radio('Most saved');
 
-/** How many random songs Shuffle starts with. */
-const SHUFFLE_SIZE = 50;
+/** How many random songs Shuffle starts with (S2): one batch, as each one after it. */
+const SHUFFLE_SIZE = AUTOPLAY_BATCH;
 
 /**
- * SHUFFLE_SIZE random songs from the whole Jukebox or the chip's genre; autoplay goes on drawing
- * from the same (shuffleLabel). Already random, they play in that order: the Shuffle button stays
+ * SHUFFLE_SIZE random songs from the whole Jukebox or the chip's genre, an endless queue (S2) that
+ * goes on drawing from the same (shuffleLabel). Already random, they play in that order: the Shuffle button stays
  * off, so the next album you play isn't shuffled too.
  */
 async function shuffleJukebox(genre: string | null): Promise<void> {
   const all = genre ? catalogGenre(genre) : catalog.tracks.value;
   const tracks = all.length ? shuffled(all).slice(0, SHUFFLE_SIZE) : genre ? shuffled((await source.byGenre(genre)).tracks).slice(0, SHUFFLE_SIZE) : await source.shuffle(SHUFFLE_SIZE);
   if (!tracks.length) throw new Error('No tracks found');
-  await playAll(tracks, { shuffle: false, ctx: listCtx(shuffleLabel(genre)) });
+  await playAll(tracks, { shuffle: false, ctx: radio(shuffleLabel(genre)) });
 }
 
 /** Offline, the liked songs saved on the phone, shuffled: what plays (Liked's own list). */

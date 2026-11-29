@@ -13,7 +13,7 @@ import { logError } from '../core/log';
 import { trackErrorText } from './errorText';
 import { stationTrack } from './radio';
 import { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING, JukePlayer, STALE_INDEX, type NativeState, type NativeTrack, type RepeatMode } from './native';
-import { EMPTY_STATE, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextItem, type UpNextKind } from './types';
+import { EMPTY_STATE, LIST_CONTEXT, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextItem } from './types';
 
 /** K6: text native would refuse as too long is cut (a link that long is dropped). */
 const clip = (s: string) => (s.length > BRIDGE_MAX_STRING ? s.slice(0, BRIDGE_MAX_STRING) : s);
@@ -232,7 +232,7 @@ export class NativePlayer implements Player {
       // once Liked, history or the catalog know it.
       this.unresolved = queue.some((t) => !hasAudio(t) || this.described.get(t.id) === t);
       const index = st.index >= 0 && st.index < queue.length ? st.index : -1;
-      // Up next rows by the list index native gives (K1). Without one (an older native),
+      // Up next rows by the queue index native gives (K1). Without one (an older native),
       // the id's next unused slot after the current track, then from the top.
       const used = new Set<number>([index]);
       const n = st.queueIds.length;
@@ -251,8 +251,7 @@ export class NativePlayer implements Player {
         }
         if (i < 0) return;
         used.add(i);
-        const kind = st.upNextKinds[k];
-        upNext.push({ track: queue[i], index: i, ...(kind === 'q' && { queued: true }), ...(kind === 'a' && { auto: true }) });
+        upNext.push({ track: queue[i], index: i, ...(st.upNextKinds[k] === 'a' && { auto: true }) });
       });
       previous = (st.prevIndex ?? []).map((i) => ({ track: queue[i], index: i }));
       seed = st.seedId ? (prev.seed?.id === st.seedId ? prev.seed : this.resolve(st.seedId)) : null;
@@ -281,13 +280,12 @@ export class NativePlayer implements Player {
     };
   }
 
-  async playList(all: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT): Promise<void> {
+  async playList(all: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean }): Promise<void> {
     // Native refuses the whole list over one bad id: drop those, keeping the start track's place.
     const at = Math.max(0, Math.min(startIndex, all.length - 1));
-    // A list starts at the tapped track, or the next one that plays.
+    // A list starts at the tapped track, or the next one that plays; a radio at its own first song.
     const start = ctx.mode === 'radio' ? all[at] : all.find((t, j) => j >= at && isPlayable(t));
-    // A radio plays the tapped track, then autoplay: the rest of the list isn't queued.
-    const ok = start && isPlayable(start) ? playable(ctx.mode === 'radio' ? [start] : all) : [];
+    const ok = start && isPlayable(start) ? playable(all) : [];
     if (!ok.length) {
       if (all.length) toast("Can't play this track");
       return;
@@ -297,25 +295,26 @@ export class NativePlayer implements Player {
     const tracks = win.items;
     const i = win.start;
     this.remember(tracks);
-    // Optimistic: show the mini player immediately; native state events follow. Queued
-    // tracks stay next (P1).
-    const queued = this.s.value.upNext.filter((u) => u.queued).map((u) => u.track);
-    const queue = [...tracks.slice(0, i + 1), ...queued, ...tracks.slice(i + 1)];
+    // Optimistic: show the mini player immediately; native state events follow. The new list
+    // replaces the whole queue (S1); shuffled, native picks the order, so only the start shows.
+    const shuffle = opts?.shuffle === true;
+    const queue = shuffle ? [tracks[i]] : tracks;
+    const index = shuffle ? 0 : i;
     const context: PlayContext = { label: ctx.label, mode: ctx.mode };
     this.builtFrom = '';
     this.s.value = {
       ...this.s.value,
       queue,
-      index: i,
+      index,
       current: tracks[i],
       isPlaying: true,
       isBuffering: true,
       positionMs: 0,
       durationMs: 0,
       sampledAt: performance.now(),
-      upNext: queue.slice(i + 1, i + 1 + UP_NEXT_MAX).map((track, k) => ({ track, index: i + 1 + k, ...(k < queued.length && { queued: true }) })),
-      // A new list has played nothing yet (what comes before the start isn't "Played").
-      previous: [],
+      shuffle,
+      upNext: queue.slice(index + 1, index + 1 + UP_NEXT_MAX).map((track, k) => ({ track, index: index + 1 + k })),
+      previous: queue.slice(Math.max(0, index - UP_NEXT_MAX), index).map((track, k) => ({ track, index: Math.max(0, index - UP_NEXT_MAX) + k })),
       context,
       seed: tracks[i],
       currentAuto: false,
@@ -324,7 +323,7 @@ export class NativePlayer implements Player {
     };
     this.expect = { id: tracks[i].id, until: performance.now() + EXPECT_MS };
     try {
-      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, playWhenReady: true, context });
+      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, playWhenReady: true, shuffle, context });
     } catch (e) {
       // Native never took the list: show what it actually has again.
       this.expect = null;
@@ -385,18 +384,22 @@ export class NativePlayer implements Player {
     );
   }
 
-  remove(index: number, expectId?: string): Promise<void> {
-    return this.edit(
-      () => JukePlayer.removeItem({ index, ...(expectId != null && { expectId }) }),
+  async remove(index: number, expectId?: string): Promise<number> {
+    let removal = 0;
+    await this.edit(
+      async () => {
+        removal = Number((await JukePlayer.removeItem({ index, ...(expectId != null && { expectId }) }))?.removal) || 0;
+      },
       () => this.showRemoved(index, expectId),
     );
+    return removal;
   }
 
-  /** The move as native will make it, shown now (unshuffled: play order is list order). */
+  /** The move as native will make it, shown now (the queue is in play order, shuffled or not). */
   private showMoved(from: number, to: number, expectId?: string): void {
     const s = this.s.value;
     const n = s.queue.length;
-    if (s.shuffle || from === to || from < 0 || to < 0 || from >= n || to >= n) return;
+    if (from === to || from < 0 || to < 0 || from >= n || to >= n) return;
     if (expectId != null && s.queue[from].id !== expectId) return;
     const queue = s.queue.slice();
     queue.splice(to, 0, ...queue.splice(from, 1));
@@ -444,11 +447,8 @@ export class NativePlayer implements Player {
     await JukePlayer.queueNext({ tracks: tracks.map(toNative) });
   }
 
-  async restore(track: Track, kind: UpNextKind, beforeId: string | null): Promise<void> {
-    if (!isPlayable(track)) return;
-    if (this.s.value.index < 0) return this.playList([track], 0);
-    this.remember([track]);
-    await JukePlayer.restore({ track: toNative(track), kind, beforeId });
+  async restore(removal: number): Promise<void> {
+    if (removal) await JukePlayer.restore({ removal });
   }
 
   async addAutoplay(all: Track[], seedId: string): Promise<void> {

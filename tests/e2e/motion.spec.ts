@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, start, toastsSeen, waitForTracks } from '../helpers';
+import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, start, toastsSeen, toListEnd, waitForTracks } from '../helpers';
 
 /**
  * Motion and touch: text selection, the marquee, press feedback, pull-to-refresh,
@@ -430,9 +430,9 @@ test('Next is off at the end of the queue in both players; repeat is a toggle; 4
   await expect(repeat).toHaveAttribute('aria-pressed', 'false');
   await repeat.click();
   await expect(repeat).toHaveAttribute('aria-pressed', 'true');
-  // Repeat wraps around: Next does something in both.
-  await expect(page.getByTestId('np-next')).toBeEnabled();
-  for (let i = 0; i < 2; i++) await repeat.click();
+  // R1: a Home song's radio has no Repeat all, so its button goes off ↔ one.
+  await expect(repeat).toHaveAttribute('data-mode', 'one');
+  await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'off');
   await expect(repeat).toHaveAttribute('aria-pressed', 'false');
 
@@ -490,30 +490,37 @@ test('the track menu keeps its content while it slides away', async ({ page }) =
   await expect(menu.locator('.sheet-item')).toHaveCount(0);
 });
 
-test('Now Playing says where the music comes from; a list its position too, but under shuffle', async ({ page }) => {
+test('Now Playing says where the music comes from; a list says so, with no count (U3)', async ({ page }) => {
   await start(page);
   await playAndOpen(page, 0);
   const from = page.getByTestId('np-from');
-  // A Home tap: the feed it came from, no position (the rest is autoplay's).
+  // A Home tap: the feed it came from, no position; its radio's next songs are its own (S2).
   await expect(from).toHaveText('Playing from Home · Latest');
-  // An autoplay song: what autoplay plays, as Up next calls it.
-  const seed = (await page.getByTestId('np-title').textContent())!.trim();
-  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
+  const radioNext = page.locator('[data-testid="upnext-row"][data-section="list"]').first();
+  await expect(radioNext).toBeVisible();
+  const next = (await radioNext.locator('.row-title').textContent())!.trim();
   await page.getByTestId('np-next').click();
-  await expect(from).toHaveText(`Autoplay · similar to ${seed}`);
+  await expect(page.getByTestId('np-title')).toHaveText(next);
+  await expect(from).toHaveText('Playing from Home · Latest');
   await page.getByTestId('np-close').click();
-  // A genre's Play: the list, and where in it.
+  // A genre's Play: the list, with no count of its songs (U3).
   await page.getByTestId('tab-genres').click();
   const genre = (await page.getByTestId('genre-tile').nth(5).getAttribute('data-genre'))!;
   await page.getByTestId('genre-tile').nth(5).click();
   await expect(page.locator('[data-testid="track-row"]:visible').nth(1)).toBeVisible();
   await page.locator('[data-testid="genre-play-all"]:visible').click();
   await openNowPlaying(page);
-  await expect(from).toHaveText(new RegExp(`^1 of \\d+ · Playing from ${genre}$`));
+  await expect(from).toHaveText(`Playing from ${genre}`);
+  const seed = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-shuffle').click();
   await expect(from).toHaveText(`Playing from ${genre}`);
   await page.getByTestId('np-shuffle').click();
-  await expect(from).toHaveText(new RegExp(` · Playing from ${genre}$`));
+  await expect(from).toHaveText(`Playing from ${genre}`);
+  // After the list, a suggestion: what autoplay plays, as Up next calls it.
+  await toListEnd(page);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
+  await page.getByTestId('np-next').click();
+  await expect(from).toHaveText(`Autoplay · similar to ${seed}`);
 });
 
 /** Tiles in a grid once it's whole (it fills in idle time after its first screen). */

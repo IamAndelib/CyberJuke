@@ -313,6 +313,15 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   await expect(about.getByTestId('about-musicbrainz')).toContainText('MusicBrainz and ListenBrainz (CC0)');
 });
 
+test('About credits Metrolist', async ({ page }) => {
+  await page.goto('/');
+  await openSettings(page);
+  await page.getByTestId('about-credits').locator('summary').click();
+  const line = page.getByTestId('about-metrolist');
+  await expect(line).toBeVisible();
+  await expect(line.getByRole('link')).toHaveAttribute('href', 'https://github.com/MetrolistGroup/Metrolist');
+});
+
 test('Source code: the last card links to the repository and its latest release', async ({ page }) => {
   await recordOpens(page);
   await page.goto('/');

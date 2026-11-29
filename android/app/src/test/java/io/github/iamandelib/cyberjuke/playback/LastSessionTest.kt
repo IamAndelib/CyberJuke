@@ -1,11 +1,12 @@
 package io.github.iamandelib.cyberjuke.playback
 
-import io.github.iamandelib.cyberjuke.playback.NativeQueue.Section
 import io.github.iamandelib.cyberjuke.yt.YtMusic
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The saved session (what the app reopens on after a restart): codec, window and validation. */
@@ -13,25 +14,146 @@ class LastSessionTest {
 
     private fun yt(i: Int) = "video${i.toString().padStart(6, '0')}" // 11 characters
 
-    private fun entry(i: Int, section: Section = Section.LIST) = LastSession.Entry(
+    private fun entry(i: Int, auto: Boolean = false) = LastSession.Entry(
         id = "t$i", ytId = yt(i), title = "Title $i", artist = "Artist $i",
-        artworkUrl = "https://i.ytimg.com/vi/${yt(i)}/hqdefault.jpg", by = "poster$i", postUrl = null, section = section,
+        artworkUrl = "https://i.ytimg.com/vi/${yt(i)}/hqdefault.jpg", by = "poster$i", postUrl = null, auto = auto,
     )
 
-    private fun session(n: Int, index: Int, order: IntArray? = null) = LastSession.of(
-        (0 until n).map { entry(it, if (it == n - 1) Section.AUTO else if (it == index + 1) Section.QUEUED else Section.LIST) },
-        index, 61_000L, 200_000L, shuffle = order != null, order = order, repeat = 2,
+    /** [n] songs in play order, the last one autoplay's; shuffled when [original] is given. */
+    private fun session(n: Int, index: Int, original: IntArray? = null) = LastSession.of(
+        (0 until n).map { entry(it, auto = it == n - 1) },
+        index, 61_000L, 200_000L, shuffle = original != null, original = original, repeat = 1,
         context = "Liked" to "list", seedId = "t0",
     )!!
 
+    /** PlaybackService.restoreLastSession: repeat, the shuffle flag (not as a press), then the queue. */
+    private fun restore(s: LastSession): QueueRulesTest.Rig {
+        val r = QueueRulesTest.Rig(1L)
+        r.player.setRepeatMode(s.repeat)
+        r.restoring = true
+        r.player.setShuffleMode(s.shuffle)
+        r.restoring = false
+        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { it.auto }, s.index, s.positionMs, s.shuffle, s.original)
+        r.assertInStep("restored")
+        return r
+    }
+
+    private val QueueRulesTest.Rig.playing get() = player.ids[player.current]
+
+    /** A file as 1.4.0 wrote it: [kinds] ("q", "l", "a") in list order, current at list index [index]. */
+    private fun v1File(kinds: List<String>, index: Int, shuffle: Boolean, order: IntArray?, offset: Int = 0, mode: String = "list", repeat: Int = 0) = JSONObject().apply {
+        put("v", 1)
+        put("tracks", JSONArray(kinds.mapIndexed { i, k -> entry(i).toNativeTrack().put("k", k).put("h", i <= index) }))
+        put("index", index)
+        put("positionMs", 61_000L)
+        put("durationMs", 200_000L)
+        put("shuffle", shuffle)
+        order?.let { put("order", JSONArray(it.toList())) }
+        put("repeat", repeat)
+        put("label", "Liked")
+        put("mode", mode)
+        put("seedId", "t0")
+        put("savedAtMs", 1_000L)
+        put("offset", offset)
+    }.toString()
+
     @Test
-    fun roundTrips() {
-        val s = session(6, 2, intArrayOf(2, 3, 0, 5, 1, 4))
-        val back = LastSession.decode(s.encode())
+    fun aV2RoundTripKeepsThePlayOrderAndTheListOrder() {
+        // Play order t0..t5 (t5 autoplay's), t2 playing; the list order t2, t4, t0, t1, t5, t3.
+        val s = session(6, 2, intArrayOf(2, 4, 0, 1, 5, 3))
+        val o = JSONObject(s.encode())
+        assertEquals(2, o.getInt("v"))
+        val back = LastSession.decode(s.encode())!!
         assertEquals(s, back)
-        assertEquals(Section.QUEUED, back!!.entries[3].section)
-        assertEquals(Section.AUTO, back.entries[5].section)
+        assertEquals((0 until 6).map { "t$it" }, back.entries.map { it.id })
+        assertArrayEquals(intArrayOf(2, 4, 0, 1, 5, 3), back.original)
+        assertEquals(listOf(false, false, false, false, false, true), back.entries.map { it.auto })
         assertEquals("Liked" to "list", back.context)
+        // Restored: the play order on the player; shuffle off, the list order, the same song playing.
+        val r = restore(back)
+        assertEquals((0 until 6).map { "t$it" }, r.player.ids)
+        assertEquals("t2", r.playing)
+        r.player.setShuffleMode(false)
+        assertEquals(listOf("t2", "t4", "t0", "t1", "t5", "t3"), r.player.ids)
+        assertEquals("t2", r.playing)
+        r.assertInStep("shuffle off")
+        // Unshuffled, there is no list order to keep: the play order is it.
+        val plain = LastSession.decode(session(3, 1).encode())!!
+        assertEquals(false, plain.shuffle)
+        assertNull(plain.original)
+    }
+
+    @Test
+    fun aFileFrom140Restores() {
+        // 1.4.0: list order t0 (l), t1 (q), t2 (a); play order 2, 0, 1 with t0 playing.
+        val s = LastSession.decode(v1File(listOf("l", "q", "a"), index = 0, shuffle = true, order = intArrayOf(2, 0, 1)))!!
+        assertEquals(listOf("t2", "t0", "t1"), s.entries.map { it.id })
+        assertEquals("t0", s.entries[s.index].id)
+        assertEquals(true, s.shuffle)
+        // The list order, as indices into the play order.
+        assertArrayEquals(intArrayOf(1, 2, 0), s.original)
+        // Queued by you and the list are list songs; autoplay's stays autoplay's.
+        assertEquals(listOf(true, false, false), s.entries.map { it.auto })
+        assertEquals(61_000L, s.positionMs)
+        assertEquals("Liked" to "list", s.context)
+        assertEquals("t0", s.seedId)
+        // On the player: t0 playing, paused at its spot; shuffle off goes back to the list order.
+        val r = restore(s)
+        assertEquals(listOf("t2", "t0", "t1"), r.player.ids)
+        assertEquals("t0", r.playing)
+        r.player.setShuffleMode(false)
+        assertEquals(listOf("t0", "t1", "t2"), r.player.ids)
+        assertEquals("t0", r.playing)
+        r.assertInStep("shuffle off")
+    }
+
+    @Test
+    fun aRadioFileFrom140ComesBackAsTheRadiosOwnSongs() {
+        // 1.4.0 tagged a radio's songs autoplay's; an endless queue has none (S2), so Undo brings one back.
+        val s = LastSession.decode(v1File(listOf("l", "a", "a"), index = 0, shuffle = false, order = null, mode = "radio"))!!
+        assertEquals(listOf(false, false, false), s.entries.map { it.auto })
+        val r = restore(s)
+        val token = r.queue.remove(1)
+        assertEquals(listOf("t0", "t2"), r.player.ids)
+        assertTrue(r.queue.restore(token, autoplay = false))
+        assertEquals(listOf("t0", "t1", "t2"), r.player.ids)
+        r.assertInStep("undone")
+    }
+
+    @Test
+    fun aListFileFrom140UnderRepeatAllComesBackWithoutItsSuggestions() {
+        // R2 on the restored queue: repeat all loops the list, not 1.4.0's suggestions after it.
+        val s = LastSession.decode(v1File(listOf("l", "l", "a", "a"), index = 0, shuffle = false, order = null, repeat = 2))!!
+        val r = restore(s)
+        assertEquals(listOf("t0", "t1"), r.player.ids)
+        assertEquals("t0", r.playing)
+    }
+
+    @Test
+    fun aFileFrom140KeepsTheNewerPositionOfItsTrack() {
+        // 1.4.0 saved where it was by list index: t1 (play index 2), later than the list.
+        val pref = LastSession.positionPref(1, "t1", 42_000L, 190_000L, savedAtMs = 2_000L)
+        val s = LastSession.decode(v1File(listOf("l", "l", "l"), index = 0, shuffle = true, order = intArrayOf(2, 0, 1)), pref)!!
+        assertEquals(2, s.index)
+        assertEquals("t1", s.entries[s.index].id)
+        assertEquals(42_000L, s.positionMs)
+        // In a window of a long list, by its index in the whole list.
+        val windowed = LastSession.decode(v1File(listOf("l", "l", "l"), 0, true, intArrayOf(2, 0, 1), offset = 400), LastSession.positionPref(401, "t1", 42_000L, 0L, 2_000L))!!
+        assertEquals("t1", windowed.entries[windowed.index].id)
+    }
+
+    @Test
+    fun aFileFrom140WithoutShuffleRestoresInListOrder() {
+        // 1.4.0 wrote the player's shuffle order even with shuffle off: it is not the play order then.
+        val s = LastSession.decode(v1File(listOf("l", "q", "l", "a"), index = 1, shuffle = false, order = intArrayOf(3, 1, 0, 2)))!!
+        assertEquals(listOf("t0", "t1", "t2", "t3"), s.entries.map { it.id })
+        assertEquals(1, s.index)
+        assertEquals(false, s.shuffle)
+        assertNull(s.original)
+        assertEquals(listOf(false, false, false, true), s.entries.map { it.auto })
+        val r = restore(s)
+        assertEquals(listOf("t0", "t1", "t2", "t3"), r.player.ids)
+        assertEquals("t1", r.playing)
     }
 
     @Test
@@ -95,19 +217,24 @@ class LastSessionTest {
     }
 
     @Test
-    fun aLongListKeepsAWindowAroundTheCurrentTrack() {
+    fun theWindowOfALongListMapsTheListOrderIntoIt() {
         val n = 2000
-        val order = IntArray(n) { n - 1 - it }
-        val s = session(n, 1500, order)
+        val original = IntArray(n) { n - 1 - it }
+        val s = session(n, 1500, original)
         assertEquals(LastSession.MAX_ENTRIES, s.entries.size)
         // 100 before the current one, the rest after it.
         assertEquals("t1400", s.entries.first().id)
         assertEquals(100, s.index)
         assertEquals("t1500", s.entries[s.index].id)
-        // The shuffle order keeps the window's tracks, in its order, renumbered.
-        assertEquals(LastSession.MAX_ENTRIES, s.order!!.size)
-        assertEquals(LastSession.MAX_ENTRIES - 1, s.order[0])
-        assertEquals(0, s.order.last())
+        // The list order keeps the window's tracks, in its order, renumbered.
+        assertEquals(LastSession.MAX_ENTRIES, s.original!!.size)
+        assertEquals(LastSession.MAX_ENTRIES - 1, s.original[0])
+        assertEquals(0, s.original.last())
+        // It comes back as written, and shuffle off on the player is that order.
+        val r = restore(LastSession.decode(s.encode())!!)
+        r.player.setShuffleMode(false)
+        assertEquals((1899 downTo 1400).map { "t$it" }, r.player.ids)
+        assertEquals("t1500", r.playing)
         // Near the start, the window starts at 0.
         assertEquals("t0", session(n, 30).entries.first().id)
         assertEquals(30, session(n, 30).index)
@@ -166,7 +293,7 @@ class LastSessionTest {
         val good = JSONObject(session(3, 0).encode())
         assertNull(LastSession.decode("not json"))
         assertNull(LastSession.decode("{}"))
-        assertNull(LastSession.decode(JSONObject(good.toString()).put("v", 2).toString()))
+        assertNull(LastSession.decode(JSONObject(good.toString()).put("v", 3).toString()))
         assertNull(LastSession.decode(JSONObject(good.toString()).put("index", 3).toString()))
         val badTrack = JSONObject(good.toString())
         badTrack.getJSONArray("tracks").getJSONObject(1).put("ytId", "https://evil")
@@ -174,9 +301,9 @@ class LastSessionTest {
         val noId = JSONObject(good.toString())
         noId.getJSONArray("tracks").getJSONObject(0).remove("id")
         assertNull(LastSession.decode(noId.toString()))
-        // A shuffle order that doesn't fit is just left out.
-        val badOrder = JSONObject(good.toString()).put("order", org.json.JSONArray(listOf(0, 0, 1)))
-        assertNull(LastSession.decode(badOrder.toString())!!.order)
+        // A list order that doesn't fit is just left out.
+        val badOrder = JSONObject(good.toString()).put("shuffle", true).put("original", JSONArray(listOf(0, 0, 1)))
+        assertNull(LastSession.decode(badOrder.toString())!!.original)
         // A track only this build may play (the CI tone in debug builds).
         val tone = JSONObject(good.toString())
         tone.getJSONArray("tracks").getJSONObject(0).put("ytId", "ci-tone")
@@ -190,68 +317,19 @@ class LastSessionTest {
     }
 
     @Test
-    fun theQueueComesBackWithItsPartsAndShuffleOrder() {
-        for (seed in 0L until 20L) {
-            val p = QueueRulesTest.FakePlayer(java.util.Random(seed))
-            p.shuffle = true
-            val ids = listOf("a", "b", "c", "q1", "q2", "s1", "s2")
-            val sections = listOf(Section.LIST, Section.LIST, Section.LIST, Section.QUEUED, Section.QUEUED, Section.AUTO, Section.AUTO)
-            // Played: b; current a; then the queued ones, then c, then autoplay.
-            val order = intArrayOf(1, 0, 3, 4, 2, 5, 6)
-            p.queue.restoreSession(ids, sections, start = 0, positionMs = 61_000L, order = order)
-            assertEquals("a", p.ids[p.current])
-            assertEquals("seed $seed", listOf("q1", "q2", "c", "s1", "s2"), p.upNext())
-            assertEquals(2, p.queue.pendingSerials.size)
-            assertEquals(listOf(false, false, false, false, false, true, true), p.auto.toList())
-            assertArrayEquals(order, p.shuffleOrder())
-            // The queued ones are "queued by you" again: they stay next across a new list.
-            p.queue.setList(listOf("x", "y"), 0)
-            assertEquals(listOf("q1", "q2", "y"), p.upNext())
-        }
-    }
-
-    @Test
-    fun whatWasHeardComesBackAsPlayed() {
-        // Started at c: a and b were never heard; c and d were, and e plays.
+    fun theQueueComesBackWithItsAutoplaySongs() {
         val s = LastSession.of(
-            (0 until 5).map { entry(it).copy(heard = it in 2..4) },
-            4, 0L, 0L, false, null, 0, null, null,
+            listOf("a", "b", "c", "s1", "s2").mapIndexed { i, id -> entry(i, auto = i >= 3).copy(id = id) },
+            1, 61_000L, 0L, false, null, 0, null, null,
         )!!
-        val back = LastSession.decode(s.encode())!!
-        assertEquals(listOf(false, false, true, true, true), back.entries.map { it.heard })
-        val p = QueueRulesTest.FakePlayer(java.util.Random(1))
-        p.queue.restoreSession(back.entries.map { it.id }, back.entries.map { it.section }, back.index, 0L, null, back.entries.map { it.heard })
-        assertEquals(listOf("t2", "t3"), p.played())
-        // A file from before "heard": what was before the current one, as Played showed then.
-        val old = JSONObject(s.encode())
-        val tracks = old.getJSONArray("tracks")
-        for (i in 0 until tracks.length()) tracks.getJSONObject(i).remove("h")
-        assertEquals(listOf(true, true, true, true, true), LastSession.decode(old.toString())!!.entries.map { it.heard })
-    }
-
-    @Test
-    fun aShuffledFileFromBeforeHeardMarksWhatPlayedInItsOrder() {
-        // Play order 3, 0, 4 (current), 1, 2: 3 and 0 played; 1 and 2 are still to come.
-        val s = LastSession.of((0 until 5).map { entry(it) }, 4, 0L, 0L, true, intArrayOf(3, 0, 4, 1, 2), 0, null, null)!!
-        val old = JSONObject(s.encode())
-        val tracks = old.getJSONArray("tracks")
-        for (i in 0 until tracks.length()) tracks.getJSONObject(i).remove("h")
-        assertEquals(listOf(true, false, false, true, true), LastSession.decode(old.toString())!!.entries.map { it.heard })
-    }
-
-    @Test
-    fun withoutShuffleTheQueuedOnesStayRightAfterTheCurrentTrack() {
-        val p = QueueRulesTest.FakePlayer(java.util.Random(1))
-        val ids = listOf("a", "b", "q1", "c", "s1")
-        val sections = listOf(Section.LIST, Section.LIST, Section.QUEUED, Section.LIST, Section.AUTO)
-        p.queue.restoreSession(ids, sections, start = 1, positionMs = 0L, order = null)
-        assertEquals("b", p.ids[p.current])
-        assertEquals(listOf("q1", "c", "s1"), p.upNext())
-        assertEquals(1, p.queue.pendingSerials.size)
-        // A queued item that is the current one is just the current one.
-        val p2 = QueueRulesTest.FakePlayer(java.util.Random(1))
-        p2.queue.restoreSession(listOf("q1", "a"), listOf(Section.QUEUED, Section.LIST), 0, 0L, null)
-        assertEquals(0, p2.queue.pendingSerials.size)
+        val r = restore(LastSession.decode(s.encode())!!)
+        assertEquals(listOf("a", "b", "c", "s1", "s2"), r.player.ids)
+        assertEquals("b", r.playing)
+        assertEquals(listOf(false, false, false, true, true), r.player.auto.toList())
+        // A new list replaces it all (S1).
+        r.setList(listOf("x", "y"), 0)
+        assertEquals(listOf("x", "y"), r.player.ids)
+        r.assertInStep()
     }
 
     @Test

@@ -1,22 +1,20 @@
 /** Runs the shared queue rule table (also run against the native queue by QueueRulesTest). */
 import { describe, expect, it } from 'vitest';
 import rules from '../../tests/spec/queue-rules.json';
-import { Queue } from './queue';
+import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
-import type { Track } from '../data/model';
-import { EMPTY_STATE, placeOf, sectionsOf, type UpItem, type UpNextKind as Section } from './types';
 
 type Step = { op: string; [k: string]: unknown };
 interface Case {
   name: string;
   list: string[];
   start: number;
-  shuffle?: boolean;
+  shuffled?: boolean;
   repeat?: RepeatMode;
   steps: Step[];
 }
 
-function seeded(seed = 1) {
+function seeded(seed: number) {
   let s = seed;
   return () => {
     s = (s * 1103515245 + 12345) & 0x7fffffff;
@@ -25,100 +23,103 @@ function seeded(seed = 1) {
 }
 
 const t = (id: string) => ({ id });
-const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+const tracks = (xs: unknown) => (xs as string[]).map(t);
+const sorted = (xs: string[]) => [...xs].sort();
+
+function run(c: Case, seed: number) {
+  const q = new MusicQueue<{ id: string }>(seeded(seed));
+  if (c.repeat) q.setRepeat(c.repeat);
+  q.setList(c.list.map(t), c.start, { shuffled: c.shuffled });
+  // The first entry with that id after the current one, else the first entry.
+  const at = (id: unknown) => {
+    const ids = q.items.map((x) => x.id);
+    const ahead = ids.indexOf(id as string, q.index + 1);
+    const i = ahead >= 0 ? ahead : ids.indexOf(id as string);
+    expect(i, `${String(id)} in the queue`).toBeGreaterThanOrEqual(0);
+    return i;
+  };
+  let token = 0;
+  for (const s of c.steps) {
+    switch (s.op) {
+      case 'setList':
+        q.setList(tracks(s.ids), s.start as number, { shuffled: s.shuffled as boolean | undefined });
+        break;
+      case 'addBatch':
+        q.addBatch(tracks(s.ids), s.auto as boolean);
+        break;
+      case 'playNext':
+        q.playNext(tracks(s.ids));
+        break;
+      case 'addToQueue':
+        q.addToQueue(tracks(s.ids));
+        break;
+      case 'skipTo':
+        q.skipTo(at(s.id));
+        break;
+      case 'remove':
+        q.remove(at(s.id));
+        break;
+      case 'removeRow':
+        token = q.remove(at(s.id));
+        expect(token).toBeGreaterThan(0);
+        break;
+      case 'undo':
+        q.restore(token);
+        break;
+      case 'removeIds':
+        q.removeIds(new Set(s.ids as string[]));
+        break;
+      case 'next':
+        q.next();
+        break;
+      case 'nextAuto':
+        q.next(true);
+        break;
+      case 'prev':
+        q.prev(s.positionMs as number);
+        break;
+      case 'move':
+        q.move(s.from as number, s.to as number);
+        break;
+      case 'setShuffle':
+        q.setShuffle(s.on as boolean);
+        break;
+      case 'setRepeat':
+        q.setRepeat(s.mode as RepeatMode);
+        break;
+      case 'expect': {
+        const upNext = q.upNextItems().map((u) => u.item.id);
+        if ('current' in s) expect(q.current?.id ?? null).toBe(s.current);
+        if ('index' in s) expect(q.index).toBe(s.index);
+        if ('entries' in s) expect(q.items.map((x) => x.id)).toEqual(s.entries);
+        if ('history' in s) expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(s.history);
+        if ('upNext' in s) expect(upNext).toEqual(s.upNext);
+        if ('upNextStartsWith' in s) {
+          const want = s.upNextStartsWith as string[];
+          expect(upNext.slice(0, want.length)).toEqual(want);
+        }
+        if ('upNextEndsWith' in s) {
+          const want = s.upNextEndsWith as string[];
+          expect(upNext.slice(-want.length)).toEqual(want);
+        }
+        if ('upNextSet' in s) expect(sorted(upNext)).toEqual(sorted(s.upNextSet as string[]));
+        if ('autoIds' in s) expect(q.items.filter((_, i) => q.isAuto(i)).map((x) => x.id)).toEqual(s.autoIds);
+        if ('original' in s) expect(q.originalIds()).toEqual(s.original);
+        break;
+      }
+      default:
+        throw new Error(`unknown op ${s.op}`);
+    }
+  }
+}
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
+  it('is version 5', () => expect(rules.version).toBe(5));
   for (const c of rules.cases as Case[]) {
+    // Shuffled cases only check sets and fixed positions: run them with 25 seeds.
+    const shuffles = c.shuffled === true || c.steps.some((s) => s.op === 'setShuffle');
     it(c.name, () => {
-      const q = new Queue(seeded());
-      if (c.shuffle) q.setShuffle(true);
-      if (c.repeat) q.setRepeat(c.repeat);
-      if (c.list.length) q.setList(c.list.map(t), c.start);
-      const indexOf = (id: unknown) => {
-        const i = q.items.findIndex((x) => x.id === id);
-        expect(i, `${String(id)} in list`).toBeGreaterThanOrEqual(0);
-        return i;
-      };
-      // Up next as the app builds it from what the player publishes.
-      const upNext = () => q.upNextItems().map(({ item, ...u }) => ({ track: item as Track, ...u }));
-      let undo: [string, Section, string | null] | null = null;
-      for (const s of c.steps) {
-        switch (s.op) {
-          case 'setList':
-            q.setList((s.ids as string[]).map(t), s.start as number);
-            break;
-          case 'queueNext':
-            q.queueNext((s.ids as string[]).map(t));
-            break;
-          case 'addAuto':
-            q.addAuto((s.ids as string[]).map(t));
-            break;
-          case 'skipTo':
-            q.skipTo(indexOf(s.id));
-            break;
-          case 'next':
-            q.next(false);
-            break;
-          case 'nextAuto':
-            q.next(true);
-            break;
-          case 'prev':
-            q.prev((s.positionMs as number) ?? 0);
-            break;
-          case 'remove':
-            q.remove(indexOf(s.id));
-            break;
-          case 'move':
-            q.move(indexOf(s.id), s.to as number);
-            break;
-          case 'restore':
-            q.restore(t(s.id as string), s.kind as Section, (s.beforeId as string | null) ?? null);
-            break;
-          case 'removeRow': {
-            // Up next's ✕: Undo puts it back as its row's kind, before the row that followed it.
-            const rows = upNext();
-            const k = rows.findIndex((u) => u.track.id === s.id);
-            const { kind } = sectionsOf(rows, null).runs.find((r) => r.items.some((u) => u.index === rows[k].index))!;
-            undo = [s.id as string, kind, rows[k + 1]?.track.id ?? null];
-            q.remove(rows[k].index);
-            break;
-          }
-          case 'undo':
-            q.restore(t(undo![0]), undo![1], undo![2]);
-            break;
-          case 'removeIds':
-            q.removeIds(s.ids as string[]);
-            break;
-          case 'setShuffle':
-            q.setShuffle(s.on as boolean);
-            break;
-          case 'setRepeat':
-            q.setRepeat(s.mode as RepeatMode);
-            break;
-          case 'expect': {
-            if ('current' in s) expect(q.current?.id ?? null).toBe(s.current);
-            if ('upNext' in s) expect(ids(q.upNext())).toEqual(s.upNext);
-            if ('upNextStartsWith' in s) {
-              const want = s.upNextStartsWith as string[];
-              expect(ids(q.upNext()).slice(0, want.length)).toEqual(want);
-            }
-            if ('queued' in s) expect(q.queuedCount).toBe(s.queued);
-            if ('list' in s) expect(ids(q.items)).toEqual(s.list);
-            if ('played' in s) expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(s.played);
-            if ('place' in s) expect(placeOf({ ...EMPTY_STATE, queue: q.items as Track[], index: q.index, upNext: upNext() })).toBe(s.place);
-            const sec = sectionsOf(upNext(), null);
-            const sIds = (xs: UpItem[]) => xs.map((x) => x.track.id);
-            if ('queuedIds' in s) expect(sIds(sec.queued)).toEqual(s.queuedIds);
-            if ('listIds' in s) expect(sIds(sec.list)).toEqual(s.listIds);
-            if ('listSet' in s) expect(sIds(sec.list).sort()).toEqual((s.listSet as string[]).slice().sort());
-            if ('autoplayIds' in s) expect(sIds(sec.autoplay)).toEqual(s.autoplayIds);
-            if ('autoplaySet' in s) expect(sIds(sec.autoplay).sort()).toEqual((s.autoplaySet as string[]).slice().sort());
-            break;
-          }
-          default:
-            throw new Error(`unknown op ${s.op}`);
-        }
-      }
+      for (let seed = 1; seed <= (shuffles ? 25 : 1); seed++) run(c, seed);
     });
   }
 });

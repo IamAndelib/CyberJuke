@@ -13,11 +13,11 @@ import org.json.JSONObject
 
 /**
  * The JukePlayer `state` event (NativeState in the TS contract) from a player: position,
- * the list, and Up next with each entry's kind (q = queued by you, l = the list,
- * a = autoplay) and index in the list (K1). Main thread only (the player's).
+ * the list, and Up next with each entry's kind (l = a list song, a = autoplay) and index in the
+ * list (K1). The list order is the play order (NativeQueue). Main thread only (the player's).
  */
 internal object StateEncoder {
-    /** Up next lists at most this many entries. */
+    /** Up next and history list at most this many entries. */
     const val MAX_UP_NEXT = 50
 
     fun queueIdsOf(c: Player): List<String> {
@@ -34,39 +34,15 @@ internal object StateEncoder {
         val upNext = ArrayList<String>()
         val upNextIndex = JSArray()
         val kinds = StringBuilder()
-        val previous = ArrayList<Int>()
-        val pending = QueueInfo.pendingSerials
-        val timeline = c.currentTimeline
-        if (index >= 0 && !timeline.isEmpty && index < timeline.windowCount) {
-            // To the end of the play order, whatever the repeat mode, as the web Queue's upNext:
-            // repeat all's wrap would show the start again, out of its sections' order.
-            val repeat = Player.REPEAT_MODE_OFF
-            val shuffle = c.shuffleModeEnabled
-            var i = timeline.getNextWindowIndex(index, repeat, shuffle)
-            while (i != C.INDEX_UNSET && i != index && upNext.size < MAX_UP_NEXT && i < count) {
-                val item = c.getMediaItemAt(i)
-                upNext.add(item.mediaId)
-                upNextIndex.put(i)
-                val extras = item.mediaMetadata.extras
-                kinds.append(
-                    when {
-                        (extras?.getLong(QueueCommands.EXTRA_QUEUE_SERIAL, 0L) ?: 0L).let { it != 0L && it in pending } -> 'q'
-                        extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> 'a'
-                        else -> 'l'
-                    },
-                )
-                i = timeline.getNextWindowIndex(i, repeat, shuffle)
-            }
-            // The heard tracks before it in play order ("Played"), nearest first, then sent oldest
-            // first: the queue shows them above the current one.
-            val heard = QueueInfo.heardUids
-            var j = timeline.getPreviousWindowIndex(index, repeat, shuffle)
-            while (j != C.INDEX_UNSET && j != index && previous.size < MAX_UP_NEXT && j < count) {
-                val uid = c.getMediaItemAt(j).mediaMetadata.extras?.getLong(QueueCommands.EXTRA_UID, 0L) ?: 0L
-                if (uid != 0L && uid in heard) previous.add(j)
-                j = timeline.getPreviousWindowIndex(j, repeat, shuffle)
-            }
+        // To the end of the list, whatever the repeat mode, as the web Queue's upNext.
+        for (i in index + 1 until minOf(count, index + 1 + MAX_UP_NEXT)) {
+            val item = c.getMediaItemAt(i)
+            upNext.add(item.mediaId)
+            upNextIndex.put(i)
+            kinds.append(if (item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true) 'a' else 'l')
         }
+        // History: what is before the current one, oldest first.
+        val previous = maxOf(0, index - MAX_UP_NEXT) until index
 
         // Not loaded yet (a restored session): the length it had when it was saved.
         val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0L }
@@ -99,7 +75,7 @@ internal object StateEncoder {
         state.put("upNextIds", JSArray(upNext))
         state.put("upNextKinds", kinds.toString())
         state.put("upNextIndex", upNextIndex)
-        state.put("prevIndex", JSArray().apply { previous.asReversed().forEach { put(it) } })
+        state.put("prevIndex", JSArray().apply { previous.forEach { put(it) } })
         val ctx = QueueInfo.context
         if (ctx != null && count > 0) {
             val o = JSObject()
