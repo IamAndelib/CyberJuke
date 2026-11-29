@@ -297,8 +297,8 @@ export function UpNext({ onClose }: { onClose: () => void }) {
           {history.map((it) => row(it, 'played'))}
           {current && (
             <li class={'row is-current' + (!online.value && !currentPlaysOffline.value ? ' off' : '')} data-testid="upnext-current" data-track-id={current.id} data-section="current">
-              {/* tabIndex -1: where focus goes on open, and after "Back to the song playing" (ToPlaying). */}
-              <div class="row-main" aria-current="true" tabIndex={-1} data-autofocus {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
+              {/* tabIndex -1: where focus goes on open, and after "Back to the song playing" (ToPlaying). The label says it plays, as other rows say ", played". */}
+              <div class="row-main" aria-current="true" aria-label={`${current.title} by ${current.artist}, playing`} tabIndex={-1} data-autofocus {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
                 <RowBody track={current} playing />
               </div>
             </li>
