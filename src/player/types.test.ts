@@ -18,7 +18,7 @@ describe('wantsMore', () => {
 describe('rowsOf', () => {
   /** Up next from kinds: l a list song, a an autoplay song, after the playing song at index 1; `more` songs after them not shown. */
   const up = (kinds: string): UpNextItem[] => [...kinds].map((k, i) => ({ track: t(`${k}${i}`, false), index: 2 + i, ...(k === 'a' && { auto: true }) }));
-  const st = (kinds: string, more = 0) => ({ previous: [], upNext: up(kinds), index: 1, queue: Array.from({ length: 2 + kinds.length + more }, (_, i) => t(`q${i}`, false)) });
+  const st = (kinds: string, more = 0) => ({ previous: [], upNext: up(kinds), index: 1, context: null, queue: Array.from({ length: 2 + kinds.length + more }, (_, i) => t(`q${i}`, false)) });
 
   it('rowsOf puts the Autoplay row right after the last list song (D8)', () => {
     const rows = rowsOf({ ...st('llaa'), previous: [{ track: t('p', false), index: 0 }] });
@@ -43,6 +43,17 @@ describe('rowsOf', () => {
     const end = rowsOf(st('l'.repeat(45) + 'aaaaa', 20));
     expect(end.autoplayAt).toBe(45);
     expect(end.more).toBe(0);
+  });
+
+  it("an endless queue keeps loading: no count and no Autoplay row past its 50 rows (D12)", () => {
+    const radio = rowsOf({ ...st('l'.repeat(50), 27), context: { label: 'Home · Latest', mode: 'radio' } });
+    expect(radio.more).toBe(0);
+    expect(radio.autoplayAt).toBeNull();
+  });
+
+  it('nothing current yet (index -1) in a queue: no count, with no rows to end', () => {
+    const none = rowsOf({ previous: [], upNext: [], index: -1, queue: [t('a', false), t('b', false)], context: null });
+    expect(none.more).toBe(0);
   });
 });
 

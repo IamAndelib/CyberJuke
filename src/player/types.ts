@@ -39,20 +39,23 @@ export interface UpNextRows {
   upcoming: (UpItem & { auto: boolean })[];
   /**
    * Right after the last list song in `upcoming` (D8: no list song under the row), else 0. Null while
-   * the rows are all list songs and more follow (D9): the list's end isn't in view yet.
+   * the rows end on a list song and more follow (D9: the list's end isn't in view yet), and for an
+   * endless queue, which has no Autoplay row (S2).
    */
   autoplayAt: number | null;
-  /** Then, the songs after the rows that Up next doesn't show ("…and N more"), else 0. */
+  /** Then, for a list, the songs after the rows that Up next doesn't show ("…and N more"), else 0: an endless queue keeps loading (D12). */
   more: number;
 }
 
-export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous' | 'queue' | 'index'>): UpNextRows {
+export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous' | 'queue' | 'index' | 'context'>): UpNextRows {
   const upcoming = s.upNext.map((u) => ({ track: u.track, index: u.index, auto: !!u.auto }));
   let autoplayAt = upcoming.length;
   while (autoplayAt > 0 && upcoming[autoplayAt - 1].auto) autoplayAt--;
-  const beyond = Math.max(0, s.queue.length - s.index - 1 - upcoming.length);
+  // Nothing current yet (index -1): no rows to end, so no count.
+  const beyond = s.index < 0 ? 0 : Math.max(0, s.queue.length - s.index - 1 - upcoming.length);
   const hidden = beyond > 0 && autoplayAt === upcoming.length;
-  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt: hidden ? null : autoplayAt, more: hidden ? beyond : 0 };
+  const list = !endless(s.context);
+  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt: hidden || !list ? null : autoplayAt, more: hidden && list ? beyond : 0 };
 }
 
 /** The queue wants more (wantsMore): `left` tracks to go after the current one. */
