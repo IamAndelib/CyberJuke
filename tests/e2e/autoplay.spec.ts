@@ -1029,6 +1029,26 @@ test('after ⋯ → Play next or Remove from queue on an Up next row, focus stay
   await cdp.detach();
 });
 
+test("Up next goes with Now Playing: ⋯ → an artist's page from a row, and Now Playing opens again without it", async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await openUpNext(page);
+  const row = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(1);
+  const b = (await row.locator('.row-main').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await menu.getByTestId('menu-more-by').first().click();
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await expect(page.getByTestId('upnext-sheet')).toBeHidden();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('upnext-sheet')).toBeHidden();
+  await expect(page.getByTestId('np-upnext')).toBeVisible();
+});
+
 test('a held list row that starts playing while its menu is open: the menu closes, nothing is removed', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
