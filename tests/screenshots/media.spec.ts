@@ -1,6 +1,6 @@
 import { expect, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { closeUpNext, nextFrame, openNowPlaying, openSearch, openUpNext, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
+import { closeUpNext, nextFrame, openLibrary, openLibraryTab, openNowPlaying, openSearch, openUpNext, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
 
 /**
  * The repository's media (README highlights, theme gallery, social card): one shot per
@@ -46,21 +46,25 @@ test.describe('README highlights', () => {
     await open(page, 'dark', { localMusic: true, version: 3 });
     await shot(page, 'media-01-home');
 
-    // Two songs liked, then a radio from Home with two songs queued: Up next shows the radio's songs and the queued ones in one list.
-    for (const i of [2, 4]) {
+    // Five songs liked, then Liked's third played (Home's first, liked third: Liked is newest first).
+    // Up next shows the two before it as played, the one playing, the two to come, then the
+    // Autoplay row and its suggestions.
+    for (const i of [1, 2, 0, 3, 4]) {
       await page.getByTestId('track-more').nth(i).click();
       await page.getByTestId('menu-like').click();
     }
-    await page.getByTestId('track-play').nth(0).click();
-    for (const i of [3, 5]) {
-      await page.getByTestId('track-more').nth(i).click();
-      await page.getByTestId('menu-add-queue').click();
-    }
+    await openLibrary(page, 'liked');
+    await page.getByTestId('liked-list').getByTestId('track-play').nth(2).click();
     await openNowPlaying(page);
+    await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Pause');
     await settle(page);
     await shot(page, 'media-02-now-playing');
     await openUpNext(page);
-    await expect(page.getByTestId('upnext-row').first()).toBeVisible();
+    await expect(page.getByTestId('upnext-played')).toHaveCount(2);
+    await expect(page.getByTestId('upnext-autoplay')).toBeVisible();
+    await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
+    // It opens at the song playing; scrolled to the top, the songs that played show above it.
+    await page.getByTestId('up-next').evaluate((el) => (el.scrollTop = 0));
     await settle(page);
     await shot(page, 'media-03-up-next');
     await closeUpNext(page);
@@ -131,7 +135,8 @@ test.describe('README highlights', () => {
       await page.getByTestId('pl-pick').filter({ hasText: 'Night drive' }).click();
       await toastsGone(page);
     }
-    await page.getByTestId('tab-library').click();
+    // Library's own list, not the Liked page it was left on.
+    await openLibraryTab(page);
     await settle(page);
     await shot(page, 'media-09-library');
 

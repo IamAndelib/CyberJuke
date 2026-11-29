@@ -1,6 +1,6 @@
 # A player that behaves like YouTube Music
 
-Status: approved by the maintainer on 2026-11-22. The maintainer's decisions:
+Status: built. Approved by the maintainer on 2026-11-22. The maintainer's decisions:
 - Follow the open-source clients ("we don't need to reinvent the wheel").
 - Follow **Metrolist**, which mimics YouTube Music closely, with **Metrolist's default settings** (its legacy shuffle).
 - Reuse Metrolist's code (GPL-3.0) where it fits, and credit it.

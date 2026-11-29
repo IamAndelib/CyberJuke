@@ -12,7 +12,7 @@
 <li><b>Background playback:</b> notification, lock screen and headset controls, with Shuffle and Repeat; the queue keeps going with the screen off.</li>
 <li><b>Recent songs cache:</b> what you play and the next track stay on the phone (128 to 512 MB), so a weak signal doesn't stop the music. Liked songs are saved to play offline.</li>
 <li><b>Audio quality</b> Auto (follows the connection), High or Low; <b>Crossfade</b> over 3, 6 or 10 seconds; <b>Gapless playback</b>.</li>
-<li><b>Now Playing</b> with seek, shuffle, repeat, like, synced lyrics and the whole queue to reorder.</li>
+<li><b>Now Playing</b> with seek, shuffle, repeat, like, synced lyrics and Up next: reorder the queue, Play next, and Autoplay when a list ends.</li>
 <li><b>Library:</b> liked songs, recently played, your own playlists, and music from phone folders you choose.</li>
 <li><b>Global search</b> (optional): any song, album, artist or playlist beyond the Jukebox, from YouTube's music catalog.</li>
 <li>"Posted by @user" opens the original post on Cyberspace.</li>
@@ -26,11 +26,11 @@
 <p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (the track list, MP3 covers and the login if you sign in), YouTube (audio, artwork, Global search, artist pages and Global radio), latex.gg (Jukebox MP3s) and LRCLIB (lrclib.net) for lyrics. (Installed from GitHub, it can also ask GitHub once a day for a new release, if you turn that on; never from F-Droid.) Your library, history and saved songs stay on the phone, outside backups; your settings may go into your own Android backup.</p>
 
 <p><b>YouTube and NewPipe</b></p>
-<p>Most Jukebox tracks are YouTube links (some are MP3s). CyberJuke plays the audio with NewPipeExtractor, the library behind NewPipe, and Media3/ExoPlayer. This is why it has the NonFreeNet anti-feature, and it means:</p>
+<p>Most Jukebox tracks are YouTube links (some are MP3s). CyberJuke plays the audio with NewPipeExtractor, the library behind NewPipe, and Media3/ExoPlayer. That's why it has the NonFreeNet anti-feature. It means:</p>
 <ul>
 <li>When YouTube changes something, playback can stop working for everyone until NewPipeExtractor and CyberJuke are updated.</li>
-<li>YouTube sometimes limits requests from a network (VPNs, Tor and some mobile networks more often). CyberJuke switches to IPv4 by itself (YouTube flags IPv6 more often) and retries; if it is still refused, it pauses instead of skipping, tells you how long it waits, and resumes by itself after a short wait.</li>
+<li>YouTube sometimes limits requests from a network (VPNs, Tor and some mobile networks more often). CyberJuke switches to IPv4 by itself (YouTube flags IPv6 more often) and retries; if it is still refused, it pauses instead of skipping, says how long, and resumes by itself after a short wait.</li>
 <li>Some videos can't be played (removed, private, age-restricted or region-blocked); they are skipped.</li>
 </ul>
 
-<p>CyberJuke is free software under the GPL-3.0. The music belongs to its artists, and the posts belong to the people who wrote them.</p>
+<p>CyberJuke is free software under the GPL-3.0. The music belongs to its artists, and the posts to the people who wrote them.</p>
