@@ -1,6 +1,6 @@
 import { expect, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { closeUpNext, nextFrame, openLibrary, openNowPlaying, openSearch, openUpNext, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
+import { closeUpNext, nextFrame, openLibrary, openLibraryTab, openNowPlaying, openSearch, openUpNext, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
 
 /**
  * The repository's media (README highlights, theme gallery, social card): one shot per
@@ -62,6 +62,7 @@ test.describe('README highlights', () => {
     await openUpNext(page);
     await expect(page.getByTestId('upnext-played')).toHaveCount(2);
     await expect(page.getByTestId('upnext-autoplay')).toBeVisible();
+    await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
     // It opens at the song playing; scrolled to the top, the songs that played show above it.
     await page.getByTestId('up-next').evaluate((el) => (el.scrollTop = 0));
     await settle(page);
@@ -134,10 +135,8 @@ test.describe('README highlights', () => {
       await page.getByTestId('pl-pick').filter({ hasText: 'Night drive' }).click();
       await toastsGone(page);
     }
-    // Library's own list, not the Liked page it was left on: a second tap on its tab goes back to it.
-    await page.getByTestId('tab-library').click();
-    if (!(await page.getByTestId('lib-liked').isVisible())) await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-liked')).toBeVisible();
+    // Library's own list, not the Liked page it was left on.
+    await openLibraryTab(page);
     await settle(page);
     await shot(page, 'media-09-library');
 
