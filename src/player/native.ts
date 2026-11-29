@@ -69,7 +69,7 @@ export const BRIDGE_MAX_STRING = 2000;
  */
 export const STALE_INDEX = 'STALE_INDEX';
 /**
- * setQueue, queueNext and addAutoplay reject the whole call ("Invalid tracks: track.ytId
+ * setQueue, playNext, addToQueue and addAutoplay reject the whole call ("Invalid tracks: track.ytId
  * invalid") when a track has neither a ytId of 11 characters of [A-Za-z0-9_-] nor (with
  * ytId '') an `mp3` matching MP3_URL_RE: filter before calling (hasAudio).
  * More than BRIDGE_MAX_ITEMS tracks, or a string over BRIDGE_MAX_STRING, is TOO_LARGE.
@@ -90,8 +90,10 @@ interface JukePlayerPlugin {
   addAutoplay(o: { tracks: NativeTrack[]; seedId: string }): Promise<void>;
   /** The Autoplay setting; off drops the autoplay tracks still to come. */
   setAutoplay(o: { enabled: boolean }): Promise<void>;
+  /** Play next (Q1): right after the current song; an upcoming autoplay song moves there and becomes a list song, any other is copied. */
+  playNext(o: { tracks: NativeTrack[] }): Promise<void>;
   /** Add to queue (Q2): before the first upcoming autoplay song, else at the end; an upcoming autoplay song there moves and becomes a list song. */
-  queueNext(o: { tracks: NativeTrack[] }): Promise<void>;
+  addToQueue(o: { tracks: NativeTrack[] }): Promise<void>;
   /**
    * J2: Undo of a remove by the token removeItem gave: back at its places in play and list order, and
    * the same track playing if nothing moved on since. An unknown token (a new queue started) does nothing.

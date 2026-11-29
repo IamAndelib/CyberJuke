@@ -26,7 +26,8 @@ const fake = vi.hoisted(() => {
       moveItem: cmd(),
       restore: cmd(),
       removeIds: cmd(),
-      queueNext: cmd(),
+      playNext: cmd(),
+      addToQueue: cmd(),
       addAutoplay: cmd(),
       play: cmd(),
       pause: cmd(),
@@ -80,6 +81,21 @@ beforeEach(() => {
   lib.history.value = [];
   (catalog.all as Signal<Track[]>).value = [];
   toasts.value = [];
+});
+
+describe('NativePlayer: Play next and Add to queue', () => {
+  it('each goes to its own bridge command; with nothing playing, either starts a list of those songs (Q3)', async () => {
+    const p = new NativePlayer();
+    emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '' }));
+    await p.playNext([tr('B')]);
+    await p.addToQueue([tr('C')]);
+    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
+    expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
+    const empty = new NativePlayer();
+    await empty.playNext([tr('D'), tr('E')]);
+    expect(fake.plugin.setQueue).toHaveBeenCalledWith(expect.objectContaining({ tracks: [toNative(tr('D')), toNative(tr('E'))], startIndex: 0 }));
+    expect(fake.plugin.playNext).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('NativePlayer: Up next rows (K1)', () => {

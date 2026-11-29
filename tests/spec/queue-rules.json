@@ -172,6 +172,17 @@
       ]
     },
     {
+      "name": "Play next of a list song already ahead adds a second entry, and ✕ on one leaves the other",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "playNext", "ids": ["c"] },
+        { "op": "expect", "entries": ["a", "c", "b", "c"] },
+        { "op": "remove", "id": "c" },
+        { "op": "expect", "entries": ["a", "b", "c"] }
+      ]
+    },
+    {
       "name": "a tap ahead makes what it jumps over history",
       "list": ["a", "b", "c", "d", "e"],
       "start": 0,

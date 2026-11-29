@@ -190,6 +190,11 @@ export interface Player {
   /** Remove every item with one of these ids (signing out: members-only tracks, K5). */
   removeIds(ids: string[]): Promise<void>;
   /**
+   * "Play next" (Q1): right after the playing song, so several in a row play last-first; an upcoming
+   * autoplay song moves there and becomes a list song, any other song is copied. With nothing playing, plays them (Q3).
+   */
+  playNext(tracks: Track[]): Promise<void>;
+  /**
    * "Add to queue" (Q2): before the first upcoming autoplay song, else at the end; an upcoming
    * autoplay song moves there and becomes a list song. With nothing playing, plays them (Q3).
    */

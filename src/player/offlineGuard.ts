@@ -7,7 +7,7 @@
  *    one isn't saved, 'unsaved' for a liked song, 'offline' for anything else;
  *  - Next while a saved song is ahead (native goes to it, past the unsaved ones: OfflineNext.kt),
  *    Previous and a tap in Up next only onto a saved song ('unsaved' for a liked one);
- *  - with nothing loaded, Add to queue starts a list (the players do), so the list rule;
+ *  - with nothing loaded, Play next and Add to queue start a list (the players do), so the list rule;
  *  - resuming the current track (Play, or the play/pause button while paused) only when it plays
  *    offline ([playsOffline]): saved, or with audio loaded ahead (native plays from its buffer
  *    and says "Signal lost…" if that runs out). The track the app reopens on has none loaded:
@@ -93,6 +93,7 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     // Playing (or waiting for the network to resume), it pauses: always.
     toggle: () => (wantsPlay(p.state.peek()) ? p.toggle() : resume(() => p.toggle())),
     playList,
+    playNext: (tracks) => (empty() ? playList(tracks, 0) : p.playNext(tracks)),
     addToQueue: (tracks) => (empty() ? playList(tracks, 0) : p.addToQueue(tracks)),
     next: () => {
       const s = p.state.peek();

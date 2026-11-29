@@ -436,7 +436,16 @@ export class NativePlayer implements Player {
     for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS) });
   }
 
-  async addToQueue(all: Track[]): Promise<void> {
+  playNext(all: Track[]): Promise<void> {
+    return this.add(all, (o) => JukePlayer.playNext(o));
+  }
+
+  addToQueue(all: Track[]): Promise<void> {
+    return this.add(all, (o) => JukePlayer.addToQueue(o));
+  }
+
+  /** Play next or Add to queue: with nothing playing, a list of those songs (Q3). */
+  private async add(all: Track[], send: (o: { tracks: NativeTrack[] }) => Promise<void>): Promise<void> {
     const tracks = playable(all).slice(0, BRIDGE_MAX_ITEMS);
     if (!tracks.length) {
       if (all.length) toast("Can't play this track");
@@ -444,7 +453,7 @@ export class NativePlayer implements Player {
     }
     if (this.s.value.index < 0) return this.playList(tracks, 0);
     this.remember(tracks);
-    await JukePlayer.queueNext({ tracks: tracks.map(toNative) });
+    await send({ tracks: tracks.map(toNative) });
   }
 
   async restore(removal: number): Promise<void> {

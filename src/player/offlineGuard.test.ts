@@ -26,6 +26,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     move: cmd(),
     remove: vi.fn((..._a: unknown[]): Promise<number> => Promise.resolve(0)),
     removeIds: cmd(),
+    playNext: cmd(),
     addToQueue: cmd(),
     restore: cmd(),
     addAutoplay: cmd(),
@@ -158,13 +159,14 @@ describe('offlineGuard', () => {
     await p.seek(1000);
     await p.move(1, 2, 'b');
     await p.remove(1, 'b');
+    await p.playNext([track]);
     await p.addToQueue([track]);
     await p.setShuffle(true);
     await p.setRepeat('all');
     await p.setQuality('low');
     await p.setCrossfade(6000);
     await p.setGapless(false);
-    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.addToQueue, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless]) {
+    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.playNext, inner.addToQueue, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless]) {
       expect(c).toHaveBeenCalledTimes(1);
     }
     expect(refused).not.toHaveBeenCalled();
@@ -197,19 +199,21 @@ describe('offlineGuard', () => {
     expect(inner.playList).not.toHaveBeenCalled();
   });
 
-  it('offline with nothing loaded, Add to queue starts a list: its saved songs only; Undo is a queue edit and goes through', async () => {
+  it('offline with nothing loaded, Play next and Add to queue start a list (Q3): its saved songs only; Undo is a queue edit and goes through', async () => {
     const [a, b] = ['a', 'b'].map(t);
-    const { inner, p, refused, offline } = setup({}, [b.ytId]);
-    offline();
-    await p.addToQueue([a]);
-    expect(refused).toHaveBeenCalledTimes(1);
-    expect(refused).toHaveBeenLastCalledWith('offline');
-    // Saved, it plays (the saved songs of what was added, from the first).
-    await p.addToQueue([b, a]);
-    expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
-    expect(inner.addToQueue).not.toHaveBeenCalled();
-    await p.restore(3);
-    expect(inner.restore).toHaveBeenCalledWith(3);
+    for (const add of ['playNext', 'addToQueue'] as const) {
+      const { inner, p, refused, offline } = setup({}, [b.ytId]);
+      offline();
+      await p[add]([a]);
+      expect(refused).toHaveBeenCalledTimes(1);
+      expect(refused).toHaveBeenLastCalledWith('offline');
+      // Saved, it plays (the saved songs of what was added, from the first).
+      await p[add]([b, a]);
+      expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
+      expect(inner[add]).not.toHaveBeenCalled();
+      await p.restore(3);
+      expect(inner.restore).toHaveBeenCalledWith(3);
+    }
   });
 
   it('offline, Next, Previous and Up next go only onto a saved song', async () => {

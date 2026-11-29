@@ -256,7 +256,7 @@ test('Add to queue goes after the list, before the suggestions, in the order add
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
   const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(listRows).toHaveCount(2);
-  expect((await playerCalls(page)).filter((c) => c[0] === 'queueNext')).toHaveLength(2);
+  expect((await playerCalls(page)).filter((c) => c[0] === 'addToQueue')).toHaveLength(2);
 
   // With shuffle on they are list songs, mixed among themselves, still before the suggestions (SH1).
   await page.getByTestId('np-shuffle').click();
