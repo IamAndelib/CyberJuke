@@ -6,6 +6,7 @@
 | [TESTING.md](TESTING.md) | Anyone testing a preview on a phone: a checklist to tick through. |
 | [PERFORMANCE.md](PERFORMANCE.md) | What has been measured (tab switches), what was left alone on purpose, and how to measure again. |
 | [fdroid/](fdroid/) | The F-Droid recipe draft and how it is submitted. |
+| [superpowers/](superpowers/) | The design specs and implementation plans behind the bigger changes, each with its status. |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Building, tests, the code layout and the commit style. |
 | [../SECURITY.md](../SECURITY.md) | Reporting a security problem. |
 
