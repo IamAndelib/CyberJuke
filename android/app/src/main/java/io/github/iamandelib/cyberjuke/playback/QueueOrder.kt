@@ -163,12 +163,19 @@ internal class NativeQueue<T>(
     /**
      * A timeline event. Ours are mirrored and reported ([changed]) already; a list set around the
      * queue (a controller's setMediaItems: the debug builds' CI tone) becomes the queue, unshuffled,
-     * so the model never runs on a playlist it doesn't hold. By count only: it runs on every event.
+     * so the model never runs on a playlist it doesn't hold. By the count and the playing item's id
+     * only: it runs on every event.
      */
     fun onPlaylistChanged() {
-        if (busy || host.count == model.entries.size) return
+        if (busy || host.count == model.entries.size && holdsCurrent()) return
         quiet { model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex) }
         changed()
+    }
+
+    /** The host's playing item is the model's entry at its index (the model may not have heard of a transition yet). */
+    private fun holdsCurrent(): Boolean {
+        val i = host.currentIndex
+        return i < 0 || idOf(host.itemAt(i)) == idOf(model.entries[i].item)
     }
 
     /** J1: plays [index] (the playing row starts again). Returns whether the song now playing is autoplay. */
