@@ -628,7 +628,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Autoplay</div>
             <div class="setting-desc" id="autoplay-desc">
-              When a list ends, similar songs keep playing. A song you tap on Home or in Search, a station and Shuffle always keep going.
+              When a list ends, similar songs keep playing. A song you tap on Home or in Search, a station and Home's Shuffle always keep going.
             </div>
           </div>
           <Toggle on={s.autoplay} onChange={(v) => updateSettings({ autoplay: v })} label="Autoplay" describedBy="autoplay-desc" testid="autoplay-toggle" />
