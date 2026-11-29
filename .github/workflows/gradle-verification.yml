@@ -10,7 +10,7 @@ on:
 permissions: {}
 
 env:
-  NODE_VERSION: '22.22.0' # exact: the Release build; the recipe's Debian nodejs must match it (reproducible.yml debian_node)
+  NODE_VERSION: '22.22.0' # exact: the Release build; reproducible.yml (debian_node: forky) proves the recipe's Debian nodejs builds the same APK
 
 jobs:
   generate:
