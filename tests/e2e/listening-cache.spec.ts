@@ -127,14 +127,16 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await expect(page.getByTestId('toast-action')).toHaveCount(0);
 });
 
-test('with nothing playing, Add to queue says "Playing" when it starts the song; offline, unsaved, only why it was refused', async ({ page, backend }) => {
+test('with nothing playing, Play next and Add to queue say "Playing" when they start the song (Q3); offline, unsaved, only why it was refused', async ({ page, backend }) => {
   await start(page);
   await setOffline(page, backend, true);
   await recordToasts(page);
-  await page.getByTestId('track-more').first().click();
-  await page.getByTestId('menu-add-queue').click();
-  await expect(page.getByTestId('toast')).toHaveText(TAP);
-  expect(await toastsSeen(page)).toEqual([TAP]);
+  for (const item of ['menu-play-next', 'menu-add-queue']) {
+    await page.getByTestId('track-more').first().click();
+    await page.getByTestId(item).click();
+    await expect(page.getByTestId('toast').last()).toHaveText(TAP);
+  }
+  expect(await toastsSeen(page)).toEqual([TAP]); // no "Playing" in between
   expect(await queues(page)).toEqual([]);
   // Online, the same tap starts it and says so.
   await setOffline(page, backend, false);

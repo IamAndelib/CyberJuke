@@ -90,7 +90,7 @@ if (typeof document !== 'undefined') {
  * ends the press is swallowed. Moving the finger (a scroll) cancels it. No re-renders.
  * Every list's rows use it (Up next's too).
  */
-export function longPress(track: Track, queued: UpItem | null = null) {
+export function longPress(track: Track, row: UpItem | null = null) {
   return {
     onPointerDown: (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -101,7 +101,7 @@ export function longPress(track: Track, queued: UpItem | null = null) {
         timer: setTimeout(() => {
           press = null;
           swallowNextClick();
-          openMenu(track, queued);
+          openMenu(track, row);
         }, LONG_PRESS_MS),
       };
     },

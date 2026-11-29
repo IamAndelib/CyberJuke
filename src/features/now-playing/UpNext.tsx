@@ -201,7 +201,7 @@ export function UpNext() {
             class="row-main"
             // Offline and not saved: a screen reader hears it can't play, as the dimmed row shows.
             aria-disabled={offClass(it.track) ? true : undefined}
-            {...longPress(it.track, kind === 'list' ? it : null)}
+            {...longPress(it.track, it)}
             onClick={(e) => afterPress(e.currentTarget, () => player.skipTo(it.index, it.track.id))}
             aria-label={`Play ${it.track.title}${{ played: ', played', list: '', autoplay: ', autoplay' }[kind]}`}
           >

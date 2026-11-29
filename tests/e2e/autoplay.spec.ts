@@ -830,14 +830,15 @@ test("played songs get ↑ ↓ ✕: moves stay among them, the last one's ↓ pl
   await expect(played.getByTestId('upnext-up')).toHaveCount(0);
 });
 
-test('held on a list row of Up next, a song offers Remove from queue instead; elsewhere Add to queue; Undo puts it back', async ({ page }) => {
+test('held on any Up next row, a song offers Remove from queue too; elsewhere only Play next and Add to queue; Undo puts it back', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await queueRow(page, 2);
   const addedTitle = (await visible(page, 'track-title').nth(2).textContent())!.trim();
   const menu = page.getByTestId('track-menu');
-  // On its page the same song's menu still adds (a row there is no place in the queue).
+  // On its page the same song's menu only adds (a row there is no place in the queue).
   await visible(page, 'track-more').nth(2).click();
+  await expect(menu.getByTestId('menu-play-next')).toBeVisible();
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
   await page.locator('.sheet-cancel button').click();
@@ -851,20 +852,20 @@ test('held on a list row of Up next, a song offers Remove from queue instead; el
     await expect(menu).toBeVisible();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  // A suggestion in the queue: Add to queue.
+  // A suggestion in the queue (U3): Remove from queue, with Play next and Add to queue still there (they move it, Q1, Q2).
   await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first());
+  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
+  await expect(menu.getByTestId('menu-play-next')).toBeVisible();
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
-  await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
   await page.locator('.sheet-cancel button').click();
   await expect(menu).toBeHidden();
-  // The added song's row, a list row at the list's end (Q2): Remove from queue, in Add to queue's place.
+  // The added song's row, a list row at the list's end (Q2): Remove from queue.
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   const n = await rows.count();
   const row = rows.last();
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
   await hold(row);
   await cdp.detach();
-  await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
   await menu.getByTestId('menu-remove-queue').click();
   await expect(rows).toHaveCount(n - 1);
   // Focus stays in Now Playing (TalkBack keeps its place), not back at the top of the page.

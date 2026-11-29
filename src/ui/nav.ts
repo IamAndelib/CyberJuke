@@ -85,12 +85,12 @@ export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */
 export const menuTrack = signal<Track | null>(null);
 
-/** The Up next list row the open menu was held on, if any: the menu offers Remove from queue for it. */
-export const menuQueued = signal<UpItem | null>(null);
+/** The Up next row the open menu was held on, if any: the menu offers Remove from queue for it (U3). */
+export const menuRow = signal<UpItem | null>(null);
 
-/** Opens `track`'s menu; `queued` when it was held on a list row of Now Playing's Up next. */
-export function openMenu(track: Track, queued: UpItem | null = null): void {
-  menuQueued.value = queued;
+/** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next. */
+export function openMenu(track: Track, row: UpItem | null = null): void {
+  menuRow.value = row;
   menuTrack.value = track;
 }
 /** Artist chooser (a track credits several artists), opened from Now Playing. */

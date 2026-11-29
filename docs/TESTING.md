@@ -54,6 +54,7 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 ## Queue and autoplay
 - [ ] Tap a track on Home. **Up next** shows similar songs (same artist or genre feel) as the radio's own, with no Autoplay heading; near their end more follow.
 - [ ] Play an album from an artist page. It plays in order, its suggestions already under Autoplay below it; after its last track they play.
+- [ ] Play an album, then ⋯ → **Play next** on two songs: Up next starts with the second, then the first, then the album's next song. ⋯ → **Add to queue** on a third: it goes after the album's last song, before the suggestions.
 - [ ] **Add to queue** two tracks, then start a different list: it replaces the whole queue, and your two queued tracks are gone.
 - [ ] In Up next, **Remove** a track, then tap **Undo**. It comes back in the same place.
 - [ ] Play an album and skip three songs. Now Playing's Queue shows **[+] Played · 3** above the playing song; tap it to open. Move a played song with ↑ ↓, remove one and tap **Undo** (it comes back in the same place), then ↓ on the last played song: it plays next. With **Repeat all**, the next lap plays the played songs in their new order. With **Shuffle** on, played songs show only ✕.
