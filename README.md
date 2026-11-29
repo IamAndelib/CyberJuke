@@ -51,7 +51,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 - **Gapless playback** (on by default): the next track is readied while this one plays, so they follow without a pause. Off, it loads only when this one ends, so a skip costs little data.
 - **Picks up where you left off**: the app opens on what you last played, paused at the same spot, even after Android stopped it.
 - **Update notices** (off until you turn them on): Settings → Updates checks for a new release once a day (or when you tap Check now) and shows it in Settings with a download link. Installs from F-Droid update through F-Droid instead.
-- **Now Playing**: seek, shuffle, repeat, like, synced lyrics, share, "Playing from …", and the whole queue: what played (folded under [+] Played), the playing song and what's next, each one movable, removable and a tap away.
+- **Now Playing**: seek, shuffle, repeat, like, synced lyrics, share, "Playing from …", and Up next, the whole queue in one list: what played, the playing song and what's next (movable), each one removable and a tap away, with an Autoplay switch above the suggestions.
 - **"Posted by @user"** opens the original post on Cyberspace, so you can see what the poster wrote and reply.
 - **Undo** for unlike, unfavourite, removing from Up next, adding a song to a playlist or taking one out, removing a local folder, and clearing history or recent searches. Any message at the bottom can be swiped away, left or right.
 - **NSFW** posts are hidden unless you turn them on.

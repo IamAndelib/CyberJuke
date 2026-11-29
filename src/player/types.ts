@@ -6,14 +6,11 @@ import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
-/** The queue's parts: what played, then Up next's list songs and autoplay songs. */
-export type UpNextKind = 'played' | 'list' | 'autoplay';
-
 export interface UpNextItem {
   track: Track;
   /** Index in play order (what move/remove/skipTo take). */
   index: number;
-  /** An autoplay song (shown under "Autoplay"). */
+  /** An autoplay song (shown below the Autoplay row). */
   auto?: boolean;
 }
 
@@ -36,36 +33,18 @@ export interface UpItem {
   index: number;
 }
 
-export type UpRowKind = Exclude<UpNextKind, 'played'>;
-
-/** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */
-export interface UpRun {
-  kind: UpRowKind;
-  items: UpItem[];
+/** Up next's rows (U1): what played, oldest first, then what's next in play order; `autoplayAt` is where the Autoplay row goes. */
+export interface UpNextRows {
+  history: UpItem[];
+  upcoming: (UpItem & { auto: boolean })[];
+  /** The place in `upcoming` of the first autoplay song, else `upcoming.length`. */
+  autoplayAt: number;
 }
 
-/**
- * Up next's sections (C2): each row by its own kind, never by its place, each in play order;
- * the same rows as `runs`; and the track autoplay follows.
- */
-export interface UpNextSections {
-  list: UpItem[];
-  autoplay: UpItem[];
-  runs: UpRun[];
-  seed: Track | null;
-}
-
-export function sectionsOf(upNext: UpNextItem[], seed: UpNextSections['seed']): UpNextSections {
-  const out: UpNextSections = { list: [], autoplay: [], runs: [], seed };
-  for (const u of upNext) {
-    const item: UpItem = { track: u.track, index: u.index };
-    const kind = u.auto ? 'autoplay' : 'list';
-    out[kind].push(item);
-    const run = out.runs.at(-1);
-    if (run?.kind === kind) run.items.push(item);
-    else out.runs.push({ kind, items: [item] });
-  }
-  return out;
+export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous'>): UpNextRows {
+  const upcoming = s.upNext.map((u) => ({ track: u.track, index: u.index, auto: !!u.auto }));
+  const at = upcoming.findIndex((u) => u.auto);
+  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt: at < 0 ? upcoming.length : at };
 }
 
 /** The queue wants more (wantsMore): `left` tracks to go after the current one. */

@@ -3,10 +3,12 @@
 ## [Unreleased]
 
 ### Added
-- In a long queue, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
+- In a long Up next, an arrow button (like back to top) appears once you've scrolled down past the song playing; tap it to jump back up to it.
 - **Play next** in a song's ⋯ menu, above **Add to queue**, puts the song right after the one playing; songs you play next one after another play the last one first. With nothing playing, it plays the song.
 
 ### Changed
+- Up next has a sheet of its own: **Up next**, below the player's controls, opens it at the song playing, with the songs that played above it, dimmed, and what's next below. Now Playing shows just the player.
+- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings. An **Autoplay** row, with the same switch as Settings → Autoplay, sits above the suggestions, and a suggestion you add or play next joins your list. ↑ and ↓ work while shuffled too.
 - **Save queue as playlist** saves the whole queue, not only the 100 or so songs Up next shows.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
@@ -25,7 +27,7 @@
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
-- After you tap a suggestion in the queue and go back with Previous, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
+- After you tap a suggestion in the queue and go back with Previous, your list's songs stay your list's songs instead of turning into suggestions.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.

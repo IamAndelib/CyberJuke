@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { nextRepeat, nsfwAutoplayIds, wantsMore, type UpNextItem } from './types';
+import { nextRepeat, nsfwAutoplayIds, rowsOf, wantsMore, type UpNextItem } from './types';
 
 const t = (id: string, nsfw: boolean) => ({ id, nsfw }) as Track;
 
@@ -12,6 +12,21 @@ describe('wantsMore', () => {
     expect(wantsMore({ ahead: 40, autoAhead: 10, repeat: 'off', endless: false, autoplay: true })).toBe(false);
     expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'one', endless: true, autoplay: true })).toBe(false);
     expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', endless: false, autoplay: false })).toBe(false);
+  });
+});
+
+describe('rowsOf', () => {
+  /** Up next from kinds: l a list song, a an autoplay song, after the playing song at index 1. */
+  const up = (kinds: string): UpNextItem[] => [...kinds].map((k, i) => ({ track: t(`${k}${i}`, false), index: 2 + i, ...(k === 'a' && { auto: true }) }));
+
+  it('rowsOf puts the Autoplay row before the first autoplay song', () => {
+    const rows = rowsOf({ previous: [{ track: t('p', false), index: 0 }], upNext: up('llaa') });
+    expect(rows.history).toEqual([{ track: t('p', false), index: 0 }]);
+    expect(rows.upcoming.map((u) => [u.track.id, u.index, u.auto])).toEqual([['l0', 2, false], ['l1', 3, false], ['a2', 4, true], ['a3', 5, true]]);
+    expect(rows.autoplayAt).toBe(2);
+    // A list song moved below an autoplay song with ↓ stays where it was put.
+    expect(rowsOf({ previous: [], upNext: up('lal') }).autoplayAt).toBe(1);
+    expect(rowsOf({ previous: [], upNext: up('ll') }).autoplayAt).toBe(2);
   });
 });
 

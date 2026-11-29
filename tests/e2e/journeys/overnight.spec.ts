@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { clockStart, isFeedQuery, openNowPlaying, playOn, recordToasts, seedStorage, toastsSeen, tracksEndedIn, openLibrary } from '../../helpers';
+import { clockStart, isFeedQuery, openUpNext, playOn, recordToasts, seedStorage, toastsSeen, tracksEndedIn, openLibrary } from '../../helpers';
 import { UP_NEXT_MAX } from '../../../src/core/guards';
 
 /**
@@ -51,8 +51,9 @@ test('four hours of Liked, then autoplay: no message, the history pruned, the li
   // Up next shows the first UP_NEXT_MAX of what is to come, however long the queue (59 of the
   // list alone, and the autoplay picks behind them).
   await expect.poll(async () => (await queueState(page)).list.length).toBe(UP_NEXT_MAX);
-  await openNowPlaying(page);
+  await openUpNext(page);
   await expect(page.getByTestId('upnext-row')).toHaveCount(UP_NEXT_MAX);
+  await page.keyboard.press('Escape');
   await page.getByTestId('np-close').click();
   const queriesBefore = backend.queries.length;
 

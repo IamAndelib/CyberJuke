@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { holdInert, isHeldInert, releaseInert } from './inert';
 
-/** What sits behind a sheet: the app and, when it is up, Now Playing. */
-const BEHIND = '.app, .np';
+/** What sits behind a sheet: the app and, when they are up, Now Playing and its Up next. */
+const BEHIND = '.app, .np, .upnext-wrap';
 
 /**
  * A sheet that is modal for real while [open]:

@@ -496,9 +496,9 @@ test('Now Playing says where the music comes from; a list says so, with no count
   const from = page.getByTestId('np-from');
   // A Home tap: the feed it came from, no position; its radio's next songs are its own (S2).
   await expect(from).toHaveText('Playing from Home · Latest');
-  const radioNext = page.locator('[data-testid="upnext-row"][data-section="list"]').first();
-  await expect(radioNext).toBeVisible();
-  const next = (await radioNext.locator('.row-title').textContent())!.trim();
+  const ahead = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: { title: string }[]; autoplay: unknown[] } }).__cyberjukeQueue());
+  await expect.poll(async () => (await ahead()).list.length).toBeGreaterThan(0);
+  const next = (await ahead()).list[0].title;
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).toHaveText(next);
   await expect(from).toHaveText('Playing from Home · Latest');
@@ -517,7 +517,7 @@ test('Now Playing says where the music comes from; a list says so, with no count
   await expect(from).toHaveText(`Playing from ${genre}`);
   // After the list, a suggestion: just "Autoplay" (U3).
   await toListEnd(page);
-  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toBeVisible();
+  await expect.poll(async () => (await ahead()).autoplay.length).toBeGreaterThan(0);
   await page.getByTestId('np-next').click();
   await expect(from).toHaveText('Autoplay');
 });
