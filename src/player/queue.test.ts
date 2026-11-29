@@ -121,6 +121,17 @@ describe('MusicQueue', () => {
     expect(q.current).toBeNull();
   });
 
+  it("removeIds drops a pending Undo of a song it removes: a sign-out's members-only song can't come back", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(4, 'l'), 0);
+    const gone = q.remove(1);
+    const kept = q.remove(1); // l2
+    q.removeIds(new Set(['l1']));
+    expect(q.restore(gone)).toBe(false);
+    expect(q.restore(kept)).toBe(true);
+    expect(ids(q)).toEqual(['l0', 'l2', 'l3']);
+  });
+
   it('shuffles 1,500 songs on and off into a permutation, the current song in place', () => {
     const q = new MusicQueue<{ id: string }>();
     const list = range(1500, 'l');

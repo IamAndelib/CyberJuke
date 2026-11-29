@@ -288,9 +288,13 @@ export class MusicQueue<T extends { id: string }> {
     return true;
   }
 
-  /** Every entry with one of these ids goes, the current one too (then the next slides in). Returns whether the current entry changed. */
+  /**
+   * Every entry with one of these ids goes, the current one too (then the next slides in), and so does a
+   * pending Undo of one (a sign-out's members-only song can't come back). Returns whether the current entry changed.
+   */
   removeIds(ids: ReadonlySet<string>): boolean {
     const current = this.entries[this.i];
+    for (const [token, r] of this.removals) if (ids.has(r.item.id)) this.removals.delete(token);
     this.drop(this.entries.filter((e) => ids.has(e.item.id)));
     return this.entries[this.i] !== current;
   }

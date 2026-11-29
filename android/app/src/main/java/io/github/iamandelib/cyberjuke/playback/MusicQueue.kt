@@ -239,8 +239,14 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         original = original.map { if (it.key == e.key) e else it }
     }
 
-    /** Every entry with one of these ids goes, the current one too (then the next slides in). Returns how many went. */
-    fun removeIds(ids: Set<String>): Int = dropEntries(entries.filter { idOf(it.item) in ids })
+    /**
+     * Every entry with one of these ids goes, the current one too (then the next slides in), and so does a
+     * pending Undo of one (a sign-out's members-only song can't come back). Returns how many entries went.
+     */
+    fun removeIds(ids: Set<String>): Int {
+        removals.values.removeAll { idOf(it.item) in ids }
+        return dropEntries(entries.filter { idOf(it.item) in ids })
+    }
 
     /**
      * Our addition, for endless queues: keeps at most [keep] played autoplay entries, or played
