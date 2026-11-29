@@ -822,9 +822,10 @@ export function TrackMenu() {
   const add = (how: 'playNext' | 'addToQueue', said: string) => {
     if (!t) return;
     const playing = player.state.value.current;
-    const added = player[how]([t]);
+    // Said first, so a refusal (offline, Play next of an unsaved song) replaces it with why.
     if (playing) toast(said);
-    else void added.then(() => player.state.peek().current && toast('Playing'));
+    const added = player[how]([t]);
+    if (!playing) void added.then(() => player.state.peek().current && toast('Playing'));
     close();
   };
   return (

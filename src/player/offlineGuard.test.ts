@@ -151,7 +151,7 @@ describe('offlineGuard', () => {
     expect(refused).not.toHaveBeenCalled();
   });
 
-  it('offline, pausing, seeking, queue edits and settings still work', async () => {
+  it('offline, pausing, seeking, queue edits but Play next, and settings still work', async () => {
     const { inner, p, refused, offline } = setup({ queue: [track], index: 0, current: track, isPlaying: true });
     offline();
     await p.toggle(); // playing: a pause
@@ -159,14 +159,13 @@ describe('offlineGuard', () => {
     await p.seek(1000);
     await p.move(1, 2, 'b');
     await p.remove(1, 'b');
-    await p.playNext([track]);
     await p.addToQueue([track]);
     await p.setShuffle(true);
     await p.setRepeat('all');
     await p.setQuality('low');
     await p.setCrossfade(6000);
     await p.setGapless(false);
-    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.playNext, inner.addToQueue, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless]) {
+    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.addToQueue, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless]) {
       expect(c).toHaveBeenCalledTimes(1);
     }
     expect(refused).not.toHaveBeenCalled();
@@ -223,10 +222,29 @@ describe('offlineGuard', () => {
       await p[add]([b]);
       offline();
       await p[add]([a]);
-      await p[add]([b]);
-      expect(inner[add]).toHaveBeenCalledTimes(3);
+      expect(inner[add]).toHaveBeenCalledTimes(2);
       expect(inner.playList).not.toHaveBeenCalled();
       expect(refused).not.toHaveBeenCalled();
+    }
+  });
+
+  it('offline with something loaded, Play next adds only its saved songs and refuses as a list does when none is; Add to queue adds them all', async () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(t);
+    // Playing, or before native's first state (its queue may be a restored session).
+    for (const state of [{ queue: [track], index: 0, current: track, isPlaying: true }, { synced: false }]) {
+      const { inner, p, refused, offline } = setup(state, [a.ytId], [b.id]);
+      offline();
+      await p.playNext([c]);
+      expect(refused).toHaveBeenLastCalledWith('offline');
+      await p.playNext([b, c]);
+      expect(refused).toHaveBeenLastCalledWith('unsaved');
+      expect(inner.playNext).not.toHaveBeenCalled();
+      await p.playNext([b, a, c]);
+      expect(inner.playNext).toHaveBeenCalledExactlyOnceWith([a]);
+      await p.addToQueue([b, c]);
+      expect(inner.addToQueue).toHaveBeenCalledExactlyOnceWith([b, c]);
+      expect(refused).toHaveBeenCalledTimes(2);
+      expect(inner.playList).not.toHaveBeenCalled();
     }
   });
 
