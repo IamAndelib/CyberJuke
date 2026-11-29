@@ -460,6 +460,17 @@
       ]
     },
     {
+      "name": "removeIds autoOnly of the playing suggestion, its id ahead too: it goes and the next takes its place (NSFW off)",
+      "list": ["a"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s", "t", "s"], "auto": true },
+        { "op": "skipTo", "id": "s" },
+        { "op": "removeIds", "ids": ["s"], "autoOnly": true },
+        { "op": "expect", "entries": ["a", "t"], "current": "t", "autoIds": ["t"] }
+      ]
+    },
+    {
       "name": "a tap plays the copy ahead",
       "list": ["a", "b", "a", "c"],
       "start": 0,
