@@ -439,17 +439,11 @@ The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a t
 
 ---
 
-## Phase 2 · PR 3 `claude/play-next`: Play next and Add to queue in the menu
+## Phase 2 · PR 3 `claude/play-next` (stacked on `claude/flat-queue` until #169 merges): Play next and Add to queue in the menu
 
 ### Task 2.1: Bridge, players and menus
 
-**Carried from the PR #169 final review (do these here too, each with a test that fails without it):**
-- Q3 (Play next / Add to queue with nothing playing) resets the queue like a new list on both sides: shuffle flag off (native player flag too), `LIST_CONTEXT`, seed from the first song.
-- `NativeQueue.onPlaylistChanged` also compares the current id, not only the count; pin mirror's else-branch resync with a host that moves during an edit, or drop the branch if nothing can.
-- `index.ts`: clear `removedBy` when a new queue starts (bounded), and clear `removed` once a native restore resolves even if the state event lags.
-- Tests: one TS assertion that two seeds shuffle differently (the model uses its RNG); a shuffled variant of the trimHistory-shifts-Undo test (both sides); an assertion for the 1.4.0 (v1) corrupt `order` fallback in `LastSessionTest`; `webPlayer.test.ts` asserts the suggestion is there before ✕; `radio.spec.ts` ~:176 proves the queue held exactly the two plays.
-- `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
-- Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
+**Also in this task (parked from the #169 final review):** reword `JukePlayerPlugin.kt:757` (a tapped suggestion moves up to play next; a tapped list row makes the songs before it played), and rewrite CHANGELOG `[Unreleased]` line ~17's "A **Play next** comes later" now that it exists.
 
 **Files:**
 - `QueueCommands.kt` (`PLAY_NEXT` and `ADD_TO_QUEUE` replace `QUEUE_NEXT`), `PlaybackService.kt`, `JukePlayerPlugin.kt`
@@ -470,6 +464,17 @@ The PR-level reviews (web-reviewer, android-reviewer) found these. Each gets a t
   - With nothing playing, both start a list (Q3), and `offlineGuard` treats both as Add to queue did.
 - [ ] **Step 4: Run** `npm run check` and `npm run e2e`, and push for CI. Expected: PASS.
 - [ ] **Step 5: Commit and open the PR.** Commit `Now Playing: ⋯ has Play next and Add to queue` with a CHANGELOG line, then open the PR and drive CI to green.
+
+### Task 2.2: Follow-ups carried from the PR #169 final review
+
+Runs on `claude/play-next` after Task 2.1. Each item has a test that fails without it, and is its own commit. Kotlin RED/GREEN goes through CI, as before.
+
+- Q3 (Play next / Add to queue with nothing playing) resets the queue like a new list on both sides: shuffle flag off (native player flag too), `LIST_CONTEXT`, seed from the first song.
+- `NativeQueue.onPlaylistChanged` also compares the current id, not only the count; pin mirror's else-branch resync with a host that moves during an edit, or drop the branch if nothing can.
+- `index.ts`: clear `removedBy` when a new queue starts (bounded), and clear `removed` once a native restore resolves even if the state event lags.
+- Tests: one TS assertion that two seeds shuffle differently (the model uses its RNG); a shuffled variant of the trimHistory-shifts-Undo test (both sides); an assertion for the 1.4.0 (v1) corrupt `order` fallback in `LastSessionTest`; `webPlayer.test.ts` asserts the suggestion is there before ✕; `radio.spec.ts` ~:176 proves the queue held exactly the two plays.
+- `nativePlayer.ts:286-287`: drop the radio special case (a row tap passes `[t]` now).
+- Cosmetic in `MusicQueue.kt`: rename `restoreState`'s `entries` parameter.
 
 ---
 
