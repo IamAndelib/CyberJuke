@@ -92,9 +92,10 @@ internal interface QueueHost<T> {
  * Previous, a song's end, repeat's wrap) is the player's own over its playlist; [onTransition]
  * tells the model. Not thread-safe: call it on the player's thread.
  *
- * [settle] runs before Play next, Add to queue, Undo and a shuffle (a crossfade's incoming song
- * takes over first: Crossfader.settle); the other edits don't (✕, a move, the removals, a batch at
- * the end), so the crossfade drops or keeps the incoming song by itself. [changed] runs once after
+ * [settle] runs before Play next, Add to queue, Undo, a shuffle and ✕ on the playing song (a
+ * crossfade's incoming song takes over first: Crossfader.settle); the other edits don't (✕ on
+ * another song, a move, the removals, a batch at the end), so the crossfade drops or keeps the
+ * incoming song by itself. [changed] runs once after
  * an operation changed the playlist, however many timeline events its steps raised (a reorder is
  * at most two moves or two replaced ranges).
  */
@@ -189,8 +190,11 @@ internal class NativeQueue<T>(
     /** J3. */
     fun move(from: Int, to: Int): Unit = edit(Unit) { model.move(from, to) }
 
-    /** J2: ✕. Returns the Undo token, 0 for none. */
-    fun remove(index: Int): Long = edit(0L) { model.removeAt(index) }
+    /**
+     * J2: ✕. Returns the Undo token, 0 for none. Of the playing song mid-fade, the one fading in
+     * takes over first and plays on where it is (D15): the song removed is then a played one.
+     */
+    fun remove(index: Int): Long = edit(0L, settles = index == model.currentIndex) { model.removeAt(index) }
 
     /**
      * J2: Undo by [remove]'s token; false when it is unknown (a new list started since) or an
