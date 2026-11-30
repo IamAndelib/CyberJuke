@@ -72,6 +72,19 @@ describe('Settings (its own screen, opened from Home)', () => {
       expect(topEntry.value).toBeNull();
     }
   });
+
+  it('goes back to the tab and the page it was opened from, on Back, Android back or Escape', () => {
+    for (const switchTab of [true, false]) {
+      selectTab('library');
+      openGenrePage('Rock');
+      const page = topEntry.value;
+      openSettings();
+      expect(goBack(switchTab)).toBe(true);
+      expect(tab.value).toBe('library');
+      expect(topEntry.value).toBe(page);
+      popToRoot('library');
+    }
+  });
 });
 
 describe('canGoBack (Android back goes to the page only then)', () => {

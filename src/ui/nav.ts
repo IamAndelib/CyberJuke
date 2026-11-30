@@ -4,8 +4,9 @@
  *
  * Every tab has a root screen (Home, the Genres and Artists grids, Library, Signal Radio)
  * and a stack of pages pushed on top of it: artist, genre, album, "See all" and Search.
- * Settings is a screen of its own, opened from Home's top bar: shown like a tab without a
- * button in the tab bar (none is highlighted on it), left by any tab or by Back.
+ * Settings is a screen of its own, opened from Home's top bar (and Local, a toast): shown like
+ * a tab without a button in the tab bar (none is highlighted on it), left by any tab or by Back,
+ * which returns where it was opened.
  * A page opens in place on the current tab, from anywhere (Home, Search, Now Playing,
  * another artist), and Back pops it, returning exactly where you were. Visited tabs
  * stay mounted (App), so their scroll and artwork survive a tab switch.
@@ -302,15 +303,22 @@ export function openAlbumPage(album: AlbumRef): void {
   pushPage({ kind: 'album', album });
 }
 
-/** Settings, its own screen (Home's top bar button): no tab is highlighted while it shows. */
+/** The tab Settings was opened from: leaving it goes back there, to the page that was showing. */
+let settingsFrom: Tab = 'home';
+
+/**
+ * Settings, its own screen (Home's top bar button, Local's [Folders], a toast's Settings):
+ * no tab is highlighted while it shows.
+ */
 export function openSettings(): void {
   closeOverlays();
+  if (tab.value !== 'settings') settingsFrom = tab.value;
   tab.value = 'settings';
 }
 
-/** Leave Settings for Home, where it opens from (its Back arrow, Back, Escape). */
+/** Leave Settings for where it was opened from (its Back arrow, Back, Escape). */
 export function closeSettings(): void {
-  tab.value = 'home';
+  tab.value = settingsFrom;
 }
 
 /** "See all" grid of one shelf, over the artist page. */
@@ -446,7 +454,7 @@ export const canGoBack = computed(
 
 /**
  * Close the topmost thing: a sheet, then lyrics, then Now Playing, then the page on top
- * of the current tab, then Settings (to Home). With `switchTab` (Android back), a tab's
+ * of the current tab, then Settings (to where it was opened). With `switchTab` (Android back), a tab's
  * root other than Home goes back to Home. Returns false when there is nothing left to close.
  */
 export function goBack(switchTab = true): boolean {

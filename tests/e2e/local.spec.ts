@@ -1,5 +1,5 @@
 import { expect, musicFolder, test, type FakeLocalFolder } from '../fixtures';
-import { nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, saved, seedStorage, setOffline } from '../helpers';
+import { androidBack, nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, saved, seedStorage, setOffline } from '../helpers';
 
 /**
  * Local music (Settings → Local music, Library → Local) on the fake JukeLocal: the folder
@@ -124,6 +124,27 @@ test.describe('folders', () => {
     expect((await fake(page)).removed).toEqual([MUSIC.id]);
     await page.getByTestId('tab-library').click();
     await expect(page.getByTestId('lib-local')).toContainText('0 songs');
+  });
+});
+
+test.describe('a folder with no music', () => {
+  test.use({ localOptions: { folders: [musicFolder(0)] } });
+
+  test('[Folders] opens Settings, and its Back, or Android back, comes back to Local', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await expect(page.getByTestId('local-none')).toBeVisible();
+    await page.getByTestId('local-none-folders').click();
+    await expect(page.getByTestId('screen-settings')).toBeVisible();
+    await page.getByTestId('settings-back').click();
+    await expect(page.getByTestId('screen-local')).toBeVisible();
+    await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    await page.waitForTimeout(350); // past the double-tap guard
+    await page.getByTestId('local-none-folders').click();
+    await expect(page.getByTestId('screen-settings')).toBeVisible();
+    await androidBack(page);
+    await expect(page.getByTestId('screen-local')).toBeVisible();
   });
 });
 

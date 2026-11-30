@@ -27,6 +27,7 @@
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.
 - A song you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the song, as a tap on the page does, instead of starting a radio.
+- Back from Settings takes you to where you opened it, such as Library → Local after **[Folders]**, instead of always to Home.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
