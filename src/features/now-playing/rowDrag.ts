@@ -34,10 +34,12 @@ function runOf(li: HTMLElement): HTMLElement[] {
 
 /**
  * From a pointerdown on a row's handle: drags the row within its run, and calls `drop` with its new
- * place in the run when let go somewhere else. A drag swallows the click it would end in.
+ * place in the run when let go somewhere else. A drag swallows the click it would end in. One finger
+ * drags (the first); a drag cut short (the pointer cancelled or its capture lost, or the row gone from
+ * Up next, as when its song starts playing) ends where it started.
  */
 export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
   const handle = e.currentTarget as HTMLElement;
   const li = handle.closest('li');
   if (!li) return;
@@ -73,9 +75,11 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
     to = dropPlace(mids, from, mids[from] + dy);
     place(run, dy);
   };
+  const settle = () => run.forEach((r) => (r.style.transform = ''));
   // Near an edge the list scrolls, a frame at a time, until the finger moves away or lets go.
   const scroll = () => {
     frame = 0;
+    if (!li.isConnected) return cancel();
     if (!scroller) return;
     const box = scroller.getBoundingClientRect();
     const top = box.top + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
@@ -87,6 +91,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
   };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    if (!li.isConnected) return cancel();
     y = ev.clientY;
     if (!dragging && Math.abs(y - y0) < SLOP_PX) return;
     if (!dragging) {
@@ -96,25 +101,35 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
     layout();
     if (!frame) frame = requestAnimationFrame(scroll);
   };
-  const end = (ev: PointerEvent) => {
-    if (ev.pointerId !== e.pointerId) return;
-    handle.removeEventListener('pointermove', move);
-    handle.removeEventListener('pointerup', end);
-    handle.removeEventListener('pointercancel', end);
+  // On the window: the handle may leave the page mid-drag (its row re-rendered), and its events with it.
+  const listen = (on: boolean) => {
+    const set = on ? window.addEventListener.bind(window) : window.removeEventListener.bind(window);
+    set('pointermove', move);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) set(type, end);
+  };
+  /** The drag is over: no more scrolling or listening. Returns whether it was a drag rather than a tap. */
+  const stop = () => {
+    listen(false);
     cancelAnimationFrame(frame);
+    frame = 0;
     li.classList.remove('dragging');
-    if (!dragging) return;
+    return dragging;
+  };
+  const cancel = () => {
+    stop();
+    settle();
+  };
+  const end = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId || !stop()) return;
     // The click a mouse drag ends in is no tap.
     const swallow = (c: Event) => c.stopImmediatePropagation();
     handle.addEventListener('click', swallow, { capture: true, once: true });
     setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
-    const settle = () => run.forEach((r) => (r.style.transform = ''));
-    if (ev.type === 'pointerup' && to !== from) {
+    // Moved only when lifted somewhere else with its row still in Up next.
+    if (ev.type === 'pointerup' && to !== from && li.isConnected) {
       drop(to);
       setTimeout(settle, SETTLE_MS);
     } else settle();
   };
-  handle.addEventListener('pointermove', move);
-  handle.addEventListener('pointerup', end);
-  handle.addEventListener('pointercancel', end);
+  listen(true);
 }

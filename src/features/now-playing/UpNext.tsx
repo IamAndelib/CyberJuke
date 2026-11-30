@@ -233,6 +233,11 @@ export function UpNext() {
     removeWithUndo(it);
     return true;
   };
+  /** A drag let go at `to`'s place: moved there unless Up next changed under it (either row is elsewhere now). */
+  const dropAt = (it: UpItem, to: UpItem, kind: Kind) => {
+    const q = player.state.peek().queue;
+    if (q[it.index]?.id === it.track.id && q[to.index]?.id === to.track.id) moveRow(it, to, kind, null);
+  };
   /** ↑ ↓ on a focused handle: one place up or down its run, focus staying on the handle. */
   const onGripKey = (e: KeyboardEvent, it: UpItem, kind: Kind, items: UpItem[], k: number) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
@@ -271,7 +276,7 @@ export function UpNext() {
               <button
                 class="icon-btn upnext-grip"
                 aria-label={`Move ${it.track.title}`}
-                onPointerDown={(e) => dragRow(e, (to) => moveRow(it, items[to], kind, null))}
+                onPointerDown={(e) => dragRow(e, (to) => dropAt(it, items[to], kind))}
                 onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
                 onClick={() => openMenu(it.track, it)}
                 data-role="grip"

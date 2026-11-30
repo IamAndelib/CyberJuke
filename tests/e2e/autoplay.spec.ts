@@ -993,6 +993,74 @@ test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a 
   await expect(menu.getByTestId('menu-move-up')).toHaveCount(0);
 });
 
+/** A finger on `row`'s handle, moved down to `y1` in steps and held there; returns the CDP session to lift it with. */
+async function holdHandle(page: Page, row: Locator, y1: number) {
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await row.getByTestId('upnext-drag').boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y0 = b.y + b.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
+  for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * i) / 10, id: 1 }] });
+  return cdp;
+}
+
+/** After a drag: nothing is left of it (no row offset or raised), and the list stays where it is put. */
+async function dragGone(page: Page) {
+  await expect(page.locator('[data-testid="upnext-row"][style*="translate"]')).toHaveCount(0);
+  await expect(page.locator('.row.dragging')).toHaveCount(0);
+  const top = await page.locator('.np-scroll').evaluate(async (el) => {
+    el.scrollTop = 0;
+    await new Promise((r) => setTimeout(r, 500));
+    return el.scrollTop;
+  });
+  expect(top).toBe(0);
+}
+
+test("a drag cut short (the dragged song starts playing while held at the bottom edge) ends: nothing moves, the list doesn't scroll on (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const dragged = (await list.first().getAttribute('data-track-id'))!;
+  const second = (await list.nth(1).getAttribute('data-track-id'))!;
+  const cdp = await holdHandle(page, list.first(), page.viewportSize()!.height - 15);
+  await page.waitForTimeout(200);
+  // The song ends: the dragged row's song plays now, and its row leaves Up next under the finger.
+  await fakeYt(page, 'end');
+  await expect.poll(async () => (await queueState(page)).current?.id).toBe(dragged);
+  await page.waitForTimeout(300);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await dragGone(page);
+  await expect(list.first()).toHaveAttribute('data-track-id', second);
+});
+
+test("a second finger on another handle during a drag does nothing: only the first finger drags (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const before = await ids();
+  await list.nth(1).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const a = (await list.nth(1).getByTestId('upnext-drag').boundingBox())!;
+  const b = (await list.nth(3).getByTestId('upnext-drag').boundingBox())!;
+  const at = (l: typeof a, dy: number, id: number) => ({ x: l.x + l.width / 2, y: l.y + l.height / 2 + dy, id });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(a, 0, 1)] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(a, 0, 1), at(b, 0, 2)] });
+  // The first finger stays put; the second drags its row two places down.
+  for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(a, 0, 1), at(b, (2.4 * b.height * i) / 10, 2)] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expectStable(ids, 600);
+  expect(await ids()).toEqual(before);
+  await expect(page.locator('[data-testid="upnext-row"][style*="translate"]')).toHaveCount(0);
+});
+
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
   const titles = await playAlbum(page);
   const title = page.getByTestId('np-title');
