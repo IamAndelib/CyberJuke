@@ -143,6 +143,7 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
 
 **Previous and the end**
 - P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(4_999)`, because Media3 goes back while the position is at most that value.
+  - D25 (2026-11-30): the maintainer on the phone: "if i start an album from suppose song 5, the first 4 songs are inside played but they haven't been played. we need to fix this. inside played, only played songs will go." Each entry is *heard* once it has been the playing song; a new list starts with nothing heard, and the songs a tap jumps over are not heard. Previous goes to the nearest song heard before the playing one; with none, it restarts the song (the 5 s rule and repeat all's wrap from the first song stand), from the app, the notification and Bluetooth alike. A saved session keeps the flags; one saved before counts the songs before the playing one as heard.
 - P2. With repeat off and nothing more to load, playback stops on the last song.
 
 **Up next** (YouTube Music's flat list)
@@ -172,6 +173,7 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
   - Maintainer's decision (2026-11-30, D10): the playing row also gets the theme's pressed-row background, so it stands out in every theme.
   - Maintainer's decision (2026-11-30, D11): an endless queue with nothing ahead shows "Nothing queued. ⋯ → Play next plays a song next."; a list with Autoplay off shows no extra line, since the switch already says OFF.
   - D16 (2026-11-30): the maintainer asked for a fainter tint so the playing row's text passes AA in every theme, but no tint behind the text can (dim text is only 4.6:1 on the plain background in C64, Matrix and Bubblegum). Claude's call, delegated overnight: the playing row has no background; an accent outline, with its bar, the playing icon and the accent title, marks it instead. For the maintainer to confirm.
+- D25 (2026-11-30): **Played** shows only the songs heard before the playing one (see P1): every played queued song at its top, then the last 50 others. An album started at its 5th song shows nothing under Played until a song after it plays.
 - U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue).
 - U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29, D1: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
