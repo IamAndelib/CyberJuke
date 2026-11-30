@@ -55,6 +55,7 @@ export function Tracks({
   hideAlbum,
   showSaves,
   inLocal,
+  dimUnsaved,
   glow,
   chunkKey = null,
 }: {
@@ -70,6 +71,8 @@ export function Tracks({
   showSaves?: boolean;
   /** Library → Local's own list (see TrackRow). */
   inLocal?: boolean;
+  /** Liked: its songs not saved to play offline yet are faded (see TrackRow). */
+  dimUnsaved?: boolean;
   chunkKey?: string | null;
 }) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey);
@@ -78,7 +81,7 @@ export function Tracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} glow={glow} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} onPlay={play} />
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}

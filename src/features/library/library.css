@@ -148,6 +148,11 @@
 }
 
 /* Local's count, and its order on the right (Newest | A–Z, Most songs | A–Z). */
+/* Liked: how many of its tracks play offline, under its count. */
+.liked-offline {
+  margin: 0;
+  padding: 2px var(--gutter) 6px;
+}
 .local-order {
   display: flex;
   align-items: center;

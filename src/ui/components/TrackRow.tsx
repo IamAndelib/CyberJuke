@@ -144,6 +144,7 @@ export const TrackRow = memo(function TrackRow({
   hideAlbum,
   showSaves,
   inLocal,
+  dimUnsaved,
   glow: scope,
 }: {
   track: Track;
@@ -159,6 +160,8 @@ export const TrackRow = memo(function TrackRow({
   inLocal?: boolean;
   /** Show the post's save count (Most saved). */
   showSaves?: boolean;
+  /** Liked: a song not saved to play offline yet is faded online too (it still plays), unless it's the current one. */
+  dimUnsaved?: boolean;
 }) {
   // Only the row that becomes (or stops being) current re-renders on a track change,
   // and only the current row follows play/pause.
@@ -172,6 +175,7 @@ export const TrackRow = memo(function TrackRow({
   // has audio loaded (not the one the app reopened on, unless saved): other rows are dimmed, and
   // a tap says why (the player refuses it). Only the current row follows the player's state.
   const off = !online.value && !(isCurrent ? currentPlaysOffline.value : isSaved(track, savedOffline.value));
+  const unsaved = !!dimUnsaved && !isCurrent && !isSaved(track, savedOffline.value);
   const press = longPress(track);
   // The label names the row; its meta line (saves, members-only, genre, poster) describes it.
   const metaId = useId();
@@ -179,13 +183,13 @@ export const TrackRow = memo(function TrackRow({
   const album = local && !hideAlbum && track.album;
   const hasMeta = (local && !inLocal) || album || showSaves || track.membersOnly || (track.genre && !hideGenre) || track.by;
   return (
-    <li class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
+    <li class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off || unsaved ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
       <button
         class="row-main"
         aria-disabled={off || undefined}
         {...press}
         onClick={() => tapRow(track, () => onPlay(index))}
-        aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}`}
+        aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}${unsaved ? ', not saved to play offline' : ''}`}
         aria-describedby={hasMeta ? metaId : undefined}
         aria-current={isCurrent || undefined}
         data-testid="track-play"

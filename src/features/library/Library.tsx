@@ -30,6 +30,7 @@ import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, op
 import { list } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
+import { savedLiked } from '../../stores/savedOffline';
 
 const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
@@ -220,6 +221,24 @@ export function BrowseJukebox() {
   );
 }
 
+/**
+ * Under Liked's count: how many of its songs play offline, and when the rest are saved (Wi-Fi only, or with
+ * Download using mobile data on, any connection). Those not saved yet are faded below.
+ */
+function SavedLine() {
+  const n = likedShown.value.length;
+  const done = savedLiked.value.length;
+  const text =
+    done >= n
+      ? `All ${plural(n, 'track')} saved to play offline`
+      : `${done} of ${plural(n, 'track')} saved to play offline · the rest save ${settings.value.downloadOnMobileData ? "when you're online" : 'on Wi-Fi'}`;
+  return (
+    <p class="dim small liked-offline" data-testid="liked-offline">
+      {text}
+    </p>
+  );
+}
+
 /** Liked, its own page: Play and Shuffle, the songs. */
 /** Liked in the chosen order: newest likes first (as kept), or A–Z as its letters run. */
 const likedAZ = computed(() => groupAZ(likedShown.value, (t) => t.title).flatMap((sec) => sec.items));
@@ -242,15 +261,16 @@ export function LikedPage() {
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
           <OrderRow count={plural(tracks.length, 'track')} prefix="liked" first="newest" order={likedOrder as Signal<string>} />
+          <SavedLine />
         </>
       )}
       {tracks.length > 0 && az ? (
-        <SongsAZ tracks={tracks} ctx={LIKED_CTX} testid="liked-list" glow="liked" />
+        <SongsAZ tracks={tracks} ctx={LIKED_CTX} testid="liked-list" dimUnsaved glow="liked" />
       ) : (
       <div data-testid="liked-list">
         {tracks.length ? (
           <>
-            <Tracks tracks={tracks} ctx={LIKED_CTX} glow="liked" />
+            <Tracks tracks={tracks} ctx={LIKED_CTX} dimUnsaved glow="liked" />
             <div class="list-foot end">— end of tape —</div>
           </>
         ) : (
@@ -461,7 +481,7 @@ function AZSections<T>({ items, name, unknown = () => false, children }: { items
 }
 
 /** Songs A–Z under letters; a tap plays them all in this order. Rendered in chunks, the rest in idle time (the scroller reaches all of them). */
-function SongsAZ({ tracks, ctx, testid, inLocal, glow }: { tracks: Track[]; ctx: PlayContext; testid: string; inLocal?: boolean; glow?: string }) {
+function SongsAZ({ tracks, ctx, testid, inLocal, dimUnsaved, glow }: { tracks: Track[]; ctx: PlayContext; testid: string; inLocal?: boolean; dimUnsaved?: boolean; glow?: string }) {
   const { shown, sentinel, more } = useChunks(tracks.length, `${testid}:az`, undefined, { fill: true });
   const list = useRef({ tracks, ctx });
   list.current = { tracks, ctx };
@@ -480,7 +500,7 @@ function SongsAZ({ tracks, ctx, testid, inLocal, glow }: { tracks: Track[]; ctx:
             <AZHead letter={sec.letter} />
             <ul class="list">
               {sec.items.map((t, i) => (
-                <TrackRow key={t.id} track={t} index={from + i} inLocal={inLocal} glow={glow} onPlay={play} />
+                <TrackRow key={t.id} track={t} index={from + i} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} onPlay={play} />
               ))}
             </ul>
           </section>

@@ -341,3 +341,39 @@ test('Settings → Recent songs cache: 256 MB by default, three sizes sent to th
   await page.reload();
   await expect.poll(mobileData).toEqual([{ enabled: true }]);
 });
+
+test('Liked says how many of its tracks play offline, and dims the rest, also online, where they still play', async ({ page }) => {
+  await seedStorage(page, { 'CapacitorStorage.liked': LIKED });
+  await page.goto('/');
+  await openLibrary(page, 'liked');
+  const line = page.getByTestId('liked-offline');
+  const rows = page.getByTestId('liked-list').getByTestId('track-row');
+  await expect(rows).toHaveCount(3);
+  await expect(line).toHaveText('0 of 3 tracks saved to play offline · the rest save on Wi-Fi');
+  await saved(page, ['abcdefghij1', 'abcdefghij3']);
+  await expect(line).toHaveText('2 of 3 tracks saved to play offline · the rest save on Wi-Fi');
+  // The one not saved yet is faded, as offline, but still plays: it isn't disabled.
+  await expect(rows.nth(1)).toHaveClass(/\boff\b/);
+  await expect(rows.nth(0)).not.toHaveClass(/\boff\b/);
+  await expect(rows.nth(2)).not.toHaveClass(/\boff\b/);
+  const unsaved = rows.nth(1).getByTestId('track-play');
+  await expect(unsaved).not.toHaveAttribute('aria-disabled');
+  await expect(unsaved).toHaveAccessibleName('Play Track l2 by A, not saved to play offline');
+  await unsaved.click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Track l2');
+  // Playing, it isn't faded.
+  await expect(rows.nth(1)).not.toHaveClass(/\boff\b/);
+  // Elsewhere (Recently played) nothing is faded online.
+  await openLibrary(page, 'recent');
+  await expect(page.getByTestId('recent-list').getByTestId('track-row').first()).toBeVisible();
+  await expect(page.getByTestId('recent-list').locator('.row.off')).toHaveCount(0);
+
+  // With Download using mobile data on, they save on any connection.
+  await openSettings(page);
+  await page.getByTestId('mobile-data-toggle').click();
+  await openLibrary(page, 'liked');
+  await expect(line).toHaveText("2 of 3 tracks saved to play offline · the rest save when you're online");
+  await saved(page, ['abcdefghij1', 'abcdefghij2', 'abcdefghij3']);
+  await expect(line).toHaveText('All 3 tracks saved to play offline');
+  await expect(page.getByTestId('liked-list').locator('.row.off')).toHaveCount(0);
+});
