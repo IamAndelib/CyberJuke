@@ -313,11 +313,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             emit({ it.onRepeat(mode) })
         }
 
-        /** The crossfade's second player: this one's list, modes and the next track (PlaybackService.startIncoming). */
-        fun incoming() = FakePlayer().also { it.takeOver(this) }
+        /** The crossfade's second player: this one's list, modes and the track [at], else the next (PlaybackService.startIncoming). */
+        fun incoming(at: Int? = null) = FakePlayer().also { it.takeOver(this, at) }
 
-        /** PlaybackService.bringInStep: [old]'s list, around [old]'s next track, and its modes; nobody listens yet. */
-        fun takeOver(old: FakePlayer) {
+        /** PlaybackService.bringInStep: [old]'s list, around the track [at], else [old]'s next, and its modes; nobody listens yet. */
+        fun takeOver(old: FakePlayer, at: Int? = null) {
             ids.clear()
             ids.addAll(old.ids)
             kinds.clear()
@@ -327,8 +327,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             shipped.addAll(kinds)
             uids.clear()
             uids.addAll(old.uids)
-            // The next track, wrapping under repeat all (crossfadeTarget online: the player's nextMediaItemIndex).
-            current = nextIndex(old.current, old.repeat)
+            // Else the next track, wrapping under repeat all (crossfadeTarget online: the player's nextMediaItemIndex).
+            current = at ?: nextIndex(old.current, old.repeat)
             shuffle = old.shuffle
             repeat = old.repeat
         }
@@ -591,7 +591,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
         /** PlaybackService.handOver: [next], in step, becomes the player and hears of its track as of a jump. */
         fun handOver(next: FakePlayer) {
-            next.takeOver(player)
+            next.takeOver(player, offlineNext())
             player.listener = null
             next.listener = listener
             player = next
