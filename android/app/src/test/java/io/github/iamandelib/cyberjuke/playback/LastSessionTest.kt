@@ -110,6 +110,15 @@ class LastSessionTest {
     }
 
     @Test
+    fun aSongsRadioComesBackAsOne() {
+        // D28: its mode says Autoplay decides whether it keeps going; its songs are list songs, as any endless queue's.
+        val o = JSONObject(session(3, 0).encode()).put("mode", "song").put("label", "Search")
+        val s = LastSession.decode(o.toString())!!
+        assertEquals("Search" to "song", s.context)
+        assertEquals(listOf(false, false, false), s.entries.map { it.auto })
+    }
+
+    @Test
     fun aRadioFileFrom140ComesBackAsTheRadiosOwnSongs() {
         // 1.4.0 tagged a radio's songs autoplay's; an endless queue has none (S2), so Undo brings one back.
         val s = LastSession.decode(v1File(listOf("l", "a", "a"), index = 0, shuffle = false, order = null, mode = "radio"))!!

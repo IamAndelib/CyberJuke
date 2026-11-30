@@ -1,15 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { nextRepeat, sectionsOf, wantsMore } from './types';
+import { endless, nextRepeat, sectionsOf, wantsMore, type PlayContext } from './types';
+
+const STATION: PlayContext = { label: 'Signal Radio · CIPHER', mode: 'radio' };
+const SONG: PlayContext = { label: 'Home · Latest', mode: 'song' };
+const LIST: PlayContext = { label: 'Liked', mode: 'list' };
 
 describe('wantsMore', () => {
   it('an endless queue loads at 5 or fewer ahead (A2); a list with Autoplay on keeps 10 suggestions ahead from its start (A1); repeat stops both (R2, R3)', () => {
-    expect(wantsMore({ ahead: 5, autoAhead: 0, repeat: 'off', endless: true, autoplay: false })).toBe(true);
-    expect(wantsMore({ ahead: 6, autoAhead: 0, repeat: 'off', endless: true, autoplay: true })).toBe(false);
-    expect(wantsMore({ ahead: 40, autoAhead: 0, repeat: 'off', endless: false, autoplay: true })).toBe(true);
-    expect(wantsMore({ ahead: 40, autoAhead: 10, repeat: 'off', endless: false, autoplay: true })).toBe(false);
-    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'one', endless: true, autoplay: true })).toBe(false);
-    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', endless: false, autoplay: false })).toBe(false);
+    expect(wantsMore({ ahead: 5, autoAhead: 0, repeat: 'off', ctx: STATION, autoplay: false })).toBe(true);
+    expect(wantsMore({ ahead: 6, autoAhead: 0, repeat: 'off', ctx: STATION, autoplay: true })).toBe(false);
+    expect(wantsMore({ ahead: 40, autoAhead: 0, repeat: 'off', ctx: LIST, autoplay: true })).toBe(true);
+    expect(wantsMore({ ahead: 40, autoAhead: 10, repeat: 'off', ctx: LIST, autoplay: true })).toBe(false);
+    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'one', ctx: STATION, autoplay: true })).toBe(false);
+    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', ctx: LIST, autoplay: false })).toBe(false);
+  });
+
+  it("D28: a song's radio keeps going only while Autoplay is on; a station and Home's Shuffle whatever the setting", () => {
+    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: true })).toBe(true);
+    expect(wantsMore({ ahead: 6, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: true })).toBe(false);
+    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: false })).toBe(false);
+    expect(wantsMore({ ahead: 6, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: false, reserve: true })).toBe(false);
+    expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', ctx: STATION, autoplay: false })).toBe(true);
+    // Still endless with Autoplay off: Repeat goes off ↔ one (R1).
+    expect(endless(SONG)).toBe(true);
   });
 });
 

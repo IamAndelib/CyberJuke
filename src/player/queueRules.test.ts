@@ -74,6 +74,9 @@ function run(c: Case, seed: number) {
       case 'dropAuto':
         q.dropAuto();
         break;
+      case 'dropList':
+        q.dropList();
+        break;
       case 'move':
         q.move(s.from as number, s.to as number);
         break;
@@ -111,7 +114,7 @@ function run(c: Case, seed: number) {
 }
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
-  it('is version 10', () => expect(rules.version).toBe(10));
+  it('is version 11', () => expect(rules.version).toBe(11));
   it('runs each seed with its own order: the model shuffles with the random numbers it is given', () => {
     const order = (seed: number) => {
       const q = new MusicQueue<{ id: string }>(seeded(seed));

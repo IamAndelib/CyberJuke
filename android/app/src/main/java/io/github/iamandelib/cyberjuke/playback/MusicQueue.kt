@@ -206,6 +206,9 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
     fun dropUpcomingAuto(): Int = dropEntries(entries.drop(currentIndex + 1).filter { it.auto })
 
+    /** Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs. Returns how many went. */
+    fun dropUpcomingList(): Int = dropEntries(entries.drop(currentIndex + 1).filter { it.kind == Kind.LIST })
+
     /**
      * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after
      * the current one. A move they put back keeps the lists as they were, so the adapter sees no change.

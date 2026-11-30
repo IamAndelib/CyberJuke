@@ -1231,10 +1231,11 @@ class PlaybackService : MediaSessionService() {
         autoplayEnabled = enabled
         PlayerPrefsStore.setAutoplay(this, enabled)
         lowKey = null
-        // A3: an endless queue is never touched, nor its radio's page on the way.
-        if (!enabled && !endless) {
+        // A3: a list's suggestions go, and a song's radio its similar songs (D28), with a radio page on the way;
+        // a station or Home's Shuffle is never touched.
+        if (!enabled && context?.second != "radio") {
             radio.stop()
-            queue.dropUpcomingAuto()
+            if (context?.second == "song") queue.dropUpcomingList() else queue.dropUpcomingAuto()
         }
         queueChanged()
     }
@@ -1357,13 +1358,13 @@ class PlaybackService : MediaSessionService() {
         likedSaver.check()
     }
 
-    /** The queue is endless (S2): context mode "radio", a song's radio, a station or Home's Shuffle. */
-    private val endless: Boolean get() = context?.second == "radio"
+    /** The queue is endless (S2): a station or Home's Shuffle (context mode "radio"), or a song's radio ("song"). */
+    private val endless: Boolean get() = Stations.endless(context?.second)
 
     /** The queue wants more songs now (A1, A2: [Stations.wantsMore]); with [reserve], up to the background's reserve. */
     private fun wantsMore(reserve: Boolean = false): Boolean {
         val p = player ?: return false
-        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, endless, autoplayEnabled, reserve)
+        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, context?.second, autoplayEnabled, reserve)
     }
 
     /**
@@ -1405,7 +1406,7 @@ class PlaybackService : MediaSessionService() {
             return
         }
         // R1: a session saved before endless queues lost repeat all may still have it.
-        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, s.context?.second == "radio")
+        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, Stations.endless(s.context?.second))
         restoring = true
         try {
             p.shuffleModeEnabled = s.shuffle
@@ -1893,7 +1894,7 @@ class PlaybackService : MediaSessionService() {
                         args.getInt(QueueCommands.ARG_START, 0),
                         args.getLong(QueueCommands.ARG_POSITION, 0L),
                         BridgeLimits.checkString(args.getString(QueueCommands.ARG_LABEL), "label") ?: "",
-                        if (args.getString(QueueCommands.ARG_MODE) == "radio") "radio" else "list",
+                        Stations.mode(args.getString(QueueCommands.ARG_MODE)),
                         args.getBoolean(QueueCommands.ARG_SHUFFLE, false),
                     )
                     QueueCommands.ACTION_ADD_AUTOPLAY -> addAutoplay(

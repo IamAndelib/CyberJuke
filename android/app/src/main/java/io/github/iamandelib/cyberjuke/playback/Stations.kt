@@ -3,8 +3,8 @@ package io.github.iamandelib.cyberjuke.playback
 import androidx.media3.common.Player
 
 /**
- * When a queue wants more songs: a list's suggestions, and an endless queue's next songs (a song's
- * radio, a Signal Radio station, Home's Shuffle all play on, whatever the Autoplay setting).
+ * When a queue wants more songs: a list's suggestions, and an endless queue's next songs (a Signal
+ * Radio station and Home's Shuffle play on whatever the Autoplay setting, a song's radio only while it is on, D28).
  * Pure: no Android classes, Media3's repeat constants only (inlined), so JVM tests load it (QueueInfoTest).
  */
 internal object Stations {
@@ -20,13 +20,19 @@ internal object Stations {
      */
     const val AUTOPLAY_RESERVE = 50
 
+    /** A context mode from the page or a saved session: "radio" (a station, Home's Shuffle), "song" (a song's radio, D28), else "list". */
+    fun mode(mode: String?): String = mode?.takeIf { it == "radio" || it == "song" } ?: "list"
+
+    /** S2: an endless queue ([mode] "radio" or "song"): its songs are list songs, and Repeat goes off, one, off (R1). */
+    fun endless(mode: String?): Boolean = mode == "radio" || mode == "song"
+
     /**
-     * The queue wants more (A1, A2), with repeat off only (R2, R3): an [endless] queue (context mode
-     * "radio": a song's radio, a station, Home's Shuffle) with [AUTOPLAY_LOW] or fewer [ahead] (with
-     * [reserve], below [AUTOPLAY_RESERVE]), whatever the Autoplay setting; a list with [autoplay] on and fewer than [AUTOPLAY_MIN_AHEAD]
-     * suggestions ahead, from its start (web player/types.ts wantsMore, the same rule).
+     * The queue wants more (A1, A2), with repeat off only (R2, R3): a station or Home's Shuffle ([mode]
+     * "radio") with [AUTOPLAY_LOW] or fewer [ahead] (with [reserve], below [AUTOPLAY_RESERVE]), whatever the
+     * Autoplay setting, and a song's radio ("song") the same while [autoplay] is on (D28); a list with [autoplay]
+     * on and fewer than [AUTOPLAY_MIN_AHEAD] suggestions ahead, from its start (web player/types.ts wantsMore, the same rule).
      */
-    fun wantsMore(ahead: Int, autoAhead: Int, repeatMode: Int, endless: Boolean, autoplay: Boolean, reserve: Boolean = false): Boolean =
+    fun wantsMore(ahead: Int, autoAhead: Int, repeatMode: Int, mode: String?, autoplay: Boolean, reserve: Boolean = false): Boolean =
         repeatMode == Player.REPEAT_MODE_OFF &&
-            if (endless) ahead < (if (reserve) AUTOPLAY_RESERVE else AUTOPLAY_LOW + 1) else autoplay && autoAhead < AUTOPLAY_MIN_AHEAD
+            if (mode == "radio" || (mode == "song" && autoplay)) ahead < (if (reserve) AUTOPLAY_RESERVE else AUTOPLAY_LOW + 1) else autoplay && autoAhead < AUTOPLAY_MIN_AHEAD
 }

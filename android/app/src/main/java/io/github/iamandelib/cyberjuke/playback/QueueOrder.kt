@@ -251,6 +251,9 @@ internal class NativeQueue<T>(
     /** A3: removes the autoplay songs still to come; returns how many went. */
     fun dropUpcomingAuto(): Int = edit(0) { model.dropUpcomingAuto() }
 
+    /** D28: removes a song's radio's similar songs still to come; returns how many went. */
+    fun dropUpcomingList(): Int = edit(0) { model.dropUpcomingList() }
+
     /** Songs after the playing one. */
     fun ahead(): Int = (model.entries.size - model.currentIndex - 1).coerceAtLeast(0)
 

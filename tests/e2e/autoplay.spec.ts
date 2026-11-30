@@ -17,7 +17,7 @@ interface QTrack {
   nsfw: boolean;
 }
 interface QState {
-  context: { label: string; mode: 'radio' | 'list' } | null;
+  context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
   current: QTrack | null;
   seed: QTrack | null;
   queued: QTrack[];
@@ -98,7 +98,7 @@ test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's 
   await expect(page.getByTestId('mini-title')).toHaveText(title);
 
   const q = await withMore(page);
-  expect(q.context?.mode).toBe('radio');
+  expect(q.context?.mode).toBe('song');
   expect(q.autoplay).toEqual([]);
   expect(q.seed?.title).toBe(title);
   const seed = q.seed!;
@@ -286,7 +286,7 @@ test("a Global result starts a Global radio: its pages are the radio's own songs
   await expect(page.getByTestId('mini-title')).toHaveText(title);
 
   const q = await withMore(page);
-  expect(q.context?.mode).toBe('radio');
+  expect(q.context?.mode).toBe('song');
   expect(q.autoplay).toEqual([]);
   expect(q.seed?.source).toBe('ytmusic');
   expect(q.list.every((t) => t.source === 'ytmusic')).toBe(true);
@@ -414,7 +414,7 @@ test('R1: starting a radio with Repeat all on turns it off, and the radio keeps 
   await page.getByTestId('np-close').click();
   await page.getByTestId('tab-home').click();
   await visible(page, 'track-play').nth(2).click();
-  await expect.poll(async () => (await queueState(page)).context?.mode).toBe('radio');
+  await expect.poll(async () => (await queueState(page)).context?.mode).toBe('song');
   await withMore(page);
   await openNowPlaying(page);
   await expect(repeat).toHaveAttribute('data-mode', 'off');
@@ -513,7 +513,7 @@ test("songs removed from a radio's Up next don't come back in its later songs", 
   expect(after.list.filter((t) => gone.includes(t.id))).toEqual([]);
 });
 
-test('With Autoplay off, a Home song still plays as its radio (S2, A3)', async ({ page }) => {
+test("With Autoplay off, a song tapped on Home or in Search plays alone and stops at its end; Home's Shuffle keeps going (D28)", async ({ page }) => {
   await start(page);
   await openSettings(page);
   await page.getByTestId('autoplay-toggle').click();
@@ -522,10 +522,56 @@ test('With Autoplay off, a Home song still plays as its radio (S2, A3)', async (
   const title = (await visible(page, 'track-title').nth(2).textContent())!.trim();
   await visible(page, 'track-play').nth(2).click();
   await expect(page.getByTestId('mini-title')).toHaveText(title);
-  const q = await withMore(page);
-  expect(q.context?.mode).toBe('radio');
+  const q = await expectStable(() => queueState(page), 1500);
+  expect(q.context?.mode).toBe('song');
   expect(q.seed?.title).toBe(title);
-  expect(q.autoplay).toEqual([]);
+  expect([...q.list, ...q.autoplay]).toEqual([]);
+  await openNowPlaying(page);
+  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
+  await expect(page.getByTestId('np-next')).toBeDisabled();
+  await page.getByTestId('np-close').click();
+
+  // A Global result: no radio asked for.
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('Night Owl');
+  await page.getByTestId('mode-global').click();
+  const results = page.getByTestId('global-results');
+  const found = (await results.getByTestId('track-title').first().textContent())!.trim();
+  await results.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText(found);
+  expect([...(await expectStable(() => queueState(page), 1500)).list]).toEqual([]);
+  expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(0);
+  await page.getByTestId('search-close').click();
+
+  // Home's Shuffle is what it says: it keeps going whatever the setting (S2).
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('shuffle-all').click();
+  await expect.poll(async () => (await queueState(page)).context?.mode).toBe('radio');
+  await openNowPlaying(page);
+  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  await expect(rows).toHaveCount(24);
+  await rows.nth(20).locator('.row-main').click();
+  await expect.poll(async () => (await queueState(page)).list.length, { message: 'more random songs' }).toBeGreaterThan(3);
+});
+
+test("Autoplay off while a song's radio plays: its similar songs go, the queued ones stay; on again, they load again (D28)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').nth(2).click();
+  await expect(page.getByTestId('mini-title')).toBeVisible();
+  await queueRow(page, 4);
+  const q = await withMore(page);
+  expect(q.queued).toHaveLength(1);
+  await openSettings(page);
+  const toggle = page.getByTestId('autoplay-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(async () => (await queueState(page)).list).toEqual([]);
+  expect((await queueState(page)).queued.map((t) => t.id)).toEqual(q.queued.map((t) => t.id));
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  const again = await withMore(page);
+  expect(again.seed?.id).toBe(q.seed?.id);
+  expect(again.autoplay).toEqual([]);
 });
 
 test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) => {

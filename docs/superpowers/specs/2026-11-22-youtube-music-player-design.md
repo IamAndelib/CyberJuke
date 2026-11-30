@@ -64,9 +64,9 @@ History is `entries[0 until current]`; there is no separate heard set.
 - S1. A list starts as `entries = original = list` and `current = tapped index`.
   - **Starting anything replaces the whole queue**, but the songs in Queued by you stay next (QB3, D20).
   - A new queue starts with shuffle off (Metrolist's default `persistentShuffleAcrossQueues = false`), unless it was started with a Shuffle button. Then it starts on a random song with shuffle on (SH1).
-- S2. **Endless queues** use context mode `radio`, and the Autoplay setting doesn't apply to them. Their songs are list songs.
-  - These are: a song tapped on Home (Latest, Most saved, a genre's feed) or in Search (Jukebox or Global), a Signal Radio station, and Home's Shuffle.
+- S2. **Endless queues** use context mode `radio` (a Signal Radio station, Home's Shuffle) or `song` (a song tapped on Home, in Latest, Most saved or a genre's feed, or in Search, Jukebox or Global). Their songs are list songs.
   - They play the song (or a station round, or 25 random songs) and keep loading more.
+  - The Autoplay setting doesn't apply to a station or Home's Shuffle. A song (`song`) keeps going with similar songs only while Autoplay is on; with it off, it plays alone (D28).
   - Everything else is mode `list`: album, playlist, genre page, artist, Liked, Recently played, Local, Here search.
 
 **Shuffle** (Metrolist `toggleShuffle`, **legacy**, its default)
@@ -135,8 +135,9 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
   - Another batch loads when fewer than 10 suggestions are left ahead.
   - Jukebox suggestions come from the cached catalog; a Global song's suggestions are its radio.
 - A2. **Endless queues, with repeat off:** the next 25 list songs (the radio, the station's next round, more random songs) load when 5 or fewer songs are left after the playing one (InnerTune).
-- A3. **Turning Autoplay off** removes the upcoming autoplay songs and loads none. It never touches an endless queue.
-  - Maintainer's decision (2026-11-30, D17): Settings → Autoplay says "A song you tap on Home or in Search, a station and Home's Shuffle always keep going." (Claude made it "Home's Shuffle" overnight: a Shuffle on Liked, an album or a playlist starts a list.), not "A radio or a station".
+- A3. **Turning Autoplay off** removes the upcoming autoplay songs and loads none. It never touches a station or Home's Shuffle. On a song's radio (`song`) it removes the upcoming similar songs (its list songs; the queued songs stay), and turning it on again loads them again (D28).
+  - Maintainer's decision (2026-11-30, D17): Settings → Autoplay says "A song you tap on Home or in Search, a station and Home's Shuffle always keep going." (Claude made it "Home's Shuffle" overnight: a Shuffle on Liked, an album or a playlist starts a list.), not "A radio or a station". D28 replaced the song's part.
+  - D28 (2026-12-01): the maintainer: "Autoplay off means off." A song tapped on Home or in Search plays just that song (and anything Queued by you) with Autoplay off, and keeps going with similar songs with it on. Signal Radio stations and Home's Shuffle still keep going whatever the setting, since that is what they are. The new context mode `song` tells a song's radio apart (bridge, last session and the shared spec's `dropList` op). Settings → Autoplay says "Off: a track you tap plays alone, and lists stop at their end. Stations and Home's Shuffle always keep going." Up next's heading over a song's radio's songs reads "Next: similar tracks", and its "Autoplay is off." line has a [Turn on] link.
 
 **Previous and the end**
 - P1. Previous restarts the song if 5 s or more have played, or if it is the first song. Otherwise it goes back one. Under Repeat all, from the first song within 5 s, it wraps to the last. This is Metrolist's 5 s; Media3's default is 3 s, set with `ExoPlayer.Builder.setMaxSeekToPreviousPositionMs(4_999)`, because Media3 goes back while the position is at most that value.

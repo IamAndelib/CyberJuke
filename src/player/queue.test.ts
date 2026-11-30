@@ -58,6 +58,18 @@ describe('MusicQueue', () => {
     expect(q.dropAuto()).toBe(0);
   });
 
+  it("D28: dropList, Autoplay off on a song's radio: its upcoming list songs go; the queued ones, the playing one and the played ones stay", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('a')], 0);
+    q.addBatch(range(3, 's'), false); // a s0 s1 s2
+    q.addToQueue([t('x')]); // a x s0 s1 s2
+    q.skipTo(2); // a s0 x s1 s2
+    expect(q.dropList()).toBe(2);
+    expect(ids(q)).toEqual(['a', 's0', 'x']);
+    expect(q.current?.id).toBe('s0');
+    expect(q.originalIds()).toEqual(['a', 's0', 'x']);
+  });
+
   it('takes no autoplay batch under repeat all, but still appends list songs', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);

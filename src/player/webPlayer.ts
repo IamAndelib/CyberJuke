@@ -202,7 +202,7 @@ export class WebPlayer implements Player {
   /** The queue wants more songs now (A1, A2); with `reserve`, up to the background's reserve. */
   private wantsMore(reserve = false): boolean {
     const q = this.q;
-    return !!q.current && wantsMore({ ahead: q.ahead, autoAhead: q.autoAhead, repeat: q.repeat, endless: endless(this.context), autoplay: this.autoplayOn, reserve });
+    return !!q.current && wantsMore({ ahead: q.ahead, autoAhead: q.autoAhead, repeat: q.repeat, ctx: this.context, autoplay: this.autoplayOn, reserve });
   }
 
   /** Inline, as native's queueLow: when the queue wants more, ask (once per state). */
@@ -508,8 +508,9 @@ export class WebPlayer implements Player {
 
   async setAutoplay(enabled: boolean): Promise<void> {
     this.autoplayOn = enabled;
-    // A3: an endless queue is never touched.
-    if (!enabled && !endless(this.context)) this.q.dropAuto();
+    // A3: a list's suggestions go, and a song's radio its similar songs (D28); a station or Home's Shuffle is never touched.
+    if (!enabled && this.context?.mode === 'song') this.q.dropList();
+    else if (!enabled && !endless(this.context)) this.q.dropAuto();
     this.publish();
   }
 

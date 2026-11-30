@@ -260,7 +260,7 @@ internal data class LastSession(
                     postUrl = t.str("postUrl"),
                     // 1.4.0's parts of Up next: queued by you ("q") stays queued, the list ("l") are list songs,
                     // and so is every song of an endless queue (S2), which 1.4.0 tagged autoplay's.
-                    auto = mode != "radio" && (if (v1) t.optString("k") == "a" else t.optBoolean("auto", false)),
+                    auto = !Stations.endless(mode) && (if (v1) t.optString("k") == "a" else t.optBoolean("auto", false)),
                     queued = if (v1) t.optString("k") == "q" else t.optBoolean("queued", false),
                     once = !v1 && t.optBoolean("once", false),
                     membersOnly = t.optBoolean("membersOnly", false),
@@ -283,7 +283,7 @@ internal data class LastSession(
                 shuffle = shuffle,
                 original = if (v1) null else order,
                 repeat = o.optInt("repeat", 0).takeIf { it in 0..2 } ?: 0,
-                context = if (label != null && (mode == "radio" || mode == "list")) label to mode else null,
+                context = if (label != null && mode != null && Stations.mode(mode) == mode) label to mode else null,
                 seedId = o.str("seedId"),
                 savedAtMs = o.optLong("savedAtMs", 0L),
                 offset = o.optInt("offset", 0).coerceAtLeast(0),

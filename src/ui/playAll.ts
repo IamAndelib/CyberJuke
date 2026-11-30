@@ -2,8 +2,9 @@
  * Every way the UI starts a list goes through here, with a play context saying where it came
  * from and how it continues:
  *  - 'radio', an endless queue (S2): a song tapped in a feed or results (Home, Most saved,
- *    Search, Global) plays as its radio, the rest of the list not queued; a station's round and
- *    Home's Shuffle play whole. Each keeps loading more, whatever the Autoplay setting;
+ *    Search, Global) plays as its radio (mode 'song'), the rest of the list not queued, and keeps
+ *    going only while Autoplay is on (D28); a station's round and Home's Shuffle play whole and
+ *    keep loading more, whatever the Autoplay setting;
  *  - 'list' for lists (Album, Liked, History, a genre, an artist, Play/Shuffle): the list in
  *    order, then with Autoplay on similar ones.
  */
@@ -13,9 +14,9 @@ import { playableNow, player, type PlayContext } from '../player';
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 export const list = (label: string): PlayContext => ({ label, mode: 'list' });
 
-/** A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone. */
+/** A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28). */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
-  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, ctx) : player.playList(tracks, i, ctx);
+  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }) : player.playList(tracks, i, ctx);
 }
 
 /**

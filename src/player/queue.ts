@@ -266,6 +266,11 @@ export class MusicQueue<T extends { id: string }> {
     return this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'auto'));
   }
 
+  /** Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs. Returns how many went. */
+  dropList(): number {
+    return this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'list'));
+  }
+
   /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
    * after the current one. Returns whether the queue changed: a move they put back is none.

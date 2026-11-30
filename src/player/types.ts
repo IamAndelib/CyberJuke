@@ -20,14 +20,15 @@ export interface UpNextItem {
 }
 
 /**
- * Where playback comes from (S2). `radio`, an endless queue (a song tapped in a feed or results, a
- * station, Home's Shuffle): its songs, and more of them as it runs low, whatever the Autoplay
- * setting. `list` (an album, Liked, a genre, Play/Shuffle): the list in order, then with Autoplay
- * on similar tracks. `label` is the source shown in Now Playing ("Home · Latest", "Liked", ...).
+ * Where playback comes from (S2). `radio`, an endless queue (a station, Home's Shuffle): its songs,
+ * and more of them as it runs low, whatever the Autoplay setting. `song`, a song tapped in a feed or
+ * results: its radio, endless too, but its similar songs come only while Autoplay is on (D28). `list`
+ * (an album, Liked, a genre, Play/Shuffle): the list in order, then with Autoplay on similar tracks.
+ * `label` is the source shown in Now Playing ("Home · Latest", "Liked", ...).
  */
 export interface PlayContext {
   label: string;
-  mode: 'radio' | 'list';
+  mode: 'radio' | 'song' | 'list';
 }
 
 /** What playList uses when no context is given. */
@@ -73,8 +74,8 @@ export interface QueueLow {
   seedId: string | null;
 }
 
-/** S2: an endless queue (a song's radio, a station, Home's Shuffle) keeps loading, whatever the Autoplay setting. */
-export const endless = (ctx: PlayContext | null): boolean => ctx?.mode === 'radio';
+/** S2: an endless queue (a song's radio, a station, Home's Shuffle): its songs are list songs, and Repeat goes off ↔ one (R1). */
+export const endless = (ctx: PlayContext | null): boolean => ctx?.mode === 'radio' || ctx?.mode === 'song';
 
 /** R1: an endless queue has no Repeat all, as most music apps offer it for albums and playlists only: it is off there (ModeButtons.allowedRepeat). */
 export const allowedRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (endless && mode === 'all' ? 'off' : mode);
@@ -97,12 +98,13 @@ const AUTOPLAY_MIN_AHEAD = 10;
 export const AUTOPLAY_RESERVE = UP_NEXT_MAX;
 
 /**
- * The queue wants more songs (A1, A2), with repeat off only (R2, R3): an endless queue near its end
- * (with `reserve`, below AUTOPLAY_RESERVE ahead), or a list with Autoplay on and fewer than 10
- * suggestions ahead, from its start (Stations.wantsMore, the same rule).
+ * The queue wants more songs (A1, A2), with repeat off only (R2, R3): a station or Home's Shuffle near
+ * its end (with `reserve`, below AUTOPLAY_RESERVE ahead), a song's radio too while Autoplay is on (D28),
+ * or a list with Autoplay on and fewer than 10 suggestions ahead, from its start (Stations.wantsMore, the same rule).
  */
-export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatMode; endless: boolean; autoplay: boolean; reserve?: boolean }): boolean {
-  return o.repeat === 'off' && (o.endless ? o.ahead < (o.reserve ? AUTOPLAY_RESERVE : AUTOPLAY_LOW + 1) : o.autoplay && o.autoAhead < AUTOPLAY_MIN_AHEAD);
+export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatMode; ctx: PlayContext | null; autoplay: boolean; reserve?: boolean }): boolean {
+  const feeds = o.ctx?.mode === 'radio' || (o.ctx?.mode === 'song' && o.autoplay);
+  return o.repeat === 'off' && (feeds ? o.ahead < (o.reserve ? AUTOPLAY_RESERVE : AUTOPLAY_LOW + 1) : o.autoplay && o.autoAhead < AUTOPLAY_MIN_AHEAD);
 }
 
 export interface PlayerState {

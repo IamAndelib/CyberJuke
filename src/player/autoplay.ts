@@ -8,6 +8,7 @@
  *    service runs Global radios itself, so they refill with the screen off);
  *  - a Signal Radio station playing: its next round (player/radio), all its tracks again;
  *  - Home's Shuffle (its label, shuffleLabel): more random songs from the same pool.
+ * A song's radio and a list's suggestions come only while Autoplay is on (D28, A1); a station and Home's Shuffle always.
  * Going to the background, an endless queue is topped up to AUTOPLAY_RESERVE ahead. Offline, only
  * songs saved on the phone (playable). The player decides whether they are suggestions
  * (a list) or the queue's own songs (endless, S2), and drops a batch it no longer wants.
@@ -49,6 +50,8 @@ export interface AutoplayDeps {
   signedIn: () => boolean;
   /** YouTube is backing us off (Y1): no Global requests. */
   blocked: () => boolean;
+  /** The Autoplay setting: a list's suggestions and a song's radio come only while it is on (A1, D28). */
+  autoplay: () => boolean;
   /** Track ids removed from Up next this session: never picked again. */
   removed?: () => ReadonlySet<string>;
   /** Whether a track can play now (offline: only saved ones); only those are picked. */
@@ -122,7 +125,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     // Up next shows the first 50 rows: past them, suggestions are undercounted, and the player drops a batch it doesn't want.
     const ahead = Math.max(e.left, s.upNext.length + lagging.length);
     const autoAhead = s.upNext.filter((u) => u.auto).length + lagging.length;
-    if (!wantsMore({ ahead, autoAhead, repeat: s.repeat, endless: endless(s.context), autoplay: true, reserve })) return;
+    if (!wantsMore({ ahead, autoAhead, repeat: s.repeat, ctx: s.context, autoplay: deps.autoplay(), reserve })) return;
     const add = async (tracks: Track[], round = false) => {
       const b: NonNullable<typeof batch> = { seedId: seed.id, tracks, at: now(), ...(round && { round }) };
       batch = b;
