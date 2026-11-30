@@ -698,7 +698,7 @@ test('in Now Playing an Undo message sits at the bottom, and Up next scrolls cle
   await expect(rows.nth(3)).toBeVisible();
   await rows.first().getByTestId('upnext-remove').click();
   const toast = page.getByTestId('toast');
-  await expect(toast).toContainText('Removed from queue');
+  await expect(toast).toContainText('Removed from Up next');
   const t = await box(toast);
   const vh = page.viewportSize()!.height;
   expect(vh - (t.y + t.height)).toBeLessThanOrEqual(30);

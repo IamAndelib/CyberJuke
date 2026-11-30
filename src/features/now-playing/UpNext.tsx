@@ -133,7 +133,8 @@ function saveQueue(): void {
 const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
 
 /**
- * Removes a queue row, with Undo: back at its places by the token the remove gave (J2). The
+ * Removes an Up next row, or the playing song, with Undo: back at its places by the token the remove gave (J2). Its
+ * message says what it left: "queue" is only ever the songs you queued (Queued by you), anything else is Up next. The
  * Undo goes once a new list or another track starts, when "back where it was" no longer means
  * anything.
  */
@@ -146,9 +147,10 @@ export function removeWithUndo(it: UpItem): void {
   // Removing the playing song plays the next one, else the one before (J2), which native shows a
   // moment later: the Undo stays while either plays.
   const after = it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current;
+  const queued = it.index !== s.index && s.upNext.some((u) => u.index === it.index && u.queued);
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
-  toast('Removed from queue', undefined, {
+  toast(queued ? 'Removed from queue' : 'Removed from Up next', undefined, {
     label: 'Undo',
     // The glow starts once the song is back, so a slow restore doesn't eat into it. A ✕ that removed
     // nothing (the queue had moved on: no token) has nothing to put back, and nothing glows.
@@ -269,7 +271,7 @@ export function UpNext() {
             ) : null}
             <button
               class="icon-btn"
-              aria-label={`Remove ${it.track.title} from queue`}
+              aria-label={`Remove ${it.track.title} from ${kind === 'queued' ? 'queue' : 'Up next'}`}
               onClick={(e) => {
                 const b = e.currentTarget;
                 const to = neighbour(b.closest('li')!);

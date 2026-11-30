@@ -164,9 +164,9 @@ test('Up next: autoplay rows reorder like the others (not with shuffle), and Rem
   expect(gap).toBeLessThan(300);
   await expect(rows).toHaveCount(before - 1);
   await expectStable(() => rows.count(), 400);
-  await expect(page.getByTestId('toast').filter({ hasText: 'Removed from queue' })).toHaveCount(1);
+  await expect(page.getByTestId('toast').filter({ hasText: 'Removed from Up next' })).toHaveCount(1);
   await expect(page.locator(`[data-testid="upnext-row"][data-track-id="${gone}"]`)).toHaveCount(0);
-  const t = page.getByTestId('toast').filter({ hasText: 'Removed from queue' });
+  const t = page.getByTestId('toast').filter({ hasText: 'Removed from Up next' });
   await expect(t).toBeVisible();
   await t.getByTestId('toast-action').click();
   // Back where it was: second in autoplay.
@@ -269,7 +269,7 @@ test('a tapped suggestion, then Previous: the album songs stay under the album, 
     await page.waitForTimeout(350); // past the double-tap guard
     await row.getByTestId('upnext-remove').click();
     await expect(rows).toHaveCount(order.length - 1);
-    await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+    await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
     await expect.poll(() => rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`))).toEqual(order);
   }
 });
@@ -359,7 +359,7 @@ test("Repeat all removes a list's suggestions and loads nothing (R2); Next moves
   const gone = (await listRows.first().getAttribute('data-track-id'))!;
   await listRows.first().getByTestId('upnext-remove').click();
   await expect(page.locator(`[data-testid="upnext-row"][data-track-id="${gone}"]`)).toHaveCount(0);
-  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
   await expect(listRows.first()).toHaveAttribute('data-track-id', gone);
 });
 
@@ -814,6 +814,10 @@ test('↑ ↓ move a queued song within Queued by you only, shuffled too; ✕ an
   await expect(queued.first().getByTestId('upnext-remove')).toBeVisible();
   const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(list.first().getByTestId('upnext-remove')).toBeVisible();
+  // ✕ says what it takes the song out of: your queue, or Up next.
+  await expect(queued.first().getByTestId('upnext-remove')).toHaveAccessibleName(`Remove ${t[1]} from queue`);
+  const listTitle = (await list.first().locator('.row-title').textContent())!.trim();
+  await expect(list.first().getByTestId('upnext-remove')).toHaveAccessibleName(`Remove ${listTitle} from Up next`);
   await expect(list.getByTestId('upnext-up')).toHaveCount(0);
   await expect(list.getByTestId('upnext-down')).toHaveCount(0);
   await page.waitForTimeout(350); // past the double-tap guard
@@ -940,7 +944,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   };
   // A suggestion in the queue (U3): Remove from queue, with Add to queue still there (it moves it, QB2).
   await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first());
-  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
   await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
   await page.locator('.sheet-cancel button').click();
@@ -951,6 +955,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   const row = rows.first();
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
   await hold(row);
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from queue');
   await menu.getByTestId('menu-remove-queue').click();
   await expect(rows).toHaveCount(0);
   // Focus stays in Now Playing (TalkBack keeps its place), not back at the top of the page.
@@ -988,6 +993,7 @@ test("Home's ⋯ on a song waiting under Queued by you offers Remove from queue 
   const menu = page.getByTestId('track-menu');
   await visible(page, 'track-more').nth(3).click();
   await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from queue');
   await menu.getByTestId('menu-remove-queue').click();
   await expect(menu).toBeHidden();
   await expect.poll(async () => (await queueState(page)).queued.map((t) => t.id)).toEqual([]);
@@ -1089,11 +1095,12 @@ test("Now Playing's ⋯ offers Remove from queue for the song playing: the next 
   await expect(title).toHaveText(q.current!.title);
   const menu = page.getByTestId('track-menu');
   await page.getByTestId('np-more').click();
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
   await menu.getByTestId('menu-remove-queue').click();
   // The next one plays (J2), and focus stays in Now Playing.
   await expect(title).toHaveText(q.list[0].title);
   await expect.poll(() => focusInNowPlaying(page)).toBe(true);
-  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
   // Back where it was and playing again, the rest after it as before.
   await expect(title).toHaveText(q.current!.title);
   expect((await queueState(page)).queue).toEqual(q.queue);
@@ -1172,7 +1179,7 @@ test("with no row left, ✕ or the menu's Remove from queue puts focus on the so
   await expect(rows).toHaveCount(0);
   await expect.poll(onTitle).toBe('np-title');
   // Back with Undo, then held and removed from its menu.
-  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
   await expect(rows.locator('.row-title')).toHaveText([titles[7]]);
   await rows.first().locator('.row-main').focus();
   const b = (await rows.first().locator('.row-main').boundingBox())!;
@@ -1207,7 +1214,7 @@ test('a held list row that starts playing while its menu is open: the menu close
   await fakeYt(page, 'end');
   await expect(page.getByTestId('np-title')).toHaveText(nextTitle);
   await expect(menu).toBeHidden();
-  await expect(page.getByTestId('toast').filter({ hasText: 'Removed from queue' })).toHaveCount(0);
+  await expect(page.getByTestId('toast').filter({ hasText: 'Removed from Up next' })).toHaveCount(0);
 });
 
 test.describe('the glow on a song just moved', () => {
@@ -1288,7 +1295,7 @@ test('Undo after ✕ in the queue: the song back in its place glows as a moved o
   await expect(auto.nth(9)).toBeVisible();
   const id = (await auto.nth(2).getAttribute('data-track-id'))!;
   await auto.nth(2).getByTestId('upnext-remove').click();
-  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
   await expect(auto.nth(2)).toHaveAttribute('data-track-id', id);
   await expect(glowing).toHaveCount(1);
   await expect(glowing).toHaveAttribute('data-track-id', id);

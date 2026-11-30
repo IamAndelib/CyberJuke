@@ -897,7 +897,7 @@ export function TrackMenu() {
                 }}
                 data-testid="menu-remove-queue"
               >
-                <Icon name="close" size={20} /> Remove from queue
+                <Icon name="close" size={20} /> {sec.queued.includes(removable) ? 'Remove from queue' : 'Remove from Up next'}
               </button>
             )}
             <button class="sheet-item" onClick={() => addToPlaylist(t)} disabled={!known} data-testid="menu-add-playlist">
