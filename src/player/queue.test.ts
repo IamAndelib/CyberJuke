@@ -109,6 +109,16 @@ describe('MusicQueue', () => {
     expect(ids(q)).toEqual(['l0', 'l1', 'q0', 'q1', 'q2']);
   });
 
+  it("a move the queued songs put back changes nothing: ↑ on the first list song after them, ↓ on the last of them (QB5)", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(3, 'l'), 0);
+    q.addToQueue([t('x'), t('y')]); // l0 x y l1 l2
+    expect(q.move(3, 2)).toBe(false);
+    expect(q.move(2, 3)).toBe(false);
+    expect(q.move(2, 1)).toBe(true);
+    expect(ids(q)).toEqual(['l0', 'y', 'x', 'l1', 'l2']);
+  });
+
   it('an empty list drops the queued songs too: it clears everything', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);

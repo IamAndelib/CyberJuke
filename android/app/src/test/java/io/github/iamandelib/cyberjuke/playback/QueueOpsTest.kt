@@ -113,6 +113,20 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aMoveTheQueuedSongsPutBackIsNoChange() {
+        // QB5: ↑ on the first list song after the queued ones, ↓ on the last of them; the run puts each back.
+        val r = rig(listOf("a", "b", "c"))
+        r.queue.addToQueue(listOf("x", "y")) // a x y b c
+        r.changes = 0
+        r.hostCalls = 0
+        r.queue.move(3, 2)
+        r.queue.move(2, 3)
+        assertEquals(0, r.changes)
+        assertEquals(0, r.hostCalls)
+        assertEquals(listOf("a", "x", "y", "b", "c"), r.player.ids)
+    }
+
+    @Test
     fun anEditThatChangesNothingMakesNoHostCall() {
         val r = rig((0 until 10).map { "t$it" }, start = 2)
         r.hostCalls = 0

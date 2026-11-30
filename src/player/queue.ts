@@ -252,10 +252,16 @@ export class MusicQueue<T extends { id: string }> {
     return this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'auto'));
   }
 
-  /** J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after the current one. */
-  move(from: number, to: number): void {
+  /**
+   * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
+   * after the current one. Returns whether the queue changed: a move they put back is none.
+   */
+  move(from: number, to: number): boolean {
+    const [entries, original] = [this.entries, this.original];
     this.reorder(from, to);
     this.keepQueuedNext();
+    if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
+    return this.entries !== entries;
   }
 
   /** MusicQueue.move: unshuffled, the move becomes the list order. */

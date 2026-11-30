@@ -457,8 +457,8 @@ export class WebPlayer implements Player {
   }
 
   async move(from: number, to: number, expectId?: string): Promise<void> {
-    if (this.holds(from, expectId)) this.q.move(from, to);
-    this.publish();
+    // A move the queued songs put back (QB5) changes nothing to show.
+    if (!this.holds(from, expectId) || this.q.move(from, to)) this.publish();
   }
 
   async remove(index: number, expectId?: string): Promise<number> {

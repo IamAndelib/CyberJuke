@@ -193,10 +193,18 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
     fun dropUpcomingAuto(): Int = dropEntries(entries.drop(currentIndex + 1).filter { it.auto })
 
-    /** J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after the current one. */
+    /**
+     * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after
+     * the current one. A move they put back keeps the lists as they were, so the adapter sees no change.
+     */
     fun move(from: Int, to: Int) {
+        val (before, listed) = entries to original
         reorder(from, to)
         keepQueuedNext()
+        if (entries == before) {
+            entries = before
+            original = listed
+        }
     }
 
     /** MusicQueue.move: unshuffled, the move becomes the list order. */
