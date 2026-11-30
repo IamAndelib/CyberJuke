@@ -126,6 +126,8 @@ History is `entries[0 until current]`; there is no separate heard set.
 
 **Up next** (YouTube Music's flat list)
 
+D18 (2026-11-30): after trying the Up next sheet on the phone, the maintainer wants Up next back as it was in #169: inside Now Playing, with the Played fold, the "Next from" and Autoplay headings, the count and the "Now playing" label. D4–D12 and D16 no longer apply. Kept: Play next, removing the playing song (D14, D15), and just "Autoplay" as the suggestion label (D1).
+
 ```
 Playing from  Rock · Jukebox      [Save queue as playlist]
   Song A                  (played, dimmed)
