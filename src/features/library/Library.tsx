@@ -217,7 +217,7 @@ export function LikedPage() {
     <Screen
       testid="screen-liked"
       title="Liked"
-      subtitle="Library"
+      subtitle={plural(tracks.length, 'track')}
       left={<BackButton testid="liked-back" />}
       scrollKey={`library:liked:${likedOrder.value}`}
       azScroller={az && tracks.length > 0 ? 'beside' : false}
@@ -257,7 +257,7 @@ export function RecentPage() {
     <Screen
       testid="screen-recent"
       title="Recently played"
-      subtitle="Library"
+      subtitle={plural(tracks.length, 'track')}
       left={<BackButton testid="recent-back" />}
       scrollKey="library:recent"
       right={
