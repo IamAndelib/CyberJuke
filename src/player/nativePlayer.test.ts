@@ -275,6 +275,14 @@ describe('NativePlayer: a session native restored after a restart', () => {
     expect('positionMs' in fake.plugin.setQueue.mock.calls[1][0]).toBe(false);
   });
 
+  it('clear sends an empty list (L4) and shows nothing loaded at once', async () => {
+    const p = new NativePlayer();
+    await p.playList([tr('A'), tr('B')], 0, { label: 'Liked', mode: 'list' });
+    await p.clear();
+    expect(fake.plugin.setQueue.mock.calls[1][0]).toMatchObject({ tracks: [], playWhenReady: false });
+    expect(p.state.value).toMatchObject({ current: null, queue: [], index: -1, isPlaying: false });
+  });
+
   it('names a restored MP3 from what native describes, with its cover; a bad link or cover is dropped', () => {
     const p = new NativePlayer();
     emit('tracks', {

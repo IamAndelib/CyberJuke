@@ -397,6 +397,14 @@ export class WebPlayer implements Player {
     await this.loadCurrent(true, true);
   }
 
+  async clear(): Promise<void> {
+    this.q.setList([], 0);
+    this.context = null;
+    this.seed = null;
+    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: 0 }]);
+    await this.loadCurrent(false);
+  }
+
   async play(): Promise<void> {
     if (!this.q.current) return;
     if (this.onMp3()) {

@@ -512,7 +512,7 @@ test('with reduced motion, the pinned header\u2019s long "<title> · <artist>" h
   expect(await from.locator('.marquee').evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace])).toEqual(['ellipsis', 'nowrap']);
 });
 
-test('swipe up on the mini player opens Now Playing; sideways does nothing', async ({ page }) => {
+test('swipe up on the mini player opens Now Playing; sideways, while it plays, does nothing', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   const mini = await box(page.getByTestId('mini-player'));
@@ -529,6 +529,48 @@ test('swipe up on the mini player opens Now Playing; sideways does nothing', asy
   await f.move(0, -80, 6);
   await f.end();
   await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+});
+
+test('paused, a sideways swipe on the mini player closes it, with Undo; once Undo is gone the session is cleared', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  const miniPlayer = page.getByTestId('mini-player');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  const toggle = page.getByTestId('mini-toggle');
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  const swipe = async (dx: number) => {
+    const m = await box(miniPlayer);
+    const f = await finger(page, m.x + m.width / 2, m.y + m.height / 2);
+    await f.move(dx, 4, 8);
+    await f.end();
+  };
+  // Playing: nothing.
+  await swipe(-200);
+  await expect(miniPlayer).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  // Paused: a short drag springs back; a long one closes it.
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-label', 'Play');
+  await swipe(40);
+  await expect(miniPlayer).toBeVisible();
+  await swipe(220);
+  await expect(miniPlayer).toHaveCount(0);
+  const toast = page.getByTestId('toast');
+  await expect(toast).toContainText('Player closed');
+  // Undo: back as it was, paused.
+  await toast.getByTestId('toast-action').click();
+  await expect(miniPlayer).toBeVisible();
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  await expect(toggle).toHaveAttribute('aria-label', 'Play');
+  const queue = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: unknown; queue: string[] } }).__cyberjukeQueue());
+  expect((await queue()).current).not.toBeNull();
+  // Closed again, and left: once its Undo is gone, nothing is loaded any more.
+  await swipe(-220);
+  await expect(miniPlayer).toHaveCount(0);
+  await expect(toast).toHaveCount(0, { timeout: 8000 });
+  await expect.poll(async () => (await queue()).queue).toEqual([]);
+  expect((await queue()).current).toBeNull();
+  await expect(miniPlayer).toHaveCount(0);
 });
 
 test('Next is off at the end of the queue in both players; repeat is a toggle; 48px targets; 12px text', async ({ page }) => {

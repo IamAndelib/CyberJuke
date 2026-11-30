@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { reducedMotion } from '../../core/motion';
 import { nowPlayingOpen } from '../nav';
-import { hasCurrent } from '../../player';
+import { playerShown } from '../playerShown';
 import { block } from '../../stores/block';
 import { dismissPlainToasts, dismissToast, holdToast, releaseToast, runToastAction, toasts } from '../../stores/toast';
 
@@ -47,7 +47,7 @@ export function Toasts() {
   const list = toasts.value;
   // Placed again when what's under a toast changes while it shows: Now Playing opens or
   // closes (Back closes it untouched), the mini player or a banner appears.
-  const under = [nowPlayingOpen.value, hasCurrent.value, block.banner.value, block.brokenBanner.value];
+  const under = [nowPlayingOpen.value, playerShown.value, block.banner.value, block.brokenBanner.value];
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!list.length || !box.current) return;

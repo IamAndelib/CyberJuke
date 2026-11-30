@@ -338,6 +338,14 @@ export class NativePlayer implements Player {
 
   play = () => JukePlayer.play();
   pause = () => JukePlayer.pause();
+  /** An empty list (L4): native drops everything, the queued songs too. Shown at once. */
+  async clear(): Promise<void> {
+    this.expect = null;
+    this.builtFrom = '';
+    const s = this.s.value;
+    this.s.value = { ...EMPTY_STATE, shuffle: s.shuffle, repeat: s.repeat };
+    await JukePlayer.setQueue({ tracks: [], startIndex: 0, playWhenReady: false, shuffle: false });
+  }
   /**
    * Shown at once (the position held where it is), so a quick second tap undoes the first
    * instead of repeating it before native's state comes back. Native's state is read back

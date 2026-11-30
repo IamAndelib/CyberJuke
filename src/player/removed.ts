@@ -17,6 +17,10 @@ export function withRemoved(p: Player): { player: Player; removed: ReadonlySet<s
         removedBy.clear();
         return p.playList(...a);
       },
+      clear: () => {
+        removedBy.clear();
+        return p.clear();
+      },
       remove: async (index, expectId) => {
         const id = p.state.peek().queue[index]?.id;
         const removal = await p.remove(index, expectId);

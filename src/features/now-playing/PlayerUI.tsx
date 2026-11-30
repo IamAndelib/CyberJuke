@@ -37,6 +37,7 @@ import { stationOfTrackId } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { addToQueue } from '../../ui/addToQueue';
+import { closePlayer, playerShown } from '../../ui/playerShown';
 import { hasAudio } from '../../core/guards';
 import { reducedMotion } from '../../core/motion';
 import { OFFLINE } from '../../core/offlineText';
@@ -132,30 +133,55 @@ function NextButton({ size, class: cls, testid }: { size: number; class: string;
 
 /** A swipe up this far on the mini player (more up than sideways) opens Now Playing. */
 const MINI_SWIPE_PX = 32;
+/** Paused, a sideways drag past this (or this share of its width, if more) closes the player (N1). */
+const MINI_CLOSE_PX = 96;
+const MINI_CLOSE_FRACTION = 0.35;
 
 /**
- * Swipe up on the mini player to open Now Playing (P11). Sideways swipes do nothing (no
- * next/previous: too easy to set off while scrolling). Passive listeners.
+ * Swipe up on the mini player to open Now Playing (P11). Sideways: while paused, the bar follows the
+ * finger and, let go far enough, the player closes (closePlayer, with Undo); while playing, nothing
+ * (no next/previous: too easy to set off while scrolling). Passive listeners.
  */
-function useSwipeUpToOpen(ref: { current: HTMLDivElement | null }): void {
+function useMiniSwipes(ref: { current: HTMLDivElement | null }): void {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     let start: { x: number; y: number } | null = null;
+    /** Paused and dragged sideways: how far. */
+    let side: number | null = null;
+    const place = (dx: number) => {
+      el.style.transform = dx ? `translateX(${dx}px)` : '';
+      el.style.opacity = dx ? String(Math.max(0.3, 1 - Math.abs(dx) / el.offsetWidth)) : '';
+    };
     const onStart = (e: TouchEvent) => {
       start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      side = null;
     };
     const onMove = (e: TouchEvent) => {
       if (!start) return;
       const dx = e.touches[0].clientX - start.x;
       const dy = e.touches[0].clientY - start.y;
-      if (Math.abs(dx) > MINI_SWIPE_PX && Math.abs(dx) > Math.abs(dy)) return void (start = null);
+      if (side == null && Math.abs(dx) > MINI_SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
+        if (playWanted.peek()) return void (start = null);
+        side = 0;
+      }
+      if (side != null) {
+        side = dx;
+        return place(dx);
+      }
       if (-dy >= MINI_SWIPE_PX && -dy > Math.abs(dx) * 1.5) {
         start = null;
         nowPlayingOpen.value = true;
       }
     };
-    const onEnd = () => (start = null);
+    const onEnd = (e: TouchEvent) => {
+      const dx = side;
+      start = null;
+      side = null;
+      if (dx == null) return;
+      place(0);
+      if (e.type === 'touchend' && Math.abs(dx) >= Math.max(MINI_CLOSE_PX, el.offsetWidth * MINI_CLOSE_FRACTION)) closePlayer();
+    };
     el.addEventListener('touchstart', onStart, { passive: true });
     el.addEventListener('touchmove', onMove, { passive: true });
     el.addEventListener('touchend', onEnd, { passive: true });
@@ -183,12 +209,12 @@ function MiniSub({ artist }: { artist: string }) {
 
 export function MiniPlayer() {
   const t = currentTrack.value;
-  return t ? <MiniBar track={t} /> : null;
+  return t && playerShown.value ? <MiniBar track={t} /> : null;
 }
 
 function MiniBar({ track: t }: { track: Track }) {
   const bar = useRef<HTMLDivElement>(null);
-  useSwipeUpToOpen(bar);
+  useMiniSwipes(bar);
   return (
     <div class="mini" ref={bar} data-testid="mini-player">
       <MiniProgress />

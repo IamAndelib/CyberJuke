@@ -32,6 +32,7 @@ describe('safePlayer', () => {
       play: vi.fn(async () => {}),
       pause: vi.fn(fail),
       toggle: vi.fn(fail),
+      clear: vi.fn(fail),
       next: vi.fn(fail),
       prev: vi.fn(fail),
       seek: vi.fn(fail),

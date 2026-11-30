@@ -1,7 +1,7 @@
 import { effect, useComputed } from '@preact/signals';
 import { memo } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
-import { hasCurrent } from '../player';
+import { playerShown } from '../ui/playerShown';
 import { BlockBanner } from '../ui/components/BlockBanner';
 import { OfflineLine } from '../ui/components/OfflineLine';
 import { Icon, type IconName } from '../ui/icons';
@@ -265,8 +265,8 @@ function useInertUnderNowPlaying(app: { current: HTMLElement | null }): void {
 
 export function App() {
   const cur = tab.value;
-  // Only whether something is loaded: playback itself never re-renders the app.
-  const hasPlayer = hasCurrent.value;
+  // Only whether the mini player shows: playback itself never re-renders the app.
+  const hasPlayer = playerShown.value;
   const topKind = useComputed(() => topEntry.value?.page.kind ?? null).value;
   // The search button shows over every page but Search and Settings.
   const showFab = cur !== 'settings' && topKind !== 'search';

@@ -13,6 +13,7 @@
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 - An album's page and a playlist's page have ⋯ by the title with **Add to queue**, which puts all its tracks under Queued by you, in order ("Added 12 tracks to queue"), and **Add to playlist**, which adds them all to another playlist or a new one, with **Undo**. On a playlist these come before Edit tracks, Rename and Delete playlist. Offline, Add to queue adds the saved tracks only.
 - **Liked** says how many of its tracks play offline, under its count: "38 of 40 tracks saved to play offline · the rest save on Wi-Fi" (or "when you're online" with **Download using mobile data** on), or "All 40 tracks saved to play offline". The tracks not saved yet are faded there, also online, so you can see what won't play without a connection; they still play when you tap them.
+- While paused, swipe the mini player sideways to close the player: the music stops for good, the notification goes, and the app no longer reopens on that song. **Undo** on the message ("Player closed") brings it back as it was. While a song plays, a sideways swipe does nothing, and swiping up still opens Now Playing.
 
 ### Changed
 - Tapping the song that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other song there does, and the song goes on from where it was instead of starting over. In the list it's playing from, the tap still opens Now Playing, or resumes it when paused.

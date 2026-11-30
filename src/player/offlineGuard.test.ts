@@ -17,6 +17,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     play: cmd(),
     pause: cmd(),
     toggle: cmd(),
+    clear: cmd(),
     next: cmd(),
     prev: cmd(),
     seek: cmd(),

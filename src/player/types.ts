@@ -179,6 +179,8 @@ export interface Player {
   play(): Promise<void>;
   pause(): Promise<void>;
   toggle(): Promise<void>;
+  /** Stop and forget the session: nothing loaded, the queue empty (native: an empty list, L4, which also ends the notification and the saved session). */
+  clear(): Promise<void>;
   next(): Promise<void>;
   prev(): Promise<void>;
   seek(positionMs: number): Promise<void>;
