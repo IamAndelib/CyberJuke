@@ -145,7 +145,10 @@ test('IPv4: Auto by default, sent to the player at start and on change, and kept
   await expect.poll(prefs).toEqual([{ ipv4: 'auto' }]);
   await openSettings(page);
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('screen-settings')).toContainText('Auto switches when IPv6 gets blocked.');
+  // Plain words: what to do and when, no IPv6 jargon.
+  const network = page.getByTestId('screen-settings').locator('section.card').filter({ has: page.locator('.card-title', { hasText: /^Network$/ }) });
+  await expect(network.locator('.setting-desc').first()).toHaveText('If tracks often fail to play, try Always.');
+  await expect(network).not.toContainText('IPv6');
   await page.getByTestId('ipv4-always').click();
   await expect(page.getByTestId('ipv4-always')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'false');

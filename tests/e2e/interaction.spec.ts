@@ -464,7 +464,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
   await expect(settings).toContainText("When a list ends, similar tracks keep playing. A track you tap on Home or in Search, a station and Home's Shuffle always keep going.");
-  for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'Auto switches when IPv6 gets blocked.']) {
+  for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }
   await toggle.click();

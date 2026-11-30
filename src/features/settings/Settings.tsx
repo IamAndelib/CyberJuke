@@ -680,7 +680,7 @@ export function Settings() {
         <div class="setting stack">
           <div class="setting-text">
             <div class="setting-name">IPv4</div>
-            <div class="setting-desc">Auto switches when IPv6 gets blocked.</div>
+            <div class="setting-desc">If tracks often fail to play, try Always.</div>
           </div>
           <div class="seg-grid three" role="radiogroup" aria-label="IPv4" onKeyDown={arrowChoice(IPV4_MODES, s.ipv4, (m) => updateSettings({ ipv4: m }))}>
             {IPV4_MODES.map((m) => (
