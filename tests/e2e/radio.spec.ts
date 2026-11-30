@@ -62,6 +62,20 @@ test('Now Playing\u2019s "On Signal Radio" opens the Radio tab at its station, f
   expect((await queueState(page)).context?.label).toBe('Signal Radio · CIRCUIT CRUSH');
 });
 
+test('a station song whose station is gone (liked before it went) says "On Signal Radio" as a plain line, not a box with nowhere to go', async ({ page }) => {
+  const gone = { id: 'sig:gone:abcdefghijk', ytId: 'abcdefghijk', title: 'Gone Station Song', artist: 'Lost Artist', genre: 'GONE FM', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [gone] });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Gone Station Song');
+  await openNowPlaying(page);
+  const line = page.getByTestId('np-signal');
+  await expect(line).toHaveText('On Signal Radio · GONE FM');
+  expect(await line.evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual(['P', 'none', true]);
+  await expect(page.getByRole('button', { name: /On Signal Radio/ })).toHaveCount(0);
+});
+
 test('the Radio tab lists both bands; tuning in plays the station and Now Playing says so', async ({ page }) => {
   await start(page);
   await openRadio(page);

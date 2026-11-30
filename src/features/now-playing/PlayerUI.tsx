@@ -642,7 +642,7 @@ function NowPlayingContent() {
           <SeekBar />
           <NpControls />
 
-          {/* Where the song comes from: a card that goes there (the post, Library → Local, its station), or for Global, which has no place to open, a caption. */}
+          {/* Where the song comes from: a card that goes there (the post, Library → Local, its station), or where there is no place to open (Global, a station that has gone), a caption. */}
           {isLocal(t) ? (
             <SourceCard text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`} to="open Local in Library" icon="folder" onOpen={openLocalList} testid="np-local" />
           ) : isGlobal(t) ? (
@@ -650,7 +650,7 @@ function NowPlayingContent() {
               From Global search
             </p>
           ) : isSignal(t) ? (
-            <SourceCard text={`On Signal Radio · ${t.genre}`} to="open the station on Radio" icon="radio" onOpen={() => showStationOf(t)} testid="np-signal" />
+            <SignalSource track={t} />
           ) : t.by && (
             <button class="np-post" onClick={() => openPost(t.postUrl)} data-testid="np-post">
               <span>
@@ -670,9 +670,17 @@ function NowPlayingContent() {
 }
 
 /** The Radio tab at a station song's station. */
-function showStationOf(t: Track): void {
-  const s = stationOfTrackId(t.id);
-  if (s) openStation(s.id);
+/** A station song's source: a card to its station on the Radio tab, or a plain line if that station has gone (one liked before). */
+function SignalSource({ track }: { track: Track }) {
+  const s = stationOfTrackId(track.id);
+  const text = `On Signal Radio · ${track.genre}`;
+  if (!s)
+    return (
+      <p class="np-source" data-testid="np-signal">
+        {text}
+      </p>
+    );
+  return <SourceCard text={text} to="open the station on Radio" icon="radio" onOpen={() => openStation(s.id)} testid="np-signal" />;
 }
 
 /** A card under the controls that opens where the song comes from; its name says where (`to`). */
