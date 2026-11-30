@@ -275,11 +275,15 @@ function JukeboxResults({ q }: { q: string }) {
     if (status === 'error') {
       return <CatalogError />;
     }
+    // Global needs no index: a typed query can be searched there meanwhile.
     return (
-      <div class="state" data-testid="search-indexing" role="status">
-        <span class="spinner big" aria-hidden="true" />
-        <div class="state-title">Indexing the Jukebox…</div>
-      </div>
+      <>
+        <div class="state" data-testid="search-indexing" role="status">
+          <span class="spinner big" aria-hidden="true" />
+          <div class="state-title">Indexing the Jukebox…</div>
+        </div>
+        {q.trim() && <Bridge q={q} />}
+      </>
     );
   }
   // Empty query: the whole Jukebox, newest first.

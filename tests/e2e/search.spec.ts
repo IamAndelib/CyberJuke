@@ -229,6 +229,21 @@ test.describe('Global behind a bot check', () => {
   });
 });
 
+test.describe('while the Jukebox is still indexing', () => {
+  test.use({ backendOptions: { delay: 6000 } });
+
+  test('a typed query offers Search globally under "Indexing the Jukebox…"', async ({ page }) => {
+    await page.goto('/');
+    await openSearch(page);
+    await page.getByTestId('search-input').fill('neon');
+    await expect(page.getByTestId('search-indexing')).toBeVisible();
+    await expect(page.getByTestId('search-bridge')).toHaveText('Search globally for “neon” →');
+    await page.getByTestId('search-bridge').click();
+    await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('global-results')).toBeVisible();
+  });
+});
+
 test('Here: search from a genre page is scoped to it; Home has no Here', async ({ page }) => {
   await page.goto('/');
   await openSearch(page);
