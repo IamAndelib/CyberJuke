@@ -174,10 +174,14 @@
     visibility 0s;
 }
 .np-scroll {
+  /* The pinned header's height (.np-head). */
+  --np-head-h: 60px;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior-y: none;
   padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  /* What gets focus or is scrolled to stops below the pinned header, not under it. */
+  scroll-padding-top: calc(var(--safe-top) + var(--np-head-h));
 }
 /* At the bottom, room for a message (Toasts.tsx) and the button back to the player under the last row (on the content: the button's dock ends the scroller). */
 .np-scroll > .upnext {

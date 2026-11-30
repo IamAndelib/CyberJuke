@@ -56,6 +56,9 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
     const el = row.querySelector<HTMLButtonElement>(`[data-role="${b}"]:not(:disabled)`);
     if (el) {
       el.focus({ preventScroll: true });
+      // From the keyboard, scrolled clear of the pinned header (the scroller's scroll-padding) if it moved
+      // under it. Not after a tap: the list mustn't shift under the finger between quick taps (M2).
+      if (el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest' });
       return true;
     }
   }
