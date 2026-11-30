@@ -269,6 +269,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** The list played to its end (PlaybackService: ENDED). */
         override var ended = false
 
+        /** Paused (Player.pause): a seek then doesn't start playback. */
+        var paused = false
+
+        override fun pause() {
+            paused = true
+        }
+
         /** moveItem calls so far. */
         var moves = 0
 
@@ -527,6 +534,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override fun seekTo(index: Int) = call(player.seekTo(index))
                 // Read before every edit: a state flag, not work on the playlist, so not counted.
                 override val ended get() = player.ended
+                override fun pause() = call(player.pause())
             },
             { it },
             kotlin.random.Random(seed),

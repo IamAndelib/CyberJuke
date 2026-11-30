@@ -105,6 +105,9 @@ internal interface QueueHost<T> {
 
     /** The player has ended (Player.STATE_ENDED); masked at once after an edit, as Media3 resolves it. */
     val ended: Boolean
+
+    /** Pauses (Player.pause): a seek after it doesn't start playback. */
+    fun pause()
 }
 
 /**
@@ -301,7 +304,8 @@ internal class NativeQueue<T>(
         val at = model.currentIndex
         val same = { model.entries === before && model.currentIndex == at }
         // An edit that changed nothing (a move onto itself, nothing to remove) costs the host nothing.
-        val r = quiet { op().also { if (!same()) mirror(before, before.getOrNull(at)?.key) } }
+        val ended = host.ended
+        val r = quiet { op().also { if (!same()) mirror(before, before.getOrNull(at)?.key, ended) } }
         if (!same()) changed()
         return r
     }
@@ -313,13 +317,15 @@ internal class NativeQueue<T>(
      * item, and an edit removes or replaces it only when the model does. A song's end reaches the
      * model before any edit (Media3 tells the listeners as the player moves on: [onTransition]).
      * Media3 ends, on the first item, when the playing one goes with none to play after it (the last,
-     * or under repeat one: removeMediaItemsInternal), so the model's is sought then too.
+     * or under repeat one: removeMediaItemsInternal), so the model's is sought then too. A list that
+     * had [ended] before the edit (it played out) doesn't start again by itself: paused at its start.
      */
-    private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
+    private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?, ended: Boolean) {
         val after = model.entries
         if (after !== before) mirrorItems(before, after, playing)
         val now = after.getOrNull(model.currentIndex) ?: return
         if (now.key == playing || (host.currentIndex == model.currentIndex && !host.ended)) return
+        if (ended) host.pause()
         host.seekTo(model.currentIndex)
     }
 

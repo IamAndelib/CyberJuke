@@ -53,6 +53,8 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override val ended: Boolean get() = p.playbackState == Player.STATE_ENDED
 
+    override fun pause() = p.pause()
+
     /**
      * [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set
      * for [kind], and its MediaItem tag ([itemTagOf]).

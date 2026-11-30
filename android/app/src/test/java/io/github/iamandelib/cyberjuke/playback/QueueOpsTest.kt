@@ -178,6 +178,19 @@ class QueueOpsTest {
     }
 
     @Test
+    fun removingTheLastSongOfAListThatHadEndedLeavesTheOneBeforePausedAtItsStart() {
+        // The list played out (repeat off): removing its last song doesn't start the one before by itself.
+        val r = rig(listOf("a", "b"), start = 1)
+        r.player.nextAuto()
+        assertTrue(r.player.ended)
+        r.queue.remove(1)
+        assertEquals("a", r.playing)
+        assertFalse(r.player.ended)
+        assertTrue(r.player.paused)
+        r.assertInStep()
+    }
+
+    @Test
     fun offlinePreviousFromAControllerGoesToTheNearestSavedSongBeforeElseRestarts() {
         // A list started at c; b isn't saved: Previous goes to a, as Next goes to the next saved song.
         val r = rig(listOf("a", "b", "c", "d"), start = 2)
