@@ -39,10 +39,10 @@ export interface NativeState {
    */
   upNextIndex: number[];
   /**
-   * Played: the indices before `index` of the songs heard (D25), oldest first: every played queued song (QB4) and the
-   * last 50 others. Absent from older natives: none.
+   * Where repeat all's wrap goes: the first index that isn't a played queued song but the playing one
+   * (QB4: the wrap leaves those out). Absent from older natives: 0.
    */
-  prevIndex?: number[];
+  wrapIndex?: number;
   /** The context the current list was started with (C2), null before the first. */
   context: { label: string; mode: 'radio' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */

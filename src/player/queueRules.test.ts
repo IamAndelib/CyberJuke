@@ -88,7 +88,7 @@ function run(c: Case, seed: number) {
         if ('current' in s) expect(q.current?.id ?? null).toBe(s.current);
         if ('index' in s) expect(q.index).toBe(s.index);
         if ('entries' in s) expect(q.items.map((x) => x.id)).toEqual(s.entries);
-        if ('history' in s) expect(q.previousIndices().map((i) => q.items[i].id)).toEqual(s.history);
+        if ('history' in s) expect(q.items.slice(0, Math.max(0, q.index)).map((x) => x.id)).toEqual(s.history);
         if ('upNext' in s) expect(upNext).toEqual(s.upNext);
         if ('upNextStartsWith' in s) {
           const want = s.upNextStartsWith as string[];
@@ -111,7 +111,7 @@ function run(c: Case, seed: number) {
 }
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
-  it('is version 9', () => expect(rules.version).toBe(9));
+  it('is version 10', () => expect(rules.version).toBe(10));
   it('runs each seed with its own order: the model shuffles with the random numbers it is given', () => {
     const order = (seed: number) => {
       const q = new MusicQueue<{ id: string }>(seeded(seed));

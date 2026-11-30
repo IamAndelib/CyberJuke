@@ -19,11 +19,11 @@ import {
   player,
   playWanted,
   positionSample,
-  previousTracks,
   repeatMode,
   shuffleOn,
   upNextSections,
   waitingForNetwork,
+  type UpItem,
 } from '../../player';
 import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
@@ -46,7 +46,7 @@ import { OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
-import { ToPlaying, UpNext, removeWithUndo } from './UpNext';
+import { ToPlaying, UpNext, refocusAfterMenu, removeWithUndo } from './UpNext';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
@@ -594,7 +594,7 @@ function NowPlayingContent() {
               <span class="np-kicker">Now playing</span>
               <NpFrom />
             </div>
-            <button class="icon-btn" onClick={() => openMenu(t)} aria-label="More options" data-testid="np-more">
+            <button class="icon-btn" onClick={() => openMenu(t, { track: t, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
               <Icon name="more" />
             </button>
           </header>
@@ -625,7 +625,8 @@ function NowPlayingContent() {
             {/* Title and artist as one block; ≡+ and ♥ beside it on the artist’s line, clear of a long title. */}
             <div class="np-id">
               <div class="np-titles">
-                <h2 class="np-title" data-testid="np-title">
+                {/* tabIndex -1, data-refocus: where focus goes once the row that had it is gone (useModal, Up next). */}
+                <h2 class="np-title" tabIndex={-1} data-refocus data-testid="np-title">
                   <Marquee text={t.title} />
                 </h2>
                 <NpArtist track={t} />
@@ -821,13 +822,14 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
-  // Held on a row of Now Playing's Up next (U3): Remove from queue too, for that row as the queue
-  // has it now, the playing one's too (J2) unless it is the only song (D14: the queue isn't emptied
-  // this way). Gone from there (a held row started playing, the playing one ended, or the queue
-  // moved), the menu closes rather than act on another row.
+  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): Remove
+  // from queue too, for that row as the queue has it now, the playing one's too (J2) unless it is the
+  // only song (D14: the queue isn't emptied this way). Gone from there (a held row started playing,
+  // the playing one ended, or the queue moved), the menu closes rather than act on another song.
   const held = menuRow.value?.track === t ? menuRow.value : null;
-  // Every row but the playing one: what played and what is next.
-  const rest = held ? [...previousTracks.value, ...upNextSections.value.queued, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
+  const sec = upNextSections.value;
+  // What is next, and whether any song is before the playing one.
+  const rest = held ? [...sec.queued, ...sec.list, ...sec.autoplay] : [];
   const row = !held
     ? undefined
     : held.playing
@@ -835,10 +837,24 @@ export function TrackMenu() {
         ? held
         : undefined
       : rest.find((u) => u.index === held.index && u.track.id === held.track.id);
+  // A song waiting under Queued by you, by its id (every menu but the playing song's): only Remove
+  // from queue, never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
+  // It removes the row held, else the first waiting copy.
+  const waiting = held?.playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
+  const removable = row && (waiting || rest.length > 0 || currentIndex.value > 0) ? row : waiting;
+  // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu
+  // closes rather than turn Remove into Add under a finger, as a held row's menu does.
+  const opened = useRef<{ t: Track | null; waiting: boolean }>({ t: null, waiting: false });
+  if (opened.current.t !== open) opened.current = { t: open, waiting: !!waiting };
   useEffect(() => {
-    if (open && held && !row) close();
+    if (open && ((held && !row) || (opened.current.waiting && !waiting))) close();
   });
+  // The held Up next row moves or goes: focus follows to the row next to it, as after ✕.
+  const leaves = (it: UpItem) => {
+    if (held && !held.playing && it === row) refocusAfterMenu(it);
+  };
   const add = () => {
+    if (row) leaves(row);
     if (t) queueTrack(t);
     close();
   };
@@ -855,14 +871,17 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
-            <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
-              <Icon name="addQueue" size={20} /> Add to queue
-            </button>
-            {row && rest.length > 0 && (
+            {!waiting && (
+              <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
+                <Icon name="addQueue" size={20} /> Add to queue
+              </button>
+            )}
+            {removable && (
               <button
                 class="sheet-item"
                 onClick={() => {
-                  removeWithUndo(row);
+                  leaves(removable);
+                  removeWithUndo(removable);
                   close();
                 }}
                 data-testid="menu-remove-queue"

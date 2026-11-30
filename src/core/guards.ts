@@ -70,7 +70,7 @@ const REPEAT: readonly RepeatMode[] = ['off', 'all', 'one'];
  * used when the event says the list didn't change (`queueIdsUnchanged`, no
  * `queueIds`). `upNextKinds` always comes back with one letter per upNext id, and
  * `upNextIndex` with one list index per upNext id (-1 when native sent none, or one
- * that doesn't hold that id). Null when it isn't a state object at all.
+ * that doesn't hold that id), and `wrapIndex` in the list or 0. Null when it isn't a state object at all.
  */
 export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = []): NativeState | null {
   if (!isObj(x)) return null;
@@ -86,9 +86,6 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     return typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < queueIds.length && queueIds[i] === id ? i : -1;
   });
   const ctx = isObj(x.context) ? x.context : null;
-  const prevIndex = (Array.isArray(x.prevIndex) ? x.prevIndex : [])
-    .filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < queueIds.length && i !== index)
-    .slice(-UP_NEXT_MAX);
   return {
     isPlaying: x.isPlaying === true,
     isBuffering: x.isBuffering === true,
@@ -103,7 +100,7 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     // l, q or a per upNext entry; anything else (missing, unknown) is a list song.
     upNextKinds: upNextIds.map((_, i) => (kinds[i] === 'a' || kinds[i] === 'q' ? kinds[i] : 'l')).join(''),
     upNextIndex,
-    prevIndex,
+    wrapIndex: typeof x.wrapIndex === 'number' && Number.isInteger(x.wrapIndex) && x.wrapIndex >= 0 && x.wrapIndex < queueIds.length ? x.wrapIndex : 0,
     context: ctx ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' ? 'radio' : 'list' } : null,
     seedId: isStr(x.seedId) && x.seedId ? x.seedId : null,
     currentAuto: x.currentAuto === true,

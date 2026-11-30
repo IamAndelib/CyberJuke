@@ -13,7 +13,7 @@ describe('MusicQueue', () => {
     q.addBatch(range(70, 's'), true);
     for (let k = 0; k < 129; k++) q.next(); // to the last autoplay song: 60 list and 69 autoplay songs played
     q.trimHistory(false);
-    expect(q.previousIndices(200).filter((i) => q.isAuto(i))).toHaveLength(KEEP_PLAYED);
+    expect(q.items.slice(0, q.index).filter((_, i) => q.isAuto(i))).toHaveLength(KEEP_PLAYED);
     expect(q.index).toBe(60 + KEEP_PLAYED);
     expect(q.current?.id).toBe('s69');
     expect(ids(q).slice(0, 61)).toEqual([...range(60, 'l').map((x) => x.id), 's19']);
@@ -21,6 +21,20 @@ describe('MusicQueue', () => {
     expect(q.index).toBe(KEEP_PLAYED);
     expect(ids(q)[0]).toBe('s19');
     expect(q.originalIds()).toHaveLength(KEEP_PLAYED + 1);
+  });
+
+  it('repeat all wraps past the played queued songs at the top, but not past the playing one (wrapIndex, QB4)', () => {
+    const q = new MusicQueue<{ id: string }>(() => 0.5);
+    q.setList(range(4, 'l'), 0);
+    q.addToQueue([t('X')]);
+    q.next();
+    expect(q.current?.id).toBe('X');
+    q.setShuffle(true);
+    expect(q.index).toBe(0);
+    expect(q.wrapIndex).toBe(0);
+    q.next();
+    expect(q.wrapIndex).toBe(1);
+    expect(q.items[q.wrapIndex]).toBe(q.current);
   });
 
   it('keeps the last 20 Undo tokens', () => {
@@ -117,20 +131,6 @@ describe('MusicQueue', () => {
     expect(q.move(2, 3)).toBe(false);
     expect(q.move(2, 1)).toBe(true);
     expect(ids(q)).toEqual(['l0', 'y', 'x', 'l1', 'l2']);
-  });
-
-  it('a played queued song ahead (Previous back onto another one, D24) shows under Queued by you, not as a list song', () => {
-    const q = new MusicQueue<{ id: string }>();
-    q.setList([t('a'), t('b')], 0);
-    q.addToQueue([t('X'), t('Y')]);
-    q.next();
-    q.next();
-    q.prev(0);
-    expect(q.current?.id).toBe('X');
-    expect(q.upNextItems()).toEqual([
-      { item: t('Y'), index: 2, queued: true },
-      { item: t('b'), index: 3 },
-    ]);
   });
 
   it('an empty list drops the queued songs too: it clears everything', () => {

@@ -263,7 +263,7 @@ test('⋯ → Add to queue puts songs under "Queued by you", right after the pla
   const rows = page.getByTestId('upnext-row');
   const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
   // Under their own heading, right after the playing song, in the order added; then Autoplay.
-  await expect(page.locator('[data-testid="upnext-current"] + li')).toHaveAttribute('data-testid', 'upnext-queued-label');
+  await expect(page.locator('[data-testid="up-next"] ol > li').first()).toHaveAttribute('data-testid', 'upnext-queued-label');
   await expect(page.getByTestId('upnext-queued-label')).toHaveText('Queued by you');
   await expect(queued.locator('.row-title')).toHaveText([titles[5], titles[6]]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
@@ -673,16 +673,16 @@ test('Up next from the keyboard: focus follows a moved row, and goes to the next
 test('Up next from the keyboard: removing the only row of its part moves focus to the next row', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
+  // One song queued by you: the only row under Queued by you.
+  await queue(page, 3);
   await openNowPlaying(page);
-  await page.getByTestId('np-next').click();
-  await page.getByTestId('upnext-played-fold').click();
-  const played = page.getByTestId('upnext-played');
-  await expect(played).toHaveCount(1);
-  const next = (await page.getByTestId('upnext-row').first().getAttribute('data-track-id'))!;
-  await played.getByTestId('upnext-remove').focus();
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  await expect(queued).toHaveCount(1);
+  const next = (await page.locator('[data-testid="upnext-row"][data-section="list"]').first().getAttribute('data-track-id'))!;
+  await queued.getByTestId('upnext-remove').focus();
   await page.keyboard.press('Enter');
-  await expect(played).toHaveCount(0);
-  // The fold went with it: focus goes on past the playing song, not off the page.
+  await expect(queued).toHaveCount(0);
+  // Its heading went with it: focus goes on to the next row, not off the page.
   await expect.poll(() => page.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
     return `${a?.dataset.testid}:${a?.closest('li')?.getAttribute('data-track-id')}`;
@@ -810,24 +810,4 @@ test("Now Playing's ♥ lines up with Repeat below it, as far from the edge as t
   await openNowPlaying(page);
   const right = (id: string) => page.getByTestId(id).locator('svg').evaluate((el) => Math.round(el.getBoundingClientRect().right));
   await expect.poll(() => right('np-like')).toBe(await right('np-repeat'));
-});
-
-test('a list started at its 3rd song shows nothing under Played; after Next, only the 3rd (D25)', async ({ page }) => {
-  await start(page);
-  await page.getByTestId('tab-genres').click();
-  await page.getByTestId('genre-tile').nth(5).click();
-  const genre = page.getByTestId('screen-genre');
-  await expect(genre.getByTestId('track-row').nth(3)).toBeVisible();
-  const third = (await genre.getByTestId('track-title').nth(2).textContent())!.trim();
-  await genre.getByTestId('track-play').nth(2).click();
-  await expect(page.getByTestId('mini-title')).toHaveText(third);
-  await openNowPlaying(page);
-  await expect(page.getByTestId('upnext-current').locator('.row-title')).toHaveText(third);
-  // The first two were never heard: no Played fold at all.
-  await expect(page.getByTestId('upnext-played-fold')).toHaveCount(0);
-  await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).not.toHaveText(third);
-  const fold = page.getByRole('button', { name: 'Played, 1 track' });
-  await fold.click();
-  await expect(page.getByTestId('upnext-played').locator('.row-title')).toHaveText([third]);
 });

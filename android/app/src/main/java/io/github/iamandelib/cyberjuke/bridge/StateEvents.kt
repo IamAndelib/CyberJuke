@@ -24,19 +24,14 @@ internal object StateEvents {
         if (bufferedMs <= 0L) 0L else (bufferedMs - positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 
     /**
-     * `prevIndex`, Played: the indices before [index] of the songs [heard] (D25), oldest first: every played queued song
-     * ([once], QB4: they sit at the top, D24) and the last [max] others. The web's MusicQueue.previousIndices.
+     * `wrapIndex`: where repeat all's wrap goes, the first of [count] items that isn't a played queued song ([once]) but
+     * the playing one at [index] (QB4: MusicQueue.keepQueuedNext drops those at the top while the last song plays); 0
+     * with none. The web's MusicQueue.wrapIndex.
      */
-    fun previous(index: Int, max: Int, heard: (Int) -> Boolean, once: (Int) -> Boolean): List<Int> {
-        val (tops, others) = (0 until index.coerceAtLeast(0)).filter(heard).partition(once)
-        return (tops + others.takeLast(max)).sorted()
-    }
+    fun wrapIndex(index: Int, count: Int, once: (Int) -> Boolean): Int = (0 until count).firstOrNull { it == index || !once(it) } ?: 0
 
-    /**
-     * An Up next item's letter in `upNextKinds`, from its extras: a = autoplay, q = queued by you (QB6), also a played
-     * queued song ([once]: one is ahead only after Previous back onto another, D24), l = a list song.
-     */
-    fun kindLetter(auto: Boolean, queued: Boolean, once: Boolean): Char = if (auto) 'a' else if (queued || once) 'q' else 'l'
+    /** An Up next item's letter in `upNextKinds`, from its extras: a = autoplay, q = queued by you (QB6), l = a list song. */
+    fun kindLetter(auto: Boolean, queued: Boolean): Char = if (auto) 'a' else if (queued) 'q' else 'l'
 }
 
 /**
