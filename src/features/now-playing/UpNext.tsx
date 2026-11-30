@@ -175,7 +175,7 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
  * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
- * its heading (a queued one within Queued by you, QB5). ✕ removes a row, and held, a row offers
+ * its heading (a queued one within Queued by you, QB5; shuffled, only those). ✕ removes a row, and held, a row offers
  * Remove from queue (U3, J2); both offer Undo.
  */
 export function UpNext() {
@@ -242,8 +242,8 @@ export function UpNext() {
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each section (with shuffle on the order is random, so no arrows). */}
-            {!shuffle ? (
+            {/* Reorder within each section. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep arrows. */}
+            {!shuffle || kind === 'queued' ? (
               <>
                 <button
                   class="icon-btn"

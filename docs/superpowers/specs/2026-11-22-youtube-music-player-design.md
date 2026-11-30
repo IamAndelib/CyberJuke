@@ -118,6 +118,7 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
   - Unshuffled, `original` becomes the new `entries`.
   - Shuffled, the move is lost on shuffle off.
   - D18 (2026-11-30) brought back #169's rule: while shuffled, Up next shows no ↑ ↓, only ✕.
+  - D27 (2026-12-01): the maintainer: "shuffle wasn't supposed to remove the up/down buttons for queued songs". The queued songs are never shuffled (QB3), so while shuffled their rows keep ↑ ↓ within Queued by you, and the order they are moved to stays on shuffle off (the queued run is kept in `original` too). The other rows still show only ✕.
 
 **Repeat**
 - R1. **The button.**

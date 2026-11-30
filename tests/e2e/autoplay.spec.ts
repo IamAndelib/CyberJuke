@@ -775,7 +775,7 @@ test('a tap on a later row plays it and the songs you queued stay next; a tap on
   await expect(page.getByTestId('upnext-row').first()).toHaveAttribute('data-section', 'queued');
 });
 
-test('↑ ↓ move a queued song within Queued by you only; ✕ and Undo keep it in the run; shuffled, only ✕ (QB5, D18)', async ({ page }) => {
+test('↑ ↓ move a queued song within Queued by you only, shuffled too; ✕ and Undo keep it in the run; shuffled, other rows have only ✕ (QB5, D18)', async ({ page }) => {
   await start(page);
   await playGenre(page);
   for (const i of [3, 4, 5]) await queueRow(page, i);
@@ -804,12 +804,26 @@ test('↑ ↓ move a queued song within Queued by you only; ✕ and Undo keep it
   await expect(queued.nth(1).getByTestId('upnext-remove')).toBeFocused();
   await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
-  // Shuffled: still next, in their order, with ✕ and no arrows.
+  // Shuffled: still next, in their order (never shuffled, QB3), so they keep ↑ ↓; the mixed rows have only ✕.
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
-  await expect(queued.getByTestId('upnext-up')).toHaveCount(0);
+  await expect(queued.getByTestId('upnext-up')).toHaveCount(3);
+  await expect(queued.first().getByTestId('upnext-up')).toBeDisabled();
+  await expect(queued.last().getByTestId('upnext-down')).toBeDisabled();
   await expect(queued.first().getByTestId('upnext-remove')).toBeVisible();
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  await expect(list.first().getByTestId('upnext-remove')).toBeVisible();
+  await expect(list.getByTestId('upnext-up')).toHaveCount(0);
+  await expect(list.getByTestId('upnext-down')).toHaveCount(0);
+  await page.waitForTimeout(350); // past the double-tap guard
+  await queued.first().getByTestId('upnext-down').click();
+  await expect(titles).toHaveText([t[2], t[1], t[0]]);
+  await expect(queued.nth(1).getByTestId('upnext-down')).toBeFocused();
+  // Shuffle off: the queued songs keep the order they were moved to.
+  await page.getByTestId('np-shuffle').click();
+  await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(titles).toHaveText([t[2], t[1], t[0]]);
 });
 
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
