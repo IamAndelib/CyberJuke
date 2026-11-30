@@ -11,7 +11,6 @@ import {
   hasCurrent,
   isAdvancing,
   isBuffering,
-  isEmpty,
   isPlaying,
   livePosition,
   nextRepeat,
@@ -27,7 +26,6 @@ import {
 } from '../../player';
 import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
-import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
 import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
@@ -38,6 +36,7 @@ import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
 import { stationOfTrackId } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
+import { addToQueue } from '../../ui/addToQueue';
 import { hasAudio } from '../../core/guards';
 import { reducedMotion } from '../../core/motion';
 import { OFFLINE } from '../../core/offlineText';
@@ -861,19 +860,6 @@ export function ArtistChooser() {
 
 // ---- Track ⋯ menu ------------------------------------------------------------------
 
-/**
- * Add to queue (QB1), and the toast for it; with nothing loaded it starts the song (Q3), unless that was refused
- * (offline: the refusal says why). Before native's first state, its queue may be a restored session (isEmpty is
- * false): the song is queued there, not played.
- */
-export function queueTrack(t: Track): void {
-  const empty = isEmpty(player.state.peek());
-  // Said first, so a refusal (offline, an unsaved song, D3) replaces it with why.
-  if (!empty) toast('Added to queue');
-  const added = player.addToQueue([t]);
-  if (empty) void added.then(() => player.state.peek().current && toast('Playing'));
-}
-
 export function TrackMenu() {
   const open = menuTrack.value;
   const sheet = useRef<HTMLDivElement>(null);
@@ -919,7 +905,7 @@ export function TrackMenu() {
   };
   const add = () => {
     if (row) leaves(row);
-    if (t) queueTrack(t);
+    if (t) addToQueue([t]);
     close();
   };
   return (

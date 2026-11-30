@@ -1,6 +1,6 @@
 import type { Track } from '../../data/model';
 import { music, musicTracks } from '../../data/ytmusic';
-import { openArtistPage, useSearchContext, type AlbumRef } from '../../ui/nav';
+import { listMenuFor, openArtistPage, useSearchContext, type AlbumRef } from '../../ui/nav';
 import { afterPress } from '../../ui/press';
 import { PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { SkeletonRows } from '../../ui/components/TrackRow';
@@ -11,6 +11,7 @@ import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS } from '../../ui/compone
 import { useFeed } from '../../ui/usePaged';
 import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
+import { Icon } from '../../ui/icons';
 
 interface AlbumMeta {
   title: string;
@@ -18,7 +19,7 @@ interface AlbumMeta {
   thumbnailUrl?: string;
 }
 
-/** Album or playlist from Global: cover, title, artist, Play/Shuffle and the track list. */
+/** Album or playlist from Global: cover, title, artist, Play/Shuffle and the track list; ⋯ adds it to the queue or a playlist. */
 export function AlbumPage({ album }: { album: AlbumRef }) {
   // An album's tracks carry its name (not a playlist's: a mix of albums), the same on every
   // page of it, so the player knows they belong together (Gapless playback and Crossfade).
@@ -57,6 +58,18 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
       scrollKey={`album:${album.url}`}
       left={
         <BackButton testid="album-back" />
+      }
+      right={
+        <button
+          class="icon-btn"
+          disabled={!tracks.length}
+          onClick={() => (listMenuFor.value = { title: meta.title, tracks, cover: meta.thumbnailUrl })}
+          aria-label={`More options for ${meta.title}`}
+          aria-haspopup="dialog"
+          data-testid="album-more"
+        >
+          <Icon name="more" />
+        </button>
       }
     >
       <div class="album-head">

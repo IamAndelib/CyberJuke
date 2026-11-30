@@ -159,15 +159,28 @@ export function createPlaylist(name: string, tracks: readonly Track[] = [], now 
 /** Whether playlist [id] has song [trackId] (shown or not). */
 export const playlistHas = (id: string, trackId: string): boolean => !!find(id)?.tracks.some((t) => t.id === trackId);
 
-/** Adds [track] at the end of playlist [id]. */
-export function addToPlaylist(id: string, track: Track, now = Date.now()): 'added' | 'already' | 'full' | 'gone' {
+/** Adds [tracks] at the end of playlist [id], in order: each once, those not in it yet, up to the limit. Returns those added. */
+export function addAllToPlaylist(id: string, tracks: readonly Track[], now = Date.now()): Track[] {
   const p = find(id);
-  if (!p) return 'gone';
-  if (p.tracks.some((t) => t.id === track.id)) return 'already';
-  if (p.tracks.length >= PLAYLIST_MAX_SONGS) return 'full';
-  const owners = ownersWith(p, track);
-  update(id, (x) => ({ ...x, tracks: [...x.tracks, track], updated: now, ...(owners && { owners }) }));
-  return 'added';
+  if (!p) return [];
+  const have = new Set(p.tracks.map((t) => t.id));
+  const added: Track[] = [];
+  let owners = p.owners;
+  for (const t of tracks) {
+    if (p.tracks.length + added.length >= PLAYLIST_MAX_SONGS) break;
+    if (have.has(t.id)) continue;
+    have.add(t.id);
+    added.push(t);
+    owners = ownersWith({ ...p, owners }, t);
+  }
+  if (added.length) update(id, (x) => ({ ...x, tracks: [...x.tracks, ...added], updated: now, ...(owners && { owners }) }));
+  return added;
+}
+
+/** Takes songs [ids] out of playlist [id] (Undo of adding them). */
+export function removeAllFromPlaylist(id: string, ids: readonly string[]): void {
+  const drop = new Set(ids);
+  if (find(id)?.tracks.some((t) => drop.has(t.id))) update(id, (x) => ({ ...x, tracks: x.tracks.filter((t) => !drop.has(t.id)) }));
 }
 
 /** Takes song [trackId] out of playlist [id]; returns what Undo needs. */

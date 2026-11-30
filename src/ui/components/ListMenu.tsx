@@ -1,0 +1,72 @@
+import { useRef } from 'preact/hooks';
+import type { Track } from '../../data/model';
+import { plural } from '../../core/text';
+import { addToQueue } from '../addToQueue';
+import { Icon } from '../icons';
+import { listMenuFor } from '../nav';
+import { useModal, useSheetContent } from '../useModal';
+import { addListToPlaylist } from './AddToPlaylistSheet';
+import { SheetCancel } from './ConfirmSheet';
+import { Cover } from './Music';
+
+/**
+ * A whole list's ⋯ items (an album, a playlist): Add to queue, its tracks in order at the bottom of Queued by you,
+ * and Add to playlist (`from`, the playlist itself, isn't offered). `close` closes the sheet first.
+ */
+export function ListActions({ name, tracks, from, close }: { name: string; tracks: Track[]; from?: string; close: () => void }) {
+  return (
+    <>
+      <button
+        class="sheet-item"
+        disabled={!tracks.length}
+        onClick={() => {
+          close();
+          addToQueue(tracks, { count: true });
+        }}
+        data-testid="list-add-queue"
+      >
+        <Icon name="addQueue" size={20} /> Add to queue
+      </button>
+      <button
+        class="sheet-item"
+        disabled={!tracks.length}
+        onClick={() => {
+          close();
+          addListToPlaylist(name, tracks, from);
+        }}
+        data-testid="list-add-playlist"
+      >
+        <Icon name="playlistAdd" size={20} /> Add to playlist
+      </button>
+    </>
+  );
+}
+
+/** An album's ⋯: its cover and name, Add to queue and Add to playlist. */
+export function ListMenu() {
+  const req = listMenuFor.value;
+  const sheet = useRef<HTMLDivElement>(null);
+  const r = useSheetContent(req, sheet);
+  const close = () => (listMenuFor.value = null);
+  useModal(req != null, sheet);
+  return (
+    <div class={'sheet-wrap' + (req ? ' open' : '')} aria-hidden={!req} inert={!req}>
+      <div class="scrim" onClick={close} />
+      <div class="sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={r ? `${r.title} options` : 'Options'} data-testid="list-menu">
+        {r && (
+          <>
+            <div class="sheet-head">
+              <Cover url={r.cover} size="sm" />
+              <div class="row-text">
+                <div class="row-title">{r.title}</div>
+                <div class="row-artist">{plural(r.tracks.length, 'track')}</div>
+              </div>
+            </div>
+            <ListActions name={r.title} tracks={r.tracks} close={close} />
+            <SheetCancel onClose={close} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

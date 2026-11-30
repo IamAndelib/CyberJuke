@@ -38,6 +38,7 @@ import { Library, LikedPage, LocalAlbumPage, LocalArtistPage, LocalPage, RecentP
 import { PlaylistMenu, PlaylistPage } from '../features/library/Playlist';
 import { NameSheet } from '../ui/components/NameSheet';
 import { AddToPlaylistSheet } from '../ui/components/AddToPlaylistSheet';
+import { ListMenu } from '../ui/components/ListMenu';
 import { ReleasesPage } from '../features/artists/Releases';
 import { Search } from '../features/search/Search';
 import { Settings } from '../features/settings/Settings';
@@ -308,6 +309,7 @@ export function Overlays() {
       <TrackMenu />
       <ArtistChooser />
       <PlaylistMenu />
+      <ListMenu />
       <AddToPlaylistSheet />
       <NameSheet />
       <ConfirmSheet />

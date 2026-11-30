@@ -10,6 +10,7 @@ import { SheetCancel } from '../../ui/components/ConfirmSheet';
 import { Mosaic } from '../../ui/components/Mosaic';
 import { Screen } from '../../ui/components/Screen';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
+import { ListActions } from '../../ui/components/ListMenu';
 import { Icon } from '../../ui/icons';
 import { askConfirm, askName, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
 import { list } from '../../ui/playAll';
@@ -48,7 +49,7 @@ function EditRow({ id, track, first, last }: { id: string; track: Track; first: 
   );
 }
 
-/** One of your playlists: its mosaic, name and count, Play and Shuffle, the songs; ⋯ for Edit songs, Rename, Delete. */
+/** One of your playlists: its mosaic, name and count, Play and Shuffle, the songs; ⋯ for Add to queue or a playlist, Edit songs, Rename, Delete. */
 export function PlaylistPage({ id }: { id: string }) {
   const p = playlistShown(id);
   const isEditing = editing.value === id;
@@ -130,7 +131,7 @@ export function PlaylistPage({ id }: { id: string }) {
   );
 }
 
-/** A playlist's ⋯: its mosaic and name, then Edit songs, Rename and Delete playlist. */
+/** A playlist's ⋯: its mosaic and name, then Add to queue, Add to playlist, Edit songs, Rename and Delete playlist. */
 export function PlaylistMenu() {
   const id = playlistMenuFor.value;
   const p = id ? playlistShown(id) : null;
@@ -151,6 +152,7 @@ export function PlaylistMenu() {
                 <div class="row-artist">{plural(r.tracks.length, 'track')}</div>
               </div>
             </div>
+            <ListActions name={r.name} tracks={r.tracks} from={r.id} close={close} />
             {r.tracks.length > 0 && (
               <button
                 class="sheet-item"

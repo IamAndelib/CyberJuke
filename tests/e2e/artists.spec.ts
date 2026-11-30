@@ -424,3 +424,37 @@ test("a tile's ☆ sits in the middle of the tile, also when a long name wraps i
   expect(off.some((o) => o.h > 64)).toBe(true);
   expect(Math.max(...off.map((o) => o.d))).toBeLessThanOrEqual(1);
 });
+
+test("an album's ⋯ adds all its tracks to the queue, in order, or to a playlist", async ({ page }) => {
+  await start(page);
+  // Something plays, so Add to queue queues rather than starts.
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+  await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+  const album = page.getByTestId('screen-album');
+  await expect(album.getByTestId('track-row')).toHaveCount(8);
+  const title = (await page.getByTestId('album-title').textContent())!.trim();
+  const titles = (await album.getByTestId('track-title').allTextContents()).map((t) => t.trim());
+  const more = page.getByTestId('album-more');
+  await expect(more).toHaveAttribute('aria-label', `More options for ${title}`);
+  await more.click();
+  const menu = page.getByTestId('list-menu');
+  await expect(menu).toContainText(`${title}8 tracks`);
+  await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/]);
+  await menu.getByTestId('list-add-queue').click();
+  await expect(page.getByTestId('toast')).toHaveText('Added 8 tracks to queue');
+  const queued = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue().queued.map((t) => t.title));
+  await expect.poll(queued).toEqual(titles);
+
+  // No playlists yet: Add to playlist asks for a new one's name, and it holds the album.
+  await more.click();
+  await menu.getByTestId('list-add-playlist').click();
+  await expect(page.getByTestId('name-sheet')).toContainText(`With ${title} · 8 tracks`);
+  await page.getByTestId('name-input').fill('Album night');
+  await page.getByTestId('name-ok').click();
+  await expect(page.getByTestId('toast')).toContainText('Added to Album night');
+  await page.getByTestId('tab-library').click();
+  await expect(page.getByTestId('lib-playlist').filter({ hasText: 'Album night' })).toContainText('8 tracks');
+});

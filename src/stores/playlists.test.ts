@@ -13,7 +13,7 @@ vi.mock('../data/auth', () => ({ auth: { state: authState, signedIn: () => authS
 
 const pl = await import('./playlists');
 const { localHere, settings } = await import('./library');
-const { addToPlaylistWithUndo, createWithSongWithUndo, removeFromPlaylistWithUndo } = await import('./undo');
+const { addToPlaylistWithUndo, createWithSongsWithUndo, removeFromPlaylistWithUndo } = await import('./undo');
 const { runToastAction, toasts } = await import('./toast');
 
 /** An in-memory playlists file. */
@@ -80,12 +80,12 @@ describe('songs in a playlist', () => {
   it('each song is in it once, up to the limit; a new one goes at the end', () => {
     const id = idOf(pl.createPlaylist('P', [tr('a'), tr('a'), tr('b')]));
     expect(shownTitles(id)).toEqual(['a', 'b']);
-    expect(pl.addToPlaylist(id, tr('a'))).toBe('already');
-    expect(pl.addToPlaylist(id, tr('c'))).toBe('added');
+    expect(pl.addAllToPlaylist(id, [tr('a')])).toEqual([]);
+    expect(pl.addAllToPlaylist(id, [tr('c')])).toEqual([tr('c')]);
     expect(shownTitles(id)).toEqual(['a', 'b', 'c']);
     const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS + 5 }, (_, i) => tr(`s${i}`))));
     expect(pl.playlistShown(big)?.tracks).toHaveLength(pl.PLAYLIST_MAX_SONGS);
-    expect(pl.addToPlaylist(big, tr('more'))).toBe('full');
+    expect(pl.addAllToPlaylist(big, [tr('more')])).toEqual([]);
   });
 
   it('moves one place up or down; the ends stay put', () => {
@@ -110,16 +110,31 @@ describe('songs in a playlist', () => {
 
   it('adding says so and Undo takes the song out; a song already in it says that instead', () => {
     const id = idOf(pl.createPlaylist('Night drive', [tr('a')]));
-    addToPlaylistWithUndo(id, tr('b'));
+    addToPlaylistWithUndo(id, [tr('b')]);
     expect(lastToast().text).toBe('Added to Night drive');
     runToastAction(lastToast().id);
     expect(shownTitles(id)).toEqual(['a']);
-    addToPlaylistWithUndo(id, tr('a'));
+    addToPlaylistWithUndo(id, [tr('a')]);
     expect(lastToast().text).toBe('Already in Night drive');
   });
 
+  it('a whole list adds the songs not in it yet, in order, once; Undo takes out only those', () => {
+    const id = idOf(pl.createPlaylist('Night drive', [tr('b')]));
+    addToPlaylistWithUndo(id, [tr('a'), tr('b'), tr('c'), tr('a')]);
+    expect(shownTitles(id)).toEqual(['b', 'a', 'c']);
+    expect(lastToast().text).toBe('Added to Night drive');
+    runToastAction(lastToast().id);
+    expect(shownTitles(id)).toEqual(['b']);
+    // Up to the limit.
+    const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS - 1 }, (_, i) => tr(`s${i}`))));
+    addToPlaylistWithUndo(big, [tr('x'), tr('y')]);
+    expect(pl.playlistShown(big)?.tracks.at(-1)?.title).toBe('x');
+    addToPlaylistWithUndo(big, [tr('z')]);
+    expect(lastToast().text).toContain('Big is full');
+  });
+
   it('a playlist made from a song keeps itself when Undo takes the song out', () => {
-    const id = createWithSongWithUndo('Road trip', tr('a'))!;
+    const id = createWithSongsWithUndo('Road trip', [tr('a')])!;
     expect(shownTitles(id)).toEqual(['a']);
     expect(lastToast().text).toBe('Added to Road trip');
     runToastAction(lastToast().id);

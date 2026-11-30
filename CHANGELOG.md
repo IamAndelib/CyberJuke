@@ -11,6 +11,7 @@
 - A song waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
 - Now Playing's header (✕, "Now playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the song's title has scrolled under it, the header names the song ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
+- An album's page and a playlist's page have ⋯ by the title with **Add to queue**, which puts all its tracks under Queued by you, in order ("Added 12 tracks to queue"), and **Add to playlist**, which adds them all to another playlist or a new one, with **Undo**. On a playlist these come before Edit tracks, Rename and Delete playlist. Offline, Add to queue adds the saved tracks only.
 
 ### Changed
 - A tap further down Up next plays that song, and the songs you queued stay next.
