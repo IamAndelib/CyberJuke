@@ -142,6 +142,22 @@ class QueueOpsTest {
     }
 
     @Test
+    fun offlineNextOnTheLastSongUnderRepeatAllGoesThroughTheWrapAndStartsPlayedOver() {
+        // Next from c goes through a, not saved, on to b (nextSaved): the wrap, so x, played, goes (QB4).
+        val r = rig(listOf("a", "b", "c"), start = 1)
+        r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
+        r.queue.addToQueue(listOf("x")) // a b x c
+        r.player.next()
+        r.player.next()
+        assertEquals("c", r.playing)
+        r.unsaved = setOf("a")
+        assertTrue(r.nextSaved())
+        assertEquals("b", r.playing)
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
     fun aMoveOfOneSongIsOneMove() {
         // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
         val r = rig((0 until 10).map { "t$it" }, start = 2)

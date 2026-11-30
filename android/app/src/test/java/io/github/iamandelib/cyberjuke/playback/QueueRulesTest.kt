@@ -310,19 +310,19 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             emit({ it.onRepeat(mode) })
         }
 
-        /** The crossfade's second player: this one's list, modes and the next track (PlaybackService.startIncoming). */
-        fun incoming() = FakePlayer().also { it.takeOver(this) }
+        /** The crossfade's second player: this one's list, modes and the track [at], else the next (PlaybackService.startIncoming). */
+        fun incoming(at: Int? = null) = FakePlayer().also { it.takeOver(this, at) }
 
-        /** PlaybackService.bringInStep: [old]'s list, around [old]'s next track, and its modes; nobody listens yet. */
-        fun takeOver(old: FakePlayer) {
+        /** PlaybackService.bringInStep: [old]'s list, around the track [at], else [old]'s next, and its modes; nobody listens yet. */
+        fun takeOver(old: FakePlayer, at: Int? = null) {
             ids.clear()
             ids.addAll(old.ids)
             kinds.clear()
             kinds.addAll(old.kinds)
             uids.clear()
             uids.addAll(old.uids)
-            // The next track, wrapping under repeat all (crossfadeTarget: the player's nextMediaItemIndex).
-            current = nextIndex(old.current, old.repeat)
+            // Else the next track, wrapping under repeat all (crossfadeTarget online: the player's nextMediaItemIndex).
+            current = at ?: nextIndex(old.current, old.repeat)
             shuffle = old.shuffle
             repeat = old.repeat
         }
@@ -438,6 +438,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
         /** Next and Previous count repeat one as off (Player.seekToNext / seekToPrevious). */
         private val navRepeat get() = if (repeat == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else repeat
+
+        /** The item Next goes to from [i], -1 at the end (Player.offlineNext's order). */
+        fun nextOf(i: Int) = nextIndex(i, navRepeat)
 
         /** Player.seekToNext. */
         fun next() {
@@ -555,9 +558,23 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             player.setShuffleMode(shuffled)
         }
 
+        /** Offline, the next saved song after the playing one (Player.offlineNext); null online or with none. */
+        fun offlineNext(): Int? {
+            val off = unsaved ?: return null
+            return OfflineNext.target(player.current, player.count, player::nextOf) { player.ids[it] !in off }
+        }
+
+        /** PlaybackService.SessionPlayer.nextSaved: offline, Next goes on to the next saved song. */
+        fun nextSaved(): Boolean {
+            val to = offlineNext() ?: return false
+            queue.passing(0)
+            player.seekTo(to)
+            return true
+        }
+
         /** PlaybackService.handOver: [next], in step, becomes the player and hears of its track as of a jump. */
         fun handOver(next: FakePlayer) {
-            next.takeOver(player)
+            next.takeOver(player, offlineNext())
             player.listener = null
             next.listener = listener
             player = next
