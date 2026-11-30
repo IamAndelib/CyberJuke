@@ -12,7 +12,7 @@ import kotlin.random.Random
 /**
  * The play queue, the same model as the web's src/player/queue.ts: [entries] in play order
  * (history, the current entry, Up next) and `original`, the list order that shuffle off goes back
- * to. Navigation isn't here: ExoPlayer moves through the timeline, and the adapter sets
+ * to. Navigation isn't here: ExoPlayer moves through the timeline, and the adapter asks [wraps], sets
  * [currentIndex] and then calls [keepQueuedNext]. The rules are in tests/spec/queue-rules.json (QueueRulesTest).
  */
 internal class MusicQueue<T>(private val idOf: (T) -> String, private val random: Random = Random.Default) {
@@ -124,22 +124,50 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
-     * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
-     * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
-     * The adapter calls it when the player moved on by itself.
+     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
+     * (it plays once) is never after a list or autoplay song but stays among the played ones (D24), and the queued ones
+     * are right after it, in their order, in both lists. Repeat all's wrap starts Played over ([wrapped], see [wraps]),
+     * and while the last song plays its next is the first: the player loads it ahead, so the played queued ones at the
+     * top go then. The adapter calls it when the player moved on by itself.
      */
-    fun keepQueuedNext() {
+    fun keepQueuedNext(wrapped: Boolean = false) {
         var cur = current ?: return
         if (cur.queued) {
             cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
-        val top = if (repeatAll && currentIndex == entries.lastIndex) entries.takeWhile { it.kind == Kind.ONCE && it.key != cur.key } else emptyList()
-        if (dropEntries(top + entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE }) > 0) return
+        // D24: Previous back onto a played queued song keeps those after it, to go forward through them as they played.
+        if (cur.kind != Kind.ONCE) tuck(cur, entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE })
+        val gone = when {
+            wrapped -> entries.filter { it.kind == Kind.ONCE && it.key != cur.key }
+            repeatAll && currentIndex == entries.lastIndex -> entries.takeWhile { it.kind == Kind.ONCE && it.key != cur.key }
+            else -> emptyList()
+        }
+        if (dropEntries(gone) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
+        currentIndex = entries.at(cur)
+    }
+
+    /**
+     * Whether the player moving to [index] is repeat all's wrap, from the last entry to the first: a song's end, Next
+     * or a crossfade into it alike. (With two entries a Previous looks the same, and ends the same: the first is then
+     * the last, so the played queued song before it goes anyway.)
+     */
+    fun wraps(index: Int) = repeatAll && currentIndex == entries.lastIndex && index == 0
+
+    /** D24: [back], played queued entries after [cur], go right before it, in their order, in both lists. */
+    private fun tuck(cur: Entry<T>, back: List<Entry<T>>) {
+        if (back.isEmpty()) return
+        val keys = back.mapTo(HashSet()) { it.key }
+        fun tucked(xs: List<Entry<T>>): List<Entry<T>> {
+            val rest = xs.filterNot { it.key in keys }
+            val at = rest.at(cur)
+            return rest.take(at) + xs.filter { it.key in keys } + rest.drop(at)
+        }
+        entries = tucked(entries)
+        original = if (isShuffled) tucked(original) else entries
         currentIndex = entries.at(cur)
     }
 
@@ -181,11 +209,12 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             keepQueuedNext()
             return
         }
-        val prefix = listOfNotNull(cur)
         fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind }
+        // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones stay played, before the playing
+        // song (with nothing playing, nothing has played).
+        val prefix = if (cur == null) emptyList() else upcoming(Kind.ONCE) + cur
         isShuffled = true
-        // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
-        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO) + upcoming(Kind.ONCE)
+        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
         currentIndex = prefix.lastIndex
         keepQueuedNext()
     }

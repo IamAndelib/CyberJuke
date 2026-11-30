@@ -170,16 +170,20 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
-   * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
-   * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
+   * (it plays once) is never after a list or autoplay song but stays among the played ones (D24), and the queued ones
+   * are right after it, in their order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the
+   * last song plays its next is the first: the player loads it ahead, so the played queued ones at the top go then.
    */
-  private keepQueuedNext(): void {
+  private keepQueuedNext(wrapped = false): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
+    // D24: Previous back onto a played queued song keeps those after it, to go forward through them as they played.
+    if (current.kind !== 'once') this.tuck(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once'));
+    const once = this.entries.filter((e) => e.kind === 'once' && e !== current);
     const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
-    if (this.drop([...this.entries.slice(0, top), ...this.entries.slice(this.i + 1)].filter((e) => e.kind === 'once'))) return;
+    if (this.drop(wrapped ? once : this.entries.slice(0, top))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -194,10 +198,11 @@ export class MusicQueue<T extends { id: string }> {
   next(auto = false): T | null {
     if (!this.current) return null;
     if (auto && this.rep === 'one') return this.current;
-    if (this.i < this.entries.length - 1) this.i++;
+    const wrapped = this.i === this.entries.length - 1;
+    if (!wrapped) this.i++;
     else if (this.rep === 'all') this.i = 0;
     else return null;
-    this.keepQueuedNext();
+    this.keepQueuedNext(wrapped);
     return this.current;
   }
 
@@ -240,11 +245,12 @@ export class MusicQueue<T extends { id: string }> {
       this.keepQueuedNext();
       return;
     }
-    const prefix = current ? [current] : [];
     const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
+    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones stay played, before the playing
+    // song (with nothing playing, nothing has played).
+    const prefix = current ? [...upcoming('once'), current] : [];
     this.shuf = true;
-    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto'), ...upcoming('once')];
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
     this.i = prefix.length - 1;
     this.keepQueuedNext();
   }
@@ -357,6 +363,21 @@ export class MusicQueue<T extends { id: string }> {
   trimHistory(all: boolean): void {
     const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.kind === 'auto');
     this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
+  }
+
+  /** D24: played queued entries after the current one go right before it, in their order, in both lists. */
+  private tuck(back: Entry<T>[]): void {
+    if (!back.length) return;
+    const set = new Set(back);
+    const current = this.entries[this.i];
+    const tucked = (xs: Entry<T>[]) => {
+      const rest = xs.filter((e) => !set.has(e));
+      const at = rest.indexOf(current);
+      return [...rest.slice(0, at), ...xs.filter((e) => set.has(e)), ...rest.slice(at)];
+    };
+    this.entries = tucked(this.entries);
+    this.original = this.shuf ? tucked(this.original) : this.entries;
+    this.i = this.entries.indexOf(current);
   }
 
   /**

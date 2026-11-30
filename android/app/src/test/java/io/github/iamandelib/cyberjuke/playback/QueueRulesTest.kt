@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 7) { "queue-rules.json is version ${spec.getInt("version")}, not 7" }
+            check(spec.getInt("version") == 8) { "queue-rules.json is version ${spec.getInt("version")}, not 8" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -225,8 +225,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
         /** The player moved on: NativeQueue.onTransition. */
         private fun moveTo(index: Int) {
+            val wrapped = q.wraps(index)
             q.currentIndex = index
-            q.keepQueuedNext()
+            q.keepQueuedNext(wrapped)
         }
     }
 

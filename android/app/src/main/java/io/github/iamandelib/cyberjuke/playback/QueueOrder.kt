@@ -157,11 +157,15 @@ internal class NativeQueue<T>(
     /** The player's repeat mode changed: repeat all drops the autoplay songs but the playing one (R2). */
     fun onRepeatModeChanged(mode: Int): Unit = edit(Unit) { model.setRepeat(mode == Player.REPEAT_MODE_ALL) }
 
-    /** The player moved to another item (a song's end, Next, Previous, a controller's jump): the queued songs stay next (QB3, QB4). */
+    /**
+     * The player moved to another item (a song's end, Next, Previous, a controller's jump): the queued songs stay next
+     * (QB3, QB4), and repeat all's wrap starts Played over. Before [edit], so the item now playing is the one it keeps.
+     */
     fun onTransition() {
         if (busy) return
+        val wrapped = model.wraps(host.currentIndex)
         model.currentIndex = host.currentIndex
-        edit(Unit) { model.keepQueuedNext() }
+        edit(Unit) { model.keepQueuedNext(wrapped) }
     }
 
     /**
