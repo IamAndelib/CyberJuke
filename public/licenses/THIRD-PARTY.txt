@@ -25,8 +25,7 @@ Android app (playback)
   NewPipeExtractor               GPL-3.0       Copyright Team NewPipe and contributors
                                                (same license as CyberJuke)
   Metrolist (the queue model:    GPL-3.0       Copyright Metrolist Group and contributors
-    shuffle, Play next, Add to                 (same license as CyberJuke)
-    queue, Undo)
+    shuffle and Undo)                          (same license as CyberJuke)
   AndroidX: Media3/ExoPlayer,    Apache-2.0    Copyright The Android Open Source Project
     AppCompat, Core, Splash
     Screen, CoordinatorLayout
