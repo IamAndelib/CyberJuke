@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.playback
 
+import androidx.media3.common.Player
 import io.github.iamandelib.cyberjuke.playback.QueueRulesTest.Rig
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -94,6 +95,24 @@ class QueueOpsTest {
     }
 
     @Test
+    fun previousPastThreePlayedQueuedSongsLeavesThePlayingSongAsItIs() {
+        // D24: x y z go to the top of Played around a, playing: the same item, and no transition but the Previous.
+        val r = rig(listOf("p", "a", "b"), start = 1)
+        r.queue.addToQueue(listOf("x", "y", "z")) // p a x y z b
+        repeat(4) { r.player.next() }
+        repeat(3) { r.player.prev(0L) }
+        assertEquals("x", r.playing)
+        val a = r.player.uids[1]
+        r.player.transitions = 0
+        r.player.prev(0L)
+        assertEquals(listOf("x", "y", "z", "p", "a", "b"), r.player.ids)
+        assertEquals("a", r.playing)
+        assertEquals(a, r.player.uids[r.player.current])
+        assertEquals(1, r.player.transitions)
+        r.assertInStep()
+    }
+
+    @Test
     fun offlineASongsEndOntoAnUnsavedQueuedSongSeeksOnAndLeavesItQueued() {
         // The skip comes before the queue hears of x: x never played, so it stays queued (QB4), right after y.
         val r = rig(listOf("a", "b"))
@@ -103,6 +122,22 @@ class QueueOpsTest {
         assertEquals("y", r.playing)
         assertEquals(listOf("a", "y", "x", "b"), r.player.ids)
         assertEquals(MusicQueue.Kind.QUEUED, r.player.kinds[2])
+        r.assertInStep()
+    }
+
+    @Test
+    fun offlineTheRepeatAllWrapOntoAnUnsavedFirstSongStillStartsPlayedOver() {
+        // The wrap lands on a, not saved, and seeks on to b before the queue hears of it: x, played, still goes (QB4).
+        val r = rig(listOf("a", "b", "c"), start = 1)
+        r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
+        r.queue.addToQueue(listOf("x")) // a b x c
+        r.player.next()
+        r.player.next()
+        assertEquals("c", r.playing)
+        r.unsaved = setOf("a")
+        r.player.nextAuto()
+        assertEquals("b", r.playing)
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
         r.assertInStep()
     }
 

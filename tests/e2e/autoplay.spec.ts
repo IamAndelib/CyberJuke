@@ -857,6 +857,54 @@ test("the last played song's ↓, a song you queued, queues it again after the o
   await expect(queued.last().getByTestId('upnext-up')).toBeFocused();
 });
 
+test('Previous past the songs you queued keeps them at the top of Played; back on one, the other is under Queued by you, and neither is next again (QB4, D24)', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  // From the list's second song, with its first one played.
+  await openNowPlaying(page);
+  const title = page.getByTestId('np-title');
+  const top = (await title.textContent())!.trim();
+  await page.getByTestId('np-next').click();
+  await expect(title).not.toHaveText(top);
+  const first = (await title.textContent())!.trim();
+  await page.getByTestId('np-close').click();
+  await queueRow(page, 4);
+  await queueRow(page, 5);
+  await openNowPlaying(page);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  const t = (await queued.locator('.row-title').allTextContents()).map((s) => s.trim());
+  expect(t).toHaveLength(2);
+  for (const want of t) {
+    await page.getByTestId('np-next').click();
+    await expect(title).toHaveText(want);
+  }
+  await page.getByTestId('np-next').click();
+  await expect(title).not.toHaveText(t[1]);
+  // Back onto each, then past them. The fake player starts each song 71 s in, so a first Previous restarts it and a
+  // second goes back: two presses a step, never a third, so the walk can't overshoot.
+  const prev = async (want: string) => {
+    await page.getByTestId('np-prev').click();
+    await page.getByTestId('np-prev').click();
+    await expect(title).toHaveText(want);
+  };
+  await prev(t[1]);
+  await prev(t[0]);
+  // On the first one, the second is still next, under Queued by you, not under Next from.
+  const labels = page.locator('[data-testid="up-next"] li.upnext-label');
+  await expect(labels.nth(1)).toHaveText('Queued by you');
+  await expect(labels.nth(2)).toHaveText(/^Next from: /);
+  await expect(queued.locator('.row-title')).toHaveText([t[1]]);
+  await prev(first);
+  await page.getByTestId('upnext-played-fold').click();
+  await expect(queued).toHaveCount(0);
+  const ahead = (await page.getByTestId('upnext-row').locator('.row-title').allTextContents()).map((s) => s.trim());
+  expect(ahead.filter((x) => t.includes(x))).toEqual([]);
+  await expect(page.getByTestId('upnext-played').locator('.row-title')).toHaveText([...t, top]);
+  // They are at the very top of Played: one Previous more plays the list's first song, with only them above it.
+  await prev(top);
+  await expect(page.getByTestId('upnext-played').locator('.row-title')).toHaveText(t);
+});
+
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
   const titles = await playAlbum(page);
   const title = page.getByTestId('np-title');

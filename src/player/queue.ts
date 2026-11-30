@@ -54,7 +54,7 @@ const merged = <E>(retained: E[], index: number, entry: E): E[] => {
 const queuedAfter = <T>(list: Entry<T>[], current: Entry<T>, queued: Entry<T>[]): Entry<T>[] => {
   const at = list.indexOf(current) + 1;
   if (queued.every((e, k) => list[at + k] === e)) return list;
-  const rest = list.filter((e) => e.kind !== 'queued');
+  const rest = list.filter((e) => !queued.includes(e));
   const from = rest.indexOf(current) + 1;
   return [...rest.slice(0, from), ...queued, ...rest.slice(from)];
 };
@@ -107,8 +107,9 @@ export class MusicQueue<T extends { id: string }> {
   originalIds(): string[] {
     return this.original.map((e) => e.item.id);
   }
+  /** A played queued song ahead (Previous back onto another, D24) shows under Queued by you, as it was queued. */
   upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
-    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
+    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind !== 'list' && e.kind !== 'auto' && { queued: true }) }));
   }
   /** History: the indices before the current one, the last `max`. */
   previousIndices(max = UP_NEXT_MAX): number[] {
@@ -170,17 +171,24 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
-   * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
-   * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
+   * (it plays once) stays among the played ones, at their top (D24), and the queued ones are right after it, in their
+   * order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the last song plays its next is
+   * the first: the player loads it ahead, so the played queued ones at the top go then.
    */
-  private keepQueuedNext(): void {
+  private keepQueuedNext(wrapped = false): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
+    // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
+    // through as they played; any other ahead goes to the top of Played.
+    const ahead = this.entries.slice(this.i + 1);
+    const end = ahead.findIndex((e) => e.kind !== 'queued' && e.kind !== 'once');
+    const run = current.kind === 'once' ? ahead.slice(0, end < 0 ? ahead.length : end) : [];
+    this.tuck(ahead.filter((e) => e.kind === 'once' && !run.includes(e)));
     const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
-    if (this.drop([...this.entries.slice(0, top), ...this.entries.slice(this.i + 1)].filter((e) => e.kind === 'once'))) return;
-    const queued = this.entries.filter((e) => e.kind === 'queued');
+    if (this.drop(wrapped ? this.entries.filter((e) => e.kind === 'once' && e !== current) : this.entries.slice(0, top))) return;
+    const queued = this.entries.filter((e) => e.kind === 'queued' || run.includes(e));
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
     this.i = this.entries.indexOf(current);
@@ -194,10 +202,11 @@ export class MusicQueue<T extends { id: string }> {
   next(auto = false): T | null {
     if (!this.current) return null;
     if (auto && this.rep === 'one') return this.current;
-    if (this.i < this.entries.length - 1) this.i++;
+    const wrapped = this.i === this.entries.length - 1;
+    if (!wrapped) this.i++;
     else if (this.rep === 'all') this.i = 0;
     else return null;
-    this.keepQueuedNext();
+    this.keepQueuedNext(wrapped);
     return this.current;
   }
 
@@ -240,11 +249,12 @@ export class MusicQueue<T extends { id: string }> {
       this.keepQueuedNext();
       return;
     }
-    const prefix = current ? [current] : [];
     const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
+    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones stay played, before the playing
+    // song (with nothing playing, nothing has played).
+    const prefix = current ? [...upcoming('once'), current] : [];
     this.shuf = true;
-    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto'), ...upcoming('once')];
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
     this.i = prefix.length - 1;
     this.keepQueuedNext();
   }
@@ -266,14 +276,15 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
-   * after the current one. A played queued song moved past it is queued again, to hear it again (QB4). Returns whether
-   * the queue changed: a move they put back is none.
+   * after the current one. A played queued song moved from the played ones past it is queued again, to hear it again
+   * (QB4). Returns whether the queue changed: a move they put back is none.
    */
   move(from: number, to: number): boolean {
     const [entries, original] = [this.entries, this.original];
     const e = this.entries[from];
+    const played = from < this.i;
     this.reorder(from, to);
-    if (e?.kind === 'once' && this.entries.indexOf(e) > this.i) e.kind = 'queued';
+    if (e?.kind === 'once' && played && this.entries.indexOf(e) > this.i) e.kind = 'queued';
     this.keepQueuedNext();
     if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
     return this.entries !== entries;
@@ -357,6 +368,34 @@ export class MusicQueue<T extends { id: string }> {
   trimHistory(all: boolean): void {
     const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.kind === 'auto');
     this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
+  }
+
+  /**
+   * D24: played queued entries after the current one go to the top of both lists, in their order, before those moved
+   * there already: walking back, the latest goes first, so they stay in the order heard.
+   */
+  private tuck(back: Entry<T>[]): void {
+    if (!back.length) return;
+    const set = new Set(back);
+    const current = this.entries[this.i];
+    const tucked = (xs: Entry<T>[]) => {
+      const out = xs.flatMap((e, k) => (set.has(e) ? [k] : []));
+      // A place shifts as drop shifts it, then past them, the top included: an Undo there lands after them.
+      const place = (k: number) => k - out.filter((x) => x < k).length + set.size;
+      return { list: [...xs.filter((e) => set.has(e)), ...xs.filter((e) => !set.has(e))], place };
+    };
+    const shown = tucked(this.entries);
+    const listed = tucked(this.original);
+    // Pending Undo tokens move with the entries, so each still lands between the same neighbours.
+    for (const r of this.removals.values()) {
+      r.index = shown.place(r.index);
+      r.originalIndex = listed.place(r.originalIndex);
+      r.previousCurrentIndex = shown.place(r.previousCurrentIndex);
+      r.currentIndexAfterRemoval = shown.place(r.currentIndexAfterRemoval);
+    }
+    this.entries = shown.list;
+    this.original = this.shuf ? listed.list : this.entries;
+    this.i = this.entries.indexOf(current);
   }
 
   /**

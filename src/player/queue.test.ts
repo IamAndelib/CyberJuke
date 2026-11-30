@@ -119,6 +119,20 @@ describe('MusicQueue', () => {
     expect(ids(q)).toEqual(['l0', 'y', 'x', 'l1', 'l2']);
   });
 
+  it('a played queued song ahead (Previous back onto another one, D24) shows under Queued by you, not as a list song', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('a'), t('b')], 0);
+    q.addToQueue([t('X'), t('Y')]);
+    q.next();
+    q.next();
+    q.prev(0);
+    expect(q.current?.id).toBe('X');
+    expect(q.upNextItems()).toEqual([
+      { item: t('Y'), index: 2, queued: true },
+      { item: t('b'), index: 3 },
+    ]);
+  });
+
   it('an empty list drops the queued songs too: it clears everything', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);

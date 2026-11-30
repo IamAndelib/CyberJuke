@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.playback
 
+import androidx.media3.common.Player
 import io.github.iamandelib.cyberjuke.playback.CrossfadePlan.Skip
 import io.github.iamandelib.cyberjuke.playback.CrossfadePlan.Trigger
 import org.junit.Assert.assertEquals
@@ -723,6 +724,25 @@ class CrossfadeTest {
         assertTrue(r.player === incoming)
         assertEquals("x", r.player.ids[r.player.current])
         assertEquals(listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.ONCE, MusicQueue.Kind.QUEUED, MusicQueue.Kind.LIST), r.player.kinds)
+        r.assertInStep()
+    }
+
+    @Test
+    fun theHandOverAtTheRepeatAllWrapStartsPlayedOver() {
+        // Repeat all: a fade from c, the last song, into a, the first, with x, queued and played, mid-list (QB4).
+        val r = QueueRulesTest.Rig(1L)
+        r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
+        r.setList(listOf("a", "b", "c"), 0)
+        r.queue.addToQueue(listOf("x")) // a x b c
+        repeat(3) { r.player.next() }
+        assertEquals("c", r.player.ids[r.player.current])
+        val (h, c) = fading()
+        val incoming = r.player.incoming()
+        h.onHandOver = { r.handOver(incoming) }
+        c.settle()
+        assertTrue(r.player === incoming)
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        assertEquals(0, r.player.current)
         r.assertInStep()
     }
 
