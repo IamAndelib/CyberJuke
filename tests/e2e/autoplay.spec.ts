@@ -86,7 +86,7 @@ async function playAlbum(page: Page): Promise<string[]> {
   return titles;
 }
 
-test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs with no Autoplay row (S2)", async ({ page }) => {
+test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs under \"Next: similar tracks\", with no Autoplay row (S2)", async ({ page }) => {
   await start(page);
   // The most used genre, so the catalog has plenty alike (a rare genre widens sooner).
   const chip = page.getByTestId('genre-chip').first();
@@ -112,6 +112,8 @@ test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's 
   for (let i = 1; i < artists.length; i++) expect(artists[i], `pick ${i}`).not.toBe(artists[i - 1]);
 
   await openNowPlaying(page);
+  // A song's radio: its songs are similar ones, not more of the feed it was tapped in.
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next: similar tracks');
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first().locator('.row-title')).toHaveText(q.list[0].title);

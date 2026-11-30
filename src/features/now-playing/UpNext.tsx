@@ -174,7 +174,7 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
 /**
  * Now Playing → Up next, under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
- * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
+ * first ("Queued by you", QB6), the list ("Next from: <source>", or "Next: similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
  * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
  * its heading (a queued one within Queued by you, QB5; shuffled, only those). ✕ removes a row, and held, a row offers
@@ -289,7 +289,8 @@ export function UpNext() {
       );
     });
 
-  const titles = { queued: 'Queued by you', list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
+  // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
+  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Next: similar tracks' : ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const g = glow.value;
