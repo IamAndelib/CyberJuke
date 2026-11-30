@@ -181,9 +181,8 @@ export class MusicQueue<T extends { id: string }> {
     if (current.kind === 'queued') current.kind = 'once';
     // D24: Previous back onto a played queued song keeps those after it, to go forward through them as they played.
     if (current.kind !== 'once') this.tuck(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once'));
-    const once = this.entries.filter((e) => e.kind === 'once' && e !== current);
     const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
-    if (this.drop(wrapped ? once : this.entries.slice(0, top))) return;
+    if (this.drop(wrapped ? this.entries.filter((e) => e.kind === 'once' && e !== current) : this.entries.slice(0, top))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
