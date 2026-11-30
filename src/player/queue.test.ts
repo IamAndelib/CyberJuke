@@ -100,14 +100,22 @@ describe('MusicQueue', () => {
 
   it('Undo after Autoplay off took suggestions before it still puts the song back before the one that followed it', () => {
     const q = new MusicQueue<{ id: string }>();
-    q.setList(range(2, 'l'), 0);
-    q.addBatch(range(2, 's'), true);
-    q.addToQueue([t('q0'), t('q1'), t('q2')]); // before the suggestions: l0 l1 q0 q1 q2 s0 s1
+    q.setList([...range(2, 'l'), ...range(3, 'q')], 0);
+    q.addBatch(range(2, 's'), true); // l0 l1 q0 q1 q2 s0 s1
     q.move(5, 1); // s0 up: l0 s0 l1 q0 q1 q2 s1
     const token = q.remove(4); // q1
     q.dropAuto();
     expect(q.restore(token)).toBe(true);
     expect(ids(q)).toEqual(['l0', 'l1', 'q0', 'q1', 'q2']);
+  });
+
+  it('an empty list drops the queued songs too: it clears everything', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(2, 'l'), 0);
+    q.addToQueue([t('x')]);
+    q.setList([], 0);
+    q.setList([t('a')], 0);
+    expect(ids(q)).toEqual(['a']);
   });
 
   it('removeIds says whether the playing song changed', () => {

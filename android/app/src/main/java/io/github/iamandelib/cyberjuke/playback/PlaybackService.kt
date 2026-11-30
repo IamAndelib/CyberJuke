@@ -1172,7 +1172,8 @@ class PlaybackService : MediaSessionService() {
      */
     private fun playNext(p: ExoPlayer, items: List<MediaItem>) {
         if (p.mediaItemCount == 0) return setList(p, items, 0, 0L, "", "list", shuffle = false)
-        val at = queue.playNext(items)
+        // Task 5.2 removes Play next: until then it queues as Add to queue does (QB8).
+        val at = queue.addToQueue(items)
         Log.i(TAG, "playNext: ${items.size} item(s) at $at")
     }
 
@@ -1406,7 +1407,7 @@ class PlaybackService : MediaSessionService() {
         } finally {
             restoring = false
         }
-        queue.restoreSession(items, s.entries.map { it.auto }, s.index, s.positionMs, s.shuffle, s.original)
+        queue.restoreSession(items, s.entries.map { if (it.auto) MusicQueue.Kind.AUTO else MusicQueue.Kind.LIST }, s.index, s.positionMs, s.shuffle, s.original)
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId

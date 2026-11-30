@@ -40,9 +40,6 @@ function run(c: Case, seed: number) {
       case 'addBatch':
         q.addBatch(tracks(s.ids), s.auto as boolean);
         break;
-      case 'playNext':
-        q.playNext(tracks(s.ids));
-        break;
       case 'addToQueue':
         q.addToQueue(tracks(s.ids));
         break;
@@ -71,6 +68,9 @@ function run(c: Case, seed: number) {
       case 'prev':
         q.prev(s.positionMs as number);
         break;
+      case 'dropAuto':
+        q.dropAuto();
+        break;
       case 'move':
         q.move(s.from as number, s.to as number);
         break;
@@ -97,6 +97,7 @@ function run(c: Case, seed: number) {
         }
         if ('upNextSet' in s) expect(sorted(upNext)).toEqual(sorted(s.upNextSet as string[]));
         if ('autoIds' in s) expect(q.items.filter((_, i) => q.isAuto(i)).map((x) => x.id)).toEqual(s.autoIds);
+        if ('queuedIds' in s) expect(q.items.filter((_, i) => q.isQueued(i)).map((x) => x.id)).toEqual(s.queuedIds);
         if ('original' in s) expect(q.originalIds()).toEqual(s.original);
         break;
       }
@@ -107,7 +108,7 @@ function run(c: Case, seed: number) {
 }
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
-  it('is version 5', () => expect(rules.version).toBe(5));
+  it('is version 6', () => expect(rules.version).toBe(6));
   it('runs each seed with its own order: the model shuffles with the random numbers it is given', () => {
     const order = (seed: number) => {
       const q = new MusicQueue<{ id: string }>(seeded(seed));

@@ -70,9 +70,8 @@ class MusicQueueTest {
     @Test
     fun undoAfterAutoplayOffTookSuggestionsBeforeItStillPutsTheSongBackBeforeTheOneThatFollowedIt() {
         val q = queue()
-        q.setQueue(range(2, "l"), 0)
-        q.addBatch(range(2, "s"), auto = true)
-        q.addToQueue(listOf("q0", "q1", "q2")) // before the suggestions: l0 l1 q0 q1 q2 s0 s1
+        q.setQueue(range(2, "l") + range(3, "q"), 0)
+        q.addBatch(range(2, "s"), auto = true) // l0 l1 q0 q1 q2 s0 s1
         q.move(5, 1) // s0 up: l0 s0 l1 q0 q1 q2 s1
         val token = q.removeAt(4) // q1
         q.dropUpcomingAuto()
@@ -186,14 +185,37 @@ class MusicQueueTest {
     @Test
     fun restoreStateGivesTheListOrderBackOnShuffleOff() {
         val q = queue()
-        val entries = listOf("c", "a", "b").mapIndexed { k, id -> MusicQueue.Entry(k.toLong(), id, auto = false) }
+        val entries = listOf("c", "a", "b").mapIndexed { k, id -> MusicQueue.Entry(k.toLong(), id, MusicQueue.Kind.LIST) }
         q.restoreState(entries, current = 0, shuffled = true, originalKeys = listOf(1L, 2L, 0L))
         assertTrue(q.isShuffled)
         assertEquals(listOf("c", "a", "b"), ids(q))
-        q.playNext(listOf("x")) // a new entry gets a key of its own
+        q.addToQueue(listOf("x")) // a new entry gets a key of its own
         assertEquals(q.entries.size, q.entries.map { it.key }.toSet().size)
         q.toggleShuffle()
         assertEquals(listOf("a", "b", "c", "x"), ids(q))
         assertEquals("c", current(q))
+    }
+
+    @Test
+    fun restoreStatePutsTheQueuedSongsRightAfterTheCurrentOneAndAQueuedCurrentOneIsAListSong() {
+        val q = queue()
+        fun e(k: Long, id: String, kind: MusicQueue.Kind) = MusicQueue.Entry(k, id, kind)
+        q.restoreState(listOf(e(0, "a", MusicQueue.Kind.LIST), e(1, "x", MusicQueue.Kind.QUEUED), e(2, "b", MusicQueue.Kind.QUEUED), e(3, "c", MusicQueue.Kind.LIST)), current = 2, shuffled = false, originalKeys = null)
+        assertEquals(listOf("a", "b", "x", "c"), ids(q))
+        assertEquals("b", current(q))
+        assertEquals(listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.LIST, MusicQueue.Kind.QUEUED, MusicQueue.Kind.LIST), q.entries.map { it.kind })
+    }
+
+    @Test
+    fun addToQueueSaysWhereTheFirstSongLandedAndAnEmptyListDropsTheQueuedSongs() {
+        val q = queue()
+        q.setQueue(range(2, "l"), 0)
+        assertEquals(1, q.addToQueue(listOf("x")))
+        assertEquals(2, q.addToQueue(listOf("y", "z")))
+        assertEquals(-1, q.addToQueue(emptyList()))
+        // An empty list clears everything (PlaybackService's L4), the queued songs too.
+        q.setQueue(emptyList(), 0)
+        q.setQueue(listOf("a"), 0)
+        assertEquals(listOf("a"), ids(q))
     }
 }

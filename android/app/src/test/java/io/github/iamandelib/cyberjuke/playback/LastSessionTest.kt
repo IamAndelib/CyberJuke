@@ -33,7 +33,7 @@ class LastSessionTest {
         r.restoring = true
         r.player.setShuffleMode(s.shuffle)
         r.restoring = false
-        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { it.auto }, s.index, s.positionMs, s.shuffle, s.original)
+        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { if (it.auto) MusicQueue.Kind.AUTO else MusicQueue.Kind.LIST }, s.index, s.positionMs, s.shuffle, s.original)
         r.assertInStep("restored")
         return r
     }
@@ -330,7 +330,7 @@ class LastSessionTest {
         val r = restore(LastSession.decode(s.encode())!!)
         assertEquals(listOf("a", "b", "c", "s1", "s2"), r.player.ids)
         assertEquals("b", r.playing)
-        assertEquals(listOf(false, false, false, true, true), r.player.auto.toList())
+        assertEquals(listOf(false, false, false, true, true), r.player.kinds.map { it == MusicQueue.Kind.AUTO })
         // A new list replaces it all (S1).
         r.setList(listOf("x", "y"), 0)
         assertEquals(listOf("x", "y"), r.player.ids)

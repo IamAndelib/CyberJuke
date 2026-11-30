@@ -106,6 +106,9 @@ internal object QueueCommands {
     /** MediaMetadata extra (Boolean) marking an item added by autoplay. */
     const val EXTRA_AUTOPLAY = "cyberjukeAutoplay"
 
+    /** MediaMetadata extra (Boolean) marking an item queued by the user (QB1). */
+    const val EXTRA_QUEUED = "cyberjukeQueued"
+
     /** Track ids of Global (YouTube Music) tracks: `ytm:<ytId>`, as on the web side. */
     const val GLOBAL_PREFIX = "ytm:"
 }

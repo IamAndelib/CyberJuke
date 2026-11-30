@@ -497,7 +497,8 @@ export class WebPlayer implements Player {
     if (!this.q.current) return this.playList(tracks, 0);
     // e2e: record what the native plugin would receive.
     if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push([how, tracks.map((t) => t.id)]);
-    this.q[how](tracks);
+    // Task 5.2 removes Play next: until then it queues as Add to queue does (QB8).
+    this.q.addToQueue(tracks);
     this.publish();
   }
 

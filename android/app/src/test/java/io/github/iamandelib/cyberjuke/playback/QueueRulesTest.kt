@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 5) { "queue-rules.json is version ${spec.getInt("version")}, not 5" }
+            check(spec.getInt("version") == 6) { "queue-rules.json is version ${spec.getInt("version")}, not 6" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -87,7 +87,6 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             when (s.getString("op")) {
                 "setList" -> q.setQueue(strings(s.getJSONArray("ids")), s.getInt("start"), s.optBoolean("shuffled", false))
                 "addBatch" -> q.addBatch(strings(s.getJSONArray("ids")), s.getBoolean("auto"))
-                "playNext" -> q.playNext(strings(s.getJSONArray("ids")))
                 "addToQueue" -> q.addToQueue(strings(s.getJSONArray("ids")))
                 "skipTo" -> q.skipTo(at(s.getString("id")))
                 "remove" -> q.removeAt(at(s.getString("id")))
@@ -100,12 +99,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 "next" -> d.next()
                 "nextAuto" -> d.nextAuto()
                 "prev" -> d.prev(s.getLong("positionMs"))
+                "dropAuto" -> q.dropUpcomingAuto()
                 "move" -> q.move(s.getInt("from"), s.getInt("to"))
                 "setShuffle" -> if (s.getBoolean("on") != q.isShuffled) q.toggleShuffle()
                 "setRepeat" -> d.setRepeat(s.getString("mode"))
                 "expect" -> {
                     val byKey = q.entries.associate { it.key to it.item }
-                    expect(q.entries.map { it.item }, q.currentIndex, q.entries.filter { it.auto }.map { it.item }, q.originalKeys().map(byKey::getValue), s, where)
+                    expect(q.entries.map { it.item }, q.currentIndex, q.entries.map { it.kind }, q.originalKeys().map(byKey::getValue), s, where)
                 }
                 else -> throw IllegalArgumentException("unknown op in $where")
             }
@@ -129,7 +129,6 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             when (s.getString("op")) {
                 "setList" -> r.setList(strings(s.getJSONArray("ids")), s.getInt("start"), s.optBoolean("shuffled", false))
                 "addBatch" -> q.addBatch(strings(s.getJSONArray("ids")), s.getBoolean("auto"))
-                "playNext" -> q.playNext(strings(s.getJSONArray("ids")))
                 "addToQueue" -> q.addToQueue(strings(s.getJSONArray("ids")))
                 "skipTo" -> q.skipTo(at(s.getString("id")))
                 "remove" -> q.remove(at(s.getString("id")))
@@ -142,11 +141,12 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 "next" -> p.next()
                 "nextAuto" -> p.nextAuto()
                 "prev" -> p.prev(s.getLong("positionMs"))
+                "dropAuto" -> q.dropUpcomingAuto()
                 "move" -> q.move(s.getInt("from"), s.getInt("to"))
                 "setShuffle" -> p.setShuffleMode(s.getBoolean("on"))
                 "setRepeat" -> p.setRepeatMode(repeatMode(s.getString("mode")))
                 "expect" -> expect(
-                    p.ids, p.current, p.ids.filterIndexed { i, _ -> p.auto[i] },
+                    p.ids, p.current, p.kinds,
                     q.originalIndices()?.map { p.ids[it] } ?: p.ids, s, where,
                 )
                 else -> throw IllegalArgumentException("unknown op in $where")
@@ -163,7 +163,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         return i
     }
 
-    private fun expect(ids: List<String>, i: Int, autoIds: List<String>, original: List<String>, s: JSONObject, where: String) {
+    private fun expect(ids: List<String>, i: Int, kinds: List<MusicQueue.Kind>, original: List<String>, s: JSONObject, where: String) {
+        fun idsOf(kind: MusicQueue.Kind) = ids.filterIndexed { k, _ -> kinds[k] == kind }
         val upNext = ids.drop(i + 1).take(UP_NEXT_MAX)
         if (s.has("current")) {
             val want = if (s.isNull("current")) null else s.getString("current")
@@ -182,12 +183,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             assertEquals("upNextEndsWith in $where (got $upNext)", want, upNext.takeLast(want.size))
         }
         if (s.has("upNextSet")) assertEquals("upNextSet in $where", strings(s.getJSONArray("upNextSet")).sorted(), upNext.sorted())
-        if (s.has("autoIds")) assertEquals("autoIds in $where", strings(s.getJSONArray("autoIds")), autoIds)
+        if (s.has("autoIds")) assertEquals("autoIds in $where", strings(s.getJSONArray("autoIds")), idsOf(MusicQueue.Kind.AUTO))
+        if (s.has("queuedIds")) assertEquals("queuedIds in $where", strings(s.getJSONArray("queuedIds")), idsOf(MusicQueue.Kind.QUEUED))
         if (s.has("original")) assertEquals("original in $where", strings(s.getJSONArray("original")), original)
     }
 
     /**
-     * ExoPlayer's navigation over the model, as the service will do it over the timeline: Next
+     * ExoPlayer's navigation over the model, as the service does it over the timeline: Next
      * (Player.seekToNext, repeat one counting as off), the song ending by itself, and Previous
      * (P1: back one before 5 s, wrapping on the first song under repeat all, else a restart).
      */
@@ -210,13 +212,19 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         private fun step(wrap: Boolean) {
             val i = q.currentIndex
             if (i < 0) return
-            if (i < q.entries.lastIndex) q.currentIndex = i + 1 else if (wrap) q.currentIndex = 0
+            if (i < q.entries.lastIndex) moveTo(i + 1) else if (wrap) moveTo(0)
         }
 
         fun prev(positionMs: Long) {
             val i = q.currentIndex
             val back = if (i > 0) i - 1 else if (repeat == "all" && q.entries.size > 1) q.entries.lastIndex else -1
-            if (back >= 0 && positionMs < RESTART_MS) q.currentIndex = back
+            if (back >= 0 && positionMs < RESTART_MS) moveTo(back)
+        }
+
+        /** The player moved on: NativeQueue.onTransition. */
+        private fun moveTo(index: Int) {
+            q.currentIndex = index
+            q.keepQueuedNext()
         }
     }
 
@@ -236,7 +244,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
         var listener: Listener? = null
         val ids = ArrayList<String>()
-        val auto = ArrayList<Boolean>()
+        val kinds = ArrayList<MusicQueue.Kind>()
 
         /** Each item's own id in the player (Media3's media source holder): kept by moves, new for what goes in. */
         val uids = ArrayList<Long>()
@@ -295,8 +303,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         fun takeOver(old: FakePlayer) {
             ids.clear()
             ids.addAll(old.ids)
-            auto.clear()
-            auto.addAll(old.auto)
+            kinds.clear()
+            kinds.addAll(old.kinds)
             uids.clear()
             uids.addAll(old.uids)
             current = old.current + 1
@@ -312,7 +320,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         override fun moveItem(from: Int, to: Int) {
             moves++
             ids.add(to, ids.removeAt(from))
-            auto.add(to, auto.removeAt(from))
+            kinds.add(to, kinds.removeAt(from))
             uids.add(to, uids.removeAt(from))
             current = when {
                 current == from -> to
@@ -323,10 +331,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             emit(timeline)
         }
 
-        override fun insert(at: Int, items: List<String>, auto: Boolean) {
+        override fun insert(at: Int, items: List<String>, kind: MusicQueue.Kind) {
             require(at in 0..ids.size)
             ids.addAll(at, items)
-            this.auto.addAll(at, items.map { auto })
+            kinds.addAll(at, items.map { kind })
             uids.addAll(at, newUids(items.size))
             if (current < 0) {
                 current = 0
@@ -337,11 +345,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             emit(timeline)
         }
 
-        override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) {
+        override fun setItems(items: List<String>, start: Int, positionMs: Long, kinds: List<MusicQueue.Kind>) {
             ids.clear()
             ids.addAll(items)
-            this.auto.clear()
-            this.auto.addAll(auto)
+            this.kinds.clear()
+            this.kinds.addAll(kinds)
             uids.clear()
             uids.addAll(newUids(items.size))
             current = if (items.isEmpty()) -1 else start.coerceIn(0, items.size - 1)
@@ -353,7 +361,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         override fun removeAt(index: Int) {
             require(index in ids.indices)
             ids.removeAt(index)
-            auto.removeAt(index)
+            kinds.removeAt(index)
             uids.removeAt(index)
             val playing = index == current
             if (index < current) current--
@@ -362,16 +370,16 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
 
         /** Player.replaceMediaItems: new items (new uids) in one timeline change; the playing item is never in it. */
-        override fun replaceRange(from: Int, to: Int, items: List<String>, auto: List<Boolean>) {
+        override fun replaceRange(from: Int, to: Int, items: List<String>, kinds: List<MusicQueue.Kind>) {
             require(from in 0..to && to <= ids.size && current !in from until to)
             replaces++
             repeat(to - from) {
                 ids.removeAt(from)
-                this.auto.removeAt(from)
+                this.kinds.removeAt(from)
                 uids.removeAt(from)
             }
             ids.addAll(from, items)
-            this.auto.addAll(from, auto)
+            this.kinds.addAll(from, kinds)
             uids.addAll(from, newUids(items.size))
             if (current >= to) current += items.size - (to - from)
             emit(timeline)
@@ -385,8 +393,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             if (index == current) emit(timeline, transition) else emit(timeline)
         }
 
-        override fun setAutoAt(index: Int, auto: Boolean) {
-            this.auto[index] = auto
+        override fun setKindAt(index: Int, kind: MusicQueue.Kind) {
+            kinds[index] = kind
             emit(timeline)
         }
 
@@ -471,12 +479,12 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override val currentIndex get() = call(player.currentIndex)
                 override fun itemAt(index: Int) = call(player.itemAt(index))
                 override fun moveItem(from: Int, to: Int) = call(player.moveItem(from, to))
-                override fun insert(at: Int, items: List<String>, auto: Boolean) = call(player.insert(at, items, auto))
-                override fun setItems(items: List<String>, start: Int, positionMs: Long, auto: List<Boolean>) = call(player.setItems(items, start, positionMs, auto))
+                override fun insert(at: Int, items: List<String>, kind: MusicQueue.Kind) = call(player.insert(at, items, kind))
+                override fun setItems(items: List<String>, start: Int, positionMs: Long, kinds: List<MusicQueue.Kind>) = call(player.setItems(items, start, positionMs, kinds))
                 override fun removeAt(index: Int) = call(player.removeAt(index))
-                override fun replaceRange(from: Int, to: Int, items: List<String>, auto: List<Boolean>) = call(player.replaceRange(from, to, items, auto))
+                override fun replaceRange(from: Int, to: Int, items: List<String>, kinds: List<MusicQueue.Kind>) = call(player.replaceRange(from, to, items, kinds))
                 override fun replaceAt(index: Int, item: String) = call(player.replaceAt(index, item))
-                override fun setAutoAt(index: Int, auto: Boolean) = call(player.setAutoAt(index, auto))
+                override fun setKindAt(index: Int, kind: MusicQueue.Kind) = call(player.setKindAt(index, kind))
                 override fun seekTo(index: Int) = call(player.seekTo(index))
             },
             { it },
@@ -522,10 +530,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             listener.onTransition()
         }
 
-        /** The player holds the model's entries, flags and current one. */
+        /** The player holds the model's entries, kinds and current one. */
         fun assertInStep(where: String = "") {
             assertEquals("ids in $where", queue.entries.map { it.item }, player.ids)
-            assertEquals("autoplay flags in $where", queue.entries.map { it.auto }, player.auto)
+            assertEquals("kinds in $where", queue.entries.map { it.kind }, player.kinds)
             assertEquals("songs ahead in $where", (player.count - player.currentIndex - 1).coerceAtLeast(0), queue.ahead())
         }
     }

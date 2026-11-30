@@ -55,19 +55,19 @@ internal interface QueueHost<T> {
 
     fun moveItem(from: Int, to: Int)
 
-    /** Inserts [items] at [at] (at most [count]), tagged as autoplay when [auto]. */
-    fun insert(at: Int, items: List<T>, auto: Boolean)
+    /** Inserts [items] at [at] (at most [count]), tagged with [kind]. */
+    fun insert(at: Int, items: List<T>, kind: MusicQueue.Kind)
 
-    /** Replaces the playlist, item k tagged as autoplay by [auto][k]; [start] becomes current at [positionMs]. */
-    fun setItems(items: List<T>, start: Int, positionMs: Long, auto: List<Boolean>)
+    /** Replaces the playlist, item k tagged with [kinds][k]; [start] becomes current at [positionMs]. */
+    fun setItems(items: List<T>, start: Int, positionMs: Long, kinds: List<MusicQueue.Kind>)
 
     fun removeAt(index: Int)
 
     /**
-     * Replaces the items in [from] until [to] with [items], item k tagged as autoplay by [auto][k]
+     * Replaces the items in [from] until [to] with [items], item k tagged with [kinds][k]
      * (Player.replaceMediaItems: one timeline change). Never a range with the playing item.
      */
-    fun replaceRange(from: Int, to: Int, items: List<T>, auto: List<Boolean>)
+    fun replaceRange(from: Int, to: Int, items: List<T>, kinds: List<MusicQueue.Kind>)
 
     /**
      * Swaps the item at [index] for [item] (Player.replaceMediaItem). With another source Media3
@@ -76,8 +76,8 @@ internal interface QueueHost<T> {
      */
     fun replaceAt(index: Int, item: T)
 
-    /** Tags the item at [index] as autoplay or not; playback isn't touched. */
-    fun setAutoAt(index: Int, auto: Boolean)
+    /** Tags the item at [index] with [kind] (the playing one too: QB4); playback isn't touched. */
+    fun setKindAt(index: Int, kind: MusicQueue.Kind)
 
     /** A jump to [index] (Player.seekTo(index, 0)). */
     fun seekTo(index: Int)
@@ -92,7 +92,7 @@ internal interface QueueHost<T> {
  * Previous, a song's end, repeat's wrap) is the player's own over its playlist; [onTransition]
  * tells the model. Not thread-safe: call it on the player's thread.
  *
- * [settle] runs before Play next, Add to queue, Undo, a shuffle and ✕ on the playing song (a
+ * [settle] runs before Add to queue, Undo, a shuffle and ✕ on the playing song (a
  * crossfade's incoming song takes over first: Crossfader.settle); the other edits don't (✕ on
  * another song, a move, the removals, a batch at the end), so the crossfade drops or keeps the
  * incoming song by itself. [changed] runs once after
@@ -124,13 +124,13 @@ internal class NativeQueue<T>(
     }
 
     /**
-     * A saved session put back: [items] in play order, [auto] one flag per item, [start] current at
+     * A saved session put back: [items] in play order, [kinds] one per item, [start] current at
      * [positionMs]; while [shuffled], [original] (indices into [items]) is the list order for shuffle off.
      */
-    fun restoreSession(items: List<T>, auto: List<Boolean>, start: Int, positionMs: Long, shuffled: Boolean, original: IntArray?) {
-        require(auto.size == items.size) { "one flag per item" }
+    fun restoreSession(items: List<T>, kinds: List<MusicQueue.Kind>, start: Int, positionMs: Long, shuffled: Boolean, original: IntArray?) {
+        require(kinds.size == items.size) { "one kind per item" }
         quiet {
-            model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, auto[i]) }, start, shuffled, original?.map { it.toLong() })
+            model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, kinds[i]) }, start, shuffled, original?.map { it.toLong() })
             // R2 on what came back: the player's repeat is set first (PlaybackService.restoreLastSession).
             model.setRepeat(model.repeatAll)
             setHost(positionMs)
@@ -139,15 +139,12 @@ internal class NativeQueue<T>(
     }
 
     private fun setHost(positionMs: Long) =
-        host.setItems(model.entries.map { it.item }, model.currentIndex.coerceAtLeast(0), positionMs, model.entries.map { it.auto })
+        host.setItems(model.entries.map { it.item }, model.currentIndex.coerceAtLeast(0), positionMs, model.entries.map { it.kind })
 
     /** Autoplay songs ([auto]) or a radio's next songs, at the end (SH3). */
     fun addBatch(items: List<T>, auto: Boolean): Unit = edit(Unit) { model.addBatch(items, auto) }
 
-    /** Q1; returns the index the first song landed at, or -1. */
-    fun playNext(items: List<T>): Int = edit(-1, settles = true) { model.playNext(items) }
-
-    /** Q2; returns the index the first song landed at, or -1. */
+    /** QB1, QB2; returns the index the first song landed at, or -1. */
     fun addToQueue(items: List<T>): Int = edit(-1, settles = true) { model.addToQueue(items) }
 
     /** The player's shuffle flag changed, whoever changed it (the app, the notification, a car): SH1, SH2. */
@@ -156,20 +153,22 @@ internal class NativeQueue<T>(
     /** The player's repeat mode changed: repeat all drops the autoplay songs but the playing one (R2). */
     fun onRepeatModeChanged(mode: Int): Unit = edit(Unit) { model.setRepeat(mode == Player.REPEAT_MODE_ALL) }
 
-    /** The player moved to another item (a song's end, Next, Previous, a controller's jump). */
+    /** The player moved to another item (a song's end, Next, Previous, a controller's jump): the queued songs stay next (QB3, QB4). */
     fun onTransition() {
-        if (!busy) model.currentIndex = host.currentIndex
+        if (busy) return
+        model.currentIndex = host.currentIndex
+        edit(Unit) { model.keepQueuedNext() }
     }
 
     /**
      * A timeline event. Ours are mirrored and reported ([changed]) already; a list set around the
-     * queue (a controller's setMediaItems: the debug builds' CI tone) becomes the queue, unshuffled,
+     * queue (a controller's setMediaItems: the debug builds' CI tone) becomes the queue, unshuffled and with nothing queued,
      * so the model never runs on a playlist it doesn't hold. By the count and the playing item's id
      * only: it runs on every event.
      */
     fun onPlaylistChanged() {
         if (busy || host.count == model.entries.size && holdsCurrent()) return
-        quiet { model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex) }
+        quiet { model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex, keepQueued = false) }
         changed()
     }
 
@@ -187,7 +186,7 @@ internal class NativeQueue<T>(
         return model.entries.getOrNull(model.currentIndex)?.auto == true
     }
 
-    /** J3. */
+    /** J3, QB5. */
     fun move(from: Int, to: Int): Unit = edit(Unit) { model.move(from, to) }
 
     /**
@@ -292,7 +291,7 @@ internal class NativeQueue<T>(
         if (now.key != playing && host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
     }
 
-    /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the autoplay tags. */
+    /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the kinds' tags. */
     private fun mirrorItems(before: List<MusicQueue.Entry<T>>, after: List<MusicQueue.Entry<T>>, playing: Long?) {
         val keys = after.mapTo(HashSet()) { it.key }
         for (i in before.indices.reversed()) if (before[i].key !in keys) host.removeAt(i)
@@ -307,12 +306,12 @@ internal class NativeQueue<T>(
                 continue
             }
             var j = i + 1
-            while (j < after.size && after[j].key !in kept && after[j].auto == after[i].auto) j++
-            host.insert(i, after.subList(i, j).map { it.item }, after[i].auto)
+            while (j < after.size && after[j].key !in kept && after[j].kind == after[i].kind) j++
+            host.insert(i, after.subList(i, j).map { it.item }, after[i].kind)
             i = j
         }
-        val wasAuto = before.associate { it.key to it.auto }
-        after.forEachIndexed { k, e -> if (wasAuto[e.key] == !e.auto) host.setAutoAt(k, e.auto) }
+        val was = before.associate { it.key to it.kind }
+        after.forEachIndexed { k, e -> if (was[e.key].let { it != null && it != e.kind }) host.setKindAt(k, e.kind) }
     }
 
     /**
@@ -331,7 +330,7 @@ internal class NativeQueue<T>(
         val items = List(stayed.size) { host.itemAt(it) }
         val at = order.indexOf(cur)
         fun put(from: Int, to: Int, part: List<Int>) {
-            if (part != (from until to).toList()) host.replaceRange(from, to, part.map(items::get), part.map { stayed[it].auto })
+            if (part != (from until to).toList()) host.replaceRange(from, to, part.map(items::get), part.map { stayed[it].kind })
         }
         // After the playing item first: the indices before it stay as they are.
         put(cur + 1, stayed.size, order.drop(at + 1))
