@@ -208,14 +208,11 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after
-     * the current one. A played queued song moved past it is queued again, to hear it again (QB4). A move they put back
-     * keeps the lists as they were, so the adapter sees no change.
+     * the current one. A move they put back keeps the lists as they were, so the adapter sees no change.
      */
     fun move(from: Int, to: Int) {
         val (before, listed) = entries to original
-        val e = entries.getOrNull(from)
         reorder(from, to)
-        if (e?.kind == Kind.ONCE && entries.at(e) > currentIndex) retag(e.copy(kind = Kind.QUEUED))
         keepQueuedNext()
         if (entries == before) {
             entries = before

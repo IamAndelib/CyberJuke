@@ -115,44 +115,6 @@ describe('NativePlayer: Up next rows (K1)', () => {
     expect(fake.plugin.removeItem).toHaveBeenCalledWith({ index: 3, expectId: 'A' });
   });
 
-  it('the played tracks come by list index, oldest first; an older native sends none', () => {
-    const p = new NativePlayer();
-    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['D'], upNextKinds: 'l', upNextIndex: [3], prevIndex: [1, 0] }));
-    expect(p.state.peek().previous.map((u) => [u.track.id, u.index])).toEqual([
-      ['B', 1],
-      ['A', 0],
-    ]);
-    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['D'], upNextKinds: 'l', upNextIndex: [3] }));
-    expect(p.state.peek().previous).toEqual([]);
-  });
-
-  it('history rows are every index before the current one', () => {
-    const p = new NativePlayer();
-    emit('state', state({ index: 3, trackId: 'D', queueIds: ['A', 'B', 'C', 'D', 'E'], upNextIds: ['E'], upNextKinds: 'l', upNextIndex: [4], prevIndex: [0, 1, 2] }));
-    expect(p.state.peek().previous.map((u) => [u.track.id, u.index])).toEqual([
-      ['A', 0],
-      ['B', 1],
-      ['C', 2],
-    ]);
-  });
-
-  it('a played row moved or removed shows at once, as the rows ahead do', async () => {
-    const p = new NativePlayer();
-    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['D'], upNextKinds: 'l', upNextIndex: [3], prevIndex: [0, 1] }));
-    const played = () => p.state.peek().previous.map((u) => [u.track.id, u.index]);
-    fake.plugin.moveItem.mockImplementationOnce(() => new Promise<void>(() => {}));
-    void p.move(1, 0, 'B');
-    expect(played()).toEqual([
-      ['B', 0],
-      ['A', 1],
-    ]);
-    const p2 = new NativePlayer();
-    emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['D'], upNextKinds: 'l', upNextIndex: [3], prevIndex: [0, 1] }));
-    fake.plugin.removeItem.mockImplementationOnce(() => new Promise<void>(() => {}));
-    void p2.remove(0, 'A');
-    expect(p2.state.peek().previous.map((u) => [u.track.id, u.index])).toEqual([['B', 0]]);
-  });
-
   it('each row says its kind by the letter native sends: q queued by you (QB6), a autoplay, l a list song', () => {
     const p = new NativePlayer();
     emit('state', state({ queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['B', 'C', 'D'], upNextKinds: 'qla', upNextIndex: [1, 2, 3] }));
@@ -500,8 +462,6 @@ describe('NativePlayer: starting a list', () => {
     expect(call.tracks.map((t: { id: string }) => t.id)).toEqual(['A', 'B', 'D', 'E']);
     expect(call.startIndex).toBe(2);
     expect(p.state.value.current?.id).toBe('D');
-    // History is everything before the playing song, heard or not (S1).
-    expect(p.state.value.previous.map((u) => u.track.id)).toEqual(['A', 'B']);
     // Nothing playable from there on: nothing starts.
     await p.playList([tr('A'), tr('bad', { ytId: 'nope' })], 1, { label: 'Liked', mode: 'list' });
     expect(fake.plugin.setQueue).toHaveBeenCalledTimes(1);
@@ -531,10 +491,8 @@ describe('NativePlayer: starting a list', () => {
     await p.playList(all, 1000, { label: '', mode: 'list' });
     expect(fake.plugin.setQueue.mock.calls[0][0].tracks.length).toBeLessThanOrEqual(BRIDGE_MAX_ITEMS);
     const ids = all.map((t) => t.id);
-    emit('state', state({ index: 1000, trackId: 't1000', queueIds: ids, upNextIds: ids.slice(1001), upNextKinds: 'l'.repeat(499), upNextIndex: ids.slice(1001).map((_, k) => 1001 + k), prevIndex: ids.slice(0, 1000).map((_, k) => k) }));
+    emit('state', state({ index: 1000, trackId: 't1000', queueIds: ids, upNextIds: ids.slice(1001), upNextKinds: 'l'.repeat(499), upNextIndex: ids.slice(1001).map((_, k) => 1001 + k) }));
     expect(p.state.value.upNext).toHaveLength(50);
-    expect(p.state.value.previous).toHaveLength(50);
-    expect(p.state.value.previous.map((u) => u.index)).toEqual(Array.from({ length: 50 }, (_, k) => 950 + k));
   });
 
   it('when native skips the start track, its events are trusted again at once', async () => {

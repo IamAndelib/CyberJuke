@@ -20,7 +20,6 @@ interface QState {
   context: { label: string; mode: 'radio' | 'list' } | null;
   current: QTrack | null;
   seed: QTrack | null;
-  previous: QTrack[];
   queued: QTrack[];
   list: QTrack[];
   autoplay: QTrack[];
@@ -657,7 +656,7 @@ test("a track started before the Jukebox catalog has loaded still gets its radio
   expect(q.list.length).toBeGreaterThanOrEqual(20);
 });
 
-test('the queue shows the whole list: what played folds under [+] Played, the playing track is marked in place, a tap on a played one plays it', async ({ page }) => {
+test('after Next twice, Up next starts at the playing song: no Played fold and no played rows (D26)', async ({ page }) => {
   await start(page);
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-tile').nth(5).click();
@@ -670,58 +669,29 @@ test('the queue shows the whole list: what played folds under [+] Played, the pl
     await expect(page.getByTestId('np-title')).not.toHaveText(titles[k]);
     titles.push((await page.getByTestId('np-title').textContent())!.trim());
   }
-  // Folded: the playing track comes right after it, with nothing played on show.
-  const fold = page.getByRole('button', { name: 'Played, 2 tracks' });
-  await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  await expect(fold).toHaveText('Played · 2');
+  // Nothing that played is on show: the playing track comes first, then what is next.
+  const upNext = page.getByTestId('up-next');
+  await expect(page.getByTestId('upnext-played-fold')).toHaveCount(0);
   await expect(page.getByTestId('upnext-played')).toHaveCount(0);
-  await expect(page.locator('[data-testid="up-next"] ol > li').nth(1)).toHaveAttribute('data-testid', 'upnext-current-label');
-  await expect(page.getByTestId('up-next').locator('.section-head')).toContainText(/^Queue\d+ up next$/);
-  // Only the words are the button: a tap on the row's empty side does nothing.
-  const b = (await fold.boundingBox())!;
-  const row = (await page.locator('.upnext-fold').boundingBox())!;
-  expect(b.width).toBeLessThan(row.width / 2);
-  await page.mouse.click(row.x + row.width - 20, row.y + row.height / 2);
-  await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  // Open: the two played, in the order they played, at full contrast, then the playing one.
-  await fold.click();
-  await expect(fold).toHaveAttribute('aria-expanded', 'true');
-  const played = page.getByTestId('upnext-played');
-  await expect(played.locator('.row-title')).toHaveText(titles.slice(0, 2));
-  await expect(played.first().locator('.row-main')).toHaveCSS('opacity', '1');
+  await expect(upNext.locator('ol > li').first()).toHaveAttribute('data-testid', 'upnext-current-label');
+  const rows = (await upNext.locator('li .row-title').allTextContents()).map((t) => t.trim());
+  expect(rows[0]).toBe(titles[2]);
+  expect(rows).not.toContain(titles[0]);
+  expect(rows).not.toContain(titles[1]);
+  await expect(upNext.locator('.section-head')).toContainText(/^Queue\d+ up next$/);
   const cur = page.getByTestId('upnext-current');
-  await expect(cur.locator('.row-title')).toHaveText(titles[2]);
   await expect(cur.locator('[aria-current="true"]')).toHaveCount(1);
   await expect(cur.locator('.row-art-badge')).toBeVisible();
-  // TalkBack hears which row plays, as the other rows say ", played" or ", autoplay" (a role-less row has no name: its text is read).
+  // TalkBack hears which row plays, as the other rows say ", queued" or ", autoplay" (a role-less row has no name: its text is read).
   const artist = (await cur.locator('.row-artist').textContent())!.trim();
   expect(await cur.ariaSnapshot()).toBe(`- listitem: ${titles[2]} ${artist} , playing`);
-  expect(await page.locator('[data-testid="upnext-row"][data-section="list"]').count()).toBeGreaterThan(0);
-  // It stays open for this list, also after closing Now Playing.
-  await page.getByTestId('np-close').click();
-  await openNowPlaying(page);
-  await expect(page.getByTestId('upnext-played')).toHaveCount(2);
-  // A played one plays again from there: what was after it is ahead again.
-  await page.getByTestId('upnext-played').first().locator('.row-main').click();
-  await expect(page.getByTestId('np-title')).toHaveText(titles[0]);
+  // Previous plays the song before again, and it is the playing row (a Previous past a song's first seconds restarts it first).
+  await expect(async () => {
+    await page.getByTestId('np-prev').click();
+    await expect(page.getByTestId('np-title')).toHaveText(titles[1], { timeout: 1000 });
+  }).toPass();
+  await expect(cur.locator('.row-title')).toHaveText(titles[1]);
   await expect(page.getByTestId('upnext-played')).toHaveCount(0);
-  await expect(page.getByTestId('upnext-played-fold')).toHaveCount(0);
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title').first()).toHaveText(titles[1]);
-  // At the last song with Repeat all, the top it repeats from is there: the list's first song.
-  await toListEnd(page);
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]')).toHaveCount(0);
-  const repeat = page.getByTestId('np-repeat');
-  while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
-  await expect(page.getByTestId('upnext-played').first().locator('.row-title')).toHaveText(titles[0]);
-  await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Repeat queue');
-  // A new list starts folded.
-  await page.getByTestId('np-close').click();
-  await page.getByTestId('tab-genres').click();
-  await page.getByTestId('genre-tile').nth(6).click();
-  await visible(page, 'genre-play-all').click();
-  await openNowPlaying(page);
-  await next.click();
-  await expect(page.getByTestId('upnext-played-fold')).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('a suggestion added with Add to queue leaves Autoplay for the bottom of Queued by you (QB1, QB2)', async ({ page }) => {
@@ -812,51 +782,6 @@ test('↑ ↓ move a queued song within Queued by you only; ✕ and Undo keep it
   await expect(queued.first().getByTestId('upnext-remove')).toBeVisible();
 });
 
-test("the last played song's ↓ puts it after the songs you queued, and focus stays on it (QB3)", async ({ page }) => {
-  await start(page);
-  await playGenre(page);
-  await openNowPlaying(page);
-  await page.getByTestId('np-next').click();
-  await page.getByTestId('np-close').click();
-  await queueRow(page, 4);
-  await openNowPlaying(page);
-  await page.getByTestId('upnext-played-fold').click();
-  const played = page.getByTestId('upnext-played');
-  const t = (await played.last().locator('.row-title').textContent())!.trim();
-  // From the keyboard (or TalkBack): focus follows the row to its new place.
-  await played.last().getByTestId('upnext-down').focus();
-  await page.keyboard.press('Enter');
-  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
-  await expect(list.first().locator('.row-title')).toHaveText(t);
-  await expect(page.getByTestId('upnext-row').first()).toHaveAttribute('data-section', 'queued');
-  await expect(list.first().getByTestId('upnext-down')).toBeFocused();
-});
-
-test("the last played song's ↓, a song you queued, queues it again after the others, and focus stays on it (QB4)", async ({ page }) => {
-  await start(page);
-  await playGenre(page);
-  await queueRow(page, 4);
-  await openNowPlaying(page);
-  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
-  const t = (await queued.first().locator('.row-title').textContent())!.trim();
-  await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).toHaveText(t);
-  await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).not.toHaveText(t);
-  await page.getByTestId('np-close').click();
-  await queueRow(page, 5);
-  await openNowPlaying(page);
-  await page.getByTestId('upnext-played-fold').click();
-  const played = page.getByTestId('upnext-played');
-  await expect(played.last().locator('.row-title')).toHaveText(t);
-  // From the keyboard (or TalkBack): focus follows the row into Queued by you, on ↑ (its ↓ is off there, last).
-  await played.last().getByTestId('upnext-down').focus();
-  await page.keyboard.press('Enter');
-  await expect(queued).toHaveCount(2);
-  await expect(queued.last().locator('.row-title')).toHaveText(t);
-  await expect(queued.last().getByTestId('upnext-up')).toBeFocused();
-});
-
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
   const titles = await playAlbum(page);
   const title = page.getByTestId('np-title');
@@ -877,41 +802,41 @@ test('Previous twice, then shuffle on: the playing song goes to the top, every o
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
   await expect(title).toHaveText(titles[2]);
   // SH1: the playing song goes to the top; every other album song, the played ones too, is mixed in after it.
-  await expect(page.getByTestId('upnext-played-fold')).toHaveCount(0);
   await expect(list).toHaveCount(titles.length - 1);
   expect((await list.allTextContents()).map((s) => s.trim()).sort()).toEqual([...titles.slice(0, 2), ...titles.slice(3)].sort());
 });
 
-test('History is every song before the playing one: those before the one tapped, none right after shuffle on, the list order again after shuffle off (S1, SH1, SH2)', async ({ page }) => {
+test('shuffle on and off from a list started at its 4th song: the list order again, from the playing song (S1, SH1, SH2)', async ({ page }) => {
   await start(page);
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-tile').nth(5).click();
-  // The 4th song of the genre: the three before it are history (S1).
+  // The 4th song of the genre: the whole list, with it playing (S1).
   await visible(page, 'track-play').nth(3).click();
   await openNowPlaying(page);
-  const ids = (q: QState) => [...q.previous, q.current, ...q.list].map((t) => t?.id);
+  // The list in order, without the suggestions that may arrive meanwhile.
+  const ids = (q: QState) => q.queue.filter((id) => !q.autoplay.some((t) => t.id === id));
   const order = ids(await queueState(page));
-  const fold = page.getByTestId('upnext-played-fold');
-  await expect(fold).toHaveText('Played · 3');
   const first = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).not.toHaveText(first);
-  await expect(fold).toHaveText('Played · 4');
-  // Shuffle on: the playing song at the top, nothing behind it (SH1); one more, and that one is history.
+  // Shuffle on: the playing song at the top, nothing before it (SH1); then one more.
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(fold).toHaveCount(0);
+  const at = async () => {
+    const q = await queueState(page);
+    return q.queue.indexOf(q.current!.id);
+  };
+  await expect.poll(at).toBe(0);
   const second = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).not.toHaveText(second);
-  await expect(fold).toHaveText('Played · 1');
   // Shuffle off: the list order again, from the playing song's place in it (SH2).
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(async () => ids(await queueState(page))).toEqual(order);
 });
 
-test('a tap further down the queue plays that song now; the ones it jumped over become history (J1)', async ({ page }) => {
+test('a tap further down the queue plays that song now, and the rows after it stay where they are (J1)', async ({ page }) => {
   await start(page);
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-tile').nth(5).click();
@@ -921,12 +846,8 @@ test('a tap further down the queue plays that song now; the ones it jumped over 
   const ahead = (await rows.allTextContents()).map((t) => t.trim());
   await page.locator('[data-testid="upnext-row"][data-section="list"] .row-main').nth(2).click();
   await expect(page.getByTestId('np-title')).toHaveText(ahead[2]);
-  // Every row stays where it is: the first song and the two jumped over are history now.
-  await expect(rows.first()).toHaveText(ahead[3]);
-  await expect(page.getByTestId('upnext-played-fold')).toHaveText('Played · 3');
-  await page.getByTestId('upnext-played-fold').click();
-  await expect(page.getByTestId('upnext-played').locator('.row-title').nth(1)).toHaveText(ahead[0]);
-  await expect(page.getByTestId('upnext-played').locator('.row-title').nth(2)).toHaveText(ahead[1]);
+  // Every row stays where it is: the ones after it are next, in their order.
+  await expect(rows).toHaveText(ahead.slice(3));
 });
 
 test('a long press on a queue row opens its menu, as in every list, and plays nothing', async ({ page }) => {
@@ -949,51 +870,6 @@ test('a long press on a queue row opens its menu, as in every list, and plays no
   await cdp.detach();
   await expect(menu).toBeVisible();
   await expect(page.getByTestId('np-title')).toHaveText(playing);
-});
-
-test("played songs get ↑ ↓ ✕: moves stay among them, the last one's ↓ plays it next, ✕ offers Undo", async ({ page }) => {
-  await start(page);
-  await page.getByTestId('tab-genres').click();
-  await page.getByTestId('genre-tile').nth(5).click();
-  await visible(page, 'genre-play-all').click();
-  await openNowPlaying(page);
-  const t = [(await page.getByTestId('np-title').textContent())!.trim()];
-  for (let k = 0; k < 3; k++) {
-    await page.getByTestId('np-next').click();
-    await expect(page.getByTestId('np-title')).not.toHaveText(t[k]);
-    t.push((await page.getByTestId('np-title').textContent())!.trim());
-  }
-  await page.getByTestId('upnext-played-fold').click();
-  const played = page.getByTestId('upnext-played');
-  const titles = played.locator('.row-title');
-  await expect(titles).toHaveText(t.slice(0, 3));
-  // Moves stay among the played: the first can't go up.
-  await expect(played.first().getByTestId('upnext-up')).toBeDisabled();
-  await expect(page.getByRole('button', { name: `Play ${t[1]}, played` })).toBeVisible();
-  await page.getByRole('button', { name: `Move ${t[0]} down` }).click();
-  await expect(titles).toHaveText([t[1], t[0], t[2]]);
-  // ✕ offers Undo, which puts it back where it was.
-  await page.waitForTimeout(350); // past the double-tap guard
-  await page.getByRole('button', { name: `Remove ${t[0]} from queue` }).click();
-  await expect(titles).toHaveText([t[1], t[2]]);
-  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByRole('button', { name: 'Undo' }).click();
-  await expect(titles).toHaveText([t[1], t[0], t[2]]);
-  // The last one's ↓ takes it past the playing song: it plays next.
-  await page.waitForTimeout(350); // past the guard the ✕ above started
-  await page.getByRole('button', { name: `Move ${t[2]} down` }).click();
-  await expect(titles).toHaveText([t[1], t[0]]);
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title').first()).toHaveText(t[2]);
-  await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).toHaveText(t[2]);
-  // Shuffle on leaves no history (SH1); the next song played is, with ✕ and no arrows.
-  await page.getByTestId('np-shuffle').click();
-  await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('upnext-played-fold')).toHaveCount(0);
-  await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).not.toHaveText(t[2]);
-  await page.getByTestId('upnext-played-fold').click();
-  await expect(played.first().getByTestId('upnext-remove')).toBeVisible();
-  await expect(played.getByTestId('upnext-up')).toHaveCount(0);
 });
 
 test('held on any Up next row, a song offers Remove from queue too; elsewhere only Add to queue, never Play next (QB8); Undo puts it back', async ({ page }) => {
@@ -1038,14 +914,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
   await expect(rows).toHaveCount(1);
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
-  // A played song's row: Remove from queue too, beside Add to queue.
-  await page.getByTestId('np-next').click();
-  await page.getByTestId('upnext-played-fold').click();
-  await hold(page.getByTestId('upnext-played').first());
   await cdp.detach();
-  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
-  await expect(menu).not.toContainText('Play next');
-  await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
 });
 
 /** Focus is on Now Playing (TalkBack keeps its place), not on a menu or back at the top of the page. */

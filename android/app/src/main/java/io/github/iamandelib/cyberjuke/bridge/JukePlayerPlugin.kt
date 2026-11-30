@@ -91,7 +91,7 @@ import kotlin.math.roundToInt
  *   and starts autoplay over from the started track (a Global one gets its radio natively,
  *   refilled in the service).
  * - state also carries `upNextKinds` (one letter per upNextIds entry: l = a list song,
- *   q = queued by you (QB6), a = autoplay), `prevIndex` (the last 50 indices before `index`), `upNextIndex` (K1: each
+ *   q = queued by you (QB6), a = autoplay), `upNextIndex` (K1: each
  *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
  *   current track is loaded past the position; 0 for a restored session not loaded yet).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller

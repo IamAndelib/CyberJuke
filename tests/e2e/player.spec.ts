@@ -673,16 +673,16 @@ test('Up next from the keyboard: focus follows a moved row, and goes to the next
 test('Up next from the keyboard: removing the only row of its part moves focus to the next row', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
+  // One song queued by you: the only row under Queued by you.
+  await queue(page, 3);
   await openNowPlaying(page);
-  await page.getByTestId('np-next').click();
-  await page.getByTestId('upnext-played-fold').click();
-  const played = page.getByTestId('upnext-played');
-  await expect(played).toHaveCount(1);
-  const next = (await page.getByTestId('upnext-row').first().getAttribute('data-track-id'))!;
-  await played.getByTestId('upnext-remove').focus();
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  await expect(queued).toHaveCount(1);
+  const next = (await page.locator('[data-testid="upnext-row"][data-section="list"]').first().getAttribute('data-track-id'))!;
+  await queued.getByTestId('upnext-remove').focus();
   await page.keyboard.press('Enter');
-  await expect(played).toHaveCount(0);
-  // The fold went with it: focus goes on past the playing song, not off the page.
+  await expect(queued).toHaveCount(0);
+  // Its heading went with it: focus goes on to the next row, not off the page.
   await expect.poll(() => page.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
     return `${a?.dataset.testid}:${a?.closest('li')?.getAttribute('data-track-id')}`;

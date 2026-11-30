@@ -19,7 +19,6 @@ import {
   player,
   playWanted,
   positionSample,
-  previousTracks,
   repeatMode,
   shuffleOn,
   upNextSections,
@@ -826,8 +825,8 @@ export function TrackMenu() {
   // this way). Gone from there (a held row started playing, the playing one ended, or the queue
   // moved), the menu closes rather than act on another row.
   const held = menuRow.value?.track === t ? menuRow.value : null;
-  // Every row but the playing one: what played and what is next.
-  const rest = held ? [...previousTracks.value, ...upNextSections.value.queued, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
+  // Every row but the playing one: what is next.
+  const rest = held ? [...upNextSections.value.queued, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
   const row = !held
     ? undefined
     : held.playing

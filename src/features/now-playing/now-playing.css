@@ -654,27 +654,6 @@ button.lyr-line {
   min-height: 48px;
 }
 
-/* "[+] Played · N": what played folds away above the playing track, as a bracketed text button
-   ([Show all]) with Settings' [+]/[-] disclosure. Open, its rows are full contrast like the rest. */
-.upnext-fold {
-  list-style: none;
-}
-.upnext-fold .link-btn {
-  /* Only as wide as its words (as [Cancel]): the rest of the row neither taps nor shows a press. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 12px;
-  margin-left: calc(var(--gutter) - 12px);
-}
-.upnext-fold .link-btn::before {
-  content: '[+]';
-  margin-right: 8px;
-}
-.upnext-fold .link-btn[aria-expanded='true']::before {
-  content: '[-]';
-}
-
 /* Autoplay, under "Autoplay": the artwork a little dimmed. Not the text,
    which keeps its theme's contrast (themes.test.ts). */
 .upnext .row.autoplay .row-art {

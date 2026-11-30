@@ -21,7 +21,7 @@ import java.io.File
 class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
     companion object {
-        /** Up next and history rows, as src/core/guards.ts UP_NEXT_MAX. */
+        /** Up next rows, as src/core/guards.ts UP_NEXT_MAX. */
         private const val UP_NEXT_MAX = 50
 
         /** P1: Previous restarts the song from 5 s played (Metrolist's RESTART_CURRENT_ITEM_THRESHOLD_MS). */
@@ -174,7 +174,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
         if (s.has("index")) assertEquals("index in $where", s.getInt("index"), i)
         if (s.has("entries")) assertEquals("entries in $where", strings(s.getJSONArray("entries")), ids)
-        if (s.has("history")) assertEquals("history in $where", strings(s.getJSONArray("history")), ids.subList((i - UP_NEXT_MAX).coerceAtLeast(0), i.coerceAtLeast(0)))
+        if (s.has("history")) assertEquals("history in $where", strings(s.getJSONArray("history")), ids.take(i.coerceAtLeast(0)))
         if (s.has("upNext")) assertEquals("upNext in $where", strings(s.getJSONArray("upNext")), upNext)
         if (s.has("upNextStartsWith")) {
             val want = strings(s.getJSONArray("upNextStartsWith"))

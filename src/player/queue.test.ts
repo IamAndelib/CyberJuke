@@ -13,7 +13,7 @@ describe('MusicQueue', () => {
     q.addBatch(range(70, 's'), true);
     for (let k = 0; k < 129; k++) q.next(); // to the last autoplay song: 60 list and 69 autoplay songs played
     q.trimHistory(false);
-    expect(q.previousIndices(200).filter((i) => q.isAuto(i))).toHaveLength(KEEP_PLAYED);
+    expect(q.items.slice(0, q.index).filter((_, i) => q.isAuto(i))).toHaveLength(KEEP_PLAYED);
     expect(q.index).toBe(60 + KEEP_PLAYED);
     expect(q.current?.id).toBe('s69');
     expect(ids(q).slice(0, 61)).toEqual([...range(60, 'l').map((x) => x.id), 's19']);

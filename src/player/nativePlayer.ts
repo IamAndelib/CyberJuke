@@ -223,8 +223,8 @@ export class NativePlayer implements Player {
     const prev = this.s.value;
     // Position ticks change nothing below: keep the same arrays and objects, so the
     // computeds built on them (upNextSections, playContext) don't change either.
-    const from = `${st.index}|${st.queueIds.join(',')}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}|${st.prevIndex?.join(',')}`;
-    let { queue, upNext, previous, seed } = prev;
+    const from = `${st.index}|${st.queueIds.join(',')}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}`;
+    let { queue, upNext, seed } = prev;
     if (from !== this.builtFrom) {
       this.builtFrom = from;
       queue = st.queueIds.map((id) => this.resolve(id));
@@ -254,7 +254,6 @@ export class NativePlayer implements Player {
         const kind = st.upNextKinds[k];
         upNext.push({ track: queue[i], index: i, ...(kind === 'a' && { auto: true }), ...(kind === 'q' && { queued: true }) });
       });
-      previous = (st.prevIndex ?? []).map((i) => ({ track: queue[i], index: i }));
       seed = st.seedId ? (prev.seed?.id === st.seedId ? prev.seed : this.resolve(st.seedId)) : null;
     }
     const index = st.index >= 0 && st.index < queue.length ? st.index : -1;
@@ -272,7 +271,6 @@ export class NativePlayer implements Player {
       shuffle: this.modes ? prev.shuffle : st.shuffle,
       repeat: this.modes ? prev.repeat : st.repeat,
       upNext,
-      previous,
       context,
       seed,
       currentAuto: st.currentAuto === true,
@@ -316,7 +314,6 @@ export class NativePlayer implements Player {
       sampledAt: performance.now(),
       shuffle,
       upNext: queue.slice(index + 1, index + 1 + UP_NEXT_MAX).map((track, k) => ({ track, index: index + 1 + k })),
-      previous: queue.slice(Math.max(0, index - UP_NEXT_MAX), index).map((track, k) => ({ track, index: Math.max(0, index - UP_NEXT_MAX) + k })),
       context,
       seed: tracks[i],
       currentAuto: false,
@@ -406,31 +403,26 @@ export class NativePlayer implements Player {
     const queue = s.queue.slice();
     queue.splice(to, 0, ...queue.splice(from, 1));
     const map = (j: number) => (j === from ? to : from < to ? (j > from && j <= to ? j - 1 : j) : j >= to && j < from ? j + 1 : j);
-    // A move within Up next or within Played (one past the playing track waits for native).
-    const moved = (rows: UpNextItem[]) => {
-      const out = rows.slice();
-      const kf = out.findIndex((u) => u.index === from);
-      const kt = out.findIndex((u) => u.index === to);
-      if (kf >= 0 && kt >= 0) out.splice(kt, 0, ...out.splice(kf, 1));
-      return out.map((u) => ({ ...u, index: map(u.index) }));
-    };
-    this.show(queue, map(s.index), moved(s.upNext), moved(s.previous));
+    const upNext = s.upNext.slice();
+    const kf = upNext.findIndex((u) => u.index === from);
+    const kt = upNext.findIndex((u) => u.index === to);
+    if (kf >= 0 && kt >= 0) upNext.splice(kt, 0, ...upNext.splice(kf, 1));
+    this.show(queue, map(s.index), upNext.map((u) => ({ ...u, index: map(u.index) })));
   }
 
-  /** A remove of an Up next or Played row, shown now. */
+  /** A remove of an Up next row, shown now. */
   private showRemoved(index: number, expectId?: string): void {
     const s = this.s.value;
     if (index < 0 || index >= s.queue.length || index === s.index) return;
     if (expectId != null && s.queue[index].id !== expectId) return;
     const queue = s.queue.filter((_, j) => j !== index);
     const map = (j: number) => (j > index ? j - 1 : j);
-    const kept = (rows: UpNextItem[]) => rows.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) }));
-    this.show(queue, map(s.index), kept(s.upNext), kept(s.previous));
+    this.show(queue, map(s.index), s.upNext.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) })));
   }
 
-  private show(queue: Track[], index: number, upNext: UpNextItem[], previous: UpNextItem[]): void {
+  private show(queue: Track[], index: number, upNext: UpNextItem[]): void {
     this.builtFrom = '';
-    this.s.value = { ...this.s.value, queue, index, current: queue[index] ?? null, upNext, previous };
+    this.s.value = { ...this.s.value, queue, index, current: queue[index] ?? null, upNext };
   }
 
   async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {

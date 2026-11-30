@@ -252,7 +252,7 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('name-ok')).toBeEnabled();
   });
 
-  test('Save queue as playlist saves the queue as it shows, played, playing and up next, with shuffle and repeat on', async ({ page }) => {
+  test('Save queue as playlist saves the queue, the playing song first, with shuffle and repeat on', async ({ page }) => {
     await seedStorage(page, seeded([]));
     await start(page);
     // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
@@ -263,7 +263,7 @@ test.describe('adding songs', () => {
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
     await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled · Repeat queue');
-    const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string }; previous: { id: string }[]; upNext: { id: string }[] } }).__cyberjukeQueue());
+    const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string } } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
     await expect(page.getByTestId('name-sheet')).toContainText(/With \d+ songs/);
@@ -276,7 +276,7 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save queue as playlist saves the whole list, not only the 101 songs Up next shows', async ({ page }) => {
+  test('Save queue as playlist saves the whole list, the songs before the playing one too, not only the 51 Up next shows', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -307,10 +307,11 @@ test.describe('adding songs', () => {
     await openPlaylist(page, 'Big');
     await page.getByTestId('pl-shuffle').click();
     await openNowPlaying(page);
-    // 50 songs on, then 10 more: Up next shows only the last 50 played.
+    // 50 songs on, then 10 more.
     const rows = page.locator('[data-testid="upnext-row"][data-section="list"] .row-main');
+    const fiftieth = (await rows.nth(49).locator('.row-title').textContent())!.trim();
     await rows.nth(49).click();
-    await expect(page.getByTestId('upnext-played-fold')).toContainText('50+');
+    await expect(page.getByTestId('np-title')).toHaveText(fiftieth);
     await rows.nth(9).click();
     const queue = (await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[] } }).__cyberjukeQueue())).queue;
     expect(queue).toHaveLength(200);

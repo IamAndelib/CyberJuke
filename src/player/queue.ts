@@ -110,11 +110,6 @@ export class MusicQueue<T extends { id: string }> {
   upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
     return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
   }
-  /** History: the indices before the current one, the last `max`. */
-  previousIndices(max = UP_NEXT_MAX): number[] {
-    const from = Math.max(0, this.i - max);
-    return Array.from({ length: Math.max(0, this.i - from) }, (_, k) => from + k);
-  }
 
   private entry(item: T, kind: Kind): Entry<T> {
     return { item, kind };
@@ -266,14 +261,11 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
-   * after the current one. A played queued song moved past it is queued again, to hear it again (QB4). Returns whether
-   * the queue changed: a move they put back is none.
+   * after the current one. Returns whether the queue changed: a move they put back is none.
    */
   move(from: number, to: number): boolean {
     const [entries, original] = [this.entries, this.original];
-    const e = this.entries[from];
     this.reorder(from, to);
-    if (e?.kind === 'once' && this.entries.indexOf(e) > this.i) e.kind = 'queued';
     this.keepQueuedNext();
     if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
     return this.entries !== entries;

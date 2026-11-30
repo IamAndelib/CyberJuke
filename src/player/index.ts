@@ -146,14 +146,6 @@ export const upNextSections = computed<UpNextSections>(() => {
   return sameSections(lastSections, next) ? lastSections : (lastSections = next);
 });
 
-let lastPrevious: UpItem[] = [];
-
-/** The tracks before the current one in play order, oldest first (Up next shows them above it). The same array until they change. */
-export const previousTracks = computed<UpItem[]>(() => {
-  const next = state.value.previous.map((u) => ({ track: u.track, index: u.index }));
-  return sameItems(lastPrevious, next) ? lastPrevious : (lastPrevious = next);
-});
-
 function sameItems(a: UpItem[], b: UpItem[]): boolean {
   return a.length === b.length && a.every((x, i) => x.track === b[i].track && x.index === b[i].index);
 }
@@ -169,7 +161,7 @@ exposeForTests('__cyberjukeQueue', () => {
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return { context: s.context, current: t(s.current), seed: t(s.seed), previous: items(s.previous), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
+  return { context: s.context, current: t(s.current), seed: t(s.seed), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
 
 interface PositionSample {

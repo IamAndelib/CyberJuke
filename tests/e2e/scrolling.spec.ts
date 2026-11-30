@@ -495,14 +495,9 @@ test('Now Playing: a swipe that starts on the button scrolls the queue', async (
   await expect.poll(() => np.evaluate((el) => el.scrollTop)).toBeLessThan(y - 100);
 });
 
-test('Now Playing: with Played open, the song playing below the view shows no button, and the last row clears it at the end', async ({ page }) => {
-  const { np, toBottom, btn } = await longQueue(page);
+test('Now Playing: at the end of the queue, the last row clears the button back to the song playing', async ({ page }) => {
+  const { toBottom, btn } = await longQueue(page);
   for (let i = 0; i < 3; i++) await page.getByTestId('np-next').click();
-  await page.getByTestId('upnext-played-fold').click();
-  await expect(page.getByTestId('upnext-played')).toHaveCount(3);
-  await np.evaluate((el) => void (el.scrollTop = 0));
-  await page.getByTestId('upnext-played').first().scrollIntoViewIfNeeded();
-  await expect(btn).toBeHidden();
   await toBottom();
   await expect(btn).toBeVisible();
   const last = await box(page.getByTestId('upnext-row').last());
