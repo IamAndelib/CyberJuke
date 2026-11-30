@@ -389,7 +389,7 @@ test("R1: on a Home song's radio, Repeat goes off → one → off; under Repeat 
   const repeat = page.getByTestId('np-repeat');
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'one');
-  await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Repeat track');
+  await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Repeat track');
   await page.getByTestId('np-close').click();
   // R4: Repeat one carries over to the next radio, where nothing loads (R3).
   const title = (await visible(page, 'track-title').nth(3).textContent())!.trim();
@@ -572,7 +572,7 @@ test("a list's suggestions: shuffle keeps them after the list, in their order, a
   await expect.poll(async () => (await titles.allTextContents()).map((t) => t.trim())).toEqual(before);
 });
 
-test('with shuffle on, the queue reads "Queue · Shuffled" and still says how many are next', async ({ page }) => {
+test('with shuffle on, Up next reads "Up next · Shuffled" and still says how many tracks are next', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page);
@@ -580,13 +580,13 @@ test('with shuffle on, the queue reads "Queue · Shuffled" and still says how ma
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
   const head = page.getByTestId('up-next').locator('.section-head');
-  await expect(head).toContainText(/\d+ up next/);
-  await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled');
+  await expect(head).toContainText(/\d+\+? tracks$/);
+  await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Shuffled');
   await page.getByTestId('np-shuffle').click();
-  await expect(page.getByTestId('upnext-title')).toHaveText('Queue');
+  await expect(page.getByTestId('upnext-title')).toHaveText('Up next');
 });
 
-test('Shuffle and Repeat both show beside "Queue", whole, and never run into the count, on a narrow phone', async ({ page }) => {
+test('Shuffle and Repeat both show beside "Up next", whole, and never run into the count, on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await start(page);
   // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
@@ -597,9 +597,9 @@ test('Shuffle and Repeat both show beside "Queue", whole, and never run into the
   await page.getByTestId('np-shuffle').click();
   await page.getByTestId('np-repeat').click();
   const title = page.getByTestId('upnext-title');
-  await expect(title).toHaveText('Queue · Shuffled · Repeat queue');
+  await expect(title).toHaveText('Up next · Shuffled · Repeat all');
   const count = page.getByTestId('up-next').locator('.section-head > .small');
-  await expect(count).toHaveText(/up next/);
+  await expect(count).toHaveText(/^\d+\+? tracks$/);
   const t = (await title.boundingBox())!;
   const c = (await count.boundingBox())!;
   expect(c.x - (t.x + t.width)).toBeGreaterThanOrEqual(12);
@@ -679,7 +679,7 @@ test('after Next twice, Up next shows only what is next: no Played fold, no play
   const rows = (await upNext.locator('li .row-title').allTextContents()).map((t) => t.trim());
   expect(rows.length).toBeGreaterThan(0);
   for (const t of titles) expect(rows).not.toContain(t);
-  await expect(upNext.locator('.section-head')).toContainText(/^Queue\d+ up next$/);
+  await expect(upNext.locator('.section-head')).toContainText(/^Up next\d+ tracks?$/);
   // Previous plays the song before again, and Up next still starts after it (a Previous past a song's first seconds restarts it first).
   await expect(async () => {
     await page.getByTestId('np-prev').click();

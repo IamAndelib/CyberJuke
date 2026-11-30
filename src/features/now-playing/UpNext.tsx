@@ -112,7 +112,7 @@ function RowBody({ track }: { track: Track }) {
 }
 
 /**
- * [Save queue as playlist]: New playlist with what Up next shows, the playing song first, then every
+ * [Save as playlist]: New playlist with what Up next shows, the playing song first, then every
  * song after it in play order (the queue is the play order, shuffled or not), each once: the whole
  * rest of the queue, not only the 50 rows shown, and not the songs before the playing one (D26).
  */
@@ -175,7 +175,7 @@ export function removeWithUndo(it: UpItem): void {
 const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value) ? ' off' : '');
 
 /**
- * Now Playing → Queue: Up next under the player, top to bottom as it plays (Spotify's Queue), each
+ * Now Playing → Up next, under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
  * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
@@ -301,23 +301,23 @@ export function UpNext() {
     <section ref={root} class="upnext" data-testid="up-next">
       <div class="section-head upnext-head">
         <h3 class="section-title upnext-heading" data-testid="upnext-title">
-          Queue
+          Up next
           {(shuffle || repeat !== 'off') && (
             <>
               {' '}
               <span class="upnext-modes">
                 {shuffle && <span>· Shuffled </span>}
-                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat track' : 'Repeat queue'}</span>}
+                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat track' : 'Repeat all'}</span>}
               </span>
             </>
           )}
         </h3>
-        {total > 0 && <span class="dim small upnext-left">{upTo(total)} up next</span>}
+        {total > 0 && <span class="dim small upnext-left">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
       </div>
       {current && (
         <div class="upnext-save">
           <button class="link-btn" onClick={saveQueue} data-testid="upnext-save">
-            [Save queue as playlist]
+            [Save as playlist]
           </button>
         </div>
       )}

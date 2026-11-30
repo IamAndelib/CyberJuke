@@ -316,7 +316,7 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('name-ok')).toBeEnabled();
   });
 
-  test('Save queue as playlist saves the queue, the playing song first, with shuffle and repeat on', async ({ page }) => {
+  test('Save as playlist saves Up next, the playing song first, with shuffle and repeat on', async ({ page }) => {
     await seedStorage(page, seeded([]));
     await start(page);
     // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
@@ -326,7 +326,8 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled · Repeat queue');
+    await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Shuffled · Repeat all');
+    await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string } } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
@@ -340,7 +341,7 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save queue as playlist saves what Up next shows: the playing song and every song after it, not the ones before, nor only the 50 rows shown', async ({ page }) => {
+  test('Save as playlist saves what Up next shows: the playing song and every song after it, not the ones before, nor only the 50 rows shown', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -362,7 +363,7 @@ test.describe('adding songs', () => {
     expect(made.tracks[0].title).toBe(current);
   });
 
-  test('Save queue as playlist keeps a shuffled queue in its play order, 60 songs in', async ({ page }) => {
+  test('Save as playlist keeps a shuffled Up next in its play order, 60 songs in', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
