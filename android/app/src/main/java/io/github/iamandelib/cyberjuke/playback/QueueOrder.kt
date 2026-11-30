@@ -46,8 +46,7 @@ internal object QueueOrder {
      */
     fun previous(current: Int, count: Int, repeatAll: Boolean, positionMs: Long, maxMs: Long, playable: (Int) -> Boolean): Int {
         if (current !in 0 until count || positionMs > maxMs) return -1
-        val to = (current - 1 downTo 0).firstOrNull(playable) ?: if (repeatAll && current == 0 && count > 1) count - 1 else -1
-        return if (to >= 0 && playable(to)) to else -1
+        return (current - 1 downTo 0).firstOrNull(playable) ?: (count - 1).takeIf { repeatAll && current == 0 && count > 1 && playable(it) } ?: -1
     }
 }
 
