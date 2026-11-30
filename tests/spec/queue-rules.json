@@ -367,9 +367,53 @@
         { "op": "expect", "current": "X", "history": ["r1"], "upNext": ["Y", "r2", "r3"], "queuedIds": [] },
         { "op": "prev", "positionMs": 0 },
         { "op": "expect", "current": "r1", "entries": ["X", "Y", "r1", "r2", "r3"], "history": ["X", "Y"], "upNext": ["r2", "r3"], "queuedIds": [], "original": ["X", "Y", "r1", "r2", "r3"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "Y", "index": 1, "history": ["X"], "upNext": ["r1", "r2", "r3"] },
+        { "op": "next" },
         { "op": "next" },
         { "op": "nextAuto" },
         { "op": "expect", "current": "r3", "history": ["X", "Y", "r1", "r2"], "upNext": [] }
+      ]
+    },
+    {
+      "name": "QB4, D24: Previous all the way back on an album plays each played queued song once more, at the top only",
+      "list": ["p", "a", "b", "c"],
+      "start": 1,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "expect", "current": "b", "history": ["p", "a", "X", "Y"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "a", "entries": ["X", "Y", "p", "a", "b", "c"], "upNext": ["b", "c"], "original": ["X", "Y", "p", "a", "b", "c"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "p", "history": ["X", "Y"], "upNext": ["a", "b", "c"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "Y", "index": 1, "upNext": ["p", "a", "b", "c"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "index": 0, "upNext": ["Y", "p", "a", "b", "c"], "queuedIds": [] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "index": 0, "entries": ["X", "Y", "p", "a", "b", "c"] }
+      ]
+    },
+    {
+      "name": "QB4, J2: an Undo at the very top lands after the played queued songs moved there, before the song it preceded (D24)",
+      "list": ["p", "a", "b"],
+      "start": 1,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "removeRow", "id": "p" },
+        { "op": "expect", "current": "b", "entries": ["a", "X", "b"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "a", "entries": ["X", "a", "b"] },
+        { "op": "undo" },
+        { "op": "expect", "current": "a", "entries": ["X", "p", "a", "b"], "original": ["X", "p", "a", "b"] }
       ]
     },
     {

@@ -125,10 +125,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
-     * (it plays once) is never after a list or autoplay song but stays among the played ones (D24), and the queued ones
-     * are right after it, in their order, in both lists. Repeat all's wrap starts Played over ([wrapped], see [wraps]),
-     * and while the last song plays its next is the first: the player loads it ahead, so the played queued ones at the
-     * top go then. The adapter calls it when the player moved on by itself.
+     * (it plays once) is never after a list or autoplay song but stays among the played ones, at their top (D24), and
+     * the queued ones are right after it, in their order, in both lists. Repeat all's wrap starts Played over
+     * ([wrapped], see [wraps]), and while the last song plays its next is the first: the player loads it ahead, so the
+     * played queued ones at the top go then. The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext(wrapped: Boolean = false) {
         var cur = current ?: return
@@ -157,17 +157,19 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      */
     fun wraps(index: Int) = repeatAll && currentIndex == entries.lastIndex && index == 0
 
-    /** D24: [back], played queued entries after [cur], go right before it, in their order, in both lists. */
+    /**
+     * D24: [back], played queued entries after [cur], go to the top of both lists, in their order, before those moved
+     * there already: walking back, the latest goes first, so they stay in the order heard.
+     */
     private fun tuck(cur: Entry<T>, back: List<Entry<T>>) {
         if (back.isEmpty()) return
         val keys = back.mapTo(HashSet()) { it.key }
         fun tucked(xs: List<Entry<T>>): Pair<List<Entry<T>>, (Int) -> Int> {
-            val rest = xs.filterNot { it.key in keys }
-            val at = rest.at(cur)
             val out = xs.indices.filter { xs[it].key in keys }
-            // A place shifts as dropEntries shifts it, then past them again from the current entry on.
-            val place = { k: Int -> (k - out.count { it < k }).let { if (it >= at) it + keys.size else it } }
-            return Pair(rest.take(at) + xs.filter { it.key in keys } + rest.drop(at), place)
+            // A place shifts as dropEntries shifts it, then past them, the top included: an Undo there lands after them.
+            val place = { k: Int -> k - out.count { it < k } + keys.size }
+            val (moved, rest) = xs.partition { it.key in keys }
+            return Pair(moved + rest, place)
         }
         val (shown, byShown) = tucked(entries)
         val (listed, byListed) = tucked(original)

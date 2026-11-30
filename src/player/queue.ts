@@ -172,8 +172,8 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
-   * (it plays once) is never after a list or autoplay song but stays among the played ones (D24), and the queued ones
-   * are right after it, in their order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the
+   * (it plays once) is never after a list or autoplay song but stays among the played ones, at their top (D24), and
+   * the queued ones are right after it, in their order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the
    * last song plays its next is the first: the player loads it ahead, so the played queued ones at the top go then.
    */
   private keepQueuedNext(wrapped = false): void {
@@ -365,21 +365,19 @@ export class MusicQueue<T extends { id: string }> {
     this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
   }
 
-  /** D24: played queued entries after the current one go right before it, in their order, in both lists. */
+  /**
+   * D24: played queued entries after the current one go to the top of both lists, in their order, before those moved
+   * there already: walking back, the latest goes first, so they stay in the order heard.
+   */
   private tuck(back: Entry<T>[]): void {
     if (!back.length) return;
     const set = new Set(back);
     const current = this.entries[this.i];
     const tucked = (xs: Entry<T>[]) => {
-      const rest = xs.filter((e) => !set.has(e));
-      const at = rest.indexOf(current);
       const out = xs.flatMap((e, k) => (set.has(e) ? [k] : []));
-      // A place shifts as drop shifts it, then past them again from the current entry on.
-      const place = (k: number) => {
-        const j = k - out.filter((x) => x < k).length;
-        return j >= at ? j + set.size : j;
-      };
-      return { list: [...rest.slice(0, at), ...xs.filter((e) => set.has(e)), ...rest.slice(at)], place };
+      // A place shifts as drop shifts it, then past them, the top included: an Undo there lands after them.
+      const place = (k: number) => k - out.filter((x) => x < k).length + set.size;
+      return { list: [...xs.filter((e) => set.has(e)), ...xs.filter((e) => !set.has(e))], place };
     };
     const shown = tucked(this.entries);
     const listed = tucked(this.original);
