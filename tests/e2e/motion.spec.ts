@@ -443,6 +443,29 @@ test('Now Playing\u2019s header stays pinned; with the title scrolled under it, 
   await expect(from).toHaveText(playingFrom);
 });
 
+test('the pinned header follows its own height: taller, the title counts as under it sooner, and its --np-head-h (the scroll padding) follows', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const from = page.getByTestId('np-from');
+  await expect(from).toHaveText(/^Playing from /);
+  // The header grows (a larger font, a second line): 60px more.
+  const head = page.locator('.np-head');
+  await head.evaluate((h: HTMLElement) => (h.style.paddingTop = '68px'));
+  await expect.poll(() => page.locator('.np-scroll').evaluate((el) => getComputedStyle(el).getPropertyValue('--np-head-h').trim())).toBe(`${(await head.boundingBox())!.height}px`);
+  // The title just under the taller header's bottom edge, though well below where the old one ended.
+  await page.getByTestId('np-title').evaluate((t) => {
+    const scroll = t.closest('.np-scroll')!;
+    const bottom = scroll.querySelector('.np-head')!.getBoundingClientRect().bottom;
+    scroll.scrollTop += t.getBoundingClientRect().bottom - (bottom - 10);
+  });
+  await expect(from).not.toHaveText(/^Playing from /);
+  await expect(head).toHaveClass(/\bover\b/);
+  await scrollNp(page, 'top');
+  await expect(from).toHaveText(/^Playing from /);
+  await expect(head).not.toHaveClass(/\bover\b/);
+});
+
 test('the pinned header\u2019s "<title> · <artist>" scrolls like a ticker only when it doesn\u2019t fit', async ({ page }) => {
   // A small phone: a long video title and its artist don't fit the header.
   await page.setViewportSize({ width: 360, height: 780 });

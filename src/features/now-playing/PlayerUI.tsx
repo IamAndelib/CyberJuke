@@ -587,18 +587,7 @@ function NowPlayingContent() {
           <div class="np-grab" aria-hidden="true" data-testid="np-grab">
             <span />
           </div>
-          <header class="np-head">
-            <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close player" data-testid="np-close">
-              <Icon name="down" />
-            </button>
-            <div class="np-head-title">
-              <span class="np-kicker">Now playing</span>
-              <NpFrom />
-            </div>
-            <button class="icon-btn" onClick={() => openMenu(t, { track: t, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
-              <Icon name="more" />
-            </button>
-          </header>
+          <NpHead track={t} />
 
           <div class={'np-art dos' + (showLyrics ? ' lyrics' : '')}>
             <div class="dos-frame">
@@ -733,42 +722,70 @@ function NpControls() {
 }
 
 /**
- * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or just
- * "Autoplay" for a suggestion (U3). No count of songs: inserts and suggestions make "3 of 50" meaningless.
+ * The header, pinned at the top while the sheet scrolls: ✕, "Now playing", its line (NpFrom) and ⋯.
+ * Once the song's title has scrolled under it, it sits over the rows (a line under it) and its line
+ * names the song. It writes its height to the scroller's --np-head-h (the scroll padding that keeps
+ * focus clear of it) and watches the title against its bottom edge, measured again whenever its
+ * height or the scroller (the status bar's inset) changes.
  */
-/**
- * The pinned header's subtitle: where the music comes from, or once the song's title has scrolled
- * under the header, the song ("<Title> · <Artist>"), so the header always says what plays. It
- * changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
- */
-function NpFrom() {
-  const ctx = playContext.value;
-  const auto = currentAuto.value;
-  const t = currentTrack.value;
-  const el = useRef<HTMLSpanElement>(null);
+function NpHead({ track }: { track: Track }) {
+  const head = useRef<HTMLElement>(null);
   const [under, setUnder] = useState(false);
   useEffect(() => {
-    const root = el.current?.closest<HTMLElement>('.np-scroll');
-    const head = el.current?.closest<HTMLElement>('.np-head');
+    const el = head.current;
+    const root = el?.closest<HTMLElement>('.np-scroll');
     const title = root?.querySelector('.np-title');
-    if (!root || !head || !title) return;
-    // Hidden once it is above the header's bottom edge (the view starts under the status bar's inset).
-    const top = (parseFloat(getComputedStyle(root).paddingTop) || 0) + head.offsetHeight;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hidden = !entries[entries.length - 1].isIntersecting;
-        setUnder(hidden);
-        // Over the rows now: a line under the header, as the app's top bar has.
-        head.classList.toggle('over', hidden);
-      },
-      { root, rootMargin: `${-top}px 0px 100000px 0px` },
-    );
-    io.observe(title);
-    return () => io.disconnect();
+    if (!el || !root || !title) return;
+    let io: IntersectionObserver | null = null;
+    let top = -1;
+    const measure = () => {
+      const h = el.offsetHeight;
+      root.style.setProperty('--np-head-h', `${h}px`);
+      // Under it once above its bottom edge (the view starts under the status bar's inset).
+      const next = (parseFloat(getComputedStyle(root).paddingTop) || 0) + h;
+      if (next === top) return;
+      top = next;
+      io?.disconnect();
+      io = new IntersectionObserver((entries) => setUnder(!entries[entries.length - 1].isIntersecting), { root, rootMargin: `${-top}px 0px 100000px 0px` });
+      io.observe(title);
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(el, { box: 'border-box' });
+    ro?.observe(root);
+    return () => {
+      ro?.disconnect();
+      io?.disconnect();
+    };
   }, []);
-  const from = under && t ? `${t.title} · ${t.artist}` : auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
   return (
-    <span class="np-from" ref={el} data-testid="np-from">
+    <header ref={head} class={'np-head' + (under ? ' over' : '')}>
+      <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close player" data-testid="np-close">
+        <Icon name="down" />
+      </button>
+      <div class="np-head-title">
+        <span class="np-kicker">Now playing</span>
+        <NpFrom track={under ? track : null} />
+      </div>
+      <button class="icon-btn" onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
+        <Icon name="more" />
+      </button>
+    </header>
+  );
+}
+
+/**
+ * The header's line: where the music comes from (P8), "Playing from Home · Latest", or just
+ * "Autoplay" for a suggestion (U3), with no count of songs (inserts and suggestions make "3 of 50"
+ * meaningless); or, with `track` (its title has scrolled under the header), "<Title> · <Artist>".
+ * It changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
+ */
+function NpFrom({ track }: { track: Track | null }) {
+  const ctx = playContext.value;
+  const auto = currentAuto.value;
+  const from = track ? `${track.title} · ${track.artist}` : auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
+  return (
+    <span class="np-from" data-testid="np-from">
       <Marquee text={from} />
     </span>
   );

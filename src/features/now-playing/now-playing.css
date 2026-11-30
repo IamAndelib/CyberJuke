@@ -174,7 +174,7 @@
     visibility 0s;
 }
 .np-scroll {
-  /* The pinned header's height (.np-head). */
+  /* The pinned header's height: NpHead writes the measured one. */
   --np-head-h: 60px;
   height: 100%;
   overflow-y: auto;
@@ -234,8 +234,8 @@
 .np-from {
   font-size: 12px;
   color: var(--color-fg-dim);
-  /* A line even when empty: the header never changes height as its line changes. */
-  min-height: 1lh;
+  /* A line even when empty (its line-height, 1.4 × 12px): the header never changes height as its line changes. */
+  min-height: 17px;
 }
 /* Offline: the offline line (ui/ui.css) as a bar across the top, like the app's own
    (app/shell.css .offline-banner), which the sheet covers. */
