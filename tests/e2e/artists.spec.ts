@@ -272,6 +272,15 @@ test.describe('without the artist page, and search failing', () => {
     await expect(page.getByTestId('albums-error')).toContainText("Couldn't load albums by this artist.");
     await expect(page.getByTestId('screen-artist')).not.toContainText("isn't available on this network");
   });
+
+  test('offline, they say what they need the connection for, not Global search', async ({ page, backend }) => {
+    await openFirstArtist(page);
+    await expect(page.getByTestId('albums-error')).toBeVisible();
+    await setOffline(page, backend, true);
+    await expect(page.getByTestId('artist-more')).toContainText('Connect to the internet to load more by this artist.');
+    await expect(page.getByTestId('artist-albums')).toContainText('Connect to the internet to load albums by this artist.');
+    await expect(page.getByTestId('screen-artist')).not.toContainText('search Global');
+  });
 });
 
 test.describe('a bot check', () => {

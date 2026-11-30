@@ -35,6 +35,7 @@ import {
 import { feedKey, feeds, fillFeed, isFilling, type Feed } from '../../stores/feed';
 import { useFeed } from '../../ui/usePaged';
 import { plural } from '../../core/text';
+import { loadByArtist } from '../../core/offlineText';
 import { BackButton } from '../../ui/components/BackButton';
 
 function ShelfSkeleton() {
@@ -292,7 +293,7 @@ function SearchSections({ name }: { name: string }) {
           {more.snap.status === 'loading' ? (
             <SkeletonRows n={4} />
           ) : more.snap.status === 'error' && more.snap.error ? (
-            <GlobalError error={more.snap.error} onRetry={() => more.feed.retry()} unavailable="Couldn't load more by this artist." />
+            <GlobalError error={more.snap.error} onRetry={() => more.feed.retry()} unavailable="Couldn't load more by this artist." offlineBody={loadByArtist('more')} />
           ) : moreTracks.length ? (
             <>
               <PlayShuffle tracks={moreTracks} ctx={listCtx(name)} testid="artist-more" />
@@ -312,7 +313,7 @@ function SearchSections({ name }: { name: string }) {
         {albums.snap.status === 'loading' ? (
           <ShelfSkeleton />
         ) : albums.snap.status === 'error' && albums.snap.error ? (
-          <GlobalError error={albums.snap.error} onRetry={() => albums.feed.retry()} testid="albums-error" unavailable="Couldn't load albums by this artist." />
+          <GlobalError error={albums.snap.error} onRetry={() => albums.feed.retry()} testid="albums-error" unavailable="Couldn't load albums by this artist." offlineBody={loadByArtist('albums')} />
         ) : albums.snap.items.length ? (
           <AlbumShelf items={albums.snap.items} fallbackArtist={name} />
         ) : (

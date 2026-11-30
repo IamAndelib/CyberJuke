@@ -51,5 +51,8 @@ export const skippedOffline = (title: string): string => `No carrier. Skipped "$
 /** Offline, a page of Global's (an album, a playlist, a list) that can't load: what it would load. */
 export const loadThis = (what: string): string => `Connect to the internet to load this ${what}.`;
 
+/** Offline, an artist page's Global section (More by, Albums) that can't load: what it would load. */
+export const loadByArtist = (what: string): string => `Connect to the internet to load ${what} by this artist.`;
+
 /** The connection dropped mid-track; the player picks up by itself once it's back. */
 export const signalLost = (title: string): string => `Signal lost. "${title}" picks up when you're back.`;

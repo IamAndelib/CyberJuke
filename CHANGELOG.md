@@ -38,7 +38,7 @@
 - Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist.
 
 ### Fixed
-- On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network.
+- On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
 - Turning off NSFW now removes NSFW songs the app lined up anywhere ahead in the queue, not only the first 50.
