@@ -5,8 +5,8 @@
 ## [1.5.0] - 2026-11-30
 
 ### Added
-- Press and hold any song in Up next, a suggestion or the one playing too, and its menu offers **Remove from queue** below **Add to queue**, unless it is the only song in the queue. Removing the song playing lets the next one take its place.
-- In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
+- Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from queue** below **Add to queue**. Now Playing's ⋯ offers it for the song playing, unless it is the only song in the queue; the next one then takes its place.
+- In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 
 ### Changed
@@ -18,7 +18,7 @@
 - Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the songs you queued still play next.
 - A song you queue plays once: with **Repeat all** it doesn't come back on the next run.
 - **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
-- Up next no longer lists the songs that played: it starts at the song playing, and what you've heard is in **Library → Recently played**.
+- Up next lists only what is next: not the songs that played, which are in **Library → Recently played**, nor the song playing, which the player above shows.
 - Offline, **Previous** goes back to the nearest saved song, from the notification and Bluetooth too, and restarts the song when there is none.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.

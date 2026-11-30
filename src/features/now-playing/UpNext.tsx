@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentIndex, currentPlaysOffline, currentTrack, isPlaying, player, playContext, repeatMode, shuffleOn, upNextSections, type UpItem, type UpNextKind } from '../../player';
+import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, type UpItem, type UpNextKind } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings } from '../../stores/library';
@@ -13,7 +13,7 @@ import { Icon } from '../../ui/icons';
 import { afterPress } from '../../ui/press';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
-import { Bars, longPress } from '../../ui/components/TrackRow';
+import { longPress } from '../../ui/components/TrackRow';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
@@ -57,13 +57,12 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
   return false;
 }
 
-/** A row's art and text; the playing track's art carries the visualiser (or ⏸), as in every list. */
-function RowBody({ track, playing }: { track: Track; playing?: boolean }) {
+/** A row's art and text. */
+function RowBody({ track }: { track: Track }) {
   return (
     <>
       <div class="row-art">
         <Art track={track} size="sm" />
-        {playing != null && <div class="row-art-badge">{playing ? <Bars /> : <Icon name="pause" size={18} />}</div>}
       </div>
       <div class="row-text">
         <div class="row-title">{track.title}</div>
@@ -141,13 +140,12 @@ export function removeWithUndo(it: UpItem): void {
 const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value) ? ' off' : '');
 
 /**
- * Now Playing → Queue: the playing track, marked as in every list, then Up next, top to bottom as
- * it plays (Spotify's Queue), each song under its own kind's heading (AP1), one each time the kind
- * changes: the songs queued by you, first ("Queued by you", QB6), the list ("Next from: <source>"),
- * autoplay ("Autoplay", U3). What played is in Library → Recently played (D26). Up and Down move a
- * track under its heading (a queued one within Queued by you, QB5). ✕ removes any other row, and
- * held, any row offers Remove from queue, the playing one too unless it is the only song (U3, J2,
- * D14); both offer Undo.
+ * Now Playing → Queue: Up next under the player, top to bottom as it plays (Spotify's Queue), each
+ * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
+ * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
+ * playing song is the player above, and what played is in Library → Recently played (D26). Up and
+ * Down move a track under its heading (a queued one within Queued by you, QB5). ✕ removes a row,
+ * and held, a row offers Remove from queue (U3, J2); both offer Undo.
  */
 export function UpNext() {
   const sec = upNextSections.value;
@@ -240,7 +238,7 @@ export function UpNext() {
                 const b = e.currentTarget;
                 const near = items[k + 1] ?? items[k - 1];
                 // The only row of its part: the next row with buttons, else the one before.
-                const rows = [...(root.current?.querySelectorAll<HTMLElement>('li[data-section]:not([data-section="current"])') ?? [])];
+                const rows = [...(root.current?.querySelectorAll<HTMLElement>('li[data-section]') ?? [])];
                 const at = rows.indexOf(b.closest('li')!);
                 const other = rows[at + 1] ?? rows[at - 1];
                 const to = near ? { id: near.track.id, kind } : other && { id: other.dataset.trackId!, kind: other.dataset.section as Kind };
@@ -288,22 +286,6 @@ export function UpNext() {
         </div>
       )}
       <ol class="list compact">
-        {current && (
-          <>
-            <li class="upnext-label" data-testid="upnext-current-label" aria-hidden="true">
-              Now playing
-            </li>
-            <li class={'row is-current' + (!online.value && !currentPlaysOffline.value ? ' off' : '')} data-testid="upnext-current" data-track-id={current.id} data-section="current">
-              {/* tabIndex -1: where focus goes after "Back to the song playing" (ToPlaying), and after a
-                  menu action removed the row that had it (data-refocus, useModal). */}
-              <div class="row-main" aria-current="true" tabIndex={-1} data-refocus {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
-                <RowBody track={current} playing={isPlaying.value} />
-                {/* A screen reader hears it plays, as other rows say ", queued". */}
-                <span class="sr-only">, playing</span>
-              </div>
-            </li>
-          </>
-        )}
         {sec.runs.map((r, k) => (
           <Fragment key={k}>
             <li class={'upnext-label' + (r.kind === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.kind}-label`} aria-hidden="true">
@@ -325,44 +307,37 @@ export function UpNext() {
 }
 
 /**
- * An arrow over the bottom of Now Playing, once the song playing has scrolled out of view above (you
- * went down into Up next): it scrolls the sheet back so the "Now playing" label sits at the top, just
- * under the status bar. Not when the song is below the view (scroll down to it). Back-to-top's button
- * (ui/useJumpButton), the last child of the sheet's scroller `.np-scroll`, as on a screen. "Above the
- * view" is an IntersectionObserver whose view reaches 100000px below the scroller: the row is
- * "not intersecting" exactly when it is above, and a fling from below to above crosses that edge.
- * Focus on the button (the keyboard, TalkBack) goes to the song playing, as the button hides.
+ * An arrow over the bottom of Now Playing, once the player's buttons have scrolled out of view above
+ * (you went down into Up next): it scrolls the sheet back to its top, the player and the song playing.
+ * Back-to-top's button (ui/useJumpButton), the last child of the sheet's scroller `.np-scroll`, as
+ * on a screen. "Above the view" is an IntersectionObserver whose view reaches 100000px below the
+ * scroller: the buttons are "not intersecting" exactly when they are above, and a fling from below
+ * to above crosses that edge. Focus on the arrow (the keyboard, TalkBack) goes to Play/Pause, as
+ * the arrow hides.
  */
 export function ToPlaying() {
   const dock = useRef<HTMLDivElement>(null);
   const [above, setAbove] = useState(false);
   const scroller = () => dock.current?.closest<HTMLElement>('.np-scroll') ?? null;
-  /** The top of the view: under the status bar (the scroller's top padding). */
-  const inset = (el: HTMLElement) => parseFloat(getComputedStyle(el).paddingTop) || 0;
   const jump = useJumpButton(scroller, {
-    to: () => {
-      const el = scroller();
-      const label = el?.querySelector('[data-testid="upnext-current-label"]');
-      return el && label ? el.scrollTop + label.getBoundingClientRect().top - el.getBoundingClientRect().top - inset(el) : 0;
-    },
-    // From the keyboard or TalkBack the button had focus, and it hides: focus goes to the song playing.
     before: () => {
-      if (dock.current?.contains(document.activeElement)) scroller()?.querySelector<HTMLElement>('[data-testid="upnext-current"] .row-main')?.focus({ preventScroll: true });
+      if (dock.current?.contains(document.activeElement)) scroller()?.querySelector<HTMLElement>('[data-testid="np-toggle"]')?.focus({ preventScroll: true });
     },
   });
   useEffect(() => {
     const root = scroller();
-    const row = root?.querySelector('[data-testid="upnext-current"]');
-    if (!root || !row) return;
-    // The view starts under the status bar: the root's top edge moves down by the padding.
-    const io = new IntersectionObserver((entries) => setAbove(!entries[entries.length - 1].isIntersecting), { root, rootMargin: `${-inset(root)}px 0px 100000px 0px` });
-    io.observe(row);
+    const controls = root?.querySelector('.np-controls');
+    if (!root || !controls) return;
+    // The view starts under the status bar: the root's top edge moves down by its top padding.
+    const top = parseFloat(getComputedStyle(root).paddingTop) || 0;
+    const io = new IntersectionObserver((entries) => setAbove(!entries[entries.length - 1].isIntersecting), { root, rootMargin: `${-top}px 0px 100000px 0px` });
+    io.observe(controls);
     return () => io.disconnect();
   }, []);
   return (
     <div class="totop-dock" ref={dock}>
       <div class={'totop' + (above ? ' on' : '')}>
-        <button class="pixel-btn totop-btn" aria-label="Back to the song playing" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
+        <button class="pixel-btn totop-btn" aria-label="Back to the player" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
           <Icon name="up" size={24} />
         </button>
         <div class="pixel-shadow" aria-hidden="true" />

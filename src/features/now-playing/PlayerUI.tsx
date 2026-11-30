@@ -593,7 +593,7 @@ function NowPlayingContent() {
               <span class="np-kicker">Now playing</span>
               <NpFrom />
             </div>
-            <button class="icon-btn" onClick={() => openMenu(t)} aria-label="More options" data-testid="np-more">
+            <button class="icon-btn" onClick={() => openMenu(t, { track: t, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
               <Icon name="more" />
             </button>
           </header>
@@ -701,7 +701,8 @@ function NpControls() {
       <button class="icon-btn big" aria-label="Previous track" onClick={() => player.prev()} data-testid="np-prev">
         <Icon name="prev" size={36} />
       </button>
-      <button class="play-btn" aria-label={playWanted.value ? 'Pause' : 'Play'} onClick={() => player.toggle()} data-testid="np-toggle">
+      {/* data-refocus: where focus goes after a menu action removed the Up next row that had it (useModal). */}
+      <button class="play-btn" aria-label={playWanted.value ? 'Pause' : 'Play'} onClick={() => player.toggle()} data-refocus data-testid="np-toggle">
         <PlayPauseIcon size={40} />
       </button>
       <NextButton size={36} class="icon-btn big" testid="np-next" />
@@ -820,12 +821,12 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
-  // Held on a row of Now Playing's Up next (U3): Remove from queue too, for that row as the queue
-  // has it now, the playing one's too (J2) unless it is the only song (D14: the queue isn't emptied
-  // this way). Gone from there (a held row started playing, the playing one ended, or the queue
-  // moved), the menu closes rather than act on another row.
+  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): Remove
+  // from queue too, for that row as the queue has it now, the playing one's too (J2) unless it is the
+  // only song (D14: the queue isn't emptied this way). Gone from there (a held row started playing,
+  // the playing one ended, or the queue moved), the menu closes rather than act on another song.
   const held = menuRow.value?.track === t ? menuRow.value : null;
-  // Every row but the playing one: what is next.
+  // What is next, and whether any song is before the playing one.
   const rest = held ? [...upNextSections.value.queued, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
   const row = !held
     ? undefined
@@ -857,7 +858,7 @@ export function TrackMenu() {
             <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
               <Icon name="addQueue" size={20} /> Add to queue
             </button>
-            {row && rest.length > 0 && (
+            {row && (rest.length > 0 || currentIndex.value > 0) && (
               <button
                 class="sheet-item"
                 onClick={() => {

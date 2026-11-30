@@ -373,7 +373,7 @@ test('A–Z letter: a letter whose genres are all in Favourites is skipped, not 
   await expect(screen.locator('.az-pop-letter')).toHaveText(first);
 });
 
-// ---- Now Playing: back to the song playing ------------------------------------------------
+// ---- Now Playing: back to the player ------------------------------------------------------
 
 /** Now Playing open on a song with a long queue under it (its suggestions), and the queue's scroller. */
 async function longQueue(page: Page, safeTop = 0) {
@@ -383,49 +383,45 @@ async function longQueue(page: Page, safeTop = 0) {
   await expect(page.getByTestId('upnext-row').nth(10)).toBeAttached();
   const np = page.locator('.np-scroll');
   const toBottom = () => np.evaluate((el) => void (el.scrollTop = el.scrollHeight));
-  /** How far the "Now playing" label is below the scroller's top edge. */
-  const labelAt = () => page.getByTestId('upnext-current-label').evaluate((l) => l.getBoundingClientRect().top - l.closest('.np-scroll')!.getBoundingClientRect().top);
-  return { np, toBottom, labelAt, btn: page.getByTestId('np-to-playing') };
+  const scrollTop = () => np.evaluate((el) => el.scrollTop);
+  return { np, toBottom, scrollTop, btn: page.getByTestId('np-to-playing') };
 }
 
-test('Now Playing: a button back to the song playing shows once you scroll down past it, and takes you to its label', async ({ page }) => {
-  const { np, toBottom, labelAt, btn } = await longQueue(page);
-  // At the top the song playing is below the player, and not above the view: no button.
-  await expect(btn).toBeHidden();
-  const row = page.getByTestId('upnext-current');
-  await row.scrollIntoViewIfNeeded();
+test('Now Playing: a button back to the player shows once its buttons scroll off the top, and takes you back up to it', async ({ page }) => {
+  const { np, toBottom, scrollTop, btn } = await longQueue(page);
+  // At the top the player's buttons are in view: no button.
   await expect(btn).toBeHidden();
   await toBottom();
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveAttribute('aria-label', 'Back to the song playing');
+  await expect(btn).toHaveAttribute('aria-label', 'Back to the player');
   const b = await box(btn);
   expect(b.width).toBeCloseTo(48, 1);
   expect(b.height).toBeCloseTo(48, 1);
   expect(Math.abs(b.x + b.width / 2 + 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(4);
   await btn.click();
-  // The "Now playing" label ends at the top of the view, the button gone.
-  await expect.poll(async () => Math.abs(await labelAt())).toBeLessThan(2);
+  // Back at the top, the button gone.
+  await expect.poll(scrollTop).toBeLessThan(2);
   await expect(btn).toBeHidden();
-  await expect(row).toBeInViewport();
-  // Scrolling back down brings it again, and scrolling up past the label hides it.
+  await expect(page.getByTestId('np-toggle')).toBeInViewport();
+  // Scrolling back down brings it again, and scrolling to the top hides it.
   await toBottom();
   await expect(btn).toBeVisible();
   await np.evaluate((el) => void (el.scrollTop = 0));
   await expect(btn).toBeHidden();
 });
 
-test('Now Playing: from the keyboard, the button back to the song playing leaves focus on that song, not on the hidden button', async ({ page }) => {
-  const { toBottom, labelAt, btn } = await longQueue(page);
+test('Now Playing: from the keyboard, the button back to the player leaves focus on Play/Pause, not on the hidden button', async ({ page }) => {
+  const { toBottom, scrollTop, btn } = await longQueue(page);
   await toBottom();
   await expect(btn).toBeVisible();
   await btn.focus();
   await page.keyboard.press('Enter');
-  await expect.poll(async () => Math.abs(await labelAt())).toBeLessThan(2);
+  await expect.poll(scrollTop).toBeLessThan(2);
   await expect(btn).toBeHidden();
-  await expect(page.getByTestId('upnext-current').locator('.row-main')).toBeFocused();
+  await expect(page.getByTestId('np-toggle')).toBeFocused();
 });
 
-test('Now Playing: the button back to the song playing is stopped by a touch on the list', async ({ page }) => {
+test('Now Playing: the button back to the player is stopped by a touch on the list', async ({ page }) => {
   const { np, toBottom, btn } = await longQueue(page);
   await toBottom();
   await expect(btn).toBeVisible();
@@ -442,45 +438,25 @@ test('Now Playing: the button back to the song playing is stopped by a touch on 
   expect(Math.abs((await np.evaluate((el) => el.scrollTop)) - at)).toBeLessThanOrEqual(1);
 });
 
-test('Now Playing: with reduced motion the button back to the song playing jumps at once', async ({ page }) => {
+test('Now Playing: with reduced motion the button back to the player jumps at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const { np, toBottom, labelAt, btn } = await longQueue(page);
+  const { np, toBottom, btn } = await longQueue(page);
   await toBottom();
   await expect(btn).toBeVisible();
   const top = await np.evaluate((el) => {
     document.querySelector<HTMLElement>('[data-testid="np-to-playing"]')!.click();
     return el.scrollTop;
   });
-  const after = await np.evaluate((el) => el.scrollTop);
-  expect(after).toBe(top);
-  expect(top).toBeGreaterThan(0);
-  expect(Math.abs(await labelAt())).toBeLessThan(2);
+  expect(top).toBe(0);
 });
 
-test('Now Playing: after the jump, a swipe down scrolls the queue up instead of closing the sheet', async ({ page }) => {
-  const { np, toBottom, btn } = await longQueue(page);
-  await toBottom();
-  await btn.click();
+test('Now Playing: under a status bar, the player\'s buttons scrolled under it count as out of view', async ({ page }) => {
+  const { np, btn } = await longQueue(page, 40);
   await expect(btn).toBeHidden();
-  await expectStable(() => np.evaluate((el) => el.scrollTop), 300);
-  const y = await np.evaluate((el) => el.scrollTop);
-  expect(y).toBeGreaterThan(100);
-  await touchDrag(page, 200, 300, 500, 300);
-  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
-  await expect.poll(() => np.evaluate((el) => el.scrollTop)).toBeLessThan(y);
-});
-
-test('Now Playing: the jump lands "Now playing" below the status bar, and a row under it counts as out of view', async ({ page }) => {
-  const { np, toBottom, labelAt, btn } = await longQueue(page, 40);
-  await toBottom();
-  await expect(btn).toBeVisible();
-  await btn.click();
-  await expect.poll(async () => Math.abs((await labelAt()) - 40)).toBeLessThan(2);
-  await expect(btn).toBeHidden();
-  // The playing row's bottom edge under the status bar (above the padding's end): out of view.
+  // The buttons' bottom edge under the status bar (above the padding's end): out of view.
   await np.evaluate((el) => {
-    const row = document.querySelector('[data-testid="upnext-current"]')!;
-    el.scrollTop += row.getBoundingClientRect().bottom - el.getBoundingClientRect().top - 20;
+    const controls = el.querySelector('.np-controls')!;
+    el.scrollTop += controls.getBoundingClientRect().bottom - el.getBoundingClientRect().top - 20;
   });
   await expect(btn).toBeVisible();
 });
@@ -495,7 +471,7 @@ test('Now Playing: a swipe that starts on the button scrolls the queue', async (
   await expect.poll(() => np.evaluate((el) => el.scrollTop)).toBeLessThan(y - 100);
 });
 
-test('Now Playing: at the end of the queue, the last row clears the button back to the song playing', async ({ page }) => {
+test('Now Playing: at the end of the queue, the last row clears the button back to the player', async ({ page }) => {
   const { toBottom, btn } = await longQueue(page);
   for (let i = 0; i < 3; i++) await page.getByTestId('np-next').click();
   await toBottom();

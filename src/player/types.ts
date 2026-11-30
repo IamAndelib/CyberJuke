@@ -36,7 +36,7 @@ export const LIST_CONTEXT: PlayContext = { label: '', mode: 'list' };
 export interface UpItem {
   track: Track;
   index: number;
-  /** The playing row, held in Up next: its menu offers Remove from queue too (U3, J2). */
+  /** The playing song, from Now Playing's ⋯: its menu offers Remove from queue too (U3, J2). */
   playing?: boolean;
 }
 

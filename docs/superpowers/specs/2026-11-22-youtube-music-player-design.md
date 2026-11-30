@@ -145,13 +145,14 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
 
 **Up next** (YouTube Music's flat list)
 
-D26 (2026-12-01): the maintainer: "we actually don't need the played section at all. its overcomplicating things. the logic behind played seems to be too complicated and its not behaving predictibly after many iterations. as we have a recently played section anyway, we people can go back to what they have heard and that's a very reliable listening history. get rid of played and all of its logic totally. as long as previous works reliably, and we have recent played, played is redundant." Up next starts at the playing song: the "Now playing" label and its row, then Queued by you, "Next from: …" and Autoplay. There is no Played fold and no played row, and what played is in Library → Recently played. Previous is P1. Played, D24 and D25 no longer apply.
+D26 (2026-12-01): the maintainer: "we actually don't need the played section at all. its overcomplicating things. the logic behind played seems to be too complicated and its not behaving predictibly after many iterations. as we have a recently played section anyway, we people can go back to what they have heard and that's a very reliable listening history. get rid of played and all of its logic totally. as long as previous works reliably, and we have recent played, played is redundant." Up next starts at the playing song: the "Now playing" label and its row (gone too, below), then Queued by you, "Next from: …" and Autoplay. There is no Played fold and no played row, and what played is in Library → Recently played. Previous is P1. Played, D24 and D25 no longer apply.
 
-D18 (2026-11-30): after trying the Up next sheet on the phone, the maintainer wants Up next back as it was in #169: inside Now Playing, with the Played fold (gone since D26), the "Next from" and Autoplay headings, the count and the "Now playing" label; with shuffle on, Up next shows no ↑ ↓ again, as in #169. U1 no longer applies; U2 and U3 stand. D4–D12 and D16 no longer apply. Kept: Play next, removing the playing song (D14, D15), and just "Autoplay" as the suggestion label (D1).
+D26, added the same day: "also this now playing below now playing is redundant." Up next has no "Now playing" label or playing row either: it starts with Queued by you, "Next from: …" or Autoplay, right under the Queue heading, the count and [Save queue as playlist]. Remove from queue for the playing song (D14, D15) moves to Now Playing's own ⋯ menu, with the same rules. The arrow (U2) now goes back to the top of the sheet, the player, once its buttons have scrolled out of view.
+
+D18 (2026-11-30): after trying the Up next sheet on the phone, the maintainer wants Up next back as it was in #169: inside Now Playing, with the Played fold (gone since D26), the "Next from" and Autoplay headings, the count and the "Now playing" label (gone since D26); with shuffle on, Up next shows no ↑ ↓ again, as in #169. U1 no longer applies; U2 and U3 stand. D4–D12 and D16 no longer apply. Kept: Play next, removing the playing song (D14, D15), and just "Autoplay" as the suggestion label (D1).
 
 ```
 Playing from  Rock · Jukebox      [Save queue as playlist]
-▶ Song C                  (playing)
   Song D        ↑ ↓ ✕
   Song E        ↑ ↓ ✕
 ── Autoplay ────────── [ on ]     (lists only)
@@ -170,7 +171,7 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
   - Maintainer's decision (2026-11-30, D10): the playing row also gets the theme's pressed-row background, so it stands out in every theme.
   - Maintainer's decision (2026-11-30, D11): an endless queue with nothing ahead shows "Nothing queued. ⋯ → Play next plays a song next."; a list with Autoplay off shows no extra line, since the switch already says OFF.
   - D16 (2026-11-30): the maintainer asked for a fainter tint so the playing row's text passes AA in every theme, but no tint behind the text can (dim text is only 4.6:1 on the plain background in C64, Matrix and Bubblegum). Claude's call, delegated overnight: the playing row has no background; an accent outline, with its bar, the playing icon and the accent title, marks it instead. For the maintainer to confirm.
-- U2. The arrow back to the playing song stays. So do Undo on ✕ and Save queue as playlist (the whole queue, the songs before the playing one too).
+- U2. The arrow back to the player stays (D26). So do Undo on ✕ and Save queue as playlist (the whole queue, the songs before the playing one too).
 - U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29, D1: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
   - Any Up next row held offers Remove from queue.
