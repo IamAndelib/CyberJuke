@@ -333,7 +333,7 @@ export function UpNext() {
       {/* Repeat all: what plays after the list's last song. */}
       {wrapsTo.value && (
         <div class="dim small upnext-empty" data-testid="upnext-wrap">
-          ↻ Then from the top: {wrapsTo.value.title}
+          <span aria-hidden="true">↻ </span>Then from the top: {wrapsTo.value.title}
         </div>
       )}
       {total === 0 && repeat !== 'all' && (
