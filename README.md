@@ -52,7 +52,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 - **Picks up where you left off**: the app opens on what you last played, paused at the same spot, even after Android stopped it.
 - **Update notices** (off until you turn them on): Settings → Updates checks for a new release once a day (or when you tap Check now) and shows it in Settings with a download link. Installs from F-Droid update through F-Droid instead.
 - **Now Playing**: seek, shuffle, repeat, like, synced lyrics, share and "Playing from …". Shuffle and Repeat work the way most music apps do: Shuffle puts the song playing first and mixes the rest, and off goes back to the list's order at that song; Repeat goes off → all → one on a list such as an album, and off ↔ one on a song tapped on Home or in Search (not Here), a station or Home's Shuffle.
-- **Up next**, below the player in Now Playing: the whole queue, what played (folded under [+] Played), the playing song and what's next, each one movable (when not shuffled), removable and a tap away, then for a list its suggestions under Autoplay. A song's ⋯ menu has **Play next**, right after the song playing, and **Add to queue**, after the rest of the list, before the suggestions.
+- **Up next**, below the player in Now Playing: the whole queue, what played (folded under [+] Played), the playing song and what's next, each one movable (when not shuffled), removable and a tap away, then for a list its suggestions under Autoplay. A song's ⋯ menu has **Add to queue**: your songs play right after the song playing, first in, first out, under Queued by you, and stay next when you tap another song or start something new.
 - **"Posted by @user"** opens the original post on Cyberspace, so you can see what the poster wrote and reply.
 - **Undo** for unlike, unfavourite, removing from Up next, adding a song to a playlist or taking one out, deleting a playlist, removing a local folder, and clearing history or recent searches. Any message at the bottom can be swiped away, left or right.
 - **NSFW** posts are hidden unless you turn them on.
@@ -212,7 +212,7 @@ Maintainers: the publishing steps (signing keys, test builds, releases, F-Droid 
 - **[Cyberspace](https://beta.cyberspace.online)** and its creator **[@genghis_khan](https://beta.cyberspace.online/genghis_khan)**, for the site, its look and the Jukebox.
 - **Everyone who posts music** to the Jukebox. Every track in the app is credited to its poster and links to their post.
 - **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** by Team NewPipe (GPL-3.0), for playback and the YouTube Music data behind Global search and "More by".
-- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** by the Metrolist Group (GPL-3.0), whose queue model (shuffle, Play next, Add to queue and Undo) the player follows.
+- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** by the Metrolist Group (GPL-3.0), whose queue model (shuffle and Undo) the player follows.
 - **Signal Radio** stations: [hyphen8d/signal](https://github.com/hyphen8d/signal) by hyphen8d (SIGNAL, a standalone project, not Cyberspace's; Cyberspace's Jukebox plays the same stations). The station list, taglines, descriptions and track lists are bundled from it (`scripts/update-stations.mjs`, at a pinned commit) under the MIT License:
 
   > Copyright (c) 2026 Matthew Arevalo
