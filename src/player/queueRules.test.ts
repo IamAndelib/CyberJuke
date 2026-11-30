@@ -68,6 +68,9 @@ function run(c: Case, seed: number) {
       case 'prev':
         q.prev(s.positionMs as number);
         break;
+      case 'trimHistory':
+        q.trimHistory(s.all as boolean);
+        break;
       case 'dropAuto':
         q.dropAuto();
         break;

@@ -78,6 +78,22 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aPreviousOverThreeQueuedSongsReplacesTheRangeAfterThePlayingSong() {
+        // QB3 after the player's own Previous: more than two moves, so the range after the new song goes in one replace.
+        val r = rig(listOf("a", "b", "c", "d"), start = 2)
+        r.queue.addToQueue(listOf("x", "y", "z")) // a b c x y z d
+        val b = r.player.uids[1]
+        r.player.moves = 0
+        r.player.replaces = 0
+        r.player.prev(0L)
+        assertEquals(listOf("a", "b", "x", "y", "z", "c", "d"), r.player.ids)
+        assertEquals(b, r.player.uids[r.player.current])
+        assertEquals(0, r.player.moves)
+        assertEquals(1, r.player.replaces)
+        r.assertInStep()
+    }
+
+    @Test
     fun aMoveOfOneSongIsOneMove() {
         // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
         val r = rig((0 until 10).map { "t$it" }, start = 2)

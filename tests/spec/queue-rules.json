@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), with a Queued by you run as CyberJuke 1.4.0 had it in place of Play next (QB1–QB5). Each entry is a list, queued or autoplay song. A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); dropAuto (the Autoplay setting turned off: the upcoming autoplay songs go); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds and queuedIds (the autoplay or queued entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
+  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), with a Queued by you run as CyberJuke 1.4.0 had it in place of Play next (QB1–QB5). Each entry is a list, queued or autoplay song. A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); dropAuto (the Autoplay setting turned off: the upcoming autoplay songs go); trimHistory {all} (keeps the last 50 played autoplay songs, or played songs of any kind when all); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds and queuedIds (the autoplay or queued entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
   "rule": {
     "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue but the queued songs, which stay right after it (D20); unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
     "SH1": "Shuffle on moves the playing song to the top, then the queued songs in their order, and shuffles every other list song after them, the played ones too, with the autoplay songs following in their order.",
@@ -236,6 +236,37 @@
       ]
     },
     {
+      "name": "QB3: shuffled under repeat all, a queued song loops with the rest and the wrap back keeps the queued songs next, after shuffle off too",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "shuffled": true,
+      "repeat": "all",
+      "steps": [
+        { "op": "nextAuto" },
+        { "op": "nextAuto" },
+        { "op": "addToQueue", "ids": ["X"] },
+        { "op": "next" },
+        { "op": "expect", "current": "X", "index": 3, "queuedIds": [] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "a", "index": 0 },
+        { "op": "addToQueue", "ids": ["Y"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "index": 3, "upNext": ["Y"], "queuedIds": ["Y"] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "current": "X", "upNextStartsWith": ["Y"], "queuedIds": ["Y"] }
+      ]
+    },
+    {
+      "name": "QB3: a Previous over three queued songs keeps them next, in their order",
+      "list": ["a", "b", "c", "d"],
+      "start": 2,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y", "Z"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "b", "entries": ["a", "b", "X", "Y", "Z", "c", "d"], "queuedIds": ["X", "Y", "Z"], "original": ["a", "b", "X", "Y", "Z", "c", "d"] }
+      ]
+    },
+    {
       "name": "QB3: Autoplay off and repeat all keep the queued songs, a moved suggestion too",
       "list": ["a", "b"],
       "start": 0,
@@ -311,6 +342,18 @@
       ]
     },
     {
+      "name": "QB3: trimming history keeps the queued songs next",
+      "list": ["l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "l13", "l14", "l15", "l16", "l17", "l18", "l19", "l20", "l21", "l22", "l23", "l24", "l25", "l26", "l27", "l28", "l29", "l30", "l31", "l32", "l33", "l34", "l35", "l36", "l37", "l38", "l39", "l40", "l41", "l42", "l43", "l44", "l45", "l46", "l47", "l48", "l49", "l50", "l51", "l52"],
+      "start": 52,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "trimHistory", "all": true },
+        { "op": "expect", "current": "l52", "history": ["l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "l13", "l14", "l15", "l16", "l17", "l18", "l19", "l20", "l21", "l22", "l23", "l24", "l25", "l26", "l27", "l28", "l29", "l30", "l31", "l32", "l33", "l34", "l35", "l36", "l37", "l38", "l39", "l40", "l41", "l42", "l43", "l44", "l45", "l46", "l47", "l48", "l49", "l50", "l51"], "entries": ["l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "l13", "l14", "l15", "l16", "l17", "l18", "l19", "l20", "l21", "l22", "l23", "l24", "l25", "l26", "l27", "l28", "l29", "l30", "l31", "l32", "l33", "l34", "l35", "l36", "l37", "l38", "l39", "l40", "l41", "l42", "l43", "l44", "l45", "l46", "l47", "l48", "l49", "l50", "l51", "l52", "X", "Y"], "queuedIds": ["X", "Y"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "l51", "entries": ["l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "l13", "l14", "l15", "l16", "l17", "l18", "l19", "l20", "l21", "l22", "l23", "l24", "l25", "l26", "l27", "l28", "l29", "l30", "l31", "l32", "l33", "l34", "l35", "l36", "l37", "l38", "l39", "l40", "l41", "l42", "l43", "l44", "l45", "l46", "l47", "l48", "l49", "l50", "l51", "X", "Y", "l52"], "queuedIds": ["X", "Y"] }
+      ]
+    },
+    {
       "name": "QB5: ✕ and Undo put a queued song back among the queued songs at its place",
       "list": ["a", "b"],
       "start": 0,
@@ -347,6 +390,19 @@
         { "op": "expect", "index": 0, "upNextStartsWith": ["X", "Y"], "queuedIds": ["X", "Y"] },
         { "op": "setShuffle", "on": false },
         { "op": "expect", "entries": ["a", "X", "Y", "b", "c", "d"] }
+      ]
+    },
+    {
+      "name": "QB5: Undo after shuffle off of a queued song removed while shuffled puts it back among the queued songs",
+      "list": ["a", "b", "c", "d"],
+      "start": 0,
+      "shuffled": true,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "removeRow", "id": "X" },
+        { "op": "setShuffle", "on": false },
+        { "op": "undo" },
+        { "op": "expect", "current": "a", "entries": ["a", "X", "Y", "b", "c", "d"], "queuedIds": ["X", "Y"], "original": ["a", "X", "Y", "b", "c", "d"] }
       ]
     },
     {
