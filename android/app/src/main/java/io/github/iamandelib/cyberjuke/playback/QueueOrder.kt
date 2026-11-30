@@ -90,7 +90,8 @@ internal interface QueueHost<T> {
  * reorder the two ranges around the playing item replaced (or [QueueOrder.moves], for a move or
  * two, or with the playing item gone). Afterwards the host's ids are the model's. Navigation (Next,
  * Previous, a song's end, repeat's wrap) is the player's own over its playlist; [onTransition]
- * tells the model. Not thread-safe: call it on the player's thread.
+ * tells the model, then puts the queued songs back right after the new song on the host too
+ * (QB3, QB4). Not thread-safe: call it on the player's thread.
  *
  * [settle] runs before Add to queue, Undo, a shuffle and ✕ on the playing song (a
  * crossfade's incoming song takes over first: Crossfader.settle); the other edits don't (✕ on

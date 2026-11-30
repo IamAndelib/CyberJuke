@@ -1,8 +1,8 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
- * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): translated to TypeScript with legacy shuffle only, one autoplay flag, Undo tokens, the next, previous and repeat rules folded in, and a Queued by you
+ * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): translated to TypeScript with legacy shuffle only, each entry a list, queued or autoplay song, Undo tokens, the next, previous and repeat rules folded in, and a Queued by you
  * run as CyberJuke 1.4.0 had it (its keepQueuedNext, src/player/queue.ts at v1.4.0) in place of Play next and Metrolist's Add to queue.
- * next, prev, setRepeat, skipTo and insert follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
+ * next, prev, setRepeat and skipTo follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
  * ExoPlaybackPlayer.kt and AndroidPlaybackPolicies.kt (same folder), at the same commit.
  */
 /**
@@ -319,6 +319,7 @@ export class MusicQueue<T extends { id: string }> {
     const index = same ? r.previousCurrentIndex : restored.indexOf(current);
     this.i = Math.min(Math.max(index, -1), restored.length - 1);
     this.original = this.shuf ? canonical : restored;
+    // Decided by Metrolist's index-only "nothing moved on" check (same), as is which song plays.
     if (same && r.requeue === current) current.kind = 'queued';
     this.keepQueuedNext();
     return true;

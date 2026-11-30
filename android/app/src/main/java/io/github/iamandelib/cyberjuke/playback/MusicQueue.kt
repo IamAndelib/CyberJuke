@@ -1,8 +1,8 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
- * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): generic items with one autoplay flag, legacy shuffle only, Undo by token, no StateFlow or serialization, and a Queued
+ * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): generic items, each a list, queued or autoplay song, legacy shuffle only, Undo by token, no StateFlow or serialization, and a Queued
  * by you run as CyberJuke 1.4.0 had it (its keepQueuedNext, src/player/queue.ts at v1.4.0) in place of Play next and Metrolist's Add to queue.
- * The upcoming-autoplay moves follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt and repeat all's
+ * A tapped upcoming autoplay song's move follows androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt and repeat all's
  * autoplay rule androidApp/src/main/kotlin/com/metrolist/android/playback/AndroidPlaybackPolicies.kt, at the same commit.
  */
 package io.github.iamandelib.cyberjuke.playback
@@ -12,8 +12,8 @@ import kotlin.random.Random
 /**
  * The play queue, the same model as the web's src/player/queue.ts: [entries] in play order
  * (history, the current entry, Up next) and `original`, the list order that shuffle off goes back
- * to. Navigation isn't here: ExoPlayer moves through the timeline and the adapter sets
- * [currentIndex]. The rules are in tests/spec/queue-rules.json (QueueRulesTest).
+ * to. Navigation isn't here: ExoPlayer moves through the timeline, and the adapter sets
+ * [currentIndex] and then calls [keepQueuedNext]. The rules are in tests/spec/queue-rules.json (QueueRulesTest).
  */
 internal class MusicQueue<T>(private val idOf: (T) -> String, private val random: Random = Random.Default) {
 
@@ -255,6 +255,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         val same = isShuffled == r.wasShuffled && before == r.currentIndexAfterRemoval
         currentIndex = if (same) r.previousCurrentIndex else restored.at(cur)
         original = if (isShuffled) canonical else restored
+        // Decided by Metrolist's index-only "nothing moved on" check (same), as is which song plays.
         if (same && cur != null && cur.key == r.requeue) retag(cur.copy(kind = Kind.QUEUED))
         keepQueuedNext()
         return true
