@@ -38,7 +38,40 @@ internal object QueueOrder {
         }
         return out
     }
+
+    /**
+     * Where Previous goes from [current] (P1, D25): the nearest item [heard] before it, else under [repeatAll] from the
+     * first of [count] the last (Media3's previousMediaItemIndex); -1 restarts the song, as from past [maxMs] in
+     * (Media3's maxSeekToPreviousPosition). Only a [playable] item (offline, a saved one) is gone to.
+     */
+    fun previous(
+        current: Int,
+        count: Int,
+        repeatAll: Boolean,
+        positionMs: Long,
+        maxMs: Long,
+        playable: (Int) -> Boolean = { true },
+        heard: (Int) -> Boolean,
+    ): Int {
+        if (current !in 0 until count || positionMs > maxMs) return -1
+        val to = (current - 1 downTo 0).firstOrNull { heard(it) && playable(it) } ?: if (repeatAll && current == 0 && count > 1) count - 1 else -1
+        return if (to >= 0 && playable(to)) to else -1
+    }
 }
+
+/**
+ * Where this player's Previous goes from [positionMs] in ([QueueOrder.previous] over its items' heard tags, D25), to a
+ * [playable] item; -1 restarts the song. The service's Previous for every controller, and the page's, which seeks there
+ * itself so a MediaController doesn't first show the item before (its seekToPrevious predicts Media3's own).
+ */
+internal fun Player.previousTarget(
+    positionMs: Long = currentPosition,
+    maxMs: Long = maxSeekToPreviousPosition,
+    playable: (Int) -> Boolean = { true },
+): Int =
+    QueueOrder.previous(currentMediaItemIndex, mediaItemCount, repeatMode == Player.REPEAT_MODE_ALL, positionMs, maxMs, playable) {
+        getMediaItemAt(it).mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_HEARD, false) == true
+    }
 
 /**
  * The playlist operations [NativeQueue] needs; [ExoQueueHost] implements them over ExoPlayer and
@@ -55,19 +88,19 @@ internal interface QueueHost<T> {
 
     fun moveItem(from: Int, to: Int)
 
-    /** Inserts [items] at [at] (at most [count]), tagged with [kind]. */
-    fun insert(at: Int, items: List<T>, kind: MusicQueue.Kind)
+    /** Inserts [items] at [at] (at most [count]), tagged with [tag]. */
+    fun insert(at: Int, items: List<T>, tag: MusicQueue.Tag)
 
-    /** Replaces the playlist, item k tagged with [kinds][k]; [start] becomes current at [positionMs]. */
-    fun setItems(items: List<T>, start: Int, positionMs: Long, kinds: List<MusicQueue.Kind>)
+    /** Replaces the playlist, item k tagged with [tags][k]; [start] becomes current at [positionMs]. */
+    fun setItems(items: List<T>, start: Int, positionMs: Long, tags: List<MusicQueue.Tag>)
 
     fun removeAt(index: Int)
 
     /**
-     * Replaces the items in [from] until [to] with [items], item k tagged with [kinds][k]
+     * Replaces the items in [from] until [to] with [items], item k tagged with [tags][k]
      * (Player.replaceMediaItems: one timeline change). Never a range with the playing item.
      */
-    fun replaceRange(from: Int, to: Int, items: List<T>, kinds: List<MusicQueue.Kind>)
+    fun replaceRange(from: Int, to: Int, items: List<T>, tags: List<MusicQueue.Tag>)
 
     /**
      * Swaps the item at [index] for [item] (Player.replaceMediaItem). With another source Media3
@@ -76,11 +109,11 @@ internal interface QueueHost<T> {
      */
     fun replaceAt(index: Int, item: T)
 
-    /** The kind the item at [index] is tagged with. */
-    fun kindAt(index: Int): MusicQueue.Kind
+    /** What the item at [index] is tagged with. */
+    fun tagAt(index: Int): MusicQueue.Tag
 
-    /** Tags the item at [index] with [kind] (the playing one too: QB4); playback isn't touched. */
-    fun setKindAt(index: Int, kind: MusicQueue.Kind)
+    /** Tags the item at [index] with [tag] (the playing one too: QB4, D25); playback isn't touched. */
+    fun setTagAt(index: Int, tag: MusicQueue.Tag)
 
     /** A jump to [index] (Player.seekTo(index, 0)). */
     fun seekTo(index: Int)
@@ -128,13 +161,13 @@ internal class NativeQueue<T>(
     }
 
     /**
-     * A saved session put back: [items] in play order, [kinds] one per item, [start] current at
+     * A saved session put back: [items] in play order, [tags] one per item, [start] current at
      * [positionMs]; while [shuffled], [original] (indices into [items]) is the list order for shuffle off.
      */
-    fun restoreSession(items: List<T>, kinds: List<MusicQueue.Kind>, start: Int, positionMs: Long, shuffled: Boolean, original: IntArray?) {
-        require(kinds.size == items.size) { "one kind per item" }
+    fun restoreSession(items: List<T>, tags: List<MusicQueue.Tag>, start: Int, positionMs: Long, shuffled: Boolean, original: IntArray?) {
+        require(tags.size == items.size) { "one tag per item" }
         quiet {
-            model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, kinds[i]) }, start, shuffled, original?.map { it.toLong() })
+            model.restoreState(items.mapIndexed { i, it -> MusicQueue.Entry(i.toLong(), it, tags[i].kind, tags[i].heard) }, start, shuffled, original?.map { it.toLong() })
             // R2 on what came back: the player's repeat is set first (PlaybackService.restoreLastSession).
             model.setRepeat(model.repeatAll)
             setHost(positionMs)
@@ -143,7 +176,7 @@ internal class NativeQueue<T>(
     }
 
     private fun setHost(positionMs: Long) =
-        host.setItems(model.entries.map { it.item }, model.currentIndex.coerceAtLeast(0), positionMs, model.entries.map { it.kind })
+        host.setItems(model.entries.map { it.item }, model.currentIndex.coerceAtLeast(0), positionMs, model.entries.map { it.tag })
 
     /** Autoplay songs ([auto]) or a radio's next songs, at the end (SH3). */
     fun addBatch(items: List<T>, auto: Boolean): Unit = edit(Unit) { model.addBatch(items, auto) }
@@ -191,7 +224,7 @@ internal class NativeQueue<T>(
         quiet {
             model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex, keepQueued = false)
             // The items keep their old tags (an item added or removed by another controller): they are list songs now.
-            model.entries.forEachIndexed { i, e -> if (host.kindAt(i) != e.kind) host.setKindAt(i, e.kind) }
+            model.entries.forEachIndexed { i, e -> if (host.tagAt(i) != e.tag) host.setTagAt(i, e.tag) }
         }
         changed()
     }
@@ -330,12 +363,12 @@ internal class NativeQueue<T>(
                 continue
             }
             var j = i + 1
-            while (j < after.size && after[j].key !in kept && after[j].kind == after[i].kind) j++
-            host.insert(i, after.subList(i, j).map { it.item }, after[i].kind)
+            while (j < after.size && after[j].key !in kept && after[j].tag == after[i].tag) j++
+            host.insert(i, after.subList(i, j).map { it.item }, after[i].tag)
             i = j
         }
-        val was = before.associate { it.key to it.kind }
-        after.forEachIndexed { k, e -> if (was[e.key].let { it != null && it != e.kind }) host.setKindAt(k, e.kind) }
+        val was = before.associate { it.key to it.tag }
+        after.forEachIndexed { k, e -> if (was[e.key].let { it != null && it != e.tag }) host.setTagAt(k, e.tag) }
     }
 
     /**
@@ -354,7 +387,7 @@ internal class NativeQueue<T>(
         val items = List(stayed.size) { host.itemAt(it) }
         val at = order.indexOf(cur)
         fun put(from: Int, to: Int, part: List<Int>) {
-            if (part != (from until to).toList()) host.replaceRange(from, to, part.map(items::get), part.map { stayed[it].kind })
+            if (part != (from until to).toList()) host.replaceRange(from, to, part.map(items::get), part.map { stayed[it].tag })
         }
         // After the playing item first: the indices before it stay as they are.
         put(cur + 1, stayed.size, order.drop(at + 1))

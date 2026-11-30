@@ -46,7 +46,13 @@ internal fun Player.offlineNext(from: Int = currentMediaItemIndex): Int? {
         from,
         mediaItemCount,
         { t.getNextWindowIndex(it, mode, shuffleModeEnabled) },
-        // A saved liked song, or a song from a folder on the phone, which always plays.
-        { getMediaItemAt(it).let { m -> JukeUris.isLocal(m) || JukeUris.audioIdOf(m) in saved } },
+        { savedAt(it, saved) },
     )
 }
+
+/** Item [index] plays now: online any, offline a saved one ([savedAt]). Previous goes only to such a song (previousTarget). */
+internal fun Player.playsNow(index: Int): Boolean = AudioCache.online || savedAt(index)
+
+/** Item [index] plays offline: a saved liked song, or a song from a folder on the phone, which always plays. */
+internal fun Player.savedAt(index: Int, saved: Set<String> = AudioCache.savedLiked): Boolean =
+    getMediaItemAt(index).let { m -> JukeUris.isLocal(m) || JukeUris.audioIdOf(m) in saved }

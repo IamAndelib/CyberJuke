@@ -72,4 +72,29 @@ class QueueOrderTest {
         val shuffled = (0 until 2_000).shuffled(Random(7)).toIntArray()
         assertArrayEquals(shuffled, apply(2_000, QueueOrder.moves(shuffled)))
     }
+
+    @Test
+    fun previousGoesToTheNearestSongHeardElseRestartsAndWrapsOnlyFromTheFirstUnderRepeatAll() {
+        // The service's Previous for every controller (Player.previousTarget, D25): 9 songs, started at the 5th (4).
+        val max = QueueCommands.MAX_SEEK_TO_PREVIOUS_MS
+        fun previous(current: Int, heard: Set<Int>, repeatAll: Boolean = false, positionMs: Long = 0L) =
+            QueueOrder.previous(current, 9, repeatAll, positionMs, max) { it in heard }
+        assertEquals(-1, previous(4, emptySet()))
+        assertEquals(-1, previous(4, emptySet(), repeatAll = true))
+        assertEquals(4, previous(5, setOf(4)))
+        // A tap from the 6th to the 9th: the 7th and 8th weren't heard.
+        assertEquals(5, previous(8, setOf(4, 5)))
+        // P1: from past the first seconds, a restart.
+        assertEquals(-1, previous(5, setOf(4), positionMs = max + 1))
+        assertEquals(4, previous(5, setOf(4), positionMs = max))
+        // Repeat all from the first song: the last, heard or not.
+        assertEquals(8, previous(0, emptySet(), repeatAll = true))
+        assertEquals(-1, previous(0, emptySet()))
+        assertEquals(-1, QueueOrder.previous(0, 1, true, 0L, max) { true })
+        assertEquals(-1, QueueOrder.previous(-1, 0, false, 0L, max) { true })
+        // Offline: past a heard song that isn't saved to one that is; the last under repeat all only if saved.
+        assertEquals(3, QueueOrder.previous(5, 9, false, 0L, max, playable = { it != 4 }) { it in setOf(3, 4) })
+        assertEquals(-1, QueueOrder.previous(5, 9, false, 0L, max, playable = { it != 4 }) { it == 4 })
+        assertEquals(-1, QueueOrder.previous(0, 9, true, 0L, max, playable = { it != 8 }) { false })
+    }
 }

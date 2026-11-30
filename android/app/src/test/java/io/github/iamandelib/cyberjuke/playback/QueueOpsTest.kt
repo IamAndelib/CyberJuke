@@ -1,6 +1,7 @@
 package io.github.iamandelib.cyberjuke.playback
 
 import androidx.media3.common.Player
+import io.github.iamandelib.cyberjuke.bridge.StateEvents
 import io.github.iamandelib.cyberjuke.playback.QueueRulesTest.Rig
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -142,6 +143,53 @@ class QueueOpsTest {
     }
 
     @Test
+    fun offlineNextOnTheLastSongUnderRepeatAllGoesThroughTheWrapAndStartsPlayedOver() {
+        // Next from c goes through a, not saved, on to b (nextSaved): the wrap, so x, played, goes (QB4).
+        val r = rig(listOf("a", "b", "c"), start = 1)
+        r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
+        r.queue.addToQueue(listOf("x")) // a b x c
+        r.player.next()
+        r.player.next()
+        assertEquals("c", r.playing)
+        r.unsaved = setOf("a")
+        assertTrue(r.nextSaved())
+        assertEquals("b", r.playing)
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
+    fun aControllerSeesTheSongsHeardSoTheAppsPreviousAndPlayedAreRight() {
+        // D25 through the page's MediaController (StateEncoder, JukePlayerPlugin.skipToPrevious): a ends into b, Next to c.
+        val r = rig(listOf("a", "b", "c"))
+        r.player.nextAuto()
+        r.player.next()
+        val seen = r.player.shipped
+        assertEquals(r.player.tags, seen)
+        val played = StateEvents.previous(r.player.current, 50, { seen[it].heard }, { seen[it].kind == MusicQueue.Kind.ONCE })
+        assertEquals(listOf("a", "b"), played.map { r.player.ids[it] })
+        assertEquals(1, QueueOrder.previous(r.player.current, r.player.count, false, 0L, QueueCommands.MAX_SEEK_TO_PREVIOUS_MS) { seen[it].heard })
+    }
+
+    @Test
+    fun offlinePreviousFromAControllerGoesToTheNearestSongHeardThatIsSavedElseRestarts() {
+        // a, b, c heard; b isn't saved: Previous from c goes to a, as Next goes to the next saved song.
+        val r = rig(listOf("a", "b", "c", "d"))
+        r.player.next()
+        r.player.next()
+        r.unsaved = setOf("b")
+        r.prev(0L)
+        assertEquals("a", r.playing)
+        // Neither saved: a restart, c plays on.
+        r.player.next()
+        r.player.next()
+        r.unsaved = setOf("a", "b")
+        r.prev(0L)
+        assertEquals("c", r.playing)
+        r.assertInStep()
+    }
+
+    @Test
     fun aMoveOfOneSongIsOneMove() {
         // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
         val r = rig((0 until 10).map { "t$it" }, start = 2)
@@ -206,7 +254,7 @@ class QueueOpsTest {
         // The debug builds' CI tone: the plugin's controller sets the player's list directly.
         val r = rig(listOf("a", "b"))
         r.changes = 0
-        r.player.setItems(listOf("tone"), 0, 0L, listOf(MusicQueue.Kind.LIST))
+        r.player.setItems(listOf("tone"), 0, 0L, listOf(MusicQueue.Tag(MusicQueue.Kind.LIST)))
         assertEquals(listOf("tone"), r.queue.entries.map { it.item })
         assertEquals(1, r.changes)
         r.queue.addToQueue(listOf("x"))
@@ -219,7 +267,7 @@ class QueueOpsTest {
         // The player holds only that list: queued songs the model kept would put the two out of step.
         val r = rig(listOf("a", "b"))
         r.queue.addToQueue(listOf("x"))
-        r.player.setItems(listOf("tone", "y"), 0, 0L, List(2) { MusicQueue.Kind.LIST })
+        r.player.setItems(listOf("tone", "y"), 0, 0L, List(2) { MusicQueue.Tag(MusicQueue.Kind.LIST) })
         assertEquals(listOf("tone", "y"), r.queue.entries.map { it.item })
         r.assertInStep()
     }
@@ -230,7 +278,7 @@ class QueueOpsTest {
         // songs, so x's queued tag goes too.
         val r = rig(listOf("a", "b"))
         r.queue.addToQueue(listOf("x")) // a x b
-        r.player.insert(3, listOf("y"), MusicQueue.Kind.LIST)
+        r.player.insert(3, listOf("y"), MusicQueue.Tag(MusicQueue.Kind.LIST))
         assertEquals(listOf("a", "x", "b", "y"), r.queue.entries.map { it.item })
         r.assertInStep()
     }
@@ -239,7 +287,7 @@ class QueueOpsTest {
     fun aListOfTheSameLengthSetAroundTheQueueBecomesTheQueue() {
         // As the CI tone, over a queue of as many songs: the count alone doesn't tell.
         val r = rig(listOf("a", "b"))
-        r.player.setItems(listOf("tone", "x"), 0, 0L, listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.LIST))
+        r.player.setItems(listOf("tone", "x"), 0, 0L, List(2) { MusicQueue.Tag(MusicQueue.Kind.LIST) })
         assertEquals(listOf("tone", "x"), r.queue.entries.map { it.item })
         r.queue.addToQueue(listOf("y"))
         assertEquals(listOf("tone", "y", "x"), r.player.ids)
@@ -276,7 +324,7 @@ class QueueOpsTest {
         r.player.setShuffleMode(true)
         r.restoring = false
         // Play order c, a, b with c playing; the list order a, b, c.
-        r.queue.restoreSession(listOf("c", "a", "b"), List(3) { MusicQueue.Kind.LIST }, start = 0, positionMs = 61_000L, shuffled = true, original = intArrayOf(1, 2, 0))
+        r.queue.restoreSession(listOf("c", "a", "b"), List(3) { MusicQueue.Tag(MusicQueue.Kind.LIST) }, start = 0, positionMs = 61_000L, shuffled = true, original = intArrayOf(1, 2, 0))
         assertEquals(listOf("c", "a", "b"), r.player.ids)
         assertArrayEquals(intArrayOf(1, 2, 0), r.queue.originalIndices())
         r.assertInStep("restored")

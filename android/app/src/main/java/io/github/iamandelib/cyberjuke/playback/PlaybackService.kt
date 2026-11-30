@@ -722,7 +722,8 @@ class PlaybackService : MediaSessionService() {
      * The session's view of [player] (Media3's ForwardingPlayer, for every controller: the app,
      * the notification, headphones). A Next during a crossfade goes to the track fading in, where
      * it is (Crossfader.takeNext), instead of that track starting again from its start. Offline,
-     * Next goes to the next saved song ([offlineNext]).
+     * Next goes to the next saved song ([offlineNext]). Previous goes to the nearest song heard, and
+     * with none restarts the song (D25: Played shows only what was heard; [previousTarget]).
      */
     private inner class SessionPlayer(p: ExoPlayer) : ForwardingPlayer(p) {
         override fun seekToNext() {
@@ -732,6 +733,13 @@ class PlaybackService : MediaSessionService() {
         override fun seekToNextMediaItem() {
             if (!takeNext() && !nextSaved()) super.seekToNextMediaItem()
         }
+
+        // Offline, to the nearest song heard that is saved, as Next goes to the next saved one (nextSaved).
+        override fun seekToPrevious() = previous(previousTarget(playable = { playsNow(it) }))
+
+        override fun seekToPreviousMediaItem() = previous(previousTarget(positionMs = 0L, playable = { playsNow(it) }))
+
+        private fun previous(to: Int) = if (to >= 0) seekToDefaultPosition(to) else seekTo(0L)
 
         /** R1: an endless queue has no repeat all, whoever sets it (the app, the notification, Bluetooth). */
         override fun setRepeatMode(repeatMode: Int) = super.setRepeatMode(ModeButtons.allowedRepeat(repeatMode, endless))
@@ -1411,7 +1419,7 @@ class PlaybackService : MediaSessionService() {
         } finally {
             restoring = false
         }
-        queue.restoreSession(items, s.entries.map { it.kind }, s.index, s.positionMs, s.shuffle, s.original)
+        queue.restoreSession(items, s.entries.map { it.tag }, s.index, s.positionMs, s.shuffle, s.original)
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId
@@ -1473,6 +1481,7 @@ class PlaybackService : MediaSessionService() {
                     auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                     queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
                     once = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
+                    heard = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_HEARD, false) == true,
                 ),
             )
         }

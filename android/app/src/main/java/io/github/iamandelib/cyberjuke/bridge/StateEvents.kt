@@ -24,6 +24,15 @@ internal object StateEvents {
         if (bufferedMs <= 0L) 0L else (bufferedMs - positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 
     /**
+     * `prevIndex`, Played: the indices before [index] of the songs [heard] (D25), oldest first: every played queued song
+     * ([once], QB4: they sit at the top, D24) and the last [max] others. The web's MusicQueue.previousIndices.
+     */
+    fun previous(index: Int, max: Int, heard: (Int) -> Boolean, once: (Int) -> Boolean): List<Int> {
+        val (tops, others) = (0 until index.coerceAtLeast(0)).filter(heard).partition(once)
+        return (tops + others.takeLast(max)).sorted()
+    }
+
+    /**
      * An Up next item's letter in `upNextKinds`, from its extras: a = autoplay, q = queued by you (QB6), also a played
      * queued song ([once]: one is ahead only after Previous back onto another, D24), l = a list song.
      */

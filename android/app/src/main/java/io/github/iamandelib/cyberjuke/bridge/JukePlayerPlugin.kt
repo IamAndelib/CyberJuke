@@ -55,6 +55,8 @@ import io.github.iamandelib.cyberjuke.playback.SessionPolicy
 import io.github.iamandelib.cyberjuke.playback.StreamResolver
 import io.github.iamandelib.cyberjuke.playback.TooLargeException
 import io.github.iamandelib.cyberjuke.playback.TrackExtras
+import io.github.iamandelib.cyberjuke.playback.playsNow
+import io.github.iamandelib.cyberjuke.playback.previousTarget
 import io.github.iamandelib.cyberjuke.yt.MusicText
 import org.json.JSONArray
 import org.json.JSONObject
@@ -89,7 +91,7 @@ import kotlin.math.roundToInt
  *   and starts autoplay over from the started track (a Global one gets its radio natively,
  *   refilled in the service).
  * - state also carries `upNextKinds` (one letter per upNextIds entry: l = a list song,
- *   q = queued by you (QB6), a = autoplay), `prevIndex` (the last 50 indices before `index`), `upNextIndex` (K1: each
+ *   q = queued by you (QB6), a = autoplay), `prevIndex` (Played: the indices before `index` of the songs heard (D25), every played queued song and the last 50 others), `upNextIndex` (K1: each
  *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
  *   current track is loaded past the position; 0 for a restored session not loaded yet).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
@@ -743,9 +745,14 @@ class JukePlayerPlugin : Plugin() {
     @PluginMethod
     fun skipToPrevious(call: PluginCall) {
         withController(call) { c ->
-            // Restarts the current track if past the first few seconds, like most players.
-            c.seekToPrevious()
-            if (c.playbackState == Player.STATE_IDLE && c.mediaItemCount > 0 && !blocked(c)) c.prepare()
+            if (c.mediaItemCount == 0) return@withController call.resolve()
+            // The nearest song heard (D25; offline, a saved one, as the notification's), else a restart, as from past the
+            // first few seconds, like most players. Sought here, not with seekToPrevious: the controller would first show
+            // the item before. A restart by index: seeking within the item needs it seekable, which a restored session not
+            // loaded yet isn't.
+            val to = c.previousTarget(playable = { c.playsNow(it) })
+            if (to >= 0) c.seekToDefaultPosition(to) else c.seekTo(c.currentMediaItemIndex, 0L)
+            if (c.playbackState == Player.STATE_IDLE && !blocked(c)) c.prepare()
             call.resolve()
         }
     }
