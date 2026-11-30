@@ -617,7 +617,7 @@ button.lyr-line {
   }
 }
 
-/* ---- Up Next: its headings ------------------------------------------------------- */
+/* ---- Up Next: its headings, "Queued by you" ------------------------------------- */
 
 .upnext-label {
   list-style: none;
@@ -632,6 +632,10 @@ button.lyr-line {
 }
 .upnext-label::before {
   content: '// ';
+}
+.row.queued .row-title::before {
+  content: '+ ';
+  color: var(--color-accent);
 }
 .np-members {
   font-size: 12px;

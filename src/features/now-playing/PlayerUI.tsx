@@ -827,7 +827,7 @@ export function TrackMenu() {
   // moved), the menu closes rather than act on another row.
   const held = menuRow.value?.track === t ? menuRow.value : null;
   // Every row but the playing one: what played and what is next.
-  const rest = held ? [...previousTracks.value, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
+  const rest = held ? [...previousTracks.value, ...upNextSections.value.queued, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
   const row = !held
     ? undefined
     : held.playing

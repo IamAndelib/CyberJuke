@@ -253,7 +253,7 @@ test('⋯ → Play next puts the song right after the playing one; a second play
   expect((await playerCalls(page)).filter((c) => c[0] === 'playNext')).toEqual([['playNext', [expect.any(String)]], ['playNext', [expect.any(String)]]]);
 });
 
-test('⋯ → Add to queue puts it after the list, before Autoplay, in the order added (Q2)', async ({ page }) => {
+test('⋯ → Add to queue puts songs under "Queued by you", right after the playing one, first in, first out; shuffle leaves them next (QB1, QB3, QB6)', async ({ page }) => {
   await start(page);
   const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
   // A list of one song, a genre's (the last tile of the Popular grid once it is whole), then its suggestions (A1).
@@ -273,23 +273,25 @@ test('⋯ → Add to queue puts it after the list, before Autoplay, in the order
   }
   await openNowPlaying(page);
   const rows = page.getByTestId('upnext-row');
-  await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[5]);
-  await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[6]);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  // Under their own heading, right after the playing song, in the order added; then Autoplay.
+  await expect(page.locator('[data-testid="upnext-current"] + li')).toHaveAttribute('data-testid', 'upnext-queued-label');
+  await expect(page.getByTestId('upnext-queued-label')).toHaveText('Queued by you');
+  await expect(queued.locator('.row-title')).toHaveText([titles[5], titles[6]]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
-  const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
-  await expect(listRows).toHaveCount(2);
+  // A screen reader hears it is queued, as an autoplay row says ", autoplay".
+  await expect(queued.first().locator('.row-main')).toHaveAttribute('aria-label', `Play ${titles[5]}, queued`);
   expect((await playerCalls(page)).filter((c) => c[0] === 'addToQueue')).toHaveLength(2);
 
-  // With shuffle on they are list songs, mixed among themselves, still before the suggestions (SH1).
+  // With shuffle on they stay next, in their order: they are never shuffled (SH1, QB3).
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
-  expect((await listRows.locator('.row-title').allTextContents()).map((t) => t.trim()).sort()).toEqual([titles[5], titles[6]].sort());
+  await expect(queued.locator('.row-title')).toHaveText([titles[5], titles[6]]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
-  // Playing one takes it out of Up next.
-  const next = (await rows.nth(0).locator('.row-title').textContent())!.trim();
+  // The first one plays: it is no longer queued (QB4).
   await page.getByTestId('np-next').click();
-  await expect(page.getByTestId('np-title')).toHaveText(next);
-  await expect(listRows).toHaveCount(1);
+  await expect(page.getByTestId('np-title')).toHaveText(titles[5]);
+  await expect(queued.locator('.row-title')).toHaveText([titles[6]]);
 });
 
 test('a seek-bar drag held still before release still seeks, and the bar follows the next track', async ({ page }) => {
@@ -478,7 +480,7 @@ test('a tapped suggestion moves up to play, so the songs you added stay next (J1
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[1]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[2]);
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]')).toHaveCount(2);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="queued"]')).toHaveCount(2);
 });
 
 // ---- Lyrics --------------------------------------------------------------------------

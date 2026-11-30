@@ -6,8 +6,8 @@ import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
-/** The queue's parts: what played, then Up next's list songs and autoplay songs. */
-export type UpNextKind = 'played' | 'list' | 'autoplay';
+/** The queue's parts: what played, then Up next's songs queued by you, list songs and autoplay songs. */
+export type UpNextKind = 'played' | 'queued' | 'list' | 'autoplay';
 
 export interface UpNextItem {
   track: Track;
@@ -50,16 +50,17 @@ interface UpRun {
 
 /** Up next's sections (C2): each row by its own kind, never by its place, each in play order; and the same rows as `runs`. */
 export interface UpNextSections {
+  queued: UpItem[];
   list: UpItem[];
   autoplay: UpItem[];
   runs: UpRun[];
 }
 
 export function sectionsOf(upNext: UpNextItem[]): UpNextSections {
-  const out: UpNextSections = { list: [], autoplay: [], runs: [] };
+  const out: UpNextSections = { queued: [], list: [], autoplay: [], runs: [] };
   for (const u of upNext) {
     const item: UpItem = { track: u.track, index: u.index };
-    const kind = u.auto ? 'autoplay' : 'list';
+    const kind = u.auto ? 'autoplay' : u.queued ? 'queued' : 'list';
     out[kind].push(item);
     const run = out.runs.at(-1);
     if (run?.kind === kind) run.items.push(item);
