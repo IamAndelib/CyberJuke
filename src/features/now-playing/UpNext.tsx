@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
-import { settings } from '../../stores/library';
+import { settings, updateSettings } from '../../stores/library';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { glow, glowRow, type Glow } from '../../stores/glow';
 import { toast } from '../../stores/toast';
@@ -340,7 +340,28 @@ export function UpNext() {
         </div>
       )}
       {total === 0 && repeat !== 'all' && (
-        <div class="dim small upnext-empty">{`${settings.value.autoplay ? 'Nothing queued.' : 'Autoplay is off.'} ⋯ → Add to queue plays a track next.`}</div>
+        <div class="dim small upnext-empty">
+          {settings.value.autoplay ? (
+            'Nothing queued.'
+          ) : (
+            <>
+              Autoplay is off.{' '}
+              {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
+              <button
+                class="link-btn"
+                aria-label="Turn on Autoplay"
+                onClick={() => {
+                  updateSettings({ autoplay: true });
+                  focusTitle();
+                }}
+                data-testid="upnext-autoplay-on"
+              >
+                [Turn on]
+              </button>
+            </>
+          )}{' '}
+          ⋯ → Add to queue plays a track next.
+        </div>
       )}
     </section>
   );

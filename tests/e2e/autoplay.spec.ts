@@ -586,9 +586,32 @@ test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) 
   await expect(page.getByTestId('np-title')).toHaveText(titles[7]);
   expect((await expectStable(() => queueState(page), 1500)).autoplay).toEqual([]);
   await expect(page.getByTestId('upnext-row')).toHaveCount(0);
-  await expect(page.getByTestId('up-next')).toContainText('Autoplay is off. ⋯ → Add to queue plays a track next.');
+  await expect(page.getByTestId('up-next')).toContainText('Autoplay is off. [Turn on] ⋯ → Add to queue plays a track next.');
   expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(0);
   await expect(page.getByTestId('np-next')).toBeDisabled();
+});
+
+test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autoplay on, and similar tracks follow (H)", async ({ page }) => {
+  await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
+  // A song tapped on Home plays alone with Autoplay off (D28).
+  await start(page);
+  await visible(page, 'track-play').nth(2).click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
+  const turnOn = page.getByTestId('upnext-autoplay-on');
+  await expect(turnOn).toHaveText('[Turn on]');
+  await expect(turnOn).toHaveAccessibleName('Turn on Autoplay');
+  await turnOn.focus();
+  await page.keyboard.press('Enter');
+  // Its similar songs load, as they do with Autoplay on.
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next: similar tracks');
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first()).toBeVisible();
+  await expect(turnOn).toHaveCount(0);
+  // Focus doesn't drop to the page as the line goes: it lands on the song's title.
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('np-title');
+  await page.getByTestId('np-close').click();
+  await openSettings(page);
+  await expect(page.getByTestId('autoplay-toggle')).toHaveAttribute('aria-checked', 'true');
 });
 
 test("offline, Up next's rows that can't play are dimmed, as in every list", async ({ page, backend }) => {
