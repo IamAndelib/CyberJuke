@@ -260,11 +260,14 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
-   * after the current one. Returns whether the queue changed: a move they put back is none.
+   * after the current one. A played queued song moved past it is queued again, to hear it again (QB4). Returns whether
+   * the queue changed: a move they put back is none.
    */
   move(from: number, to: number): boolean {
     const [entries, original] = [this.entries, this.original];
+    const e = this.entries[from];
     this.reorder(from, to);
+    if (e?.kind === 'once' && this.entries.indexOf(e) > this.i) e.kind = 'queued';
     this.keepQueuedNext();
     if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
     return this.entries !== entries;
