@@ -195,7 +195,7 @@ test('the new-tracks pill on Most saved or a genre chip shows Latest from every 
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
 });
 
-test('pulling to refresh on a genre chip while new posts are waiting shows Latest from every genre, as the pill does', async ({ page }) => {
+test('pulling to refresh refreshes what you see, a genre or Most saved, also while new posts are waiting; the pill still takes you to them', async ({ page }) => {
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
@@ -217,8 +217,21 @@ test('pulling to refresh on a genre chip while new posts are waiting shows Lates
   await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { check(): Promise<void> } }).__cyberjukeFreshness.check());
   const pill = page.getByTestId('new-tracks-pill');
   await expect(pill).toHaveText(/1 new track/);
-  // New posts are waiting, likely in another genre: the pull goes where they are.
+  // New posts are waiting, likely in another genre: a pull still refreshes this genre, and stays on it.
   await touchDrag(page, 200, 320, 720, 400);
+  await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(pill).toHaveText(/1 new track/);
+  // On Most saved too.
+  await page.getByTestId('sort-saved').click();
+  await expect(page.getByTestId('saved-list')).toBeVisible();
+  await touchDrag(page, 200, 320, 720, 400);
+  await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(pill).toHaveText(/1 new track/);
+  // The pill takes you where the new posts are: Latest from every genre.
+  await pill.click();
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
   await expect(pill).toHaveCount(0);

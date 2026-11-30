@@ -61,7 +61,6 @@
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
 - Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
-- On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
 - **Add to queue** tapped the moment the app reopens adds the song to what it reopened with. Before, it could replace all of that with just that song.
 - Offline, **Add to queue** on a song that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 
