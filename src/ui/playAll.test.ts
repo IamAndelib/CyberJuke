@@ -17,7 +17,7 @@ vi.mock('../player', () => ({
   },
 }));
 
-const { playAll, playFrom } = await import('./playAll');
+const { playAll, playFrom, playWithin } = await import('./playAll');
 const { player } = await import('../player');
 
 const tr = (id: string) => ({ id, ytId: id.repeat(11), title: id, artist: 'X' }) as Track;
@@ -51,5 +51,21 @@ describe('playAll', () => {
     expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx);
     await playAll(tracks, { shuffle: false, ctx: radio });
     expect(player.playList).toHaveBeenLastCalledWith(tracks, 0, radio);
+  });
+});
+
+describe('playWithin (a Here search hit)', () => {
+  beforeEach(() => vi.mocked(player.playList).mockClear());
+
+  it('plays the list it was found in, from that song', async () => {
+    const all = [tr('a'), tr('b'), tr('c')];
+    await playWithin(all, [tr('c')], 0, ctx);
+    expect(player.playList).toHaveBeenLastCalledWith(all, 2, ctx);
+  });
+
+  it('a song no longer in that list plays the hits from it, not the list from its first song', async () => {
+    const hits = [tr('b'), tr('x')];
+    await playWithin([tr('a'), tr('b')], hits, 1, ctx);
+    expect(player.playList).toHaveBeenLastCalledWith(hits, 1, ctx);
   });
 });

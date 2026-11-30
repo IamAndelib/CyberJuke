@@ -4,8 +4,9 @@
  *
  * Every tab has a root screen (Home, the Genres and Artists grids, Library, Signal Radio)
  * and a stack of pages pushed on top of it: artist, genre, album, "See all" and Search.
- * Settings is a screen of its own, opened from Home's top bar: shown like a tab without a
- * button in the tab bar (none is highlighted on it), left by any tab or by Back.
+ * Settings is a screen of its own, opened from Home's top bar (and Local, a toast): shown like
+ * a tab without a button in the tab bar (none is highlighted on it), left by any tab or by Back,
+ * which returns where it was opened.
  * A page opens in place on the current tab, from anywhere (Home, Search, Now Playing,
  * another artist), and Back pops it, returning exactly where you were. Visited tabs
  * stay mounted (App), so their scroll and artwork survive a tab switch.
@@ -131,6 +132,9 @@ export const addToPlaylistFor = signal<Track | null>(null);
 
 /** The playlist whose ⋯ sheet (Edit songs, Rename, Delete) is open. */
 export const playlistMenuFor = signal<string | null>(null);
+
+/** The playlist whose songs are being edited (↑ ↓ ✕), if any: Back ends that before leaving its page. */
+export const playlistEditing = signal<string | null>(null);
 
 /**
  * The media notification was tapped: Now Playing, over whatever was open (menus and sheets
@@ -302,15 +306,31 @@ export function openAlbumPage(album: AlbumRef): void {
   pushPage({ kind: 'album', album });
 }
 
-/** Settings, its own screen (Home's top bar button): no tab is highlighted while it shows. */
+/** The tab Settings was opened from: leaving it goes back there, to the page that was showing. */
+let settingsFrom: Tab = 'home';
+/** What had focus when Settings opened (its button, Local's [Folders]): leaving gives it focus back. */
+let settingsOpener: HTMLElement | null = null;
+
+/**
+ * Settings, its own screen (Home's top bar button, Local's [Folders], a toast's Settings):
+ * no tab is highlighted while it shows.
+ */
 export function openSettings(): void {
   closeOverlays();
+  if (tab.value !== 'settings') {
+    settingsFrom = tab.value;
+    settingsOpener = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   tab.value = 'settings';
 }
 
-/** Leave Settings for Home, where it opens from (its Back arrow, Back, Escape). */
+/** Leave Settings for where it was opened from (its Back arrow, Back, Escape). */
 export function closeSettings(): void {
-  tab.value = 'home';
+  tab.value = settingsFrom;
+  // Once that tab shows again (TalkBack, a keyboard); not if it has gone (a message's button).
+  const opener = settingsOpener;
+  settingsOpener = null;
+  if (opener) requestAnimationFrame(() => opener.isConnected && opener.focus({ preventScroll: true }));
 }
 
 /** "See all" grid of one shelf, over the artist page. */
@@ -343,6 +363,11 @@ export interface SearchContext {
   loading?: Source<boolean>;
   /** Releases whose titles Here also matches, shown as a cover row above the tracks. */
   albums?: Source<AlbumRef[]>;
+  /**
+   * A scope made of several lists (Library, Signal Radio): a found song plays from the list it
+   * comes from, as a tap there does. Without it, a found song plays `tracks` from that song.
+   */
+  play?: (track: Track) => void;
   /**
    * Genres or artists to find by name (the Genres and Artists tabs): Here then lists
    * these instead of tracks, and a tap opens the genre or artist page.
@@ -423,6 +448,7 @@ export function useSearchContext(ctx: SearchContext | null): void {
       loading: () => (latest.current?.loading ? read(latest.current.loading) : false),
       albums: () => (latest.current?.albums ? read(latest.current.albums) : []),
       ...(latest.current?.places ? { places: () => (latest.current?.places ? read(latest.current.places) : []) } : {}),
+      ...(latest.current?.play ? { play: (t: Track) => latest.current?.play?.(t) } : {}),
     };
     contexts.value = { ...contexts.value, [key]: mine };
     return () => {
@@ -445,8 +471,8 @@ export const canGoBack = computed(
 );
 
 /**
- * Close the topmost thing: a sheet, then lyrics, then Now Playing, then the page on top
- * of the current tab, then Settings (to Home). With `switchTab` (Android back), a tab's
+ * Close the topmost thing: a sheet, then lyrics, then Now Playing, then a playlist's editing, then the page on top
+ * of the current tab, then Settings (to where it was opened). With `switchTab` (Android back), a tab's
  * root other than Home goes back to Home. Returns false when there is nothing left to close.
  */
 export function goBack(switchTab = true): boolean {
@@ -477,6 +503,11 @@ export function goBack(switchTab = true): boolean {
   if (nowPlayingOpen.value) {
     if (lyricsOpen.value) lyricsOpen.value = false;
     else nowPlayingOpen.value = false;
+    return true;
+  }
+  const top = topEntry.value?.page;
+  if (top?.kind === 'userPlaylist' && top.id === playlistEditing.value) {
+    playlistEditing.value = null;
     return true;
   }
   if (popPage()) return true;

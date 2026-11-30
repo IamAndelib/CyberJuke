@@ -44,7 +44,7 @@ const GLOBAL_DEBOUNCE_MS = 400;
 /** Fewer Jukebox results than this shows the "Search globally" line. */
 const BRIDGE_BELOW = 5;
 
-/** Results start a radio from the tapped track (C2). */
+/** Jukebox results start a radio from the tapped track (C2); Here plays the place's list. */
 const SEARCH_CTX = radio('Search');
 const GLOBAL_CTX = radio('Global');
 const globalFilter = signal<MusicFilter>('songs');
@@ -192,7 +192,8 @@ function HereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
 /**
  * Here: the tracks of the place Search was opened from, filtered like Jukebox. The
  * list may still be growing (`ctx.loading`); matching releases (`ctx.albums`) show
- * as a cover row above the tracks.
+ * as a cover row above the tracks. A tap plays the place's whole list from that song,
+ * as a tap on its page does (in a scope of several lists, the list the song comes from).
  */
 function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
   const tracks = read(ctx.tracks);
@@ -250,7 +251,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
             </span>
           </div>
           {loading && <HereLoading />}
-          <Tracks tracks={hits} ctx={SEARCH_CTX} />
+          <Tracks tracks={hits} ctx={list(ctx.label)} {...(ctx.play ? { play: ctx.play } : { within: () => read(ctx.tracks) })} />
         </>
       )}
       {!hits.length && loading && <HereLoading />}
@@ -271,14 +272,19 @@ function JukeboxResults({ q }: { q: string }) {
   const artistList = q.trim() ? artistIndex.value.artists : null;
   const aHits = useMemo(() => (artistList ? searchTitles(artistList, (a) => a.name, q) : []), [artistList, q]);
   if (!tracks.length) {
-    if (status === 'error') {
-      return <CatalogError />;
-    }
+    // Global needs no Jukebox: a typed query can be searched there meanwhile.
     return (
-      <div class="state" data-testid="search-indexing" role="status">
-        <span class="spinner big" aria-hidden="true" />
-        <div class="state-title">Indexing the Jukebox…</div>
-      </div>
+      <>
+        {status === 'error' ? (
+          <CatalogError />
+        ) : (
+          <div class="state" data-testid="search-indexing" role="status">
+            <span class="spinner big" aria-hidden="true" />
+            <div class="state-title">Indexing the Jukebox…</div>
+          </div>
+        )}
+        {q.trim() && <Bridge q={q} />}
+      </>
     );
   }
   // Empty query: the whole Jukebox, newest first.

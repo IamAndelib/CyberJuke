@@ -8,6 +8,7 @@
 - Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from queue**, below **Add to queue**, or in its place for a song you queued. Now Playing's ⋯ offers it for the song playing, unless it is the only song in the queue; the next one then takes its place.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
+- An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 
 ### Changed
 - A tap further down Up next plays that song, and the songs you queued stay next.
@@ -26,12 +27,22 @@
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
 - **Save queue as playlist** saves what Up next shows: the song playing, then every song after it in play order, all of them, not only the 50 rows Up next lists.
+- Library's subtitle reads "Your music": it holds your playlists and Jukebox songs, not only what's on the phone.
+- Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
+- A song's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist. On a narrow phone the genre tag is shortened first, so the name shows whole.
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.
+- A song you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the song, as a tap on the page does, instead of starting a radio. Found from Library, it plays the first of your lists that holds it (Liked, then a playlist, then Local); found from Radio, its station, starting with that song.
+- Back from Settings takes you to where you opened it, such as Library → Local after **[Folders]**, instead of always to Home, with TalkBack back on the button that opened it.
+- **Local** is always in Library, so you can find your phone's music before turning it on in Settings: its **Add folder** turns it on.
+- Search in Library finds the songs in your playlists and your local songs too, not only Liked and Recently played.
+- While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
+- Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
 - With TalkBack, after ✕, or **Add to queue** or **Remove from queue** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 
 ### Fixed
+- On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
 - Turning off NSFW now removes NSFW songs the app lined up anywhere ahead in the queue, not only the first 50.

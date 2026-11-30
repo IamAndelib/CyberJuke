@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -178,6 +178,30 @@ test.describe('a playlist', () => {
     await expect(page.locator('[data-testid="pl-edit-row"].moved')).toHaveCount(0, { timeout: 3000 });
   });
 
+  test('Android back while editing ends the editing first, then leaves the playlist', async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-edit').click();
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(3);
+    // Focus on a song's ↓ (its row goes when editing ends).
+    await page.getByTestId('pl-edit-row').first().getByTestId('pl-down').click();
+    await expect(page.getByTestId('pl-edit-row').nth(1).getByTestId('pl-down')).toBeFocused();
+    await androidBack(page);
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
+    // Focus (TalkBack, a keyboard) lands on the playlist's ⋯, where editing began.
+    await expect(page.getByTestId('pl-more')).toBeFocused();
+    await expect(page.getByTestId('screen-playlist')).toBeVisible();
+    await androidBack(page);
+    await expect(page.getByTestId('screen-library')).toBeVisible();
+  });
+
+  test('an empty playlist offers [Browse the Jukebox], which opens Home', async ({ page }) => {
+    await openPlaylist(page, 'Road trip');
+    await page.getByTestId('pl-empty').getByTestId('browse-jukebox').click();
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+  });
+
   test('Here searches the playlist; an empty one says how to add songs', async ({ page }) => {
     await openPlaylist(page, 'Road trip');
     await expect(page.getByTestId('pl-empty')).toContainText('Add songs with');
@@ -187,6 +211,45 @@ test.describe('a playlist', () => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('search-fab').click();
     await expect(page.getByTestId('search-input')).toHaveAttribute('placeholder', 'Search in Night drive');
+  });
+});
+
+test.describe('Search in Library', () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, seeded([NIGHT, EMPTY]));
+  });
+
+  test('finds the songs in your playlists too', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    await expect(page.getByTestId('search-input')).toHaveAttribute('placeholder', 'Search in Library');
+    await page.getByTestId('search-input').fill('Song 2');
+    await expect(page.getByTestId('here-results').getByTestId('track-title').getByText('Song 2', { exact: true })).toHaveCount(1);
+  });
+});
+
+test.describe('a song found with Search in Library', () => {
+  test('plays the first list that holds it, from that song: Liked, else a playlist', async ({ page }) => {
+    await seedStorage(page, { ...seeded([NIGHT, EMPTY]), 'CapacitorStorage.liked': [tr(2), tr(1)] });
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    // Song 1 is liked (and in Night drive): Liked plays, from it.
+    await page.getByTestId('search-input').fill('Song 1');
+    await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 1', { exact: true }).click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-title')).toHaveText('Song 1');
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Liked');
+    await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText([]);
+    await page.keyboard.press('Escape');
+    // Song 3 is only in Night drive: the playlist plays, from it. (A click first: it waits until Search takes input again.)
+    await page.getByTestId('search-input').click();
+    await page.getByTestId('search-input').fill('Song 3');
+    await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 3', { exact: true }).click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-title')).toHaveText('Song 3');
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Night drive');
   });
 });
 

@@ -187,7 +187,7 @@ test.describe('without the artist page', () => {
     const more = page.getByTestId('artist-more');
     const albums = page.getByTestId('artist-albums');
     await expect(jukebox.getByTestId('track-row').first()).toBeVisible();
-    await expect(jukebox.getByTestId('track-row').first()).toContainText('by @');
+    await expect(jukebox.getByTestId('track-row').first()).toContainText('posted by @');
     await expect(more).toContainText(`More by ${artist}`);
     await expect(more.getByTestId('track-row').first()).toBeVisible();
     await expect(albums.getByTestId('album-card').first()).toBeVisible();
@@ -261,6 +261,25 @@ test.describe('without the artist page', () => {
     expect(titles.filter((t) => /Decoy/.test(t))).toEqual([]);
     await more.getByTestId('load-more').click();
     await expect.poll(() => more.getByTestId('track-row').count()).toBeGreaterThan(titles.length);
+  });
+});
+
+test.describe('without the artist page, and search failing', () => {
+  test.use({ musicOptions: { noArtistPage: true, noSearch: true } });
+  test('More by and Albums say they couldn\'t load, not that Global search is down', async ({ page }) => {
+    await openFirstArtist(page);
+    await expect(page.getByTestId('artist-more').getByTestId('global-error')).toContainText("Couldn't load more by this artist.");
+    await expect(page.getByTestId('albums-error')).toContainText("Couldn't load albums by this artist.");
+    await expect(page.getByTestId('screen-artist')).not.toContainText("isn't available on this network");
+  });
+
+  test('offline, they say what they need the connection for, not Global search', async ({ page, backend }) => {
+    await openFirstArtist(page);
+    await expect(page.getByTestId('albums-error')).toBeVisible();
+    await setOffline(page, backend, true);
+    await expect(page.getByTestId('artist-more')).toContainText('Connect to the internet to load more by this artist.');
+    await expect(page.getByTestId('artist-albums')).toContainText('Connect to the internet to load albums by this artist.');
+    await expect(page.getByTestId('screen-artist')).not.toContainText('search Global');
   });
 });
 

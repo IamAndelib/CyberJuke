@@ -335,7 +335,7 @@ test('Clear history asks first, away from Play; Undo brings the plays back (M3, 
   await expect(page.getByTestId('mini-player')).toBeVisible();
   await page.getByTestId('track-play').nth(1).click();
   await page.getByTestId('tab-library').click();
-  await expect(page.getByTestId('screen-library').locator('.topbar-sub')).toHaveText('On this phone');
+  await expect(page.getByTestId('screen-library').locator('.topbar-sub')).toHaveText('Your music');
   await openLibrary(page, 'recent');
   await expect(page.getByTestId('recent-list').getByTestId('track-row')).toHaveCount(2);
   const clear = page.getByTestId('lib-clear');

@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, goBack, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openNowPlayingWhen, openSettings, popToRoot, selectTab, stacks, tab, topEntry } from './nav';
+import { artistChoice, canGoBack, confirmRequest, goBack, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openNowPlayingWhen, openSettings, openUserPlaylist, playlistEditing, popToRoot, selectTab, stacks, tab, topEntry } from './nav';
 import type { Track } from '../data/model';
 
 describe('openNowPlayingWhen (notification tap)', () => {
@@ -72,6 +72,19 @@ describe('Settings (its own screen, opened from Home)', () => {
       expect(topEntry.value).toBeNull();
     }
   });
+
+  it('goes back to the tab and the page it was opened from, on Back, Android back or Escape', () => {
+    for (const switchTab of [true, false]) {
+      selectTab('library');
+      openGenrePage('Rock');
+      const page = topEntry.value;
+      openSettings();
+      expect(goBack(switchTab)).toBe(true);
+      expect(tab.value).toBe('library');
+      expect(topEntry.value).toBe(page);
+      popToRoot('library');
+    }
+  });
 });
 
 describe('canGoBack (Android back goes to the page only then)', () => {
@@ -115,5 +128,29 @@ describe('canGoBack (Android back goes to the page only then)', () => {
       expect(goBack(), what).toBe(false);
       expect(tab.value, what).toBe('home');
     }
+  });
+});
+
+describe('Back while editing a playlist', () => {
+  afterEach(() => {
+    playlistEditing.value = null;
+    popToRoot('library');
+    selectTab('home');
+  });
+
+  it('ends the editing first, staying on the playlist; the next Back leaves it', () => {
+    selectTab('library');
+    openUserPlaylist('p1');
+    const page = topEntry.value;
+    playlistEditing.value = 'p1';
+    nowPlayingOpen.value = true;
+    expect(goBack()).toBe(true);
+    expect(nowPlayingOpen.value).toBe(false);
+    expect(playlistEditing.value).toBe('p1');
+    expect(goBack()).toBe(true);
+    expect(playlistEditing.value).toBeNull();
+    expect(topEntry.value).toBe(page);
+    expect(goBack()).toBe(true);
+    expect(topEntry.value).toBeNull();
   });
 });

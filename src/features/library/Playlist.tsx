@@ -1,4 +1,3 @@
-import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import { deletePlaylist, moveInPlaylist, playlistShown, renamePlaylist, restorePlaylist } from '../../stores/playlists';
@@ -12,13 +11,11 @@ import { Mosaic } from '../../ui/components/Mosaic';
 import { Screen } from '../../ui/components/Screen';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { Icon } from '../../ui/icons';
-import { askConfirm, askName, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
 import { list } from '../../ui/playAll';
+import { BrowseJukebox } from './Library';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { plural } from '../../core/text';
-
-/** The playlist whose songs are being edited (↑ ↓ ✕), if any. */
-const editing = signal<string | null>(null);
 
 /** A song's row while editing: its art and names, then ↑ ↓ ✕ (Up next's buttons). */
 function EditRow({ id, track, first, last }: { id: string; track: Track; first: boolean; last: boolean }) {
@@ -58,6 +55,13 @@ export function PlaylistPage({ id }: { id: string }) {
   useSearchContext({ label: p?.name ?? 'Playlist', tracks: () => playlistShown(id)?.tracks ?? [] });
   // Leaving the page ends editing.
   useEffect(() => () => void (editing.value === id && (editing.value = null)), [id]);
+  // Editing over ([Done], Android back): focus (TalkBack, a keyboard) goes to ⋯, where it began, not lost with the rows.
+  const more = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(isEditing);
+  useEffect(() => {
+    if (wasEditing.current && !isEditing) more.current?.focus({ preventScroll: true });
+    wasEditing.current = isEditing;
+  }, [isEditing]);
   if (!p)
     return (
       <Screen testid="screen-playlist" title="Playlist" left={<BackButton testid="playlist-back" />}>
@@ -79,7 +83,7 @@ export function PlaylistPage({ id }: { id: string }) {
             [Done]
           </button>
         ) : (
-          <button class="icon-btn" onClick={() => (playlistMenuFor.value = id)} aria-label={`More options for ${p.name}`} aria-haspopup="dialog" data-testid="pl-more">
+          <button ref={more} class="icon-btn" onClick={() => (playlistMenuFor.value = id)} aria-label={`More options for ${p.name}`} aria-haspopup="dialog" data-testid="pl-more">
             <Icon name="more" />
           </button>
         )
@@ -105,6 +109,7 @@ export function PlaylistPage({ id }: { id: string }) {
       {tracks.length === 0 ? (
         <EmptyState title="No songs yet" testid="pl-empty">
           Add songs with <Icon name="playlistAdd" size={16} /> in the player or a song's ⋯ menu.
+          <BrowseJukebox />
         </EmptyState>
       ) : isEditing ? (
         <ul class="list" data-testid="pl-edit-list">

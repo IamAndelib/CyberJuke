@@ -18,6 +18,8 @@ test('Settings opens from the icon at the top right of Home, not from the tab ba
   await page.getByTestId('settings-back').click();
   await expect(page.getByTestId('screen-home')).toBeVisible();
   await expect(page.getByTestId('screen-settings')).toHaveCount(0);
+  // Focus (TalkBack, a keyboard) is back on the button that opened it.
+  await expect(open).toBeFocused();
   // Escape (Android back on the web) closes it too.
   await open.click();
   await expect(page.getByTestId('screen-settings')).toBeVisible();

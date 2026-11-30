@@ -182,6 +182,7 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   });
   await page.goto('/');
   await page.getByTestId('tab-library').click();
+  await expect(page.getByTestId('screen-library').locator('.topbar-sub')).toHaveText('Your music');
   // Each row: its icon in an outlined tile, its name and count, a chevron.
   await expect(page.getByTestId('lib-liked')).toContainText('Liked');
   await expect(page.getByTestId('lib-liked')).toContainText('1 song');
@@ -190,10 +191,13 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   await page.getByTestId('lib-liked').click();
   await expect(page.getByTestId('screen-liked')).toBeVisible();
   await expect(page.getByTestId('liked-list').getByTestId('track-title')).toHaveText(['Seed Liked']);
+  // Each list's subtitle is its count.
+  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('1 track');
   await page.getByTestId('liked-back').click();
   await expect(page.getByTestId('screen-library')).toBeVisible();
   await openLibrary(page, 'recent');
   await expect(page.getByTestId('recent-list').getByTestId('track-title')).toHaveText(['Seed Played']);
+  await expect(page.getByTestId('screen-recent').locator('.topbar-sub')).toHaveText('1 track');
   await expect(page.getByTestId('lib-clear')).toBeVisible();
   // The Library tab again: back to its list.
   await page.getByTestId('tab-library').click();

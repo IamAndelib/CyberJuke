@@ -6,7 +6,7 @@ import { mark } from '../../core/marks';
 import type { Paged } from '../usePaged';
 import { useChunks } from '../useChunks';
 import { Icon } from '../icons';
-import { playAll, playFrom } from '../playAll';
+import { playAll, playFrom, playWithin } from '../playAll';
 import type { PlayContext } from '../../player';
 import { SkeletonRows, TrackRow } from './TrackRow';
 import { OfflineState } from './OfflineGate';
@@ -15,17 +15,29 @@ import { online } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 
 
+/** What a row tap plays, besides the rows themselves (useRowPlayer). */
+interface RowPlay {
+  /** P2: a feed's whole list, of which the shown rows are the start, so row i is item i. */
+  queue?: () => Track[];
+  /** The one list the rows were found in (Here search's hits): it plays from the tapped song. */
+  within?: () => Track[];
+  /** Plays the tapped song its own way (Here in a scope of several lists: the list it comes from). */
+  play?: (track: Track) => void;
+}
+
 /**
- * What a row tap plays: `queue()` when given (P2: a feed's whole list, of which the
- * shown rows are the start, so row i is item i), else the rows themselves. One function
- * for the list's lifetime (it reads the latest props), so the rows' memo holds.
+ * What a row tap plays: `play`, `within` or `queue` (RowPlay) when given, else the rows
+ * themselves. One function for the list's lifetime (it reads the latest props), so the rows'
+ * memo holds.
  */
-function useRowPlayer(tracks: Track[], ctx: PlayContext, queue?: () => Track[]): (i: number) => void {
-  const latest = useRef({ tracks, ctx, queue });
-  latest.current = { tracks, ctx, queue };
+function useRowPlayer(tracks: Track[], ctx: PlayContext, how: RowPlay = {}): (i: number) => void {
+  const latest = useRef({ tracks, ctx, how });
+  latest.current = { tracks, ctx, how };
   return useCallback((i: number) => {
-    const l = latest.current;
-    void playFrom(l.queue ? l.queue() : l.tracks, i, l.ctx);
+    const { tracks: rows, ctx: c, how: h } = latest.current;
+    if (h.play) h.play(rows[i]);
+    else if (h.within) void playWithin(h.within(), rows, i, c);
+    else void playFrom(h.queue ? h.queue() : rows, i, c);
   }, []);
 }
 
@@ -37,6 +49,8 @@ export function Tracks({
   tracks,
   ctx,
   queue,
+  within,
+  play: playTrack,
   hideGenre,
   hideAlbum,
   showSaves,
@@ -49,6 +63,8 @@ export function Tracks({
   glow?: string;
   ctx: PlayContext;
   queue?: () => Track[];
+  within?: RowPlay['within'];
+  play?: RowPlay['play'];
   hideGenre?: boolean;
   hideAlbum?: boolean;
   showSaves?: boolean;
@@ -57,7 +73,7 @@ export function Tracks({
   chunkKey?: string | null;
 }) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey);
-  const play = useRowPlayer(tracks, ctx, queue);
+  const play = useRowPlayer(tracks, ctx, { queue, within, play: playTrack });
   return (
     <>
       <ul class="list" data-testid="track-list">
@@ -147,7 +163,7 @@ export function PagedTracks({
   const sentinel = useRef<HTMLDivElement>(null);
   const { tracks, status, error, hasMore, loadingMore, loadMore } = paged;
   const chunks = useChunks(tracks.length, chunkKey);
-  const play = useRowPlayer(tracks, ctx, queue);
+  const play = useRowPlayer(tracks, ctx, { queue });
   const hasRows = status !== 'loading' && tracks.length > 0;
 
   // Test builds: when the first list's rows are on screen (startup timing).

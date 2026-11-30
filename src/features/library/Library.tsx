@@ -6,11 +6,12 @@ import type { Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
 import { LOCAL_VIEWS, historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
 import { UNKNOWN_ALBUM_KEY, UNKNOWN_ARTIST, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
+import { localAvailable } from '../../data/local';
 import { groupAZ } from '../../ui/azSections';
 import { AZHead } from '../../ui/components/GridSort';
 import { Rail } from '../../ui/components/Rail';
 import { Cover } from '../../ui/components/Music';
-import { addFolder, localFolderList, localLoading, localOn, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
+import { addFolder, localFolderList, localLoading, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
 import { SkeletonRows } from '../../ui/components/TrackRow';
 import { arrowChoice } from '../../ui/arrowChoice';
 import { dayKey, groupByDay } from '../../stores/history';
@@ -106,11 +107,27 @@ function LibItem({ art, title, sub, onOpen, testid, nameTestid }: { art: Compone
 /** Library's rows, or its grid of tiles. */
 const libListClass = () => (libraryLayout.value === 'grid' ? 'lib-grid' : 'list lib-list');
 
-/** Liked and Recently played, each once, for Here search on Library's list. */
+/** Everything Library holds, each song once, for Here search on Library's list: Liked, Recently played, the playlists, Local. */
 const libraryTracks = computed(() => {
   const seen = new Set<string>();
-  return [...likedShown.value, ...recentShown.value].filter((t) => !seen.has(t.id) && (seen.add(t.id), true));
+  return [...likedShown.value, ...recentShown.value, ...playlistsShown.value.flatMap((p) => p.tracks), ...localTracks.value].filter((t) => !seen.has(t.id) && (seen.add(t.id), true));
 });
+
+/**
+ * A song found with Search in Library plays the first list that holds it (Liked, a playlist, Local,
+ * else Recently played), from that song, as a tap on that list's page does.
+ */
+function playFromItsList(t: Track): void {
+  const has = (l: Track[]) => l.some((x) => x.id === t.id);
+  const lists: [Track[], PlayContext][] = [
+    [likedOrdered.value, LIKED_CTX],
+    ...playlistsShown.value.map((p): [Track[], PlayContext] => [p.tracks, list(p.name)]),
+    [orderedLocal.value, LOCAL_CTX],
+    [recentShown.value, RECENT_CTX],
+  ];
+  const [tracks, ctx] = lists.find(([l]) => has(l)) ?? [[t], list('Library')];
+  void playFrom(tracks, tracks.findIndex((x) => x.id === t.id), ctx);
+}
 
 /** Top right: switches Library between rows and a grid of tiles (remembered). */
 function LayoutButton() {
@@ -124,13 +141,14 @@ function LayoutButton() {
 
 /** The Library tab: its lists, then the playlists, each opening its own page. */
 export function Library() {
-  useSearchContext({ label: 'Library', tracks: () => libraryTracks.value });
+  useSearchContext({ label: 'Library', tracks: () => libraryTracks.value, play: playFromItsList });
   return (
-    <Screen testid="screen-library" title="Library" subtitle="On this phone" scrollKey="library" right={<LayoutButton />}>
+    <Screen testid="screen-library" title="Library" subtitle="Your music" scrollKey="library" right={<LayoutButton />}>
       <ul class={libListClass()} aria-label="Library">
         <LibItem art={<ListTile icon="heart" />} title="Liked" sub={<Count of={likedShown} />} onOpen={() => openLibraryPage('liked')} testid="lib-liked" />
         <LibItem art={<ListTile icon="clock" />} title="Recently played" sub={<Count of={recentShown} />} onOpen={() => openLibraryPage('recent')} testid="lib-recent" />
-        {localOn.value && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} after=" · on this phone" />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
+        {/* Always there on Android (Local offers Add folder while it's off), not only once turned on. */}
+        {localAvailable() && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} after=" · on this phone" />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
       </ul>
       <Playlists />
     </Screen>
@@ -191,6 +209,17 @@ function Playlists() {
   );
 }
 
+/** An empty list's next step (Liked, a playlist): Home, where the Jukebox's songs are. */
+export function BrowseJukebox() {
+  return (
+    <div>
+      <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
+        [Browse the Jukebox]
+      </button>
+    </div>
+  );
+}
+
 /** Liked, its own page: Play and Shuffle, the songs. */
 /** Liked in the chosen order: newest likes first (as kept), or A–Z as its letters run. */
 const likedAZ = computed(() => groupAZ(likedShown.value, (t) => t.title).flatMap((sec) => sec.items));
@@ -204,7 +233,7 @@ export function LikedPage() {
     <Screen
       testid="screen-liked"
       title="Liked"
-      subtitle="Library"
+      subtitle={plural(tracks.length, 'track')}
       left={<BackButton testid="liked-back" />}
       scrollKey={`library:liked:${likedOrder.value}`}
       azScroller={az && tracks.length > 0 ? 'beside' : false}
@@ -227,11 +256,7 @@ export function LikedPage() {
         ) : (
           <EmptyState title="No liked songs yet">
             Tap <Icon name="heartOutline" size={16} /> in the player, or Like in a song's ⋯ menu, to keep it here.
-            <div>
-              <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))}>
-                [Browse the Jukebox]
-              </button>
-            </div>
+            <BrowseJukebox />
           </EmptyState>
         )}
       </div>
@@ -248,7 +273,7 @@ export function RecentPage() {
     <Screen
       testid="screen-recent"
       title="Recently played"
-      subtitle="Library"
+      subtitle={plural(tracks.length, 'track')}
       left={<BackButton testid="recent-back" />}
       scrollKey="library:recent"
       right={

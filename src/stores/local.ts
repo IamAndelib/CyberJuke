@@ -34,8 +34,6 @@ export const localScan = signal<{ folder: string; found: number } | null>(null);
 /** The first read of the list (after start-up or turning on) hasn't come back yet. */
 export const localLoading = signal(false);
 
-/** Local music is on, in a build that has it. */
-export const localOn = computed(() => settings.value.localMusic && localAvailable());
 /** The folders Settings shows. */
 export const localFolderList = computed(() => folders.value.filter((f) => !removing.value.has(f.id)));
 /** The folders that can't be read right now (no access any more, card out). */

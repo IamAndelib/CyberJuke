@@ -10,7 +10,7 @@ test('tracks load on Home', async ({ page }) => {
   expect(await rows.count()).toBeGreaterThanOrEqual(5);
   const titles = await page.getByTestId('track-title').allTextContents();
   expect(titles.every((t) => t.trim().length > 0)).toBe(true);
-  await expect(rows.first()).toContainText('by @');
+  await expect(rows.first()).toContainText('posted by @');
   await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
   // Home has no Play all (genre pages and Library keep theirs).
   await expect(page.getByTestId('home-play-all')).toHaveCount(0);
@@ -281,3 +281,17 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await page.getByTestId('chip-all').click();
   await expect(hero).toContainText('Shuffle the Jukebox');
 });
+
+for (const width of [360, 412]) {
+  test(`at ${width} px a row's "posted by @name" shows whole: the genre tag gives way first`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await start(page);
+    const cut = await page.getByTestId('screen-home').locator('.row-meta .poster').evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+    );
+    const posters = await page.getByTestId('screen-home').locator('.row-meta .poster').count();
+    expect(posters).toBeGreaterThan(5);
+    expect(cut).toEqual([]);
+  });
+}
+
