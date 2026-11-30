@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * What was playing: the queue in play order (with which songs are autoplay's) and, while
+ * What was playing: the queue in play order (with which songs are autoplay's or queued) and, while
  * shuffled, its list order; the current track and position, shuffle and repeat, where it came
  * from and what autoplay follows. The service saves it while it runs, so the app opens on it
  * again, paused, after it was stopped, killed or crashed. Pure (LastSessionTest);
@@ -41,7 +41,7 @@ internal data class LastSession(
     /** Where [entries] start in the player's whole list (a long list keeps a window of it). */
     val offset: Int = 0,
 ) {
-    /** One track: the NativeTrack fields, and whether autoplay added it. */
+    /** One track: the NativeTrack fields, and whether autoplay added it or it is queued. */
     data class Entry(
         val id: String,
         /** The video id; "" for a Jukebox MP3 ([mp3]). */
@@ -53,6 +53,8 @@ internal data class LastSession(
         val postUrl: String?,
         /** An autoplay song (MusicQueue.Entry.auto). */
         val auto: Boolean = false,
+        /** A song queued by the user (MusicQueue.Entry.queued, QB7); 1.4.0 saved it as "q". */
+        val queued: Boolean = false,
         /** A members-only post: the page drops it when signed out. */
         val membersOnly: Boolean = false,
         /** The album it was opened from (MediaMetadata.albumTitle): Crossfade's same-album rule needs it back. */
@@ -64,6 +66,9 @@ internal data class LastSession(
         /** A Global song's credited artists ([TrackExtras.Extra.artists]): its artist page opens by channel. */
         val artists: List<YtMusic.Credit> = emptyList(),
     ) {
+        /** Its kind in the queue. */
+        val kind: MusicQueue.Kind get() = if (auto) MusicQueue.Kind.AUTO else if (queued) MusicQueue.Kind.QUEUED else MusicQueue.Kind.LIST
+
         /** The NativeTrack JSON that [JukeTracks.toMediaItem] takes. */
         fun toNativeTrack(): JSONObject = JSONObject().apply {
             put("id", id)
@@ -83,7 +88,12 @@ internal data class LastSession(
 
     fun encode(): String {
         val tracks = JSONArray()
-        for (e in entries) tracks.put(e.toNativeTrack().apply { if (e.auto) put("auto", true) })
+        for (e in entries) tracks.put(
+            e.toNativeTrack().apply {
+                if (e.auto) put("auto", true)
+                if (e.queued) put("queued", true)
+            },
+        )
         return JSONObject().apply {
             put("v", VERSION)
             put("tracks", tracks)
@@ -240,9 +250,10 @@ internal data class LastSession(
                     artworkUrl = t.str("artworkUrl"),
                     by = t.str("by"),
                     postUrl = t.str("postUrl"),
-                    // 1.4.0's parts of Up next: queued by you ("q") and the list ("l") are list songs now,
+                    // 1.4.0's parts of Up next: queued by you ("q") stays queued, the list ("l") are list songs,
                     // and so is every song of an endless queue (S2), which 1.4.0 tagged autoplay's.
                     auto = mode != "radio" && (if (v1) t.optString("k") == "a" else t.optBoolean("auto", false)),
+                    queued = if (v1) t.optString("k") == "q" else t.optBoolean("queued", false),
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),
                     artists = MusicText.creditsOf(t.optJSONArray("artists")),

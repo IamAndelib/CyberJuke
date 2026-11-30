@@ -14,9 +14,9 @@ class LastSessionTest {
 
     private fun yt(i: Int) = "video${i.toString().padStart(6, '0')}" // 11 characters
 
-    private fun entry(i: Int, auto: Boolean = false) = LastSession.Entry(
+    private fun entry(i: Int, auto: Boolean = false, queued: Boolean = false) = LastSession.Entry(
         id = "t$i", ytId = yt(i), title = "Title $i", artist = "Artist $i",
-        artworkUrl = "https://i.ytimg.com/vi/${yt(i)}/hqdefault.jpg", by = "poster$i", postUrl = null, auto = auto,
+        artworkUrl = "https://i.ytimg.com/vi/${yt(i)}/hqdefault.jpg", by = "poster$i", postUrl = null, auto = auto, queued = queued,
     )
 
     /** [n] songs in play order, the last one autoplay's; shuffled when [original] is given. */
@@ -33,7 +33,7 @@ class LastSessionTest {
         r.restoring = true
         r.player.setShuffleMode(s.shuffle)
         r.restoring = false
-        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { if (it.auto) MusicQueue.Kind.AUTO else MusicQueue.Kind.LIST }, s.index, s.positionMs, s.shuffle, s.original)
+        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { it.kind }, s.index, s.positionMs, s.shuffle, s.original)
         r.assertInStep("restored")
         return r
     }
@@ -92,8 +92,9 @@ class LastSessionTest {
         assertEquals(true, s.shuffle)
         // The list order, as indices into the play order.
         assertArrayEquals(intArrayOf(1, 2, 0), s.original)
-        // Queued by you and the list are list songs; autoplay's stays autoplay's.
+        // Queued by you stays queued (QB7), the list songs are list songs, autoplay's stays autoplay's.
         assertEquals(listOf(true, false, false), s.entries.map { it.auto })
+        assertEquals(listOf(false, false, true), s.entries.map { it.queued })
         assertEquals(61_000L, s.positionMs)
         assertEquals("Liked" to "list", s.context)
         assertEquals("t0", s.seedId)
@@ -101,6 +102,7 @@ class LastSessionTest {
         val r = restore(s)
         assertEquals(listOf("t2", "t0", "t1"), r.player.ids)
         assertEquals("t0", r.playing)
+        assertEquals(listOf(MusicQueue.Kind.AUTO, MusicQueue.Kind.LIST, MusicQueue.Kind.QUEUED), r.player.kinds)
         r.player.setShuffleMode(false)
         assertEquals(listOf("t0", "t1", "t2"), r.player.ids)
         assertEquals("t0", r.playing)
@@ -335,6 +337,23 @@ class LastSessionTest {
         r.setList(listOf("x", "y"), 0)
         assertEquals(listOf("x", "y"), r.player.ids)
         r.assertInStep()
+    }
+
+    @Test
+    fun theQueuedSongsComeBackQueuedAndAFileWithoutThemStillRestores() {
+        // QB7: b playing, t2 and t3 queued by the user.
+        val s = LastSession.of((0 until 5).map { entry(it, queued = it in 2..3) }, 1, 61_000L, 0L, false, null, 0, null, null)!!
+        val o = JSONObject(s.encode())
+        assertEquals(true, o.getJSONArray("tracks").getJSONObject(2).getBoolean("queued"))
+        assertEquals(false, o.getJSONArray("tracks").getJSONObject(1).has("queued"))
+        val back = LastSession.decode(s.encode())!!
+        assertEquals(s, back)
+        val r = restore(back)
+        assertEquals(listOf(false, false, true, true, false), r.player.kinds.map { it == MusicQueue.Kind.QUEUED })
+        // A file saved before Queued by you came back has no "queued": it restores with nothing queued.
+        val tracks = o.getJSONArray("tracks")
+        for (i in 0 until tracks.length()) tracks.getJSONObject(i).remove("queued")
+        assertEquals(List(5) { false }, LastSession.decode(o.toString())!!.entries.map { it.queued })
     }
 
     @Test

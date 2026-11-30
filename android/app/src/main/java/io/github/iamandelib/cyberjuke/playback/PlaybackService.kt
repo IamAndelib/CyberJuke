@@ -1407,7 +1407,7 @@ class PlaybackService : MediaSessionService() {
         } finally {
             restoring = false
         }
-        queue.restoreSession(items, s.entries.map { if (it.auto) MusicQueue.Kind.AUTO else MusicQueue.Kind.LIST }, s.index, s.positionMs, s.shuffle, s.original)
+        queue.restoreSession(items, s.entries.map { it.kind }, s.index, s.positionMs, s.shuffle, s.original)
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId
@@ -1467,6 +1467,7 @@ class PlaybackService : MediaSessionService() {
                     album = item.mediaMetadata.albumTitle?.toString(),
                     artists = extra?.artists ?: emptyList(),
                     auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
+                    queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
                 ),
             )
         }
