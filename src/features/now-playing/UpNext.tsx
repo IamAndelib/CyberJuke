@@ -136,7 +136,7 @@ function saveQueue(): void {
 const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
 
 /**
- * Removes an Up next row, or the playing song, with Undo: back at its places by the token the remove gave (J2). Its
+ * Removes an Up next row with Undo: back at its places by the token the remove gave (J2). Its
  * message says what it left: "queue" is only ever the songs you queued (Queued by you), anything else is Up next. The
  * Undo goes once a new list or another track starts, when "back where it was" no longer means
  * anything.
@@ -144,13 +144,10 @@ const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
 export function removeWithUndo(it: UpItem): void {
   const s = player.state.peek();
   // A suggestion comes back only while Autoplay is on and repeat all off (MusicQueue.restore): else the Undo goes.
-  const auto = it.index === s.index ? s.currentAuto : s.upNext.some((u) => u.index === it.index && u.auto);
+  const auto = s.upNext.some((u) => u.index === it.index && u.auto);
   // A row the queue has moved on from (its track at another place now) stays.
   if (s.queue[it.index]?.id !== it.track.id) return;
-  // Removing the playing song plays the next one, else the one before (J2), which native shows a
-  // moment later: the Undo stays while either plays.
-  const after = it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current;
-  const queued = it.index !== s.index && s.upNext.some((u) => u.index === it.index && u.queued);
+  const queued = s.upNext.some((u) => u.index === it.index && u.queued);
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
   toast(queued ? 'Removed from queue' : 'Removed from Up next', undefined, {
@@ -165,7 +162,7 @@ export function removeWithUndo(it: UpItem): void {
       }),
     stale: () =>
       playContext.value !== ctx0 ||
-      (currentId.value !== s.current?.id && currentId.value !== after?.id) ||
+      currentId.value !== s.current?.id ||
       (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')),
     ...(it.track.membersOnly && { membersOnly: true }),
   });

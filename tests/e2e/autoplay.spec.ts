@@ -1127,62 +1127,25 @@ test("a ⋯ menu opened for a song waiting under Queued by you closes when that 
   await expect(menu).toBeHidden();
 });
 
-/** Focus is on Now Playing (TalkBack keeps its place), not on a menu or back at the top of the page. */
-const focusInNowPlaying = (page: Page) =>
-  page.evaluate(() => {
-    const a = document.activeElement;
-    return a != null && a.closest('.np') != null && a.closest('.sheet') == null;
-  });
-
-test("Now Playing's ⋯ offers Remove from Up next for the song playing: the next song plays, and Undo plays it again where it was (U3, J2)", async ({ page }) => {
-  await start(page);
-  const q = await playGenre(page);
-  await openNowPlaying(page);
-  const title = page.getByTestId('np-title');
-  await expect(title).toHaveText(q.current!.title);
+test("the playing song's ⋯ offers neither Add to queue nor Remove from Up next: it is playing already (D29)", async ({ page }) => {
   const menu = page.getByTestId('track-menu');
-  await page.getByTestId('np-more').click();
-  await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
-  await menu.getByTestId('menu-remove-queue').click();
-  // The next one plays (J2), and focus stays in Now Playing.
-  await expect(title).toHaveText(q.list[0].title);
-  await expect.poll(() => focusInNowPlaying(page)).toBe(true);
-  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
-  // Back where it was and playing again, the rest after it as before.
-  await expect(title).toHaveText(q.current!.title);
-  expect((await queueState(page)).queue).toEqual(q.queue);
-  // Opened again, it ends while the menu is open: the menu goes, rather than remove a played song.
-  await page.getByTestId('np-more').click();
-  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
-  await fakeYt(page, 'end');
-  await expect(title).toHaveText(q.list[0].title);
-  await expect(menu).toBeHidden();
-  expect((await queueState(page)).queue).toEqual(q.queue);
-});
-
-test("the only song in the queue: Now Playing's ⋯ offers no Remove from Up next, so the queue is never emptied that way (D14)", async ({ page }) => {
+  const noQueueItems = async () => {
+    await page.getByTestId('np-more').click();
+    await expect(menu.getByTestId('menu-like')).toBeVisible();
+    await expect(menu.getByTestId('menu-add-playlist')).toBeVisible();
+    await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
+    await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  };
+  // With songs ahead, and on a list's last song (Autoplay off: nothing after it).
   await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
-  await start(page);
-  // Add to queue with nothing playing starts a list of that song alone (Q3), with no suggestions after it.
-  await visible(page, 'track-more').first().click();
-  await page.getByTestId('menu-add-queue').click();
-  await openNowPlaying(page);
-  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
-  await page.getByTestId('np-more').click();
-  const menu = page.getByTestId('track-menu');
-  await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
-  await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
-});
-
-test("Now Playing's ⋯ on the last song of a list offers Remove from Up next: the songs before it count (D14)", async ({ page }) => {
-  // Autoplay off: nothing follows the album's last song.
-  await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
-  const titles = await playAlbum(page);
+  await playAlbum(page);
+  await expect(page.getByTestId('upnext-row').first()).toBeVisible();
+  await noQueueItems();
   await toListEnd(page);
-  await expect(page.getByTestId('np-title')).toHaveText(titles.at(-1)!);
   await expect(page.getByTestId('upnext-row')).toHaveCount(0);
-  await page.getByTestId('np-more').click();
-  await expect(page.getByTestId('track-menu').getByTestId('menu-remove-queue')).toBeVisible();
+  await noQueueItems();
 });
 
 test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus goes to the row after it, as ✕ does, not to a button', async ({ page }) => {

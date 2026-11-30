@@ -5,7 +5,7 @@
 ## [1.5.0] - 2026-11-30
 
 ### Added
-- Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a song you queued. Now Playing's ⋯ offers **Remove from Up next** for the song playing, unless it is the only song in the queue; the next one then takes its place.
+- Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a song you queued.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 - A song waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
@@ -43,7 +43,8 @@
 - Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
 - Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local song's opens **Library → Local**, and a station song's opens the **Radio** tab at its station. A Global song's "From Global search" is a plain line instead of a box that did nothing when tapped.
 - The app uses one word for each thing: "tracks" everywhere instead of "songs" (counts, messages, menus, Settings), "Liked" instead of "Liked songs" ("Added to Liked"), and **[Show all]** instead of **[See all]** on an artist page.
-- Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the songs you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other song in Up next, a list's, a station's or a suggestion, or the song playing from Now Playing's ⋯, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
+- Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the songs you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other song in Up next, a list's, a station's or a suggestion, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
+- Now Playing's ⋯ for the song playing no longer offers **Add to queue**: it is playing already.
 - Up next's heading says **Repeat one** ("Up next · Repeat one") instead of "Repeat track", as the Repeat button and the notification do.
 - With Shuffle on, the songs under Queued by you keep their ↑ ↓ in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.

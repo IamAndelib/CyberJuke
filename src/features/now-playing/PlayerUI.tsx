@@ -885,37 +885,29 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
-  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): a Remove
-  // too, for that row as the queue has it now, the playing one's too (J2) unless it is the only song
-  // (D14: the queue isn't emptied this way). It says "Remove from queue" for a row under Queued by you,
-  // else "Remove from Up next". Gone from there (a held row started playing,
-  // the playing one ended, or the queue moved), the menu closes rather than act on another song.
+  // Now Playing's own ⋯ for the playing song: it plays already, so neither Add to queue nor a Remove (D29).
   const held = menuRow.value?.track === t ? menuRow.value : null;
+  const playing = held?.playing === true;
   const sec = upNextSections.value;
-  // What is next, and whether any song is before the playing one.
-  const rest = held ? [...sec.queued, ...sec.list, ...sec.autoplay] : [];
-  const row = !held
-    ? undefined
-    : held.playing
-      ? held.index === currentIndex.value && held.track.id === currentId.value
-        ? held
-        : undefined
-      : rest.find((u) => u.index === held.index && u.track.id === held.track.id);
-  // A song waiting under Queued by you, by its id (every menu but the playing song's): only a Remove
-  // (from queue, or from Up next for a held list row of the same song), never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
+  // Held on a row of Now Playing's Up next (U3): a Remove too, for that row as the queue has it now. It
+  // says "Remove from queue" for a row under Queued by you, else "Remove from Up next". Gone from there
+  // (it started playing, or the queue moved), the menu closes rather than act on another song.
+  const row = held && !playing ? [...sec.queued, ...sec.list, ...sec.autoplay].find((u) => u.index === held.index && u.track.id === held.track.id) : undefined;
+  // A song waiting under Queued by you, by its id: only a Remove (from queue, or from Up next for a held
+  // list row of the same song), never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
   // It removes the row held, else the first waiting copy.
-  const waiting = held?.playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
-  const removable = row && (waiting || rest.length > 0 || currentIndex.value > 0) ? row : waiting;
+  const waiting = playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
+  const removable = row ?? waiting;
   // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu
   // closes rather than turn Remove into Add under a finger, as a held row's menu does.
   const opened = useRef<{ t: Track | null; waiting: boolean }>({ t: null, waiting: false });
   if (opened.current.t !== open) opened.current = { t: open, waiting: !!waiting };
   useEffect(() => {
-    if (open && ((held && !row) || (opened.current.waiting && !waiting))) close();
+    if (open && ((held && !playing && !row) || (opened.current.waiting && !waiting))) close();
   });
   // The held Up next row moves or goes: focus follows to the row next to it, as after ✕.
   const leaves = (it: UpItem) => {
-    if (held && !held.playing && it === row) refocusAfterMenu(it);
+    if (it === row) refocusAfterMenu(it);
   };
   const add = () => {
     if (row) leaves(row);
@@ -935,7 +927,7 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
-            {!waiting && (
+            {!waiting && !playing && (
               <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
                 <Icon name="addQueue" size={20} /> Add to queue
               </button>

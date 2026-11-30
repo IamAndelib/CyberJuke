@@ -86,7 +86,7 @@ export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */
 export const menuTrack = signal<Track | null>(null);
 
-/** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: the menu offers a Remove for it: from queue under Queued by you, else from Up next (U3). */
+/** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: a held row's menu offers a Remove for it, from queue under Queued by you, else from Up next (U3); the playing song's neither Add to queue nor a Remove (D29). */
 export const menuRow = signal<UpItem | null>(null);
 
 /** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯). */
