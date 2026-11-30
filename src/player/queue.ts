@@ -118,14 +118,14 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * setQueue: a new queue, unshuffled, at `start`, the queued songs kept right after it (D20); `shuffled` is a
-   * Shuffle button's start (Metrolist's shuffleQueue).
+   * setQueue: a new queue, unshuffled, at `start`, the queued songs kept right after it (D20) but the start song's,
+   * which plays once (D22); `shuffled` is a Shuffle button's start (Metrolist's shuffleQueue).
    */
   setList(items: T[], start: number, opts?: { shuffled?: boolean }): T | null {
-    const queued = this.entries.filter((e) => e.kind === 'queued');
+    this.i = Math.min(Math.max(start, -1), items.length - 1);
+    const queued = this.entries.filter((e) => e.kind === 'queued' && e.item.id !== items[this.i]?.id);
     const list = items.map((x) => this.entry(x, 'list'));
     this.removals.clear();
-    this.i = Math.min(Math.max(start, -1), items.length - 1);
     this.original = this.entries = this.i < 0 ? list : [...list.slice(0, this.i + 1), ...queued, ...list.slice(this.i + 1)];
     this.shuf = false;
     if (opts?.shuffled) this.toggleShuffle();

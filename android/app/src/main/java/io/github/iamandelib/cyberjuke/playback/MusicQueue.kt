@@ -67,13 +67,15 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         retained.toMutableList().apply { add(index.coerceIn(0, size), e) }
 
     /**
-     * A new queue, unshuffled, at [start], the queued songs kept right after it (D20) unless not [keepQueued] (a list set
-     * around the queue); [shuffled] is a Shuffle button's start (Metrolist's shuffleQueue).
+     * A new queue, unshuffled, at [start], the queued songs kept right after it (D20) but the start song's, which plays
+     * once (D22), unless not [keepQueued] (a list set around the queue); [shuffled] is a Shuffle button's start
+     * (Metrolist's shuffleQueue).
      */
     fun setQueue(items: List<T>, start: Int, shuffled: Boolean = false, keepQueued: Boolean = true) {
-        val queued = if (keepQueued) entries.filter { it.queued } else emptyList()
+        val at = start.coerceIn(-1, items.lastIndex)
+        val startId = items.getOrNull(at)?.let(idOf)
+        val queued = if (keepQueued) entries.filter { it.queued && idOf(it.item) != startId } else emptyList()
         val list = items.map { entry(it, Kind.LIST) }
-        val at = start.coerceIn(-1, list.lastIndex)
         removals.clear()
         entries = if (at < 0) list else list.take(at + 1) + queued + list.drop(at + 1)
         original = entries

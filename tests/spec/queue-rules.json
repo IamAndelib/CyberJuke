@@ -2,7 +2,7 @@
   "version": 6,
   "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), with a Queued by you run as CyberJuke 1.4.0 had it in place of Metrolist's playNext and addToQueue (QB1–QB5). Each entry is a list, queued or autoplay song. A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); dropAuto (the Autoplay setting turned off: the upcoming autoplay songs go); trimHistory {all} (keeps the last 50 played autoplay songs, or played songs of any kind when all); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds and queuedIds (the autoplay or queued entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
   "rule": {
-    "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue but the queued songs, which stay right after it (D20); unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
+    "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue but the queued songs, which stay right after it (D20), less the start song's own queued copies, so it plays once (D22); unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
     "SH1": "Shuffle on moves the playing song to the top, then the queued songs in their order, and shuffles every other list song after them, the played ones too, with the autoplay songs following in their order.",
     "SH2": "Shuffle off puts back entries = original, with the playing song's place in it as current.",
     "SH3": "Songs arriving while shuffled (autoplay, a radio's next songs) are appended at the end of both lists, unshuffled.",
@@ -290,6 +290,28 @@
         { "op": "expect", "index": 0, "current": "r", "upNextStartsWith": ["X", "Y"], "upNextSet": ["X", "Y", "p", "q", "s"], "queuedIds": ["X", "Y"] },
         { "op": "setShuffle", "on": false },
         { "op": "expect", "entries": ["p", "q", "r", "X", "Y", "s"] }
+      ]
+    },
+    {
+      "name": "D22: a new list started on a queued song plays it once: its queued copy leaves Queued by you",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "setList", "ids": ["X", "m", "n"], "start": 0 },
+        { "op": "expect", "current": "X", "entries": ["X", "Y", "m", "n"], "queuedIds": ["Y"], "original": ["X", "Y", "m", "n"] }
+      ]
+    },
+    {
+      "name": "D22: a Shuffle start on a queued song plays it once: every queued copy of it leaves Queued by you",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y", "X"] },
+        { "op": "setList", "ids": ["m", "X", "n"], "start": 1, "shuffled": true },
+        { "op": "expect", "index": 0, "current": "X", "upNextStartsWith": ["Y"], "upNextSet": ["Y", "m", "n"], "queuedIds": ["Y"] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "entries": ["m", "X", "Y", "n"] }
       ]
     },
     {
