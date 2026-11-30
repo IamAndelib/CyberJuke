@@ -125,8 +125,9 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
-     * never after it (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in
-     * both lists. The adapter calls it when the player moved on by itself.
+     * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
+     * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
+     * The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext() {
         var cur = current ?: return
@@ -134,7 +135,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
-        if (dropEntries(entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE }) > 0) return
+        val top = if (repeatAll && currentIndex == entries.lastIndex) entries.takeWhile { it.kind == Kind.ONCE && it.key != cur.key } else emptyList()
+        if (dropEntries(top + entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE }) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
@@ -190,13 +192,15 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * R2. Repeat all removes every autoplay entry but the current one
-     * (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). Returns how many went.
+     * (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat); at the last song, the played queued songs at the
+     * top go too (QB4). Returns how many autoplay entries went.
      */
     fun setRepeat(all: Boolean): Int {
         repeatAll = all
-        if (!all) return 0
         val cur = current
-        return dropEntries(entries.filter { it.auto && it != cur })
+        val dropped = if (all) dropEntries(entries.filter { it.auto && it != cur }) else 0
+        keepQueuedNext()
+        return dropped
     }
 
     /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */

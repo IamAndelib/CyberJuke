@@ -10,7 +10,7 @@
     "QB1": "Add to queue puts the songs at the bottom of the queued songs, in their order, so they play first in, first out.",
     "QB2": "The first upcoming copy of an added song (list, queued or autoplay) is moved there and becomes a queued song; a song only among the played ones, the playing one, or not in the queue is added as a new entry.",
     "QB3": "The queued songs are always one run right after the current one, in entries and in original: after a tap, Next (a repeat all wrap too), Previous, a new list, shuffle on or off (never shuffled), Autoplay off, a repeat change and a removal.",
-    "QB4": "A queued song plays once (D23): when it becomes current it is no longer queued, but it never joins the list. It stays among the played songs, so Previous and a tap go back to it, and it is never after the current one, in entries or after shuffle off: when it would be (a repeat all wrap, a tap on an earlier song, Previous past it, shuffle on or off, an Undo), it leaves the queue. ↓ that moves it past the current one queues it again, at the bottom of the queued songs.",
+    "QB4": "A queued song plays once (D23): when it becomes current it is no longer queued, but it never joins the list. It stays among the played songs, so Previous and a tap go back to it, and it is never after the current one, in entries or after shuffle off: when it would be (a repeat all wrap, or under repeat all at the top while the last song plays, a tap on an earlier song, Previous past it, shuffle on or off, an Undo), it leaves the queue. ↓ that moves it past the current one queues it again, at the bottom of the queued songs.",
     "QB5": "✕ on a queued song and Undo put it back among the queued songs at its place.",
     "J1": "A tap on a row plays it and every row stays where it is, except that a tapped upcoming autoplay song first moves to right after the current one, and the queued songs stay right after the new current one (QB3).",
     "J2": "✕ removes an entry from both lists (removing the playing song plays the next), and Undo puts it back at its places, playing the same song again if the current one hasn't changed since, unless a new queue has started. An autoplay song doesn't come back under repeat all, and its places follow the songs removed meanwhile.",
@@ -292,6 +292,40 @@
         { "op": "next" },
         { "op": "next" },
         { "op": "expect", "current": "X", "history": ["a", "b", "Y"], "upNext": ["c"], "queuedIds": [] }
+      ]
+    },
+    {
+      "name": "QB4: ↑ a played queued song to the top, Repeat all: the wrap leaves it out",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "repeat": "all",
+      "steps": [
+        { "op": "addToQueue", "ids": ["X"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "move", "from": 1, "to": 0 },
+        { "op": "expect", "current": "b", "entries": ["X", "a", "b", "c"], "queuedIds": [] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "c", "entries": ["a", "b", "c"], "original": ["a", "b", "c"] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "a", "index": 0, "entries": ["a", "b", "c"] }
+      ]
+    },
+    {
+      "name": "QB4: Repeat all turned on at the last song leaves out a played queued song at the top",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "move", "from": 1, "to": 0 },
+        { "op": "next" },
+        { "op": "expect", "current": "c", "entries": ["X", "a", "b", "c"] },
+        { "op": "setRepeat", "mode": "all" },
+        { "op": "expect", "current": "c", "entries": ["a", "b", "c"], "original": ["a", "b", "c"] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "a", "index": 0 }
       ]
     },
     {

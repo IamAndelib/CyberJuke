@@ -171,13 +171,15 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
-   * never after it (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both lists.
+   * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
+   * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
-    if (this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once'))) return;
+    const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
+    if (this.drop([...this.entries.slice(0, top), ...this.entries.slice(this.i + 1)].filter((e) => e.kind === 'once'))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -247,10 +249,14 @@ export class MusicQueue<T extends { id: string }> {
     this.keepQueuedNext();
   }
 
-  /** R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). */
+  /**
+   * R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat);
+   * at the last song, the played queued songs at the top go too (QB4).
+   */
   setRepeat(mode: RepeatMode): void {
     this.rep = mode;
     if (mode === 'all') this.drop(this.entries.filter((e, j) => j !== this.i && e.kind === 'auto'));
+    this.keepQueuedNext();
   }
 
   /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
