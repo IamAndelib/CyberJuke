@@ -746,8 +746,9 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c ->
             // The nearest song heard (D25), else a restart, as from past the first few seconds, like most players.
             // Sought here, not with seekToPrevious: the controller would first show the item before.
+            // A restart by index: seeking within the item needs it seekable, which a restored session not loaded yet isn't.
             val to = c.previousTarget()
-            if (to >= 0) c.seekToDefaultPosition(to) else c.seekTo(0L)
+            if (to >= 0) c.seekToDefaultPosition(to) else c.seekTo(c.currentMediaItemIndex, 0L)
             if (c.playbackState == Player.STATE_IDLE && c.mediaItemCount > 0 && !blocked(c)) c.prepare()
             call.resolve()
         }
