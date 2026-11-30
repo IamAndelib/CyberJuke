@@ -979,7 +979,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   const menu = page.getByTestId('track-menu');
   // On its page the same song's menu only adds (a row there is no place in the queue).
   await visible(page, 'track-more').nth(2).click();
-  await expect(menu.getByTestId('menu-play-next')).toHaveCount(0);
+  await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
   await page.locator('.sheet-cancel button').click();
@@ -996,7 +996,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   // A suggestion in the queue (U3): Remove from queue, with Add to queue still there (it moves it, QB2).
   await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first());
   await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
-  await expect(menu.getByTestId('menu-play-next')).toHaveCount(0);
+  await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
   await page.locator('.sheet-cancel button').click();
   await expect(menu).toBeHidden();
@@ -1019,7 +1019,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   await hold(page.getByTestId('upnext-played').first());
   await cdp.detach();
   await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
-  await expect(menu.getByTestId('menu-play-next')).toHaveCount(0);
+  await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
 });
 

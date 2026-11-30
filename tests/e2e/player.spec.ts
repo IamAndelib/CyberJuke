@@ -238,7 +238,6 @@ test('⋯ offers Add to queue first, and no Play next: Add to queue is the one w
   await page.locator('[data-testid="track-more"]:visible').nth(5).click();
   const menu = page.getByTestId('track-menu');
   await expect(menu.locator('.sheet-item').first()).toHaveAttribute('data-testid', 'menu-add-queue');
-  await expect(menu.getByTestId('menu-play-next')).toHaveCount(0);
   await expect(menu).not.toContainText('Play next');
 });
 
