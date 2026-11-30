@@ -22,14 +22,14 @@ type Kind = UpNextKind;
 /** After a removal the rows shift up: taps on the buttons column are ignored this long (M2). */
 const REMOVE_GUARD_MS = 300;
 
-/** A row's button had focus when it moved or went: where focus goes once Up next shows it. */
+/** A row's button, or the row held for ⋯, had focus when it moved or went: where focus goes once Up next shows it. */
 interface Refocus {
-  /** The row: its track and section, at this place in the list (or anywhere: null). */
-  id: string;
-  kind: Kind;
+  /** The row: its track (none left: null, the song's title) and section, at this place in the list (or anywhere: null). */
+  id: string | null;
+  kind?: Kind;
   index: number | null;
-  /** Its button: this one, else (disabled at the end of the section) the other arrow, else Remove. */
-  button: RowButton;
+  /** Its button: this one, else (disabled at the end of the section) the other arrow, else Remove; or the row itself. */
+  button: RowButton | 'main';
   /** Not before this row (the one removed: id and index) has gone. */
   gone?: [string, number];
   /** Given up after this (the player didn't follow). */
@@ -37,16 +37,21 @@ interface Refocus {
 }
 const REFOCUS_MS = 2000;
 
+/** Where focus goes once Up next shows the change: one at a time, from a row's button or ⋯'s menu. */
+let refocus: Refocus | null = null;
+
 type RowButton = 'up' | 'down' | 'remove';
 
 const rowAt = (id: string, index: number) => `li[data-section][data-track-id="${CSS.escape(id)}"][data-index="${index}"]`;
 
 function focusRow(root: HTMLElement, r: Refocus): boolean {
-  if (r.gone && root.querySelector(rowAt(...r.gone))) return false;
+  // Not while a menu still holds Now Playing inert: focus can't land there yet.
+  if (root.closest('[inert]') || (r.gone && root.querySelector(rowAt(...r.gone)))) return false;
+  if (r.id == null) return focusTitle();
   const index = r.index == null ? '' : `[data-index="${r.index}"]`;
   const row = root.querySelector(`li[data-section="${r.kind}"][data-track-id="${CSS.escape(r.id)}"]${index}`);
   if (!row) return false;
-  const pick: RowButton[] = [r.button, r.button === 'up' ? 'down' : 'up', 'remove'];
+  const pick = r.button === 'main' ? ['main'] : [r.button, r.button === 'up' ? 'down' : 'up', 'remove'];
   for (const b of pick) {
     const el = row.querySelector<HTMLButtonElement>(`[data-role="${b}"]:not(:disabled)`);
     if (el) {
@@ -55,6 +60,30 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
     }
   }
   return false;
+}
+
+/** The row focus goes to once `li`'s has gone: the next in its part, else the one before, else the next row, else the one before; none: the title. */
+function neighbour(li: Element): { id: string | null; kind?: Kind } {
+  const rows = [...(li.closest('ol')?.querySelectorAll<HTMLElement>('li[data-section]') ?? [])];
+  const at = rows.indexOf(li as HTMLElement);
+  const same = (r?: HTMLElement) => (r?.dataset.section === (li as HTMLElement).dataset.section ? r : undefined);
+  const to = same(rows[at + 1]) ?? same(rows[at - 1]) ?? rows[at + 1] ?? rows[at - 1];
+  return to ? { id: to.dataset.trackId!, kind: to.dataset.section as Kind } : { id: null };
+}
+
+/** The song's title in Now Playing: focus with no row left, where a double tap does nothing (useModal's data-refocus too). */
+function focusTitle(): true {
+  document.querySelector<HTMLElement>('[data-testid="np-title"]')?.focus({ preventScroll: true });
+  return true;
+}
+
+/**
+ * ⋯'s menu moved or removed the Up next row it was held on (`it`): focus goes to the row next to
+ * it once Up next shows the change, as after ✕, or with none left to the song's title.
+ */
+export function refocusAfterMenu(it: UpItem): void {
+  const li = document.querySelector(rowAt(it.track.id, it.index));
+  if (li) refocus = { ...neighbour(li), index: null, button: 'main', gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
 }
 
 /** A row's art and text. */
@@ -157,16 +186,20 @@ export function UpNext() {
   const guardUntil = useRef(0);
   const guarded = () => performance.now() < guardUntil.current;
   const root = useRef<HTMLElement>(null);
-  const refocus = useRef<Refocus | null>(null);
-  // A move or removal re-renders the rows (keyed by place): focus goes back once they show it.
+  // A move or removal re-renders the rows (keyed by place): focus goes back once they show it, and
+  // Now Playing is no longer inert under a closing menu (each frame until then).
   useLayoutEffect(() => {
-    const r = refocus.current;
-    if (!r || !root.current) return;
-    if (performance.now() > r.until || focusRow(root.current, r)) refocus.current = null;
+    const retry = () => {
+      const r = refocus;
+      if (!r || !root.current) return;
+      if (performance.now() > r.until || focusRow(root.current, r)) refocus = null;
+      else requestAnimationFrame(retry);
+    };
+    retry();
   });
   /** If button `b` has focus (the keyboard, or a tap), keep focus on `r` after the change. */
-  const keepFocus = (b: Element, r: Omit<Refocus, 'until'> | null) => {
-    if (document.activeElement === b && r) refocus.current = { ...r, until: performance.now() + REFOCUS_MS };
+  const keepFocus = (b: Element, r: Omit<Refocus, 'until'>) => {
+    if (document.activeElement === b) refocus = { ...r, until: performance.now() + REFOCUS_MS };
   };
 
   const remove = (it: UpItem) => {
@@ -199,6 +232,7 @@ export function UpNext() {
         >
           <button
             class="row-main"
+            data-role="main"
             // Offline and not saved: a screen reader hears it can't play, as the dimmed row shows.
             aria-disabled={offClass(it.track) ? true : undefined}
             {...longPress(it.track, it)}
@@ -238,14 +272,9 @@ export function UpNext() {
               aria-label={`Remove ${it.track.title} from queue`}
               onClick={(e) => {
                 const b = e.currentTarget;
-                const near = items[k + 1] ?? items[k - 1];
-                // The only row of its part: the next row with buttons, else the one before.
-                const rows = [...(root.current?.querySelectorAll<HTMLElement>('li[data-section]') ?? [])];
-                const at = rows.indexOf(b.closest('li')!);
-                const other = rows[at + 1] ?? rows[at - 1];
-                const to = near ? { id: near.track.id, kind } : other && { id: other.dataset.trackId!, kind: other.dataset.section as Kind };
+                const to = neighbour(b.closest('li')!);
                 afterPress(b, () => {
-                  if (remove(it)) keepFocus(b, to ? { ...to, index: null, button: 'remove', gone: [it.track.id, it.index] } : null);
+                  if (remove(it)) keepFocus(b, { ...to, index: null, button: 'remove', gone: [it.track.id, it.index] });
                 });
               }}
               data-role="remove"

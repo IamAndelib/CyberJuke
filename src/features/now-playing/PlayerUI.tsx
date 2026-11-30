@@ -23,6 +23,7 @@ import {
   shuffleOn,
   upNextSections,
   waitingForNetwork,
+  type UpItem,
 } from '../../player';
 import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
@@ -45,7 +46,7 @@ import { OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
-import { ToPlaying, UpNext, removeWithUndo } from './UpNext';
+import { ToPlaying, UpNext, refocusAfterMenu, removeWithUndo } from './UpNext';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
@@ -624,7 +625,8 @@ function NowPlayingContent() {
             {/* Title and artist as one block; ≡+ and ♥ beside it on the artist’s line, clear of a long title. */}
             <div class="np-id">
               <div class="np-titles">
-                <h2 class="np-title" data-testid="np-title">
+                {/* tabIndex -1, data-refocus: where focus goes once the row that had it is gone (useModal, Up next). */}
+                <h2 class="np-title" tabIndex={-1} data-refocus data-testid="np-title">
                   <Marquee text={t.title} />
                 </h2>
                 <NpArtist track={t} />
@@ -701,8 +703,7 @@ function NpControls() {
       <button class="icon-btn big" aria-label="Previous track" onClick={() => player.prev()} data-testid="np-prev">
         <Icon name="prev" size={36} />
       </button>
-      {/* data-refocus: where focus goes after a menu action removed the Up next row that had it (useModal). */}
-      <button class="play-btn" aria-label={playWanted.value ? 'Pause' : 'Play'} onClick={() => player.toggle()} data-refocus data-testid="np-toggle">
+      <button class="play-btn" aria-label={playWanted.value ? 'Pause' : 'Play'} onClick={() => player.toggle()} data-testid="np-toggle">
         <PlayPauseIcon size={40} />
       </button>
       <NextButton size={36} class="icon-btn big" testid="np-next" />
@@ -848,7 +849,12 @@ export function TrackMenu() {
   useEffect(() => {
     if (open && ((held && !row) || (opened.current.waiting && !waiting))) close();
   });
+  // The held Up next row moves or goes: focus follows to the row next to it, as after ✕.
+  const leaves = (it: UpItem) => {
+    if (held && !held.playing && it === row) refocusAfterMenu(it);
+  };
   const add = () => {
+    if (row) leaves(row);
     if (t) queueTrack(t);
     close();
   };
@@ -874,6 +880,7 @@ export function TrackMenu() {
               <button
                 class="sheet-item"
                 onClick={() => {
+                  leaves(removable);
                   removeWithUndo(removable);
                   close();
                 }}

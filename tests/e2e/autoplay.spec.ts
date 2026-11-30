@@ -1064,15 +1064,17 @@ test("Now Playing's ⋯ on the last song of a list offers Remove from queue: the
   await expect(page.getByTestId('track-menu').getByTestId('menu-remove-queue')).toBeVisible();
 });
 
-test('after ⋯ → Add to queue or Remove from queue on an Up next row, focus goes to Play/Pause, not Close player', async ({ page }) => {
+test('after ⋯ → Add to queue or Remove from queue on an Up next row, focus goes to the row after it, as ✕ does, not to a button', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await openNowPlaying(page);
   const menu = page.getByTestId('track-menu');
-  const onPlaying = () => page.evaluate(() => document.activeElement === document.querySelector('[data-testid="np-toggle"]'));
+  const focused = () => page.evaluate(() => document.activeElement?.closest('li')?.getAttribute('data-track-id') ?? document.activeElement?.getAttribute('data-testid'));
   const cdp = await page.context().newCDPSession(page);
   for (const action of ['menu-add-queue', 'menu-remove-queue']) {
-    const row = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(3);
+    const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+    const row = list.nth(3);
+    const after = (await list.nth(4).getAttribute('data-track-id'))!;
     await row.scrollIntoViewIfNeeded();
     // The row has focus (TalkBack is on it) when it's held; Add to queue (it moves into Queued by you, QB2) and Remove both re-render it.
     await row.locator('.row-main').focus();
@@ -1082,10 +1084,40 @@ test('after ⋯ → Add to queue or Remove from queue on an Up next row, focus g
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await menu.getByTestId(action).click();
     await expect(menu).toBeHidden();
-    // The row it was on has gone: focus goes to Play/Pause, so a double tap can't close Now Playing.
-    await expect.poll(onPlaying, { message: action }).toBe(true);
+    // The row it was on has gone from there: focus goes to the row after it, where a double tap plays nothing by surprise.
+    await expect.poll(focused, { message: action }).toBe(after);
   }
   await cdp.detach();
+});
+
+test("with no row left, ✕ or the menu's Remove from queue puts focus on the song's title, which does nothing on a double tap", async ({ page }) => {
+  // Autoplay off: the album alone, at its second-to-last song, one row in Up next.
+  await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
+  const titles = await playAlbum(page);
+  const rows = page.getByTestId('upnext-row');
+  for (let n = await rows.count(); n > 1; n = await rows.count()) {
+    await page.getByTestId('np-next').click();
+    await expect(rows).toHaveCount(n - 1);
+  }
+  const onTitle = () => page.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+  await rows.first().getByTestId('upnext-remove').focus();
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(0);
+  await expect.poll(onTitle).toBe('np-title');
+  // Back with Undo, then held and removed from its menu.
+  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  await expect(rows.locator('.row-title')).toHaveText([titles[7]]);
+  await rows.first().locator('.row-main').focus();
+  const b = (await rows.first().locator('.row-main').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await menu.getByTestId('menu-remove-queue').click();
+  await expect(rows).toHaveCount(0);
+  await expect.poll(onTitle).toBe('np-title');
 });
 
 test('a held list row that starts playing while its menu is open: the menu closes, nothing is removed', async ({ page }) => {
