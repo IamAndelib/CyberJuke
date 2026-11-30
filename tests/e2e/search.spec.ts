@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { musicCalls, openSearch, openSettings, scrollTo, start, waitForTracks, openLibrary } from '../helpers';
+import { musicCalls, openNowPlaying, openSearch, openSettings, scrollTo, start, waitForTracks, openLibrary } from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
@@ -278,6 +278,33 @@ test('Here: search from an album page searches the album, above it', async ({ pa
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('search')).toHaveCount(0);
   await expect(album).toBeVisible();
+});
+
+test('Here: a song found in an album plays the album from it, as a tap on the album page does', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+  await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+  const album = page.getByTestId('screen-album');
+  await expect(album.getByTestId('track-row')).toHaveCount(8);
+  const title = (await page.getByTestId('album-title').textContent())!.trim();
+  const titles = (await album.getByTestId('track-title').allTextContents()).map((t) => t.trim());
+  await openSearch(page);
+  await page.getByTestId('search-input').fill(titles[2]);
+  await page.getByTestId('here-results').getByTestId('track-title').getByText(titles[2], { exact: true }).click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
+  await expect(page.getByTestId('np-from')).toHaveText(`Playing from ${title}`);
+  // The album's songs after it are up next.
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText(titles.slice(3));
+  // A list offers Repeat all (a radio goes from off straight to one).
+  const repeat = page.getByTestId('np-repeat');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('data-mode', 'all');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('data-mode', 'one');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('data-mode', 'off');
 });
 
 test('the members-only and banned posts never show signed out', async ({ page }) => {

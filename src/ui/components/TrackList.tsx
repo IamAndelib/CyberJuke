@@ -17,15 +17,20 @@ import { OFFLINE } from '../../core/offlineText';
 
 /**
  * What a row tap plays: `queue()` when given (P2: a feed's whole list, of which the
- * shown rows are the start, so row i is item i), else the rows themselves. One function
+ * shown rows are the start, so row i is item i); `within()`, the list the rows were found in
+ * (Here search's hits), from the tapped song; else the rows themselves. One function
  * for the list's lifetime (it reads the latest props), so the rows' memo holds.
  */
-function useRowPlayer(tracks: Track[], ctx: PlayContext, queue?: () => Track[]): (i: number) => void {
-  const latest = useRef({ tracks, ctx, queue });
-  latest.current = { tracks, ctx, queue };
+function useRowPlayer(tracks: Track[], ctx: PlayContext, queue?: () => Track[], within?: () => Track[]): (i: number) => void {
+  const latest = useRef({ tracks, ctx, queue, within });
+  latest.current = { tracks, ctx, queue, within };
   return useCallback((i: number) => {
     const l = latest.current;
-    void playFrom(l.queue ? l.queue() : l.tracks, i, l.ctx);
+    if (l.within) {
+      const all = l.within();
+      const id = l.tracks[i]?.id;
+      void playFrom(all, Math.max(0, all.findIndex((t) => t.id === id)), l.ctx);
+    } else void playFrom(l.queue ? l.queue() : l.tracks, i, l.ctx);
   }, []);
 }
 
@@ -37,6 +42,7 @@ export function Tracks({
   tracks,
   ctx,
   queue,
+  within,
   hideGenre,
   hideAlbum,
   showSaves,
@@ -49,6 +55,8 @@ export function Tracks({
   glow?: string;
   ctx: PlayContext;
   queue?: () => Track[];
+  /** The whole list the rows were found in: a tap plays it from the tapped song. */
+  within?: () => Track[];
   hideGenre?: boolean;
   hideAlbum?: boolean;
   showSaves?: boolean;
@@ -57,7 +65,7 @@ export function Tracks({
   chunkKey?: string | null;
 }) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey);
-  const play = useRowPlayer(tracks, ctx, queue);
+  const play = useRowPlayer(tracks, ctx, queue, within);
   return (
     <>
       <ul class="list" data-testid="track-list">

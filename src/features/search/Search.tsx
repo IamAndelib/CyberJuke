@@ -44,7 +44,7 @@ const GLOBAL_DEBOUNCE_MS = 400;
 /** Fewer Jukebox results than this shows the "Search globally" line. */
 const BRIDGE_BELOW = 5;
 
-/** Results start a radio from the tapped track (C2). */
+/** Jukebox results start a radio from the tapped track (C2); Here plays the place's list. */
 const SEARCH_CTX = radio('Search');
 const GLOBAL_CTX = radio('Global');
 const globalFilter = signal<MusicFilter>('songs');
@@ -192,7 +192,8 @@ function HereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
 /**
  * Here: the tracks of the place Search was opened from, filtered like Jukebox. The
  * list may still be growing (`ctx.loading`); matching releases (`ctx.albums`) show
- * as a cover row above the tracks.
+ * as a cover row above the tracks. A tap plays the place's whole list from that song,
+ * as a tap on its page does.
  */
 function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
   const tracks = read(ctx.tracks);
@@ -250,7 +251,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
             </span>
           </div>
           {loading && <HereLoading />}
-          <Tracks tracks={hits} ctx={SEARCH_CTX} />
+          <Tracks tracks={hits} ctx={list(ctx.label)} within={() => read(ctx.tracks)} />
         </>
       )}
       {!hits.length && loading && <HereLoading />}
