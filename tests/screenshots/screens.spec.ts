@@ -396,7 +396,7 @@ for (const theme of THEMES) {
       await showToast(page, 'Signal lost. "A Rather Long Track Title (Extended Club Mix)" picks up when you\'re back.');
       await settle(page);
       await shot(page, `msg-long-${tag}`);
-      await showToast(page, 'Removed from Liked songs', true);
+      await showToast(page, 'Removed from Liked', true);
       await settle(page);
       await shot(page, `msg-undo-${tag}`);
 
@@ -439,7 +439,7 @@ test.describe('local music', () => {
         await expect(page.getByTestId('track-row').first()).toBeVisible();
         const tag = `${theme}-${width}`;
         await page.getByTestId('tab-library').click();
-        await expect(page.getByTestId('lib-local')).toContainText('14 songs');
+        await expect(page.getByTestId('lib-local')).toContainText('14 tracks');
         await settle(page);
         await shot(page, `local-library-${tag}`);
         await openLibrary(page, 'local');
@@ -473,7 +473,7 @@ test.describe('local music', () => {
         backend.offline = true;
         await page.context().setOffline(true);
         await page.getByTestId('tab-library').click();
-        await expect(page.getByTestId('offline-banner-library')).toHaveText('[ offline ] no carrier · your local songs still play');
+        await expect(page.getByTestId('offline-banner-library')).toHaveText('[ offline ] no carrier · your local tracks still play');
         await settle(page);
         await shot(page, `local-offline-${tag}`);
       });

@@ -66,7 +66,7 @@ function LocalFolderRow({ f }: { f: LocalFolder }) {
       <div class="setting-text">
         <div class="local-folder-name">{f.name}</div>
         <div class="setting-desc" data-testid="local-folder-state">
-          {looking ? `Looking… ${plural(scan.found, 'song')} so far` : f.state === 'gone' ? "Can't reach this folder" : plural(f.songs, 'song')}
+          {looking ? `Looking… ${plural(scan.found, 'track')} so far` : f.state === 'gone' ? "Can't reach this folder" : plural(f.songs, 'track')}
         </div>
         {f.state === 'gone' && !looking && (
           <button class="link-btn local-again" onClick={() => void addFolder(f.id)} data-testid="local-again">
@@ -89,7 +89,7 @@ function LocalMusicSetting() {
     if (v) return void turnOn();
     askConfirm({
       title: 'Turn off local music?',
-      body: 'CyberJuke forgets your folders and its list of their songs. Your files stay as they are.',
+      body: 'CyberJuke forgets your folders and its list of their tracks. Your files stay as they are.',
       confirm: 'Turn off',
       run: () => void turnOff(),
     });
@@ -194,8 +194,8 @@ function ListeningCacheSetting() {
   // M3: it asks first.
   const clear = () =>
     askConfirm({
-      title: 'Clear the recent songs cache?',
-      body: 'The recent songs kept on the phone go. Saved liked songs stay, and still play offline.',
+      title: 'Clear the recent tracks cache?',
+      body: 'The recent tracks kept on the phone go. Saved liked tracks stay, and still play offline.',
       confirm: 'Clear cache',
       run: () =>
         clearListeningCache().then(
@@ -207,7 +207,7 @@ function ListeningCacheSetting() {
     <div class="setting stack" data-testid="listening-cache">
       <div class="setting-text">
         <div class="setting-name" id="cache-label">
-          Recent songs cache
+          Recent tracks cache
         </div>
         <div class="setting-desc" id="cache-desc">
           Keeps music playing when the signal drops.
@@ -628,7 +628,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Autoplay</div>
             <div class="setting-desc" id="autoplay-desc">
-              When a list ends, similar songs keep playing. A song you tap on Home or in Search, a station and Home's Shuffle always keep going.
+              When a list ends, similar tracks keep playing. A track you tap on Home or in Search, a station and Home's Shuffle always keep going.
             </div>
           </div>
           <Toggle on={s.autoplay} onChange={(v) => updateSettings({ autoplay: v })} label="Autoplay" describedBy="autoplay-desc" testid="autoplay-toggle" />
@@ -668,7 +668,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Download using mobile data</div>
             <div class="setting-desc" id="mobile-data-desc">
-              Saves liked songs on mobile data too.
+              Saves liked tracks on mobile data too.
             </div>
           </div>
           <Toggle on={s.downloadOnMobileData} onChange={(v) => updateSettings({ downloadOnMobileData: v })} label="Download using mobile data" describedBy="mobile-data-desc" testid="mobile-data-toggle" />

@@ -57,7 +57,7 @@ test('an MP3 can be liked and shared, and stays in Liked and Recently played aft
   await row.getByTestId('track-play').click();
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
   await menu(page, row, 'menu-like');
-  await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked songs');
+  await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked');
   // Shared as its post: an MP3 isn't on YouTube.
   await menu(page, row, 'menu-share');
   await expect.poll(async () => (await musicCalls(page)).filter((c) => c[0] === 'share').map((c) => (c[1] as { url: string }).url)).toEqual([postUrl(first)]);
@@ -107,7 +107,7 @@ test('a liked MP3 is saved for offline by its file name: offline it stays bright
     await page.getByTestId('tab-home').click();
     const row = await findInSearch(page, p.title);
     await menu(page, row, 'menu-like');
-    await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked songs');
+    await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked');
     await page.keyboard.press('Escape');
   }
   // Native hears of both by their audio ids (the file names), newest like first.
@@ -121,7 +121,7 @@ test('a liked MP3 is saved for offline by its file name: offline it stays bright
   const rows = page.getByTestId('liked-list').getByTestId('track-row');
   await expect(rows.getByTestId('track-title')).toHaveText([second.title, first.title]);
   await setOffline(page, backend, true);
-  await expect(page.getByTestId('offline-banner')).toHaveText('[ offline ] no carrier · your liked songs still play');
+  await expect(page.getByTestId('offline-banner')).toHaveText('[ offline ] no carrier · your liked tracks still play');
   const saved = rows.filter({ hasText: first.title });
   const unsaved = rows.filter({ hasText: second.title });
   await expect(saved).not.toHaveClass(/\boff\b/);

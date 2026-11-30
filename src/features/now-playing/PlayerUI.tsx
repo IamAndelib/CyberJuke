@@ -29,12 +29,13 @@ import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openMenu } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
+import { stationOfTrackId } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { hasAudio } from '../../core/guards';
@@ -586,18 +587,7 @@ function NowPlayingContent() {
           <div class="np-grab" aria-hidden="true" data-testid="np-grab">
             <span />
           </div>
-          <header class="np-head">
-            <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close player" data-testid="np-close">
-              <Icon name="down" />
-            </button>
-            <div class="np-head-title">
-              <span class="np-kicker">Now playing</span>
-              <NpFrom />
-            </div>
-            <button class="icon-btn" onClick={() => openMenu(t, { track: t, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
-              <Icon name="more" />
-            </button>
-          </header>
+          <NpHead track={t} />
 
           <div class={'np-art dos' + (showLyrics ? ' lyrics' : '')}>
             <div class="dos-frame">
@@ -652,21 +642,15 @@ function NowPlayingContent() {
           <SeekBar />
           <NpControls />
 
+          {/* Where the song comes from: a card that goes there (the post, Library → Local, its station), or where there is no place to open (Global, a station that has gone), a caption. */}
           {isLocal(t) ? (
-            <div class="np-post np-global" data-testid="np-local">
-              <span>On this phone{localFolderOf(t.id) && ` · ${localFolderOf(t.id)}`}</span>
-              <Icon name="folder" size={18} />
-            </div>
+            <SourceCard text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`} to="open Local in Library" icon="folder" onOpen={openLocalList} testid="np-local" />
           ) : isGlobal(t) ? (
-            <div class="np-post np-global" data-testid="np-global">
-              <span>From Global search</span>
-              <Icon name="search" size={18} />
-            </div>
+            <p class="np-source" data-testid="np-global">
+              From Global search
+            </p>
           ) : isSignal(t) ? (
-            <div class="np-post np-global" data-testid="np-signal">
-              <span>On Signal Radio · {t.genre}</span>
-              <Icon name="radio" size={18} />
-            </div>
+            <SignalSource track={t} />
           ) : t.by && (
             <button class="np-post" onClick={() => openPost(t.postUrl)} data-testid="np-post">
               <span>
@@ -682,6 +666,30 @@ function NowPlayingContent() {
         </div>
       )}
     </>
+  );
+}
+
+/** The Radio tab at a station song's station. */
+/** A station song's source: a card to its station on the Radio tab, or a plain line if that station has gone (one liked before). */
+function SignalSource({ track }: { track: Track }) {
+  const s = stationOfTrackId(track.id);
+  const text = `On Signal Radio · ${track.genre}`;
+  if (!s)
+    return (
+      <p class="np-source" data-testid="np-signal">
+        {text}
+      </p>
+    );
+  return <SourceCard text={text} to="open the station on Radio" icon="radio" onOpen={() => openStation(s.id)} testid="np-signal" />;
+}
+
+/** A card under the controls that opens where the song comes from; its name says where (`to`). */
+function SourceCard({ text, to, icon, onOpen, testid }: { text: string; to: string; icon: 'folder' | 'radio'; onOpen: () => void; testid: string }) {
+  return (
+    <button class="np-post" onClick={(e) => afterPress(e.currentTarget, onOpen)} aria-label={`${text}: ${to}`} data-testid={testid}>
+      <span>{text}</span>
+      <Icon name={icon} size={18} />
+    </button>
   );
 }
 
@@ -722,13 +730,68 @@ function NpControls() {
 }
 
 /**
- * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or just
- * "Autoplay" for a suggestion (U3). No count of songs: inserts and suggestions make "3 of 50" meaningless.
+ * The header, pinned at the top while the sheet scrolls: ✕, "Now playing", its line (NpFrom) and ⋯.
+ * Once the song's title has scrolled under it, it sits over the rows (a line under it) and its line
+ * names the song. It writes its height to the scroller's --np-head-h (the scroll padding that keeps
+ * focus clear of it) and watches the title against its bottom edge, measured again whenever its
+ * height or the scroller (the status bar's inset) changes.
  */
-function NpFrom() {
+function NpHead({ track }: { track: Track }) {
+  const head = useRef<HTMLElement>(null);
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    const el = head.current;
+    const root = el?.closest<HTMLElement>('.np-scroll');
+    const title = root?.querySelector('.np-title');
+    if (!el || !root || !title) return;
+    let io: IntersectionObserver | null = null;
+    let top = -1;
+    const measure = () => {
+      const h = el.offsetHeight;
+      root.style.setProperty('--np-head-h', `${h}px`);
+      // Under it once above its bottom edge (the view starts under the status bar's inset).
+      const next = (parseFloat(getComputedStyle(root).paddingTop) || 0) + h;
+      if (next === top) return;
+      top = next;
+      io?.disconnect();
+      io = new IntersectionObserver((entries) => setUnder(!entries[entries.length - 1].isIntersecting), { root, rootMargin: `${-top}px 0px 100000px 0px` });
+      io.observe(title);
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    ro?.observe(el, { box: 'border-box' });
+    ro?.observe(root);
+    return () => {
+      ro?.disconnect();
+      io?.disconnect();
+    };
+  }, []);
+  return (
+    <header ref={head} class={'np-head' + (under ? ' over' : '')}>
+      <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close player" data-testid="np-close">
+        <Icon name="down" />
+      </button>
+      <div class="np-head-title">
+        <span class="np-kicker">Now playing</span>
+        <NpFrom track={under ? track : null} />
+      </div>
+      <button class="icon-btn" onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
+        <Icon name="more" />
+      </button>
+    </header>
+  );
+}
+
+/**
+ * The header's line: where the music comes from (P8), "Playing from Home · Latest", or just
+ * "Autoplay" for a suggestion (U3), with no count of songs (inserts and suggestions make "3 of 50"
+ * meaningless); or, with `track` (its title has scrolled under the header), "<Title> · <Artist>".
+ * It changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
+ */
+function NpFrom({ track }: { track: Track | null }) {
   const ctx = playContext.value;
   const auto = currentAuto.value;
-  const from = auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
+  const from = track ? `${track.title} · ${track.artist}` : auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
   return (
     <span class="np-from" data-testid="np-from">
       <Marquee text={from} />
@@ -822,9 +885,10 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
-  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): Remove
-  // from queue too, for that row as the queue has it now, the playing one's too (J2) unless it is the
-  // only song (D14: the queue isn't emptied this way). Gone from there (a held row started playing,
+  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): a Remove
+  // too, for that row as the queue has it now, the playing one's too (J2) unless it is the only song
+  // (D14: the queue isn't emptied this way). It says "Remove from queue" for a row under Queued by you,
+  // else "Remove from Up next". Gone from there (a held row started playing,
   // the playing one ended, or the queue moved), the menu closes rather than act on another song.
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const sec = upNextSections.value;
@@ -837,8 +901,8 @@ export function TrackMenu() {
         ? held
         : undefined
       : rest.find((u) => u.index === held.index && u.track.id === held.track.id);
-  // A song waiting under Queued by you, by its id (every menu but the playing song's): only Remove
-  // from queue, never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
+  // A song waiting under Queued by you, by its id (every menu but the playing song's): only a Remove
+  // (from queue, or from Up next for a held list row of the same song), never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
   // It removes the row held, else the first waiting copy.
   const waiting = held?.playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
   const removable = row && (waiting || rest.length > 0 || currentIndex.value > 0) ? row : waiting;
@@ -886,7 +950,7 @@ export function TrackMenu() {
                 }}
                 data-testid="menu-remove-queue"
               >
-                <Icon name="close" size={20} /> Remove from queue
+                <Icon name="close" size={20} /> {sec.queued.includes(removable) ? 'Remove from queue' : 'Remove from Up next'}
               </button>
             )}
             <button class="sheet-item" onClick={() => addToPlaylist(t)} disabled={!known} data-testid="menu-add-playlist">

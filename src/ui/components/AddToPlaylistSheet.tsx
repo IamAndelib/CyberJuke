@@ -70,7 +70,7 @@ export function AddToPlaylistSheet() {
                     <Mosaic tracks={p.tracks} size="sm" />
                     <span class="sheet-text pl-pick-text">
                       <span class="pl-pick-name">{p.name}</span>
-                      <span class="pl-pick-sub">{has ? 'Already in it' : plural(p.tracks.length, 'song')}</span>
+                      <span class="pl-pick-sub">{has ? 'Already in it' : plural(p.tracks.length, 'track')}</span>
                     </span>
                     {has && <Icon name="check" size={20} />}
                   </button>

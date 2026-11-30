@@ -41,6 +41,41 @@ async function tune(page: Page, id: string) {
   await expect(page.getByTestId('mini-player')).toBeVisible();
 }
 
+test('Now Playing\u2019s "On Signal Radio" opens the Radio tab at its station, focused, without changing what plays', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  // The last station: far down the list, and the tab scrolled back to the top.
+  await tune(page, 'circuit-crush');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  await page.getByTestId('screen-radio').evaluate((el) => el.scrollTo(0, 0));
+  await page.getByTestId('tab-home').click();
+  await openNowPlaying(page);
+  const box = page.getByRole('button', { name: 'On Signal Radio · CIRCUIT CRUSH: open the station on Radio' });
+  await expect(box).toHaveAttribute('data-testid', 'np-signal');
+  await box.click();
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await expect(page.getByTestId('screen-radio')).toBeVisible();
+  const tuneBtn = page.locator('[data-testid="station"][data-station="circuit-crush"]').getByTestId('station-tune');
+  await expect(tuneBtn).toBeFocused();
+  await expect(tuneBtn).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  expect((await queueState(page)).context?.label).toBe('Signal Radio · CIRCUIT CRUSH');
+});
+
+test('a station song whose station is gone (liked before it went) says "On Signal Radio" as a plain line, not a box with nowhere to go', async ({ page }) => {
+  const gone = { id: 'sig:gone:abcdefghijk', ytId: 'abcdefghijk', title: 'Gone Station Song', artist: 'Lost Artist', genre: 'GONE FM', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [gone] });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Gone Station Song');
+  await openNowPlaying(page);
+  const line = page.getByTestId('np-signal');
+  await expect(line).toHaveText('On Signal Radio · GONE FM');
+  expect(await line.evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual(['P', 'none', true]);
+  await expect(page.getByRole('button', { name: /On Signal Radio/ })).toHaveCount(0);
+});
+
 test('the Radio tab lists both bands; tuning in plays the station and Now Playing says so', async ({ page }) => {
   await start(page);
   await openRadio(page);

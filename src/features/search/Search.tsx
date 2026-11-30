@@ -55,7 +55,7 @@ const FIRST_ROWS = 15;
 
 const FILTERS: RailItem<MusicFilter>[] = (['songs', 'albums', 'artists', 'playlists'] as const).map((id) => ({
   id,
-  label: id,
+  label: id === 'songs' ? 'tracks' : id,
   testid: `filter-${id}`,
 }));
 
@@ -89,7 +89,7 @@ function Bridge({ q, to = 'global' }: { q: string; to?: 'jukebox' | 'global' }) 
 }
 
 /** Shown while a Here list is still growing (an artist's full song list). */
-function HereLoading({ text = 'Searching all songs…' }: { text?: string }) {
+function HereLoading({ text = 'Searching all tracks…' }: { text?: string }) {
   return (
     <p class="section-note dim here-loading" role="status" data-testid="here-loading">
       <span class="spinner" aria-hidden="true" />
@@ -412,14 +412,14 @@ function GlobalResults({ q }: { q: string }) {
         [ GLOBAL ]
       </div>
       <div class="state-title">Search beyond the Jukebox</div>
-      <div class="state-body">Any song, album, artist or playlist.</div>
+      <div class="state-body">Any track, album, artist or playlist.</div>
     </div>
   );
 }
 
 function placeholder(mode: SearchMode, ctx: SearchContext | null): string {
   if (mode === 'here' && ctx) return `Search in ${ctx.label}`;
-  return mode === 'global' ? 'Songs, albums, artists…' : 'Search the Jukebox';
+  return mode === 'global' ? 'Tracks, albums, artists…' : 'Search the Jukebox';
 }
 
 /** P9: the last few searches, while the field is empty; each with its own clear button. */

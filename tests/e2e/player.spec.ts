@@ -436,10 +436,11 @@ test('quick taps on the Now Playing heart leave one toast, about the last tap', 
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   const toasts = page.getByTestId('toast');
   await expect(toasts).toHaveCount(1);
-  await expect(toasts).toHaveText('Added to Liked songs');
+  await expect(toasts).toHaveText('Added to Liked');
   await heart.click();
   await expect(toasts).toHaveCount(1);
   await expect(toasts).toContainText('Removed from Liked');
+  await expect(toasts).not.toContainText('songs');
 });
 
 test('a tapped suggestion moves up to play, so the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
@@ -642,6 +643,45 @@ test('the Now Playing genre tag takes a tap a little above or below it (44px tar
   expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + 10])).toBe(true);
 });
 
+test('Up next from the keyboard: a row focused just under the pinned header is scrolled clear of it, by Tab and after a move', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  await expect(rows.nth(12)).toBeVisible();
+  /** Scrolls Now Playing so row k sits under the pinned header, but for its last 12px. */
+  const underHead = (k: number) =>
+    rows.nth(k).evaluate((row) => {
+      const scroll = row.closest('.np-scroll')!;
+      const head = scroll.querySelector('.np-head')!;
+      const r = row.getBoundingClientRect();
+      scroll.scrollTop += r.top - (head.getBoundingClientRect().bottom - r.height + 12);
+    });
+  /** Whether what has focus shows: its middle isn't under the header. */
+  const focusShows = () =>
+    page.evaluate(() => {
+      const a = document.activeElement as HTMLElement;
+      const r = a.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.np-head') == null;
+    });
+  // Shift+Tab from row 7 into row 6, under the header.
+  await underHead(6);
+  await rows.nth(7).locator('.row-main').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
+  await underHead(6);
+  await page.keyboard.press('Shift+Tab');
+  await expect(rows.nth(6).getByTestId('upnext-remove')).toBeFocused();
+  expect(await focusShows()).toBe(true);
+  // ↑ on row 9 moves it to row 8's place, under the header: focus follows it there, and it shows.
+  const id = (await rows.nth(9).getAttribute('data-track-id'))!;
+  await underHead(8);
+  await rows.nth(9).getByTestId('upnext-up').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
+  await underHead(8);
+  await page.keyboard.press('Enter');
+  await expect(rows.nth(8)).toHaveAttribute('data-track-id', id);
+  await expect(rows.nth(8).getByTestId('upnext-up')).toBeFocused();
+  await expect.poll(focusShows).toBe(true);
+});
+
 test('Up next from the keyboard: focus follows a moved row, and goes to the next row after a removal', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
@@ -697,7 +737,7 @@ test('in Now Playing an Undo message sits at the bottom, and Up next scrolls cle
   await expect(rows.nth(3)).toBeVisible();
   await rows.first().getByTestId('upnext-remove').click();
   const toast = page.getByTestId('toast');
-  await expect(toast).toContainText('Removed from queue');
+  await expect(toast).toContainText('Removed from Up next');
   const t = await box(toast);
   const vh = page.viewportSize()!.height;
   expect(vh - (t.y + t.height)).toBeLessThanOrEqual(30);

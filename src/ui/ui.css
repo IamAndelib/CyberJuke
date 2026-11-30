@@ -261,6 +261,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A song waiting under Queued by you, in Up next and in every list (TrackRow): "+" before its title. */
+.row.queued .row-title::before {
+  content: '+ ';
+  color: var(--color-accent);
+}
 .row-artist {
   font-size: 13px;
   color: var(--color-fg-dim);

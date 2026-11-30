@@ -29,12 +29,12 @@ test.describe('turning it on', () => {
     await card.getByTestId('local-toggle').click();
     await expect(card.getByTestId('local-toggle')).toHaveAttribute('aria-checked', 'true');
     const state = card.getByTestId('local-folder').getByTestId('local-folder-state');
-    await expect(state).toHaveText(/^Looking… \d+ songs? so far$/);
-    await expect(state).toHaveText('6 songs');
+    await expect(state).toHaveText(/^Looking… \d+ tracks? so far$/);
+    await expect(state).toHaveText('6 tracks');
     await expect(card.getByTestId('local-folder')).toContainText('Music');
 
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toContainText('6 songs · on this phone');
+    await expect(page.getByTestId('lib-local')).toContainText('6 tracks · on this phone');
     await openLibrary(page, 'local');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await expect(page.getByTestId('screen-local').locator('.list-foot.end')).toHaveText('— end of tape —');
@@ -43,7 +43,7 @@ test.describe('turning it on', () => {
     await expect(page.getByTestId('local-list').getByTestId('track-row').first()).toContainText('Attic');
     // Albums: a grid of covers, A–Z; an album plays in track order; its artist opens the artist.
     await page.getByTestId('local-view-albums').click();
-    await expect(page.getByTestId('local-albums').getByTestId('local-album')).toHaveText(['AtticAna Tape · 2001', 'BasementZed Loop · 2009', 'Unknown album1 song']);
+    await expect(page.getByTestId('local-albums').getByTestId('local-album')).toHaveText(['AtticAna Tape · 2001', 'BasementZed Loop · 2009', 'Unknown album1 track']);
     // Read aloud whole: an album's artist, and none for the Unknown album.
     await expect(page.getByTestId('local-album').first()).toHaveAttribute('aria-label', 'Open album Attic by Ana Tape');
     await expect(page.getByTestId('local-album').last()).toHaveAttribute('aria-label', 'Open album Unknown album');
@@ -65,7 +65,7 @@ test.describe('turning it on', () => {
     await page.getByTestId('local-album-back').click();
     // Artists: A–Z with what they have, Unknown artist last; the choice is remembered.
     await page.getByTestId('local-view-artists').click();
-    await expect(page.getByTestId('local-artist')).toHaveText([/^Ana Tape1 album · 3 songs$/, /^Zed Loop1 album · 2 songs$/, /^Unknown artist1 song$/]);
+    await expect(page.getByTestId('local-artist')).toHaveText([/^Ana Tape1 album · 3 tracks$/, /^Zed Loop1 album · 2 tracks$/, /^Unknown artist1 track$/]);
     await page.reload();
     await openLibrary(page, 'local');
     await expect(page.getByTestId('local-view-artists')).toHaveAttribute('aria-checked', 'true');
@@ -81,7 +81,7 @@ test.describe('never turned on', () => {
   test('Library shows Local anyway; its [Add folder] turns local music on and its songs show', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toContainText('0 songs · on this phone');
+    await expect(page.getByTestId('lib-local')).toContainText('0 tracks · on this phone');
     await openLibrary(page, 'local');
     await expect(page.getByTestId('local-empty')).toContainText('No folders yet');
     await page.getByTestId('local-add').click();
@@ -123,7 +123,7 @@ test.describe('folders', () => {
     await page.goto('/');
     await openSettings(page);
     const card = page.getByTestId('local-card');
-    await expect(card.getByTestId('local-folder-state')).toHaveText('6 songs');
+    await expect(card.getByTestId('local-folder-state')).toHaveText('6 tracks');
     await card.getByTestId('local-add-folder').click();
     await expect(page.getByTestId('toast').last()).toHaveText('Already in Music');
     await expect(card.getByTestId('local-folder')).toHaveCount(1);
@@ -139,7 +139,7 @@ test.describe('folders', () => {
     await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 8000 });
     expect((await fake(page)).removed).toEqual([MUSIC.id]);
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toContainText('0 songs');
+    await expect(page.getByTestId('lib-local')).toContainText('0 tracks');
   });
 });
 
@@ -173,7 +173,7 @@ test.describe('a folder out of reach', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
-    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach "SD card › Albums". Its 2 songs are hidden.');
+    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach "SD card › Albums". Its 2 tracks are hidden.');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await openSettings(page);
     await expect(page.getByTestId('local-folder').nth(1)).toContainText("Can't reach this folder");
@@ -195,7 +195,7 @@ test.describe('order', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
-    await expect(page.getByTestId('local-count')).toHaveText('10 songs');
+    await expect(page.getByTestId('local-count')).toHaveText('10 tracks');
     await expect(heads(page, 'local-list')).toHaveText(['M', 'V', 'Z']);
     await page.getByTestId('local-order-newest').click();
     await expect(heads(page, 'local-list')).toHaveCount(0);
@@ -211,8 +211,10 @@ test.describe('order', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
+    await expect(page.getByTestId('local-view-songs')).toHaveText('Tracks');
     await page.getByTestId('local-view-albums').click();
     await expect(page.getByTestId('local-count')).toHaveText('4 albums');
+    await expect(page.getByTestId('local-order-songs')).toHaveText('Most tracks');
     const albums = page.getByTestId('local-album-title');
     await expect(albums).toHaveText(['Attic', 'Basement', 'Zoo', 'Unknown album']);
     await expect(heads(page, 'local-albums')).toHaveText(['A', 'B', 'Z', '?']);
@@ -314,12 +316,32 @@ test.describe('playing', () => {
     await expect(page.getByTestId('screen-artist')).toContainText('Ana Tape');
   });
 
+  test('Now Playing\u2019s "On this phone" opens Library \u2192 Local, from any tab, without changing what plays', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-play').click();
+    await expect(page.getByTestId('mini-title')).toHaveText('Music song A');
+    await page.getByTestId('tab-home').click();
+    await openNowPlaying(page);
+    const box = page.getByRole('button', { name: 'On this phone · Music: open Local in Library' });
+    await expect(box).toHaveAttribute('data-testid', 'np-local');
+    await box.click();
+    await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+    await expect(page.getByTestId('screen-local')).toBeVisible();
+    await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('mini-title')).toHaveText('Music song A');
+    // Back: Library's list, where Local is a row.
+    await androidBack(page);
+    await expect(page.getByTestId('lib-local')).toBeVisible();
+  });
+
   test('songs with no album tag are the Unknown album, last; an Unknown artist isn\u2019t a link', async ({ page }) => {
     await seedStorage(page, { 'CapacitorStorage.settings': { localMusic: true, localView: 'albums', version: 3 } });
     await page.goto('/');
     await openLibrary(page, 'local');
     await page.getByTestId('local-album').last().click();
-    await expect(page.getByTestId('screen-local-album')).toContainText('Songs with no album tag');
+    await expect(page.getByTestId('screen-local-album')).toContainText('Tracks with no album tag');
     await expect(page.getByTestId('album-artist')).toHaveCount(0);
     await page.waitForTimeout(350);
     await page.getByTestId('album-play').click();
@@ -356,15 +378,15 @@ test.describe('playing', () => {
     await expect(page.getByTestId('track-row').first()).toBeVisible();
     await setOffline(page, backend, true);
     const line = page.getByTestId('offline-banner-library');
-    await expect(line).toHaveText('[ offline ] no carrier · your local songs still play');
+    await expect(line).toHaveText('[ offline ] no carrier · your local tracks still play');
     await page.getByTestId('screen-home').locator('.row.off').first().getByTestId('track-play').click({ force: true });
-    await expect(page.getByTestId('toast').last()).toContainText('No carrier. Your local songs still play.');
+    await expect(page.getByTestId('toast').last()).toContainText('No carrier. Your local tracks still play.');
     await page.getByTestId('toast-action').click();
     await expect(page.getByTestId('screen-library')).toBeVisible();
     await expect(page.getByTestId('lib-local')).toBeVisible();
     // A Jukebox liked song saved on the phone too: both.
     await saved(page, [liked.ytId]);
-    await expect(line).toHaveText('[ offline ] no carrier · your liked and local songs still play');
+    await expect(line).toHaveText('[ offline ] no carrier · your liked and local tracks still play');
     await openLibrary(page, 'local');
     await line.click();
     await expect(page.getByTestId('screen-library')).toBeVisible();
@@ -394,6 +416,6 @@ test.describe('playing', () => {
     await expect(page.getByTestId('mini-player')).toHaveCount(0);
     expect((await fake(page)).disabled).toBe(1);
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toContainText('0 songs');
+    await expect(page.getByTestId('lib-local')).toContainText('0 tracks');
   });
 });

@@ -576,6 +576,21 @@
       ]
     },
     {
+      "name": "QB5: ↑ ↓ within the queued songs work while shuffled, and the order stays after shuffle off",
+      "list": ["a", "b", "c", "d"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y", "Z"] },
+        { "op": "setShuffle", "on": true },
+        { "op": "move", "from": 1, "to": 2 },
+        { "op": "expect", "index": 0, "upNextStartsWith": ["Y", "X", "Z"], "queuedIds": ["Y", "X", "Z"] },
+        { "op": "move", "from": 3, "to": 1 },
+        { "op": "expect", "upNextStartsWith": ["Z", "Y", "X"], "queuedIds": ["Z", "Y", "X"] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "entries": ["a", "Z", "Y", "X", "b", "c", "d"], "queuedIds": ["Z", "Y", "X"] }
+      ]
+    },
+    {
       "name": "✕ on one copy of a song twice in the queue leaves the other",
       "list": ["a", "c", "b", "c"],
       "start": 0,

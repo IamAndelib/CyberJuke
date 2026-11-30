@@ -1,11 +1,12 @@
 import { computed } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
 import { online } from '../../core/network';
 import { canStartPlayback, currentPlaysOffline, isPlaying, player, playContext } from '../../player';
 import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
 import { Icon } from '../../ui/icons';
 import { Screen } from '../../ui/components/Screen';
-import { askConfirm, nowPlayingOpen, useSearchContext } from '../../ui/nav';
+import { askConfirm, nowPlayingOpen, stationToShow, useSearchContext } from '../../ui/nav';
 import { playAll, radio } from '../../ui/playAll';
 import { plural } from '../../core/text';
 
@@ -96,9 +97,36 @@ function StationRow({ s, on }: { s: Station; on: boolean }) {
   );
 }
 
+/** Frames to wait for the closing Now Playing to let go of the tab (it stays inert a moment) before giving up. */
+const SHOW_FRAMES = 60;
+
+/** Now Playing's "On Signal Radio" asked for a station (openStation): once its row can take focus, it is scrolled to and focused. */
+function useStationToShow(): void {
+  const id = stationToShow.value;
+  useEffect(() => {
+    if (!id) return;
+    let frames = SHOW_FRAMES;
+    let raf = 0;
+    const show = () => {
+      const b = document.querySelector<HTMLElement>(`[data-station="${CSS.escape(id)}"] [data-testid="station-tune"]`);
+      if (b && !b.closest('[inert]')) {
+        b.scrollIntoView({ block: 'center' });
+        b.focus({ preventScroll: true });
+      } else if (frames-- > 0) {
+        raf = requestAnimationFrame(show);
+        return;
+      }
+      stationToShow.value = null;
+    };
+    show();
+    return () => cancelAnimationFrame(raf);
+  }, [id]);
+}
+
 /** The Radio tab: Signal Radio's stations, by band and frequency. */
 export function Radio() {
   useSearchContext({ label: 'Signal Radio', tracks: allTracks, play: playStationTrack });
+  useStationToShow();
   const on = onAir.value;
   return (
     <Screen testid="screen-radio" title="Signal Radio" subtitle="by hyphen8d" scrollKey="radio">

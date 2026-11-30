@@ -5,9 +5,11 @@
 ## [1.5.0] - 2026-11-30
 
 ### Added
-- Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from queue**, below **Add to queue**, or in its place for a song you queued. Now Playing's ⋯ offers it for the song playing, unless it is the only song in the queue; the next one then takes its place.
+- Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a song you queued. Now Playing's ⋯ offers **Remove from Up next** for the song playing, unless it is the only song in the queue; the next one then takes its place.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
+- A song waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
+- Now Playing's header (✕, "Now playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the song's title has scrolled under it, the header names the song ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 
 ### Changed
@@ -16,21 +18,21 @@
 - A song waiting under Queued by you offers **Remove from queue** in its menu instead of **Add to queue**: held in Up next, also where it is further down the list, and from its ⋯ anywhere else (Home, Search, an album…).
 - Shuffle now works the way most music apps do: turning it on puts the song playing first, then the songs you queued, and mixes the rest; turning it off goes back to the list's order at that song.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
-- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
+- A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of Up next rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
 - Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the songs you queued still play next.
 - A song you queue plays once: with **Repeat all** it doesn't come back on the next run.
-- With **Repeat all**, Up next ends with the song it goes round to ("↻ Then from the top: …"), so the last song no longer shows an empty queue.
+- With **Repeat all**, Up next ends with the song it goes round to ("↻ Then from the top: …"), so the last song no longer shows an empty Up next.
 - **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
 - Up next lists only what is next: not the songs that played, which are in **Library → Recently played**, nor the song playing, which the player above shows.
 - Offline, **Previous** goes back to the nearest saved song, from the notification and Bluetooth too, and restarts the song when there is none.
-- Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
+- Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": Up next changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
-- **Save queue as playlist** saves what Up next shows: the song playing, then every song after it in play order, all of them, not only the 50 rows Up next lists.
+- **[Save as playlist]** saves what Up next shows: the song playing, then every song after it in play order, all of them, not only the 50 rows Up next lists.
 - Library's subtitle reads "Your music": it holds your playlists and Jukebox songs, not only what's on the phone.
 - Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
 - A song's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist. On a narrow phone the genre tag is shortened first, so the name shows whole.
-- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
+- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit tracks**, a pencil for **Rename** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.
 - A song you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the song, as a tap on the page does, instead of starting a radio. Found from Library, it plays the first of your lists that holds it (Liked, then a playlist, then Local); found from Radio, its station, starting with that song.
@@ -39,19 +41,23 @@
 - Search in Library finds the songs in your playlists and your local songs too, not only Liked and Recently played.
 - While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
 - Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
-- With TalkBack, after ✕, or **Add to queue** or **Remove from queue** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
+- Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local song's opens **Library → Local**, and a station song's opens the **Radio** tab at its station. A Global song's "From Global search" is a plain line instead of a box that did nothing when tapped.
+- The app uses one word for each thing: "tracks" everywhere instead of "songs" (counts, messages, menus, Settings), "Liked" instead of "Liked songs" ("Added to Liked"), and **[Show all]** instead of **[See all]** on an artist page.
+- Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the songs you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other song in Up next, a list's, a station's or a suggestion, or the song playing from Now Playing's ⋯, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
+- With Shuffle on, the songs under Queued by you keep their ↑ ↓ in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
+- With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
-- Turning off NSFW now removes NSFW songs the app lined up anywhere ahead in the queue, not only the first 50.
+- Turning off NSFW now removes NSFW songs the app lined up anywhere ahead in Up next, not only the first 50.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
 - Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
 - On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
-- **Add to queue** tapped the moment the app reopens adds the song to the queue it reopened with. Before, it could replace that queue with just that song.
+- **Add to queue** tapped the moment the app reopens adds the song to what it reopened with. Before, it could replace all of that with just that song.
 - Offline, **Add to queue** on a song that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 
 ## [1.4.0] - 2026-11-04

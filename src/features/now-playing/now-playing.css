@@ -28,7 +28,10 @@
   border-color: var(--color-fg);
   text-shadow: none;
 }
-.np-global {
+/* Global's source: nowhere to open, so a plain caption, not a card. */
+.np-source {
+  margin: 14px var(--gutter) 6px;
+  font-size: 14px;
   color: var(--color-fg-dim);
 }
 
@@ -56,10 +59,10 @@
   content: attr(data-text);
   padding-left: var(--marquee-gap);
 }
-/* Animations off, the marquee stays still: Now Playing's title, artist and source wrap to two
-   lines instead of hiding the rest behind "…". The mini player stays one line. */
+/* Animations off, the marquee stays still: Now Playing's title and artist wrap to two lines
+   instead of hiding the rest behind "…". The mini player and the pinned header's line stay one line. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.np-title, .np-artist, .np-from) .marquee {
+  :is(.np-title, .np-artist) .marquee {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -171,10 +174,14 @@
     visibility 0s;
 }
 .np-scroll {
+  /* The pinned header's height: NpHead writes the measured one. */
+  --np-head-h: 60px;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior-y: none;
   padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  /* What gets focus or is scrolled to stops below the pinned header, not under it. */
+  scroll-padding-top: calc(var(--safe-top) + var(--np-head-h));
 }
 /* At the bottom, room for a message (Toasts.tsx) and the button back to the player under the last row (on the content: the button's dock ends the scroller). */
 .np-scroll > .upnext {
@@ -185,10 +192,31 @@
   bottom: calc(18px + var(--safe-bottom));
 }
 .np-head {
+  /* Pinned while the sheet scrolls, over the rows. */
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 8px 6px;
+  background: var(--color-bg);
+}
+/* Pinned over the rows: the top bar's line under it, drawn as a shadow so the header's height never changes. */
+.np-head.over {
+  box-shadow: 0 var(--border-w) 0 var(--color-border);
+}
+/* Above the pinned header, the status bar's inset: rows scrolling up pass under it, not through it. */
+.np::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--color-bg);
+  z-index: 3;
+  pointer-events: none;
 }
 .np-head-title {
   flex: 1;
@@ -206,6 +234,8 @@
 .np-from {
   font-size: 12px;
   color: var(--color-fg-dim);
+  /* A line even when empty (its line-height, 1.4 × 12px): the header never changes height as its line changes. */
+  min-height: 17px;
 }
 /* Offline: the offline line (ui/ui.css) as a bar across the top, like the app's own
    (app/shell.css .offline-banner), which the sheet covers. */
@@ -412,7 +442,7 @@
   margin-top: 10px;
   border-top: var(--border-w) solid var(--color-border);
 }
-/* "Queue · Shuffled · Repeat queue": the modes beside the title, small; when they don't fit
+/* "Up next · Shuffled · Repeat all": the modes beside the title, small; when they don't fit
    they move together to a line under it. The count on the right always keeps its distance. */
 .upnext .upnext-head {
   align-items: baseline;
@@ -633,10 +663,6 @@ button.lyr-line {
 .upnext-label::before {
   content: '// ';
 }
-.row.queued .row-title::before {
-  content: '+ ';
-  color: var(--color-accent);
-}
 .np-members {
   font-size: 12px;
 }
@@ -663,7 +689,7 @@ button.lyr-line {
   content: '~ ';
 }
 
-/* [Save queue as playlist]: under the Queue heading, left-aligned with it. */
+/* [Save as playlist]: under the Up next heading, left-aligned with it. */
 .upnext-save {
   display: flex;
   margin: -6px var(--gutter) 0;

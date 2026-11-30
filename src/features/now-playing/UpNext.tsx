@@ -56,6 +56,9 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
     const el = row.querySelector<HTMLButtonElement>(`[data-role="${b}"]:not(:disabled)`);
     if (el) {
       el.focus({ preventScroll: true });
+      // From the keyboard, scrolled clear of the pinned header (the scroller's scroll-padding) if it moved
+      // under it. Not after a tap: the list mustn't shift under the finger between quick taps (M2).
+      if (el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest' });
       return true;
     }
   }
@@ -109,7 +112,7 @@ function RowBody({ track }: { track: Track }) {
 }
 
 /**
- * [Save queue as playlist]: New playlist with what Up next shows, the playing song first, then every
+ * [Save as playlist]: New playlist with what Up next shows, the playing song first, then every
  * song after it in play order (the queue is the play order, shuffled or not), each once: the whole
  * rest of the queue, not only the 50 rows shown, and not the songs before the playing one (D26).
  */
@@ -119,7 +122,7 @@ function saveQueue(): void {
   const songs = s.queue.slice(Math.max(0, s.index)).filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
   askName({
     title: 'New playlist',
-    note: `With ${plural(songs.length, 'song')}`,
+    note: `With ${plural(songs.length, 'track')}`,
     confirm: 'Create',
     run: (name) => {
       const r = createPlaylist(name, songs);
@@ -133,7 +136,8 @@ function saveQueue(): void {
 const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
 
 /**
- * Removes a queue row, with Undo: back at its places by the token the remove gave (J2). The
+ * Removes an Up next row, or the playing song, with Undo: back at its places by the token the remove gave (J2). Its
+ * message says what it left: "queue" is only ever the songs you queued (Queued by you), anything else is Up next. The
  * Undo goes once a new list or another track starts, when "back where it was" no longer means
  * anything.
  */
@@ -146,9 +150,10 @@ export function removeWithUndo(it: UpItem): void {
   // Removing the playing song plays the next one, else the one before (J2), which native shows a
   // moment later: the Undo stays while either plays.
   const after = it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current;
+  const queued = it.index !== s.index && s.upNext.some((u) => u.index === it.index && u.queued);
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
-  toast('Removed from queue', undefined, {
+  toast(queued ? 'Removed from queue' : 'Removed from Up next', undefined, {
     label: 'Undo',
     // The glow starts once the song is back, so a slow restore doesn't eat into it. A ✕ that removed
     // nothing (the queue had moved on: no token) has nothing to put back, and nothing glows.
@@ -170,13 +175,13 @@ export function removeWithUndo(it: UpItem): void {
 const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value) ? ' off' : '');
 
 /**
- * Now Playing → Queue: Up next under the player, top to bottom as it plays (Spotify's Queue), each
+ * Now Playing → Up next, under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
  * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
  * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
- * its heading (a queued one within Queued by you, QB5). ✕ removes a row, and held, a row offers
- * Remove from queue (U3, J2); both offer Undo.
+ * its heading (a queued one within Queued by you, QB5; shuffled, only those). ✕ removes a row, and held, a row offers
+ * Remove from queue (Queued by you) or Remove from Up next (any other row) (U3, J2); both offer Undo.
  */
 export function UpNext() {
   const sec = upNextSections.value;
@@ -242,8 +247,8 @@ export function UpNext() {
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each section (with shuffle on the order is random, so no arrows). */}
-            {!shuffle ? (
+            {/* Reorder within each section. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep arrows. */}
+            {!shuffle || kind === 'queued' ? (
               <>
                 <button
                   class="icon-btn"
@@ -269,7 +274,7 @@ export function UpNext() {
             ) : null}
             <button
               class="icon-btn"
-              aria-label={`Remove ${it.track.title} from queue`}
+              aria-label={`Remove ${it.track.title} from ${kind === 'queued' ? 'queue' : 'Up next'}`}
               onClick={(e) => {
                 const b = e.currentTarget;
                 const to = neighbour(b.closest('li')!);
@@ -296,23 +301,23 @@ export function UpNext() {
     <section ref={root} class="upnext" data-testid="up-next">
       <div class="section-head upnext-head">
         <h3 class="section-title upnext-heading" data-testid="upnext-title">
-          Queue
+          Up next
           {(shuffle || repeat !== 'off') && (
             <>
               {' '}
               <span class="upnext-modes">
                 {shuffle && <span>· Shuffled </span>}
-                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat song' : 'Repeat queue'}</span>}
+                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat track' : 'Repeat all'}</span>}
               </span>
             </>
           )}
         </h3>
-        {total > 0 && <span class="dim small upnext-left">{upTo(total)} up next</span>}
+        {total > 0 && <span class="dim small upnext-left">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
       </div>
       {current && (
         <div class="upnext-save">
           <button class="link-btn" onClick={saveQueue} data-testid="upnext-save">
-            [Save queue as playlist]
+            [Save as playlist]
           </button>
         </div>
       )}

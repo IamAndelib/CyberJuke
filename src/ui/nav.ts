@@ -86,7 +86,7 @@ export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */
 export const menuTrack = signal<Track | null>(null);
 
-/** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: the menu offers Remove from queue for it (U3). */
+/** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: the menu offers a Remove for it: from queue under Queued by you, else from Up next (U3). */
 export const menuRow = signal<UpItem | null>(null);
 
 /** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯). */
@@ -294,6 +294,25 @@ export function openLibraryPage(kind: 'liked' | 'recent' | 'local'): void {
 /** One of the person's own playlists, on the current tab. */
 export function openUserPlaylist(id: string): void {
   pushPage({ kind: 'userPlaylist', id });
+}
+
+/** Library → Local, from anywhere (Now Playing's "On this phone"): over Library's list, so Back goes there. */
+export function openLocalList(): void {
+  closeOverlays();
+  popToRoot('library');
+  tab.value = 'library';
+  pushPage({ kind: 'local' });
+}
+
+/** The station the Radio tab scrolls to and focuses once it shows (openStation); the Radio tab clears it. */
+export const stationToShow = signal<string | null>(null);
+
+/** The Radio tab at its list, at station `id` (Now Playing's "On Signal Radio"). What plays doesn't change. */
+export function openStation(id: string): void {
+  closeOverlays();
+  popToRoot('radio');
+  tab.value = 'radio';
+  stationToShow.value = id;
 }
 
 /** A local album or artist, over Library → Local. */

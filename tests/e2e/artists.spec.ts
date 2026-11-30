@@ -52,12 +52,12 @@ test('the Artists tab lists artists; a heart adds Favorite artists, which surviv
   await expect(grid.getByTestId('artist-cell').nth(1)).toHaveAttribute('data-artist', artist);
 });
 
-test('artist page: Jukebox, Top songs, Albums, Live albums, EPs, Singles in order; See all opens the grid', async ({ page }) => {
+test('artist page: Jukebox, Top tracks, Albums, Live albums, EPs, Singles in order; Show all opens the grid', async ({ page }) => {
   const artist = await openFirstArtist(page);
   const sections = ['artist-jukebox', 'artist-top', 'artist-albums', 'artist-live', 'artist-eps', 'artist-singles'].map((id) => page.getByTestId(id));
   for (const s of sections.slice(1)) await expect(s).toBeVisible();
   for (let i = 1; i < sections.length; i++) expect(await y(sections[i - 1])).toBeLessThan(await y(sections[i]));
-  await expect(page.locator('#app .section-title')).toHaveText(['Shared on the Jukebox', 'Top songs', 'Albums', 'Live albums', 'EPs', 'Singles']);
+  await expect(page.locator('#app .section-title')).toHaveText(['Shared on the Jukebox', 'Top tracks', 'Albums', 'Live albums', 'EPs', 'Singles']);
   await expect(page.getByTestId('artist-more')).toHaveCount(0);
   await expect(page.getByTestId('screen-artist')).not.toContainText(/youtube/i);
 
@@ -86,7 +86,10 @@ test('artist page: Jukebox, Top songs, Albums, Live albums, EPs, Singles in orde
   await expect(album.locator('.topbar-sub, .album-info .dim.small').first()).toContainText('Live album');
   await page.getByTestId('album-back').click();
 
-  await page.getByTestId('artist-albums').getByTestId('see-all').click();
+  const showAll = page.getByTestId('artist-albums').getByTestId('see-all');
+  await expect(showAll).toHaveText('[Show all]');
+  await expect(showAll).toHaveAccessibleName(`Show all albums by ${artist}`);
+  await showAll.click();
   const grid = page.getByTestId('screen-releases');
   await expect(grid.locator('.topbar-title')).toHaveText('Albums');
   await expect(grid.getByTestId('release-title')).toHaveText(['A Night in Neon', 'Analog Dreams', 'Alive', 'Blue Room Sessions', 'Early Tapes', 'Glass Garden']);
@@ -310,7 +313,7 @@ test.describe('Here on an artist page', () => {
     await expect(neon.locator('.row-artist')).toHaveText(artist);
 
     await page.getByTestId('search-input').fill('moonlit');
-    await expect(page.getByTestId('here-loading')).toHaveText('Searching all songs…');
+    await expect(page.getByTestId('here-loading')).toHaveText('Searching all tracks…');
     await page.evaluate(() => (window as unknown as { __cyberjukeReleaseSongPages(): void }).__cyberjukeReleaseSongPages());
     await expect(results.getByTestId('track-title')).toHaveText(['Moonlit Rarity'], { timeout: 15_000 });
     await expect(page.getByTestId('here-loading')).toHaveCount(0);

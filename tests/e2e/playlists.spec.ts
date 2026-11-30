@@ -50,12 +50,12 @@ test('with no playlists Library says so; New playlist names one and opens it, em
   await page.getByTestId('name-ok').click();
   await expect(page.getByTestId('screen-playlist')).toBeVisible();
   await expect(page.getByTestId('pl-title')).toHaveText('Road trip');
-  await expect(page.getByTestId('pl-empty')).toContainText('No songs yet');
+  await expect(page.getByTestId('pl-empty')).toContainText('No tracks yet');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   await page.reload();
   await page.getByTestId('tab-library').click();
   await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Road trip']);
-  await expect(page.getByTestId('lib-playlist')).toContainText('0 songs');
+  await expect(page.getByTestId('lib-playlist')).toContainText('0 tracks');
 });
 
 test.describe('a playlist', () => {
@@ -67,10 +67,10 @@ test.describe('a playlist', () => {
   test('Library lists them newest first, under its lists; a row opens the page, whose songs play as "Playing from" it', async ({ page }) => {
     await page.getByTestId('tab-library').click();
     await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Night drive', 'Road trip']);
-    await expect(page.getByTestId('lib-playlist').first()).toContainText('3 songs');
+    await expect(page.getByTestId('lib-playlist').first()).toContainText('3 tracks');
     await expect(page.getByTestId('lib-new-playlist')).toBeVisible();
     await openPlaylist(page, 'Night drive');
-    await expect(page.getByTestId('pl-count')).toHaveText('Playlist · 3 songs');
+    await expect(page.getByTestId('pl-count')).toHaveText('Playlist · 3 tracks');
     await expect(titles(page)).toHaveText(['Song 1', 'Song 2', 'Song 3']);
     await page.getByTestId('pl-list').getByTestId('track-play').nth(1).click();
     await expect(page.getByTestId('mini-title')).toHaveText('Song 2');
@@ -118,6 +118,7 @@ test.describe('a playlist', () => {
   test('Edit songs moves them with ↑ ↓ and takes one out with ✕ (Undo puts it back); Done ends it, and it is kept', async ({ page }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
+    await expect(page.getByTestId('pl-edit')).toHaveText('Edit tracks');
     await page.getByTestId('pl-edit').click();
     const rows = page.getByTestId('pl-edit-row');
     await expect(rows.first().getByTestId('pl-up')).toBeDisabled();
@@ -153,7 +154,7 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-delete').click();
     const confirm = page.getByTestId('confirm-sheet');
     await expect(confirm).toContainText('Delete Late night drive?');
-    await expect(confirm).toContainText('Its 3 songs stay wherever else they are: Liked, other playlists, the Jukebox.');
+    await expect(confirm).toContainText('Its 3 tracks stay wherever else they are: Liked, other playlists, the Jukebox.');
     await page.getByTestId('confirm-ok').click();
     await expect(page.getByTestId('screen-library')).toBeVisible();
     await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Road trip']);
@@ -204,7 +205,7 @@ test.describe('a playlist', () => {
 
   test('Here searches the playlist; an empty one says how to add songs', async ({ page }) => {
     await openPlaylist(page, 'Road trip');
-    await expect(page.getByTestId('pl-empty')).toContainText('Add songs with');
+    await expect(page.getByTestId('pl-empty')).toContainText('Add tracks with');
     await page.getByTestId('playlist-back').click();
     await openLibrary(page, 'liked');
     await page.getByTestId('liked-back').click();
@@ -270,7 +271,7 @@ test.describe('adding songs', () => {
     await page.getByTestId('toast').last().getByRole('button', { name: 'Undo' }).click();
     await page.getByTestId('np-close').click();
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip0 songs/]);
+    await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip0 tracks/]);
   });
 
   test('a song’s ⋯ has Add to playlist: the sheet adds it, and then reads "Already in it" for that playlist', async ({ page }) => {
@@ -315,7 +316,7 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('name-ok')).toBeEnabled();
   });
 
-  test('Save queue as playlist saves the queue, the playing song first, with shuffle and repeat on', async ({ page }) => {
+  test('Save as playlist saves Up next, the playing song first, with shuffle and repeat on', async ({ page }) => {
     await seedStorage(page, seeded([]));
     await start(page);
     // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
@@ -325,11 +326,12 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-title')).toHaveText('Queue · Shuffled · Repeat queue');
+    await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Shuffled · Repeat all');
+    await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string } } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
-    await expect(page.getByTestId('name-sheet')).toContainText(/With \d+ songs/);
+    await expect(page.getByTestId('name-sheet')).toContainText(/With \d+ tracks/);
     await page.getByTestId('name-input').fill('Saved queue');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Saved as Saved queue');
@@ -339,7 +341,7 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save queue as playlist saves what Up next shows: the playing song and every song after it, not the ones before, nor only the 50 rows shown', async ({ page }) => {
+  test('Save as playlist saves what Up next shows: the playing song and every song after it, not the ones before, nor only the 50 rows shown', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -351,7 +353,7 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     const current = (await page.getByTestId('np-title').textContent())!.trim();
     await page.getByTestId('upnext-save').click();
-    await expect(page.getByTestId('name-sheet')).toContainText('With 198 songs');
+    await expect(page.getByTestId('name-sheet')).toContainText('With 198 tracks');
     await page.getByTestId('name-input').fill('Everything');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Saved as Everything');
@@ -361,7 +363,7 @@ test.describe('adding songs', () => {
     expect(made.tracks[0].title).toBe(current);
   });
 
-  test('Save queue as playlist keeps a shuffled queue in its play order, 60 songs in', async ({ page }) => {
+  test('Save as playlist keeps a shuffled Up next in its play order, 60 songs in', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
