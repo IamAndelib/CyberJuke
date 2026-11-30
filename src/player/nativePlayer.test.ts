@@ -26,7 +26,6 @@ const fake = vi.hoisted(() => {
       moveItem: cmd(),
       restore: cmd(),
       removeIds: cmd(),
-      playNext: cmd(),
       addToQueue: cmd(),
       addAutoplay: cmd(),
       play: cmd(),
@@ -83,26 +82,22 @@ beforeEach(() => {
   toasts.value = [];
 });
 
-describe('NativePlayer: Play next and Add to queue', () => {
-  it('each goes to its own bridge command; with nothing playing, either starts a list of those songs (Q3)', async () => {
+describe('NativePlayer: Add to queue', () => {
+  it('goes to its bridge command; with nothing playing, it starts a list of those songs (Q3)', async () => {
     const p = new NativePlayer();
     emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '' }));
-    await p.playNext([tr('B')]);
     await p.addToQueue([tr('C')]);
-    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
     expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
     const empty = new NativePlayer();
     emit('state', state({ isPlaying: false, index: -1, trackId: null, seedId: null, queueIds: [], upNextIds: [], upNextKinds: '' }));
-    await empty.playNext([tr('D'), tr('E')]);
+    await empty.addToQueue([tr('D'), tr('E')]);
     expect(fake.plugin.setQueue).toHaveBeenCalledWith(expect.objectContaining({ tracks: [toNative(tr('D')), toNative(tr('E'))], startIndex: 0 }));
-    expect(fake.plugin.playNext).toHaveBeenCalledTimes(1);
+    expect(fake.plugin.addToQueue).toHaveBeenCalledTimes(1);
   });
 
-  it("before native's first state, each goes to native, which knows whether its queue (a restored session) is empty", async () => {
+  it("before native's first state, it goes to native, which knows whether its queue (a restored session) is empty", async () => {
     const p = new NativePlayer();
-    await p.playNext([tr('B')]);
     await p.addToQueue([tr('C')]);
-    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
     expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
     expect(fake.plugin.setQueue).not.toHaveBeenCalled();
   });

@@ -62,7 +62,7 @@ import kotlin.math.roundToInt
 
 /**
  * Capacitor bridge to PlaybackService. Contract (TS side):
- *   setQueue, playNext, addToQueue, removeItem, moveItem, play, pause, seekTo, skipToNext,
+ *   setQueue, addToQueue, removeItem, moveItem, play, pause, seekTo, skipToNext,
  *   skipToPrevious, skipToIndex, setShuffle, setRepeat, setQuality, setCrossfade, setGapless, getState,
  *   setCanGoBack (Android back then comes as the `backbutton` document event),
  *   getAppInfo, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
@@ -590,15 +590,12 @@ class JukePlayerPlugin : Plugin() {
         }, ContextCompat.getMainExecutor(context))
     }
 
-    /** Play next (Q1): right after the current song. In PlaybackService, as [QueueCommands.PLAY_NEXT]. */
+    /**
+     * Add to queue (QB1, QB2): at the bottom of Queued by you, right after the current song. In PlaybackService, as
+     * [QueueCommands.ADD_TO_QUEUE].
+     */
     @PluginMethod
-    fun playNext(call: PluginCall) = addTracks(call, QueueCommands.PLAY_NEXT)
-
-    /** Add to queue (Q2): before the first upcoming autoplay song, else at the end. In PlaybackService, as [QueueCommands.ADD_TO_QUEUE]. */
-    @PluginMethod
-    fun addToQueue(call: PluginCall) = addTracks(call, QueueCommands.ADD_TO_QUEUE)
-
-    private fun addTracks(call: PluginCall, command: SessionCommand) {
+    fun addToQueue(call: PluginCall) {
         val tracks = call.getArray("tracks")
         // Validate here so bad input rejects with a clear message.
         val count = parseTracksOrReject(call, tracks)?.size ?: return
@@ -607,7 +604,7 @@ class JukePlayerPlugin : Plugin() {
             return
         }
         val args = Bundle().apply { putString(QueueCommands.ARG_TRACKS, tracks.toString()) }
-        withController(call) { c -> sendCommand(call, c, command, args) }
+        withController(call) { c -> sendCommand(call, c, QueueCommands.ADD_TO_QUEUE, args) }
     }
 
     /** `removeItem({ index, expectId? })` -> `{ removal }`: done in the service, which checks `expectId` (K2). */

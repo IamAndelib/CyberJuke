@@ -231,26 +231,15 @@ async function queue(page: Page, i: number, item = 'menu-add-queue') {
   await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
 }
 
-test('⋯ → Play next puts the song right after the playing one; a second plays first (Q1)', async ({ page }) => {
+test('⋯ offers Add to queue first, and no Play next: Add to queue is the one way to queue a song (QB8)', async ({ page }) => {
   await start(page);
-  const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
-  // Play next sits above Add to queue.
   await page.locator('[data-testid="track-more"]:visible').nth(5).click();
-  const items = page.getByTestId('track-menu').locator('.sheet-item');
-  await expect(items.nth(0)).toHaveAttribute('data-testid', 'menu-play-next');
-  await expect(items.nth(1)).toHaveAttribute('data-testid', 'menu-add-queue');
-  await page.locator('.sheet-cancel button').click();
-  await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
-  await queue(page, 5, 'menu-play-next');
-  await expect(page.getByTestId('toast').last()).toHaveText('Plays next');
-  await queue(page, 6, 'menu-play-next');
-  await openNowPlaying(page);
-  const rows = page.getByTestId('upnext-row');
-  await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[6]);
-  await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[5]);
-  expect((await playerCalls(page)).filter((c) => c[0] === 'playNext')).toEqual([['playNext', [expect.any(String)]], ['playNext', [expect.any(String)]]]);
+  const menu = page.getByTestId('track-menu');
+  await expect(menu.locator('.sheet-item').first()).toHaveAttribute('data-testid', 'menu-add-queue');
+  await expect(menu.getByTestId('menu-play-next')).toHaveCount(0);
+  await expect(menu).not.toContainText('Play next');
 });
 
 test('⋯ → Add to queue puts songs under "Queued by you", right after the playing one, first in, first out; shuffle leaves them next (QB1, QB3, QB6)', async ({ page }) => {

@@ -197,13 +197,9 @@ export interface Player {
   /** Remove every item with one of these ids (signing out: members-only tracks, K5); with `autoOnly`, only the autoplay ones. */
   removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void>;
   /**
-   * "Play next" (Q1): right after the playing song, so several in a row play last-first; an upcoming
-   * autoplay song moves there and becomes a list song, any other song is copied. With nothing playing, plays them (Q3).
-   */
-  playNext(tracks: Track[]): Promise<void>;
-  /**
-   * "Add to queue" (Q2): before the first upcoming autoplay song, else at the end; an upcoming
-   * autoplay song moves there and becomes a list song. With nothing playing, plays them (Q3).
+   * "Add to queue" (QB1, QB2), the one way to queue a song (QB8): at the bottom of Queued by you, after the
+   * playing song and the songs queued before, in their order; a song already ahead moves there. With nothing
+   * playing, plays them (Q3).
    */
   addToQueue(tracks: Track[]): Promise<void>;
   /**
@@ -244,7 +240,7 @@ export interface NetStatus {
   lastLimit?: { at: number; reason: string; surface: 'playback' | 'music' };
 }
 
-/** Nothing loaded, as far as is known: Play next and Add to queue then start a list (Q3). */
+/** Nothing loaded, as far as is known: Add to queue then starts a list (Q3). */
 export function isEmpty(s: Pick<PlayerState, 'index' | 'synced'>): boolean {
   return s.synced && s.index < 0;
 }

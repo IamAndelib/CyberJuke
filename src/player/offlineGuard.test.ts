@@ -26,7 +26,6 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     move: cmd(),
     remove: vi.fn((..._a: unknown[]): Promise<number> => Promise.resolve(0)),
     removeIds: cmd(),
-    playNext: cmd(),
     addToQueue: cmd(),
     restore: cmd(),
     addAutoplay: cmd(),
@@ -197,34 +196,30 @@ describe('offlineGuard', () => {
     expect(inner.playList).not.toHaveBeenCalled();
   });
 
-  it('offline with nothing loaded, Play next and Add to queue start a list (Q3): its saved songs only; Undo is a queue edit and goes through', async () => {
+  it('offline with nothing loaded, Add to queue starts a list (Q3): its saved songs only; Undo is a queue edit and goes through', async () => {
     const [a, b] = ['a', 'b'].map(t);
-    for (const add of ['playNext', 'addToQueue'] as const) {
-      const { inner, p, refused, offline } = setup({}, [b.ytId]);
-      offline();
-      await p[add]([a]);
-      expect(refused).toHaveBeenCalledTimes(1);
-      expect(refused).toHaveBeenLastCalledWith('offline');
-      // Saved, it plays (the saved songs of what was added, from the first).
-      await p[add]([b, a]);
-      expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
-      expect(inner[add]).not.toHaveBeenCalled();
-      await p.restore(3);
-      expect(inner.restore).toHaveBeenCalledWith(3);
-    }
+    const { inner, p, refused, offline } = setup({}, [b.ytId]);
+    offline();
+    await p.addToQueue([a]);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(refused).toHaveBeenLastCalledWith('offline');
+    // Saved, it plays (the saved songs of what was added, from the first).
+    await p.addToQueue([b, a]);
+    expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
+    expect(inner.addToQueue).not.toHaveBeenCalled();
+    await p.restore(3);
+    expect(inner.restore).toHaveBeenCalledWith(3);
   });
 
-  it("before the player has its first state (native, reopened on a restored session), Play next and Add to queue go to it, online or offline (a saved song)", async () => {
+  it("before the player has its first state (native, reopened on a restored session), Add to queue goes to it, online or offline (a saved song)", async () => {
     const [a, b] = ['a', 'b'].map(t);
-    for (const add of ['playNext', 'addToQueue'] as const) {
-      const { inner, p, refused, offline } = setup({ synced: false }, [a.ytId]);
-      await p[add]([b]);
-      offline();
-      await p[add]([a]);
-      expect(inner[add]).toHaveBeenCalledTimes(2);
-      expect(inner.playList).not.toHaveBeenCalled();
-      expect(refused).not.toHaveBeenCalled();
-    }
+    const { inner, p, refused, offline } = setup({ synced: false }, [a.ytId]);
+    await p.addToQueue([b]);
+    offline();
+    await p.addToQueue([a]);
+    expect(inner.addToQueue).toHaveBeenCalledTimes(2);
+    expect(inner.playList).not.toHaveBeenCalled();
+    expect(refused).not.toHaveBeenCalled();
   });
 
   it('offline with something loaded, Add to queue adds only its saved songs and refuses as a list does when none is (D3, QB8)', async () => {

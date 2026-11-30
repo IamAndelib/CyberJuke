@@ -483,21 +483,12 @@ export class WebPlayer implements Player {
     await this.edit(() => this.q.removeIds(new Set(ids), opts?.autoOnly));
   }
 
-  playNext(tracks: Track[]): Promise<void> {
-    return this.add('playNext', tracks);
-  }
-
-  addToQueue(tracks: Track[]): Promise<void> {
-    return this.add('addToQueue', tracks);
-  }
-
-  /** Play next or Add to queue: into an empty queue, a new list of those songs that plays (Q3). */
-  private async add(how: 'playNext' | 'addToQueue', tracks: Track[]): Promise<void> {
+  /** Add to queue: into an empty queue, a new list of those songs that plays (Q3). */
+  async addToQueue(tracks: Track[]): Promise<void> {
     if (!tracks.length) return;
     if (!this.q.current) return this.playList(tracks, 0);
     // e2e: record what the native plugin would receive.
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push([how, tracks.map((t) => t.id)]);
-    // Task 5.2 removes Play next: until then it queues as Add to queue does (QB8).
+    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['addToQueue', tracks.map((t) => t.id)]);
     this.q.addToQueue(tracks);
     this.publish();
   }

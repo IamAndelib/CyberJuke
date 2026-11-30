@@ -57,7 +57,7 @@ class QueueOrderTest {
             val rnd = Random(seed)
             val n = rnd.nextInt(1, 400)
             val shuffled = (0 until n).shuffled(rnd).toIntArray()
-            // A list that mostly kept its order: a few songs moved, as ↑ ↓ and Play next do.
+            // A list that mostly kept its order: a few songs moved, as ↑ ↓ and Add to queue do.
             val nearly = (0 until n).toMutableList().apply { repeat(3) { add(rnd.nextInt(size), removeAt(rnd.nextInt(size))) } }.toIntArray()
             for (target in listOf(shuffled, nearly)) {
                 assertEquals("seed $seed", selectionMoves(target), QueueOrder.moves(target))

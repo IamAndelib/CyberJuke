@@ -7,10 +7,10 @@
  *    one isn't saved, 'unsaved' for a liked song, 'offline' for anything else;
  *  - Next while a saved song is ahead (native goes to it, past the unsaved ones: OfflineNext.kt),
  *    Previous and a tap in Up next only onto a saved song ('unsaved' for a liked one);
- *  - with nothing loaded, Play next and Add to queue start a list (the players do), so the list rule
- *    (not before native's first state: they go to it, a queue edit, as its queue may be a restored session);
- *  - with something loaded (or before native's first state), Play next and Add to queue only of its saved
- *    songs; with none saved it is refused as a list is (D3, which QB8 moved to Add to queue);
+ *  - with nothing loaded, Add to queue starts a list (the players do), so the list rule (not before
+ *    native's first state: it goes to it, a queue edit, as its queue may be a restored session);
+ *  - with something loaded (or before native's first state), Add to queue only of its saved songs;
+ *    with none saved it is refused as a list is (D3, which QB8 moved to Add to queue);
  *  - resuming the current track (Play, or the play/pause button while paused) only when it plays
  *    offline ([playsOffline]): saved, or with audio loaded ahead (native plays from its buffer
  *    and says "Signal lost…" if that runs out). The track the app reopens on has none loaded:
@@ -87,21 +87,19 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     if (q) return p.playList(q.tracks, q.start, ctx, opts);
     return refused(why(tracks[start]));
   };
-  /** With nothing loaded, a list (Q3); else, offline, only the saved songs, or refused as a list is (D3). */
-  const add = (send: (tracks: Track[]) => Promise<void>) => (tracks: Track[]) => {
-    if (isEmpty(p.state.peek())) return playList(tracks, 0);
-    if (o.online()) return send(tracks);
-    const some = savedTracks(tracks, o.saved());
-    return some.length ? send(some) : refused(why(tracks[0]));
-  };
   return {
     ...p,
     play: () => resume(() => p.play()),
     // Playing (or waiting for the network to resume), it pauses: always.
     toggle: () => (wantsPlay(p.state.peek()) ? p.toggle() : resume(() => p.toggle())),
     playList,
-    playNext: add((tracks) => p.playNext(tracks)),
-    addToQueue: add((tracks) => p.addToQueue(tracks)),
+    // With nothing loaded, a list (Q3); else, offline, only the saved songs, or refused as a list is (D3).
+    addToQueue: (tracks) => {
+      if (isEmpty(p.state.peek())) return playList(tracks, 0);
+      if (o.online()) return p.addToQueue(tracks);
+      const some = savedTracks(tracks, o.saved());
+      return some.length ? p.addToQueue(some) : refused(why(tracks[0]));
+    },
     next: () => {
       const s = p.state.peek();
       return o.online() || savedAhead(s, o.saved()) ? p.next() : refused(why(s.upNext[0]?.track));

@@ -798,15 +798,15 @@ export function ArtistChooser() {
 // ---- Track ⋯ menu ------------------------------------------------------------------
 
 /**
- * Play next (Q1) or Add to queue (Q2), and the toast for it; with nothing loaded it starts the song (Q3), unless
- * that was refused (offline: the refusal says why). Before native's first state, its queue may be a restored
- * session (isEmpty is false): the song is queued there, not played.
+ * Add to queue (QB1), and the toast for it; with nothing loaded it starts the song (Q3), unless that was refused
+ * (offline: the refusal says why). Before native's first state, its queue may be a restored session (isEmpty is
+ * false): the song is queued there, not played.
  */
-export function queueTrack(t: Track, how: 'playNext' | 'addToQueue', said: string): void {
+export function queueTrack(t: Track): void {
   const empty = isEmpty(player.state.peek());
-  // Said first, so a refusal (offline, Play next of an unsaved song) replaces it with why.
-  if (!empty) toast(said);
-  const added = player[how]([t]);
+  // Said first, so a refusal (offline, an unsaved song, D3) replaces it with why.
+  if (!empty) toast('Added to queue');
+  const added = player.addToQueue([t]);
   if (empty) void added.then(() => player.state.peek().current && toast('Playing'));
 }
 
@@ -819,7 +819,7 @@ export function TrackMenu() {
   const fav = useLiked(t?.id);
   // A track still being looked up (nothing to play yet) can't be queued, shared or liked.
   const known = hasAudio(t);
-  // A local song has nothing to share or open elsewhere: Play next, Add to queue, Add to playlist and Like.
+  // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
   // Held on a row of Now Playing's Up next (U3): Remove from queue too, for that row as the queue
   // has it now, the playing one's too (J2) unless it is the only song (D14: the queue isn't emptied
@@ -838,8 +838,8 @@ export function TrackMenu() {
   useEffect(() => {
     if (open && held && !row) close();
   });
-  const add = (how: 'playNext' | 'addToQueue', said: string) => {
-    if (t) queueTrack(t, how, said);
+  const add = () => {
+    if (t) queueTrack(t);
     close();
   };
   return (
@@ -855,10 +855,7 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
-            <button class="sheet-item" onClick={() => add('playNext', 'Plays next')} disabled={!known} data-testid="menu-play-next">
-              <Icon name="playNext" size={20} /> Play next
-            </button>
-            <button class="sheet-item" onClick={() => add('addToQueue', 'Added to queue')} disabled={!known} data-testid="menu-add-queue">
+            <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
               <Icon name="addQueue" size={20} /> Add to queue
             </button>
             {row && rest.length > 0 && (

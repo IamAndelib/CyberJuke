@@ -1168,20 +1168,13 @@ class PlaybackService : MediaSessionService() {
         if (rung != before) Log.i(TAG, "Auto quality: rung ${before + 1} -> ${rung + 1}")
     }
 
-    // ---- Play next (Q1) and Add to queue (Q2) -------------------------------------------------
+    // ---- Add to queue (QB1, QB2) ----------------------------------------------------------------
 
     /**
-     * During a fade, after the track fading in: it takes over first (NativeQueue's settle). With
-     * nothing playing, a new list of [items] (Q3): unshuffled, mode list, autoplay following the first.
+     * At the bottom of Queued by you. During a fade, after the track fading in: it takes over first
+     * (NativeQueue's settle). With nothing playing, a new list of [items] (Q3): unshuffled, mode list,
+     * autoplay following the first.
      */
-    private fun playNext(p: ExoPlayer, items: List<MediaItem>) {
-        if (p.mediaItemCount == 0) return setList(p, items, 0, 0L, "", "list", shuffle = false)
-        // Task 5.2 removes Play next: until then it queues as Add to queue does (QB8).
-        val at = queue.addToQueue(items)
-        Log.i(TAG, "playNext: ${items.size} item(s) at $at")
-    }
-
-    /** As [playNext]. */
     private fun addToQueue(p: ExoPlayer, items: List<MediaItem>) {
         if (p.mediaItemCount == 0) return setList(p, items, 0, 0L, "", "list", shuffle = false)
         val at = queue.addToQueue(items)
@@ -1884,7 +1877,6 @@ class PlaybackService : MediaSessionService() {
             }
             try {
                 when (action) {
-                    QueueCommands.ACTION_PLAY_NEXT -> playNext(p, tracks() ?: return bad)
                     QueueCommands.ACTION_ADD_TO_QUEUE -> addToQueue(p, tracks() ?: return bad)
                     QueueCommands.ACTION_SET_LIST -> setList(
                         p,
