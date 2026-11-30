@@ -17,6 +17,8 @@ Status: built in #168–#173 and the 1.5.0 release fixes; ships in 1.5.0.
 
 **Spec:** `docs/superpowers/specs/2026-11-22-youtube-music-player-design.md`. Rule ids S1–S2, SH1–SH3, Q1–Q3, J1–J3, R1–R4, A1–A3, P1–P2 and U1–U3 are cited below.
 
+U1 (Up next as one list, in its own sheet) is superseded by the design's D18 (2026-11-30): Up next is back inside Now Playing as in #169. U2 and U3 stand.
+
 **Background:** the Metrolist sources and algorithms in `research_notes/YouTube Music queue behaviour/metrolist_algorithms.md`, which has links at commit `423bc68f`. Fetch a source file with `gh api repos/MetrolistGroup/Metrolist/contents/<path>?ref=423bc68f69dbb505d2139c9b09a3ba76026d1457 -H 'Accept: application/vnd.github.raw'`. Also read `reports/Fixes since v1.4.0.md` and `reports/YouTube Music queue behaviour.md`. All three are untracked, in the repo root.
 
 ## Global Constraints
@@ -581,6 +583,8 @@ Runs on `claude/play-next` (PR #170) after the fix wave. It covers two of the ma
 ## Phase 4 · PR 5 `claude/flat-up-next`: Up next as one list
 
 ### Task 4.1: The flat Up next (U1, U2)
+
+Superseded by the design's D18 (2026-11-30): built in #171, then taken back out; Up next is inside Now Playing again, as in #169.
 
 **From the maintainer's Preview feedback (2026-11-29), part of this task:**
 - **F1.** The Autoplay row says just **Autoplay**: no "· similar to <song>". Now Playing's "Playing from" line while an autoplay song plays also says just "Autoplay". Shorten `autoplayLabel` everywhere, and delete its station and "More random picks" branches, which only 1.4.0-restored sessions reach now.

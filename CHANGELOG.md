@@ -7,12 +7,11 @@
 ### Added
 - **Play next** in a song's ⋯ menu, above **Add to queue**, puts the song right after the one playing; songs you play next one after another play the last one first. With nothing playing, it plays the song.
 - Press and hold any song in Up next, a suggestion, one already played or the one playing too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**, unless it is the only song in the queue. Removing the song playing lets the next one take its place.
-- In a long Up next, an arrow button (like back to top) appears once you've scrolled down past the song playing; tap it to jump back up to it.
+- In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 
 ### Changed
-- Up next has a sheet of its own: **Up next**, below the player's controls, opens it at the song playing, with the songs that played above it, dimmed, and what's next below. Now Playing shows just the player.
-- Up next is one list: no more Played fold or "Queued by you" and "Next from" headings, and its heading no longer says "· Shuffled · Repeat". For a list such as an album or a playlist, an **Autoplay** row, with the same switch as Settings → Autoplay, comes after its last song, with the suggestions below it; a list longer than the 50 songs Up next shows ends with "…and N more" until its end is in view. ↑ and ↓ work while shuffled too, and a tap further down plays that song; the ones before it count as played.
+- A tap further down Up next plays that song; the ones before it count as played.
 - **Add to queue** puts the song after the rest of the list you're playing, before the suggestions, instead of next; to hear a song next, use **Play next**. A suggestion you add or play next joins your list.
 - Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song. Songs you play next or add to the queue while shuffled keep their place: next, or before the suggestions.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
@@ -29,7 +28,7 @@
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
-- After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay your list's, above the Autoplay row, instead of turning into suggestions.
+- After you tap a suggestion in Up next and go back with **Previous**, your list's songs stay under their own heading instead of under Autoplay. When suggestions and your list's songs take turns, each gets its heading again.
 - Turning off NSFW now removes NSFW songs the app lined up anywhere ahead in the queue, not only the first 50.
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.

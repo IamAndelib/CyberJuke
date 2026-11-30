@@ -48,7 +48,7 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
   await start(page);
   await page.getByTestId('track-play').first().click();
   await page.getByTestId('mini-open').click();
-  await expect(page.getByTestId('np-title')).toBeVisible();
+  await expect(page.getByTestId('upnext-row').first()).toBeVisible();
   const time = page.getByTestId('time-pos');
   const t1 = await time.textContent();
   await expect(time).not.toHaveText(t1!);
@@ -69,13 +69,13 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
   expect(total / secs, 'component renders per second').toBeLessThan(5);
 });
 
-/** With Up next open, a song played above the one playing, the clock ticking leaves the queue alone (it read the player's state). */
-test('playback with Up next open re-renders the clock, not the queue', async ({ page }) => {
+/** With Played open too, the clock ticking leaves the queue alone (it read the player's state). */
+test('playback with Played open re-renders the clock, not the queue', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await page.getByTestId('mini-open').click();
   await page.getByTestId('np-next').click();
-  await page.getByTestId('np-upnext').click();
+  await page.getByTestId('upnext-played-fold').click();
   await expect(page.getByTestId('upnext-played')).toHaveCount(1);
   const time = page.getByTestId('time-pos');
   const t1 = await time.textContent();
@@ -87,15 +87,6 @@ test('playback with Up next open re-renders the clock, not the queue', async ({ 
   }
   const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
   expect(counts.UpNext ?? 0).toBe(0);
-  // Pause and play (Now Playing's button, under the sheet): only the playing row's badge changes, not the ~100 rows.
-  const toggle = page.getByTestId('np-toggle');
-  for (const label of ['Play', 'Pause']) {
-    await toggle.evaluate((b) => (b as HTMLElement).click());
-    await expect(toggle).toHaveAttribute('aria-label', label);
-  }
-  await expect(page.getByTestId('upnext-current').locator('.bars')).toBeVisible();
-  const after = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
-  expect(after.UpNext ?? 0, 'Up next renders on pause and play').toBe(0);
 });
 
 /**

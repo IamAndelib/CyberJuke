@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, openNowPlaying, openUpNext, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
@@ -76,9 +76,7 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   // No post to open, no genre page for a callsign.
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
-  await openUpNext(page);
-  await expect(page.getByTestId('upnext-title')).toHaveText('Playing from Signal Radio · CIPHER');
-  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from: Signal Radio · CIPHER');
   await page.getByTestId('np-close').click();
 
   // The info button: the station's description and size, and Tune in.
@@ -110,10 +108,9 @@ test('a station plays on past its rounds, and its tracks are kept like any other
   expect((await queueState(page)).list).toHaveLength(31);
   // Past both of them but the last few: another round comes.
   await playOn(page, 60 * (FAKE_TRACK_MS + 200));
-  // The station's later rounds are its own songs, as its first (S2): no Autoplay row.
+  // The station's later rounds are its own songs, as its first (S2): no Autoplay heading.
   await expect(page.getByTestId('np-from')).toHaveText('Playing from Signal Radio · THE CRYPT');
-  await openUpNext(page);
-  await expect(page.getByTestId('upnext-autoplay')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   const q = await queueState(page);
   expect(q.list).toHaveLength(96 - 61);
   expect(q.autoplay).toEqual([]);
@@ -121,7 +118,6 @@ test('a station plays on past its rounds, and its tracks are kept like any other
   expect([...q.list, ...q.autoplay].every((t) => t.id.startsWith('sig:the-crypt:'))).toBe(true);
   const now = q.current!.title;
   expect(titlesOf('the-crypt')).toContain(now);
-  await page.keyboard.press('Escape');
   await page.getByTestId('np-close').click();
 
   // Played station tracks come back after a reload with their titles (Recently played).
@@ -140,22 +136,21 @@ test("a station's next round loads with Autoplay off, and turning Autoplay off l
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await openRadio(page);
   await tune(page, 'slow-orbit');
-  await openUpNext(page);
+  await openNowPlaying(page);
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(rows).toHaveCount(31);
   // A tap 27 songs on leaves 4 of the round: its next one (32 more) follows, as with Autoplay on.
   await rows.nth(26).locator('.row-main').click();
   await expect(rows).toHaveCount(4 + 32);
-  await expect(page.getByTestId('upnext-autoplay')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   // Turning Autoplay on and off again while a station plays leaves its rounds alone.
-  await page.keyboard.press('Escape');
   await page.getByTestId('np-close').click();
   await openSettings(page);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await openUpNext(page);
+  await openNowPlaying(page);
   await expect(rows).toHaveCount(4 + 32);
 });
 
@@ -186,10 +181,7 @@ test("a station's track played from another list is just a track there: with Aut
     return { queue: q.queue.length, current: q.current?.title };
   }, 1000);
   expect(held).toEqual({ queue: 2, current: first });
-  // A list: its Autoplay row is there, off, with nothing under it.
-  await openUpNext(page);
-  await expect(page.getByTestId('upnext-autoplay-toggle')).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
 });
 
 test('offline the stations dim like any track that cannot play, and a tap says why; the one on air stays bright', async ({ page, backend }) => {

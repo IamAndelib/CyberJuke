@@ -1,6 +1,6 @@
 import { AUTH_USER, expect, MEMBERS_POSTS, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { closeUpNext, nextFrame, openNowPlaying, openSettings, openUpNext, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary } from '../helpers';
+import { nextFrame, openNowPlaying, openSettings, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary } from '../helpers';
 
 /**
  * Phone-size screenshots of every screen, written to test-results/screenshots/ (a CI
@@ -100,11 +100,11 @@ test('every screen (dark)', async ({ page }) => {
   await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Play');
   await shot(page, '04b-now-playing-paused');
   await page.getByTestId('np-toggle').click();
-  await openUpNext(page);
+  await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await settle(page);
   await shot(page, '05-now-playing-up-next');
-  await closeUpNext(page);
   await setLyricsMode(page, 'greek');
+  await page.getByTestId('now-playing').locator('.np-scroll').evaluate((el) => el.scrollTo(0, 0));
   await page.getByTestId('np-lyrics-toggle').click();
   await expect(page.getByTestId('np-lyrics')).not.toHaveAttribute('data-kind', 'loading');
   await settle(page);
@@ -330,30 +330,6 @@ for (const theme of THEMES) {
   });
 }
 
-// Up next with songs played, the song playing, the list's next songs, the Autoplay row and suggestions.
-for (const theme of THEMES) {
-  for (const width of [360, 412]) {
-    test(`Up next (${theme}, ${width}px)`, async ({ page }) => {
-      await open(page, theme, width);
-      await page.getByTestId('tab-genres').click();
-      await page.getByTestId('genre-tile').nth(5).click();
-      await page.locator('[data-testid="genre-play-all"]:visible').click();
-      await openNowPlaying(page);
-      for (let k = 0; k < 2; k++) await page.getByTestId('np-next').click();
-      const auto = page.locator('[data-testid="upnext-row"][data-section="autoplay"]');
-      await openUpNext(page);
-      await expect(auto.first()).toBeAttached();
-      // Opened at the playing song; up a little, so the two played above it show too.
-      await page.getByTestId('up-next').evaluate((el) => el.scrollBy(0, -120));
-      await settle(page);
-      await shot(page, `up-next-${theme}-${width}`);
-      await page.getByTestId('upnext-autoplay').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-      await settle(page);
-      await shot(page, `up-next-autoplay-${theme}-${width}`);
-    });
-  }
-}
-
 test('narrow phone (360px): search, artist page, Now Playing, settings', async ({ page }) => {
   await open(page, 'dark', 360);
   await page.getByTestId('track-play').first().click();
@@ -396,7 +372,8 @@ for (const theme of THEMES) {
       await settle(page);
       await shot(page, `radio-info-${theme}`);
       await page.getByTestId('confirm-cancel').click();
-      await openUpNext(page);
+      await openNowPlaying(page);
+      await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await settle(page);
       await shot(page, `radio-now-playing-${theme}`);
     });
@@ -551,7 +528,7 @@ test.describe('playlists', () => {
         await settle(page);
         await shot(page, `playlist-add-${tag}`);
         await page.getByTestId('add-to-playlist').getByRole('button', { name: /cancel/i }).click();
-        await openUpNext(page);
+        await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
         await settle(page);
         await shot(page, `playlist-queue-${tag}`);
       });

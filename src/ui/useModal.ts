@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { holdInert, isHeldInert, releaseInert } from './inert';
 
-/** What sits behind a sheet: the app and, when they are up, Now Playing and its Up next. */
-const BEHIND = '.app, .np, .upnext-wrap';
+/** What sits behind a sheet: the app and, when it is up, Now Playing. */
+const BEHIND = '.app, .np';
 
 /**
  * A sheet that is modal for real while [open]:
  * - what's behind it is inert (no taps, no focus, no scrolling it from under the sheet);
  * - focus moves to its first control (or the one marked `data-autofocus`), and back to whatever
- *   had it when it closes (or, if that has gone, to its sheet's `data-autofocus` or the first
- *   control on its page or sheet), as soon as that is no longer inert (the app behind Now Playing
- *   stops being inert a moment after the sheet starts closing);
+ *   had it when it closes (or, if that has gone, to its sheet's `data-autofocus` or `data-refocus`,
+ *   or the first control on its page or sheet), as soon as that is no longer inert (the app behind
+ *   Now Playing stops being inert a moment after the sheet starts closing);
  * - it only takes pan gestures itself when its content is taller than it (`scrolls`), so
  *   a drag on a short sheet can't hand the scroll to the page behind (Android WebView).
  */
@@ -51,8 +51,8 @@ const FOCUS_BACK_FRAMES = 20;
  * isn't inert, unless the user has put focus somewhere else meanwhile.
  */
 function giveFocusBack(sheet: HTMLElement | null, before: HTMLElement | null, page: HTMLElement | null, frames = FOCUS_BACK_FRAMES): void {
-  // In a sheet, its own place for focus first (Up next: the playing row).
-  const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
+  // In a sheet, its own place for focus first (Now Playing: the playing row, not Close player).
+  const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus], [data-refocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
   const target = before?.isConnected ? before : page?.isConnected ? first(page) : null;
   if (!target) return;
   const now = document.activeElement;

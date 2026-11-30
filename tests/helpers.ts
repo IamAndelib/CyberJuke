@@ -29,11 +29,11 @@ export const requestsFor = (backend: { queries: { limit?: number; where?: unknow
  * further down plays it but keeps what it jumps over, so it doesn't get there.)
  */
 export async function toListEnd(page: Page): Promise<void> {
-  const ahead = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: unknown[] } }).__cyberjukeQueue().list.length);
-  // Each Next leaves one song fewer ahead (by the queue, not the title: two songs can share one).
-  for (let n = await ahead(); n > 0; n = await ahead()) {
+  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  // Each Next leaves one row fewer ahead (by the rows, not the title: two songs can share one).
+  for (let n = await rows.count(); n > 0; n = await rows.count()) {
     await page.getByTestId('np-next').click();
-    await expect.poll(ahead).toBe(n - 1);
+    await expect(rows).toHaveCount(n - 1);
   }
 }
 
@@ -98,19 +98,6 @@ export async function openNowPlaying(page: Page): Promise<void> {
   const np = page.getByTestId('now-playing');
   await expect(np).toHaveClass(/open/);
   await expect.poll(() => np.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
-}
-
-/** Now Playing's Up next sheet, open (Now Playing first, if it isn't). */
-export async function openUpNext(page: Page): Promise<void> {
-  if (!(await page.getByTestId('now-playing').evaluate((el) => el.classList.contains('open')))) await openNowPlaying(page);
-  await page.getByTestId('np-upnext').click();
-  await expect(page.getByTestId('upnext-sheet')).toBeVisible();
-}
-
-/** Closes the Up next sheet (its ✕), back to Now Playing. */
-export async function closeUpNext(page: Page): Promise<void> {
-  await page.getByTestId('upnext-close').click();
-  await expect(page.getByTestId('upnext-sheet')).toBeHidden();
 }
 
 /** Calls the fake JukeMusic plugin received (and shares). */
@@ -330,18 +317,16 @@ export async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `test-results/screenshots/${name}.png` });
 }
 
-/** The Library tab at its own list: a tap on the tab again goes back to it from a page. */
-export async function openLibraryTab(page: Page): Promise<void> {
+/**
+ * Library → one of its lists, as its own page: the Library tab at its list (a tap on the tab
+ * again goes back to it from a page), then that list's row.
+ */
+export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local'): Promise<void> {
   const tab = page.getByTestId('tab-library');
   await tab.click();
-  if (!(await page.getByTestId('lib-liked').isVisible())) await tab.click();
-  await expect(page.getByTestId('lib-liked')).toBeVisible();
-}
-
-/** Library → one of its lists, as its own page: the Library tab at its list, then that list's row. */
-export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local'): Promise<void> {
-  await openLibraryTab(page);
-  await page.getByTestId(`lib-${which}`).click();
+  const row = page.getByTestId(`lib-${which}`);
+  if (!(await row.isVisible())) await tab.click();
+  await row.click();
   await expect(page.getByTestId(`screen-${which}`)).toBeVisible();
   // A tap where the row was, this soon after it opened the page, is the double tap's second
   // half, and is ignored (nav.ts OPEN_GUARD_MS): the test's next tap is a new one.

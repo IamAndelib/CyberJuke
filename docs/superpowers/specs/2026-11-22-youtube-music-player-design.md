@@ -101,6 +101,7 @@ History is `entries[0 until current]`; there is no separate heard set.
 - J3. **↑ ↓ move a row** within the upcoming rows, shuffled or not.
   - Unshuffled, `original` becomes the new `entries`.
   - Shuffled, the move is lost on shuffle off.
+  - D18 (2026-11-30) brought back #169's rule: while shuffled, Up next shows no ↑ ↓, only ✕.
 
 **Repeat**
 - R1. **The button.**
@@ -113,7 +114,7 @@ History is `entries[0 until current]`; there is no separate heard set.
 
 **Autoplay and loading more** (Metrolist `shouldAutoLoadMore`, simplified to one tag)
 - A1. **Lists, with the Autoplay setting on and repeat off.**
-  - A batch of 25 suggestions loads as soon as the list starts. They show below the Autoplay row, as Metrolist bootstraps its suggestions.
+  - A batch of 25 suggestions loads as soon as the list starts. They show under the Autoplay heading, as Metrolist bootstraps its suggestions.
   - Another batch loads when fewer than 10 suggestions are left ahead.
   - Jukebox suggestions come from the cached catalog; a Global song's suggestions are its radio.
 - A2. **Endless queues, with repeat off:** the next 25 list songs (the radio, the station's next round, more random songs) load when 5 or fewer songs are left after the playing one (InnerTune).
@@ -125,6 +126,8 @@ History is `entries[0 until current]`; there is no separate heard set.
 - P2. With repeat off and nothing more to load, playback stops on the last song.
 
 **Up next** (YouTube Music's flat list)
+
+D18 (2026-11-30): after trying the Up next sheet on the phone, the maintainer wants Up next back as it was in #169: inside Now Playing, with the Played fold, the "Next from" and Autoplay headings, the count and the "Now playing" label; with shuffle on, Up next shows no ↑ ↓ again, as in #169. U1 no longer applies; U2 and U3 stand. D4–D12 and D16 no longer apply. Kept: Play next, removing the playing song (D14, D15), and just "Autoplay" as the suggestion label (D1).
 
 ```
 Playing from  Rock · Jukebox      [Save queue as playlist]

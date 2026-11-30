@@ -30,7 +30,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { dropNsfwAutoplay, EMPTY_STATE, rowsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextRows } from './types';
+import { dropNsfwAutoplay, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -138,27 +138,38 @@ export const canSkipNext = computed(() => state.value.upNext.length > 0 || state
 /** The context the current list was started with (C2); null before the first. Changes only with the list. */
 export const playContext = computed<PlayContext | null>(() => state.value.context);
 
-let lastRows = rowsOf(EMPTY_STATE);
+let lastSections = sectionsOf([]);
 
-/** Up next's rows (U1, rowsOf): the same object until a row changes (never on a position tick). */
-export const upNextRows = computed<UpNextRows>(() => {
-  const next = rowsOf(state.value);
-  return sameRows(lastRows, next) ? lastRows : (lastRows = next);
+/** Up next as its sections (C2, sectionsOf): the list's songs, autoplay's. The same object until a row changes (never on a position tick). */
+export const upNextSections = computed<UpNextSections>(() => {
+  const next = sectionsOf(state.value.upNext);
+  return sameSections(lastSections, next) ? lastSections : (lastSections = next);
 });
 
-function sameRows(a: UpNextRows, b: UpNextRows): boolean {
-  const same = (x: UpItem[], y: UpItem[]) => x.length === y.length && x.every((u, i) => u.track === y[i].track && u.index === y[i].index);
-  return a.more === b.more && same(a.history, b.history) && same(a.upcoming, b.upcoming) && a.upcoming.every((u, i) => u.auto === b.upcoming[i].auto);
+let lastPrevious: UpItem[] = [];
+
+/** The tracks before the current one in play order, oldest first (Up next shows them above it). The same array until they change. */
+export const previousTracks = computed<UpItem[]>(() => {
+  const next = state.value.previous.map((u) => ({ track: u.track, index: u.index }));
+  return sameItems(lastPrevious, next) ? lastPrevious : (lastPrevious = next);
+});
+
+function sameItems(a: UpItem[], b: UpItem[]): boolean {
+  return a.length === b.length && a.every((x, i) => x.track === b[i].track && x.index === b[i].index);
+}
+
+function sameSections(a: UpNextSections, b: UpNextSections): boolean {
+  return a.runs.length === b.runs.length && a.runs.every((r, k) => r.kind === b.runs[k].kind && sameItems(r.items, b.runs[k].items));
 }
 
 // e2e: what Up next holds, with the fields similarity works on, and the whole queue's ids in play order.
 exposeForTests('__cyberjukeQueue', () => {
   const s = state.peek();
+  const sec = upNextSections.peek();
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  const up = upNextRows.peek().upcoming;
-  return { context: s.context, current: t(s.current), seed: t(s.seed), previous: items(s.previous), list: items(up.filter((u) => !u.auto)), autoplay: items(up.filter((u) => u.auto)), queue: s.queue.map((x) => x.id) };
+  return { context: s.context, current: t(s.current), seed: t(s.seed), previous: items(s.previous), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
 
 interface PositionSample {
