@@ -8,6 +8,7 @@
 - Press and hold any song in Up next, a suggestion, one already played or the one playing too, and its menu offers **Remove from queue** below **Add to queue**, unless it is the only song in the queue. Removing the song playing lets the next one take its place.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
+- An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 
 ### Changed
 - A tap further down Up next plays that song; the ones before it count as played, except the songs you queued, which stay next.

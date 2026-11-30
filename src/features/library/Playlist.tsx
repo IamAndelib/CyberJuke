@@ -13,6 +13,7 @@ import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { Icon } from '../../ui/icons';
 import { askConfirm, askName, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
 import { list } from '../../ui/playAll';
+import { BrowseJukebox } from './Library';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { plural } from '../../core/text';
 
@@ -101,6 +102,7 @@ export function PlaylistPage({ id }: { id: string }) {
       {tracks.length === 0 ? (
         <EmptyState title="No songs yet" testid="pl-empty">
           Add songs with <Icon name="playlistAdd" size={16} /> in the player or a song's ⋯ menu.
+          <BrowseJukebox />
         </EmptyState>
       ) : isEditing ? (
         <ul class="list" data-testid="pl-edit-list">

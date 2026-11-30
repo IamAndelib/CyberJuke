@@ -193,6 +193,17 @@ function Playlists() {
   );
 }
 
+/** An empty list's next step (Liked, a playlist): Home, where the Jukebox's songs are. */
+export function BrowseJukebox() {
+  return (
+    <div>
+      <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
+        [Browse the Jukebox]
+      </button>
+    </div>
+  );
+}
+
 /** Liked, its own page: Play and Shuffle, the songs. */
 /** Liked in the chosen order: newest likes first (as kept), or A–Z as its letters run. */
 const likedAZ = computed(() => groupAZ(likedShown.value, (t) => t.title).flatMap((sec) => sec.items));
@@ -229,11 +240,7 @@ export function LikedPage() {
         ) : (
           <EmptyState title="No liked songs yet">
             Tap <Icon name="heartOutline" size={16} /> in the player, or Like in a song's ⋯ menu, to keep it here.
-            <div>
-              <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))}>
-                [Browse the Jukebox]
-              </button>
-            </div>
+            <BrowseJukebox />
           </EmptyState>
         )}
       </div>

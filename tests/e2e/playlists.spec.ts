@@ -191,6 +191,13 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('screen-library')).toBeVisible();
   });
 
+  test('an empty playlist offers [Browse the Jukebox], which opens Home', async ({ page }) => {
+    await openPlaylist(page, 'Road trip');
+    await page.getByTestId('pl-empty').getByTestId('browse-jukebox').click();
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+  });
+
   test('Here searches the playlist; an empty one says how to add songs', async ({ page }) => {
     await openPlaylist(page, 'Road trip');
     await expect(page.getByTestId('pl-empty')).toContainText('Add songs with');
