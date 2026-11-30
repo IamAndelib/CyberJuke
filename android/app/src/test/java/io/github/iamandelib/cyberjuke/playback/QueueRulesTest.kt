@@ -269,6 +269,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** replaceRange calls so far. */
         var replaces = 0
 
+        /** Transitions to another item, or the same one again, so far. */
+        var transitions = 0
+
         private val events = ArrayDeque<(Listener) -> Unit>()
         private var dispatching = false
 
@@ -285,7 +288,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
 
         private val timeline: (Listener) -> Unit = { it.onTimeline() }
-        private val transition: (Listener) -> Unit = { it.onTransition() }
+        private val transition: (Listener) -> Unit = {
+            transitions++
+            it.onTransition()
+        }
 
         /** Player.setShuffleModeEnabled, from the app, the notification or a car alike. */
         fun setShuffleMode(on: Boolean) {
@@ -311,7 +317,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             kinds.addAll(old.kinds)
             uids.clear()
             uids.addAll(old.uids)
-            current = old.current + 1
+            // The next track, wrapping under repeat all (crossfadeTarget: the player's nextMediaItemIndex).
+            current = nextIndex(old.current, old.repeat)
             shuffle = old.shuffle
             repeat = old.repeat
         }
@@ -446,7 +453,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 return
             }
             current = n
-            emit({ it.onTransition(auto = true) })
+            emit({
+                transitions++
+                it.onTransition(auto = true)
+            })
         }
 
         /** Player.seekToPrevious with ExoPlayer.Builder.setMaxSeekToPreviousPositionMs (P1); else a restart. */
