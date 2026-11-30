@@ -13,7 +13,7 @@ import org.json.JSONObject
 
 /**
  * The JukePlayer `state` event (NativeState in the TS contract) from a player: position,
- * the list, and Up next with each entry's kind (l = a list song, a = autoplay) and index in the
+ * the list, and Up next with each entry's kind (l = a list song, q = queued by you, a = autoplay) and index in the
  * list (K1). The list order is the play order (NativeQueue). Main thread only (the player's).
  */
 internal object StateEncoder {
@@ -39,7 +39,13 @@ internal object StateEncoder {
             val item = c.getMediaItemAt(i)
             upNext.add(item.mediaId)
             upNextIndex.put(i)
-            kinds.append(if (item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true) 'a' else 'l')
+            val extras = item.mediaMetadata.extras
+            kinds.append(
+                StateEvents.kindLetter(
+                    auto = extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
+                    queued = extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
+                ),
+            )
         }
         // History: what is before the current one, oldest first.
         val previous = maxOf(0, index - MAX_UP_NEXT) until index

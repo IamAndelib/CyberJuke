@@ -65,6 +65,19 @@ describe('WebPlayer', () => {
     }
   });
 
+  it('Up next says which songs are queued by you (QB6): the songs added, right after the playing one', async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b')], 0);
+    await p.addAutoplay([tr('s1')], 'a');
+    await p.addToQueue([tr('c'), tr('d')]);
+    expect(p.state.peek().upNext.map((u) => [u.track.id, u.queued ?? false, u.auto ?? false])).toEqual([
+      ['c', true, false],
+      ['d', true, false],
+      ['b', false, false],
+      ['s1', false, true],
+    ]);
+  });
+
   it("NSFW off drops a list's NSFW suggestions past Up next's 50 rows, not its own NSFW songs; an endless queue's NSFW songs ahead all go", async () => {
     const nsfw = (id: string) => ({ ...tr(id), nsfw: true }) as Track;
     const list = Array.from({ length: 60 }, (_, i) => (i === 55 ? nsfw('l55') : tr(`l${i}`)));

@@ -13,6 +13,8 @@ export interface UpNextItem {
   track: Track;
   /** Index in play order (what move/remove/skipTo take). */
   index: number;
+  /** Queued by you with Add to queue (QB1), not played yet (shown under "Queued by you"). */
+  queued?: boolean;
   /** An autoplay song (shown under "Autoplay"). */
   auto?: boolean;
 }

@@ -104,8 +104,8 @@ export class MusicQueue<T extends { id: string }> {
   originalIds(): string[] {
     return this.original.map((e) => e.item.id);
   }
-  upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true }[] {
-    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => (e.kind === 'auto' ? { item: e.item, index: this.i + 1 + k, auto: true } : { item: e.item, index: this.i + 1 + k }));
+  upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
+    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
   }
   /** History: the indices before the current one, the last `max`. */
   previousIndices(max = UP_NEXT_MAX): number[] {

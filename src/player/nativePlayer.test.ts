@@ -158,6 +158,16 @@ describe('NativePlayer: Up next rows (K1)', () => {
     expect(p2.state.peek().previous.map((u) => [u.track.id, u.index])).toEqual([['B', 0]]);
   });
 
+  it('each row says its kind by the letter native sends: q queued by you (QB6), a autoplay, l a list song', () => {
+    const p = new NativePlayer();
+    emit('state', state({ queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['B', 'C', 'D'], upNextKinds: 'qla', upNextIndex: [1, 2, 3] }));
+    expect(p.state.peek().upNext.map((u) => [u.track.id, u.queued ?? false, u.auto ?? false])).toEqual([
+      ['B', true, false],
+      ['C', false, false],
+      ['D', false, true],
+    ]);
+  });
+
   it('without indices (an older native), looks after the current track first, then from the top', () => {
     const p = new NativePlayer();
     emit('state', state({ index: 2, trackId: 'C', queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D'], upNextKinds: 'll' }));

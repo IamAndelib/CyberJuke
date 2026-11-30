@@ -251,7 +251,8 @@ export class NativePlayer implements Player {
         }
         if (i < 0) return;
         used.add(i);
-        upNext.push({ track: queue[i], index: i, ...(st.upNextKinds[k] === 'a' && { auto: true }) });
+        const kind = st.upNextKinds[k];
+        upNext.push({ track: queue[i], index: i, ...(kind === 'a' && { auto: true }), ...(kind === 'q' && { queued: true }) });
       });
       previous = (st.prevIndex ?? []).map((i) => ({ track: queue[i], index: i }));
       seed = st.seedId ? (prev.seed?.id === st.seedId ? prev.seed : this.resolve(st.seedId)) : null;

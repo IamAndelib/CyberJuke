@@ -31,7 +31,7 @@ export interface NativeState {
   /** True when the list didn't change since the last event: queueIds is then omitted, keep the previous one. */
   queueIdsUnchanged?: boolean;
   upNextIds: string[];      // the tracks after the current one, in play order, max 50
-  /** One letter per upNextIds entry: l = a list song, a = autoplay. */
+  /** One letter per upNextIds entry: l = a list song, q = queued by you (QB1), a = autoplay. */
   upNextKinds: string;
   /**
    * K1: per upNextIds entry, its index in the queue (always sent, also with
