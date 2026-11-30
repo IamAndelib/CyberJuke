@@ -1092,6 +1092,26 @@
         { "op": "setShuffle", "on": false },
         { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Q", "b", "c"], "queuedIds": ["Q"], "original": ["a", "X", "Y", "Q", "b", "c"] }
       ]
+    },
+    {
+      "name": "QB4, J2: an Undo whose right neighbour moved to the top of Played lands right before it, in the order heard (D24)",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y", "Z"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "addToQueue", "ids": ["Q"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Z", "Q", "b"], "queuedIds": ["Q"] },
+        { "op": "removeRow", "id": "Y" },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "a", "entries": ["X", "Z", "a", "Q", "b"] },
+        { "op": "undo" },
+        { "op": "expect", "current": "a", "entries": ["X", "Y", "Z", "a", "Q", "b"], "history": ["X", "Y", "Z"], "queuedIds": ["Q"], "original": ["X", "Y", "Z", "a", "Q", "b"] }
+      ]
     }
   ]
 }

@@ -391,8 +391,9 @@ export class MusicQueue<T extends { id: string }> {
     const current = this.entries[this.i];
     const tucked = (xs: Entry<T>[]) => {
       const out = xs.flatMap((e, k) => (set.has(e) ? [k] : []));
-      // A place shifts as drop shifts it, then past them, the top included: an Undo there lands after them.
-      const place = (k: number) => k - out.filter((x) => x < k).length + set.size;
+      // A place between two of them stays between them; any other shifts as drop shifts it, then past them, the top
+      // included: an Undo there lands after them.
+      const place = (k: number) => (out.includes(k - 1) && out.includes(k) ? out.indexOf(k) : k - out.filter((x) => x < k).length + set.size);
       return { list: [...xs.filter((e) => set.has(e)), ...xs.filter((e) => !set.has(e))], place };
     };
     const shown = tucked(this.entries);

@@ -173,8 +173,9 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         val keys = back.mapTo(HashSet()) { it.key }
         fun tucked(xs: List<Entry<T>>): Pair<List<Entry<T>>, (Int) -> Int> {
             val out = xs.indices.filter { xs[it].key in keys }
-            // A place shifts as dropEntries shifts it, then past them, the top included: an Undo there lands after them.
-            val place = { k: Int -> k - out.count { it < k } + keys.size }
+            // A place between two of them stays between them; any other shifts as dropEntries shifts it, then past
+            // them, the top included: an Undo there lands after them.
+            val place = { k: Int -> if (k - 1 in out && k in out) out.indexOf(k) else k - out.count { it < k } + keys.size }
             val (moved, rest) = xs.partition { it.key in keys }
             return Pair(moved + rest, place)
         }
