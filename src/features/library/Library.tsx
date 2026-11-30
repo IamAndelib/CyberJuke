@@ -6,11 +6,12 @@ import type { Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
 import { LOCAL_VIEWS, historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
 import { UNKNOWN_ALBUM_KEY, UNKNOWN_ARTIST, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
+import { localAvailable } from '../../data/local';
 import { groupAZ } from '../../ui/azSections';
 import { AZHead } from '../../ui/components/GridSort';
 import { Rail } from '../../ui/components/Rail';
 import { Cover } from '../../ui/components/Music';
-import { addFolder, localFolderList, localLoading, localOn, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
+import { addFolder, localFolderList, localLoading, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
 import { SkeletonRows } from '../../ui/components/TrackRow';
 import { arrowChoice } from '../../ui/arrowChoice';
 import { dayKey, groupByDay } from '../../stores/history';
@@ -130,7 +131,8 @@ export function Library() {
       <ul class={libListClass()} aria-label="Library">
         <LibItem art={<ListTile icon="heart" />} title="Liked" sub={<Count of={likedShown} />} onOpen={() => openLibraryPage('liked')} testid="lib-liked" />
         <LibItem art={<ListTile icon="clock" />} title="Recently played" sub={<Count of={recentShown} />} onOpen={() => openLibraryPage('recent')} testid="lib-recent" />
-        {localOn.value && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} after=" · on this phone" />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
+        {/* Always there on Android (Local offers Add folder while it's off), not only once turned on. */}
+        {localAvailable() && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} after=" · on this phone" />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
       </ul>
       <Playlists />
     </Screen>

@@ -75,6 +75,22 @@ test.describe('turning it on', () => {
   });
 });
 
+test.describe('never turned on', () => {
+  test.use({ localOptions: { picks: [MUSIC] } });
+
+  test('Library shows Local anyway; its [Add folder] turns local music on and its songs show', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await expect(page.getByTestId('lib-local')).toContainText('0 songs · on this phone');
+    await openLibrary(page, 'local');
+    await expect(page.getByTestId('local-empty')).toContainText('No folders yet');
+    await page.getByTestId('local-add').click();
+    await expect(titles(page)).toHaveText(BY_TITLE);
+    await openSettings(page);
+    await expect(page.getByTestId('local-toggle')).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
 test.describe('with no folder yet', () => {
   test.use({ localOptions: { picks: ['cancel', MUSIC] } });
 
@@ -352,7 +368,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('screen-library')).toBeVisible();
   });
 
-  test('turning it off asks first, then Local and its songs in the queue go', async ({ page }) => {
+  test('turning it off asks first, then Local’s songs, in the queue too, go; Local stays in Library, empty', async ({ page }) => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
@@ -366,6 +382,6 @@ test.describe('playing', () => {
     await expect(page.getByTestId('mini-player')).toHaveCount(0);
     expect((await fake(page)).disabled).toBe(1);
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toHaveCount(0);
+    await expect(page.getByTestId('lib-local')).toContainText('0 songs');
   });
 });
