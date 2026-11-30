@@ -667,7 +667,7 @@ button.lyr-line {
   font-size: 12px;
 }
 
-/* M2: Up, Down and Remove are 44x48 side by side, so the title gets the room (44px is still a comfortable target). */
+/* M2: the handle and Remove are 44x48 side by side, so the title gets the room (44px is still a comfortable target). */
 .upnext-actions {
   display: flex;
   flex: none;
@@ -678,6 +678,18 @@ button.lyr-line {
   height: 48px;
   min-width: 44px;
   min-height: 48px;
+}
+/* The handle takes the finger for the drag: no scroll, no swipe to close (rowDrag). */
+.upnext-grip {
+  touch-action: none;
+  cursor: grab;
+}
+/* The row being dragged sits over the others, on the sheet's background, outlined. */
+.upnext .row.dragging {
+  position: relative;
+  z-index: 1;
+  background: var(--color-bg);
+  outline: var(--border-w) solid var(--color-accent);
 }
 
 /* Autoplay, under "Autoplay": the artwork a little dimmed. Not the text,

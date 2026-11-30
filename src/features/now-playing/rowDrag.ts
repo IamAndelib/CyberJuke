@@ -1,0 +1,120 @@
+/**
+ * Up next's drag handle (≡): the row follows the finger within its run (the rows under one heading),
+ * the rows it passes step aside, and letting go moves it there. Pointer events with the handle's
+ * pointer captured and `touch-action: none` on it, so the list doesn't scroll and the sheet doesn't
+ * swipe closed under the finger; near the scroller's top or bottom edge the list scrolls along.
+ * The pattern of Android's ItemTouchHelper and react-movable, without the animation: the rows move
+ * with the finger and nothing else animates.
+ */
+
+/** A drag starts once the finger has moved this far (less is a tap: the handle's click). */
+const SLOP_PX = 4;
+/** Within this of the scroller's visible top or bottom, the list scrolls, faster nearer the edge. */
+const EDGE_PX = 56;
+const MAX_SPEED_PX = 14;
+/** The moved rows are new elements once Up next shows the move; if it never does (refused), they settle back. */
+const SETTLE_MS = 1000;
+
+/**
+ * Where a dragged row lands in its run (row centres `mids`, the dragged one at `from`) when its centre is
+ * at `y`: past a row once it reaches that row's centre, so held at either end of the run it lands there.
+ */
+export function dropPlace(mids: readonly number[], from: number, y: number): number {
+  return mids.filter((m, k) => (k < from ? m < y : k > from && m <= y)).length;
+}
+
+/** The rows of `li`'s run: it and its neighbours of the same kind, up to the headings around them. */
+function runOf(li: HTMLElement): HTMLElement[] {
+  const same = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && el.dataset.section === li.dataset.section;
+  const run = [li];
+  for (let el = li.previousElementSibling; same(el); el = el.previousElementSibling) run.unshift(el);
+  for (let el = li.nextElementSibling; same(el); el = el.nextElementSibling) run.push(el);
+  return run;
+}
+
+/**
+ * From a pointerdown on a row's handle: drags the row within its run, and calls `drop` with its new
+ * place in the run when let go somewhere else. A drag swallows the click it would end in.
+ */
+export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const handle = e.currentTarget as HTMLElement;
+  const li = handle.closest('li');
+  if (!li) return;
+  const run = runOf(li);
+  const from = run.indexOf(li);
+  const scroller = li.closest<HTMLElement>('.np-scroll');
+  const boxes = run.map((r) => r.getBoundingClientRect());
+  const mids = boxes.map((b) => b.top + b.height / 2);
+  const step = boxes[from].height;
+  // How far it can go: from the run's first row to its last.
+  const min = boxes[0].top - boxes[from].top;
+  const max = boxes[boxes.length - 1].bottom - boxes[from].bottom;
+  const y0 = e.clientY;
+  const top0 = scroller?.scrollTop ?? 0;
+  let y = y0;
+  let to = from;
+  let dragging = false;
+  let frame = 0;
+  try {
+    handle.setPointerCapture(e.pointerId);
+  } catch {
+    // Not a live pointer (one an accessibility service made up): no drag.
+    return;
+  }
+
+  const place = (rows: HTMLElement[], dy: number) =>
+    rows.forEach((r, k) => {
+      const shift = k === from ? dy : k > from && k <= to ? -step : k < from && k >= to ? step : 0;
+      r.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
+  const layout = () => {
+    const dy = Math.min(max, Math.max(min, y - y0 + (scroller?.scrollTop ?? 0) - top0));
+    to = dropPlace(mids, from, mids[from] + dy);
+    place(run, dy);
+  };
+  // Near an edge the list scrolls, a frame at a time, until the finger moves away or lets go.
+  const scroll = () => {
+    frame = 0;
+    if (!scroller) return;
+    const box = scroller.getBoundingClientRect();
+    const top = box.top + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
+    const into = y < top + EDGE_PX ? y - (top + EDGE_PX) : y > box.bottom - EDGE_PX ? y - (box.bottom - EDGE_PX) : 0;
+    if (!into) return;
+    scroller.scrollTop += Math.max(-MAX_SPEED_PX, Math.min(MAX_SPEED_PX, (into / EDGE_PX) * MAX_SPEED_PX));
+    layout();
+    frame = requestAnimationFrame(scroll);
+  };
+  const move = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId) return;
+    y = ev.clientY;
+    if (!dragging && Math.abs(y - y0) < SLOP_PX) return;
+    if (!dragging) {
+      dragging = true;
+      li.classList.add('dragging');
+    }
+    layout();
+    if (!frame) frame = requestAnimationFrame(scroll);
+  };
+  const end = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId) return;
+    handle.removeEventListener('pointermove', move);
+    handle.removeEventListener('pointerup', end);
+    handle.removeEventListener('pointercancel', end);
+    cancelAnimationFrame(frame);
+    li.classList.remove('dragging');
+    if (!dragging) return;
+    // The click a mouse drag ends in is no tap.
+    const swallow = (c: Event) => c.stopImmediatePropagation();
+    handle.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
+    const settle = () => run.forEach((r) => (r.style.transform = ''));
+    if (ev.type === 'pointerup' && to !== from) {
+      drop(to);
+      setTimeout(settle, SETTLE_MS);
+    } else settle();
+  };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+}

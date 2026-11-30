@@ -22,7 +22,7 @@ The custom queue rules built after v1.4.0 are dropped: queue rules v2–v4 (PRs 
 
 ## Non-goals
 
-- **Queue editing:** drag-to-reorder and swipe-to-remove. ↑ ↓ ✕ stay.
+- **Queue editing:** swipe-to-remove. (Drag-to-reorder came later, D30.)
 - **Radio extras:** filter chips (Familiar, Discover…), "Start radio" in the ⋯ menu, Dismiss queue, and queue sync between devices.
 - **Metrolist's options:** the non-default ones (non-legacy shuffle, shuffle kept across queues, duplicate prevention) and its "Suggested" pool promotion (2 at a time). A single autoplay tag covers what we need.
 - **What gets picked:** how Jukebox suggestions are chosen (`data/similar.ts`) and how Global radio is fetched (`RadioFeeder`) stay as they are.
@@ -119,6 +119,7 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
   - Unshuffled, `original` becomes the new `entries`.
   - Shuffled, the move is lost on shuffle off.
   - D18 (2026-11-30) brought back #169's rule: while shuffled, Up next shows no ↑ ↓, only ✕.
+  - D30 (2026-12-01): the maintainer's decision: each row gets a drag handle (≡) in place of ↑ ↓, as YouTube Music and Metrolist have it. Dragging it moves the row under the same rules as ↑ ↓ did (within its run; queued songs within Queued by you; shuffled, only those, D27), through the same move. Without dragging: a tap on the handle opens the row's menu with Move up and Move down (TalkBack), and ↑ ↓ on the focused handle move it (keyboard). The rule below still says ↑ ↓ for what is now the handle.
   - D27 (2026-12-01): the maintainer: "shuffle wasn't supposed to remove the up/down buttons for queued songs". The queued songs are never shuffled (QB3), so while shuffled their rows keep ↑ ↓ within Queued by you, and the order they are moved to stays on shuffle off (the queued run is kept in `original` too). The other rows still show only ✕.
 
 **Repeat**

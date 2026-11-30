@@ -47,7 +47,7 @@ import { OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
-import { ToPlaying, UpNext, refocusAfterMenu, removeWithUndo } from './UpNext';
+import { ToPlaying, UpNext, moveRow, movesOf, refocusAfterMenu, removeWithUndo } from './UpNext';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
@@ -411,7 +411,7 @@ const EXIT_MAX_MS = 240;
  * Swipe down to close Now Playing. A downward drag that starts while the sheet is
  * scrolled to the top (or on the grab handle) moves the sheet with the finger; release
  * past 25% of its height or with a flick closes it, otherwise it springs back.
- * The seek bar, the lyrics panel and horizontal drags are left alone.
+ * The seek bar, the lyrics panel, Up next's drag handles and horizontal drags are left alone.
  */
 function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
   useEffect(() => {
@@ -435,7 +435,7 @@ function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
       if (!nowPlayingOpen.value || e.touches.length !== 1) return;
       const target = e.target as HTMLElement;
       const onHandle = !!target.closest('.np-grab');
-      if (!onHandle && target.closest('.seek, input, .lyr-scroll')) return;
+      if (!onHandle && target.closest('.seek, input, .lyr-scroll, .upnext-grip')) return;
       if (!onHandle && (scroller()?.scrollTop ?? 0) > 0) return;
       const p = e.touches[0];
       start = { x: p.clientX, y: p.clientY };
@@ -898,6 +898,14 @@ export function TrackMenu() {
   // It removes the row held, else the first waiting copy.
   const waiting = playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
   const removable = row ?? waiting;
+  // A held row moves one place from here too (TalkBack: its handle's tap opens this menu), as a drag would.
+  const moves = row ? movesOf(sec, shuffleOn.value, row) : null;
+  const up = moves?.items[moves.at - 1];
+  const down = moves?.items[moves.at + 1];
+  const move = (to: UpItem) => {
+    if (row && moves) moveRow(row, to, moves.kind, 'main');
+    close();
+  };
   // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu
   // closes rather than turn Remove into Add under a finger, as a held row's menu does.
   const opened = useRef<{ t: Track | null; waiting: boolean }>({ t: null, waiting: false });
@@ -943,6 +951,16 @@ export function TrackMenu() {
                 data-testid="menu-remove-queue"
               >
                 <Icon name="close" size={20} /> {sec.queued.includes(removable) ? 'Remove from queue' : 'Remove from Up next'}
+              </button>
+            )}
+            {up && (
+              <button class="sheet-item" onClick={() => move(up)} data-testid="menu-move-up">
+                <Icon name="up" size={20} /> Move up
+              </button>
+            )}
+            {down && (
+              <button class="sheet-item" onClick={() => move(down)} data-testid="menu-move-down">
+                <Icon name="down" size={20} /> Move down
               </button>
             )}
             <button class="sheet-item" onClick={() => addToPlaylist(t)} disabled={!known} data-testid="menu-add-playlist">

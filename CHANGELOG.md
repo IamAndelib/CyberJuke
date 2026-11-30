@@ -27,7 +27,7 @@
 - Offline, **Previous** goes back to the nearest saved song, from the notification and Bluetooth too, and restarts the song when there is none.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": Up next changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
-- After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
+- After you move a song in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
 - **[Save as playlist]** saves what Up next shows: the song playing, then every song after it in play order, all of them, not only the 50 rows Up next lists.
 - Library's subtitle reads "Your music": it holds your playlists and Jukebox songs, not only what's on the phone.
 - Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
@@ -44,11 +44,12 @@
 - Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local song's opens **Library → Local**, and a station song's opens the **Radio** tab at its station. A Global song's "From Global search" is a plain line instead of a box that did nothing when tapped.
 - The app uses one word for each thing: "tracks" everywhere instead of "songs" (counts, messages, menus, Settings), "Liked" instead of "Liked songs" ("Added to Liked"), and **[Show all]** instead of **[See all]** on an artist page.
 - Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the songs you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other song in Up next, a list's, a station's or a suggestion, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
+- Up next's rows have a handle (≡) instead of ↑ ↓: drag it to move the song within its heading, and the title gets more room. A tap on the handle opens the song's menu, which now has **Move up** and **Move down** (for TalkBack too); from a keyboard, ↑ ↓ on the handle move it.
 - Now Playing's ⋯ for the song playing no longer offers **Add to queue**: it is playing already.
 - In Up next, the songs after one you tapped on Home or in Search are headed **Next: similar tracks**, which is what they are, instead of "Next from: Home · Latest". A list's still say "Next from: <list>", and a station's or Home's Shuffle's theirs.
 - When Up next says "Autoplay is off.", a **[Turn on]** beside it turns Settings → Autoplay back on, and suggestions or similar tracks load as usual.
 - Up next's heading says **Repeat one** ("Up next · Repeat one") instead of "Repeat track", as the Repeat button and the notification do.
-- With Shuffle on, the songs under Queued by you keep their ↑ ↓ in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
+- With Shuffle on, the songs under Queued by you keep their handle in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 
 ### Fixed

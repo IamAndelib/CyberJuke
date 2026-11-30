@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind } from '../../player';
+import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind, type UpNextSections } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings, updateSettings } from '../../stores/library';
@@ -14,6 +14,8 @@ import { afterPress } from '../../ui/press';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
 import { longPress } from '../../ui/components/TrackRow';
+import { openMenu } from '../../ui/nav';
+import { dragRow } from './rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
@@ -28,7 +30,7 @@ interface Refocus {
   id: string | null;
   kind?: Kind;
   index: number | null;
-  /** Its button: this one, else (disabled at the end of the section) the other arrow, else Remove; or the row itself. */
+  /** Its button: this one, else Remove; or the row itself. */
   button: RowButton | 'main';
   /** Not before this row (the one removed: id and index) has gone. */
   gone?: [string, number];
@@ -40,7 +42,7 @@ const REFOCUS_MS = 2000;
 /** Where focus goes once Up next shows the change: one at a time, from a row's button or ⋯'s menu. */
 let refocus: Refocus | null = null;
 
-type RowButton = 'up' | 'down' | 'remove';
+type RowButton = 'grip' | 'remove';
 
 const rowAt = (id: string, index: number) => `li[data-section][data-track-id="${CSS.escape(id)}"][data-index="${index}"]`;
 
@@ -51,7 +53,7 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
   const index = r.index == null ? '' : `[data-index="${r.index}"]`;
   const row = root.querySelector(`li[data-section="${r.kind}"][data-track-id="${CSS.escape(r.id)}"]${index}`);
   if (!row) return false;
-  const pick = r.button === 'main' ? ['main'] : [r.button, r.button === 'up' ? 'down' : 'up', 'remove'];
+  const pick = r.button === 'main' ? ['main'] : [r.button, 'remove'];
   for (const b of pick) {
     const el = row.querySelector<HTMLButtonElement>(`[data-role="${b}"]:not(:disabled)`);
     if (el) {
@@ -87,6 +89,26 @@ function focusTitle(): true {
 export function refocusAfterMenu(it: UpItem): void {
   const li = document.querySelector(rowAt(it.track.id, it.index));
   if (li) refocus = { ...neighbour(li), index: null, button: 'main', gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
+}
+
+/**
+ * Where a row can move one place (J3, QB5): its run's rows before and after it, under one heading.
+ * Shuffled, only the songs under Queued by you move (D27): the rest are in a random order.
+ */
+export function movesOf(sec: UpNextSections, shuffled: boolean, it: UpItem): { kind: Kind; items: UpItem[]; at: number } | null {
+  const run = sec.runs.find((r) => r.items.includes(it));
+  return run && (!shuffled || run.kind === 'queued') ? { kind: run.kind, items: run.items, at: run.items.indexOf(it) } : null;
+}
+
+/**
+ * Moves `it` to `to`'s place (a drag, an arrow key, or ⋯'s Move up and Move down): it glows there and a
+ * screen reader hears where. Focus goes to its `button` at its new place, if that row's button had it,
+ * or after the menu (`button` 'main'), to the row.
+ */
+export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | 'main' | null): void {
+  if (button) refocus = { id: it.track.id, kind, index: to.index, button, until: performance.now() + REFOCUS_MS };
+  glowRow('queue', it.track.id, to.index);
+  void player.move(it.index, to.index, it.track.id);
 }
 
 /** A row's art and text. */
@@ -176,8 +198,9 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
  * first ("Queued by you", QB6), the list ("Next from: <source>", or "Next: similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
- * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
- * its heading (a queued one within Queued by you, QB5; shuffled, only those). ✕ removes a row, and held, a row offers
+ * Repeat all, the list's end closes with the song the wrap plays. A row's handle (≡) moves it under its
+ * heading (a queued one within Queued by you, QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys;
+ * a tap on it opens the row's menu, with Move up and Move down (TalkBack). ✕ removes a row, and held, a row offers
  * Remove from queue (Queued by you) or Remove from Up next (any other row) (U3, J2); both offer Undo.
  */
 export function UpNext() {
@@ -210,19 +233,18 @@ export function UpNext() {
     removeWithUndo(it);
     return true;
   };
-  // The row moves or goes, and a tap on it plays it: each shows its press first (afterPress).
-  const move = (b: HTMLElement, it: UpItem, kind: Kind, to: UpItem, button: RowButton) =>
-    afterPress(b, () => {
-      if (guarded()) return;
-      keepFocus(b, { id: it.track.id, kind, index: to.index, button });
-      glowRow('queue', it.track.id, to.index);
-      void player.move(it.index, to.index, it.track.id);
-    });
+  /** ↑ ↓ on a focused handle: one place up or down its run, focus staying on the handle. */
+  const onGripKey = (e: KeyboardEvent, it: UpItem, kind: Kind, items: UpItem[], k: number) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    // The arrow keys move the row, never the page.
+    e.preventDefault();
+    const to = items[e.key === 'ArrowUp' ? k - 1 : k + 1];
+    if (to) moveRow(it, to, kind, 'grip');
+  };
 
   /** A heading's rows. */
   const rows = (kind: Kind, items: UpItem[]) =>
     items.map((it, k) => {
-      const down = items[k + 1];
       return (
         <li
           key={`${it.track.id}:${it.index}`}
@@ -244,30 +266,19 @@ export function UpNext() {
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each section. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep arrows. */}
+            {/* Reorder within each run. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
             {!shuffle || kind === 'queued' ? (
-              <>
-                <button
-                  class="icon-btn"
-                  aria-label={`Move ${it.track.title} up`}
-                  disabled={k === 0}
-                  onClick={(e) => move(e.currentTarget, it, kind, items[k - 1], 'up')}
-                  data-role="up"
-                  data-testid="upnext-up"
-                >
-                  <Icon name="up" size={20} />
-                </button>
-                <button
-                  class="icon-btn"
-                  aria-label={`Move ${it.track.title} down`}
-                  disabled={!down}
-                  onClick={(e) => down && move(e.currentTarget, it, kind, down, 'down')}
-                  data-role="down"
-                  data-testid="upnext-down"
-                >
-                  <Icon name="down" size={20} />
-                </button>
-              </>
+              <button
+                class="icon-btn upnext-grip"
+                aria-label={`Move ${it.track.title}`}
+                onPointerDown={(e) => dragRow(e, (to) => moveRow(it, items[to], kind, null))}
+                onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
+                onClick={() => openMenu(it.track, it)}
+                data-role="grip"
+                data-testid="upnext-drag"
+              >
+                <Icon name="grip" size={20} />
+              </button>
             ) : null}
             <button
               class="icon-btn"

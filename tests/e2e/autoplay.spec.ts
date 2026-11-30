@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { expectStable, fakeYt, musicCalls, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { dragHandle, expectStable, fakeYt, musicCalls, nudge, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -131,12 +131,12 @@ test('Up next: autoplay rows reorder like the others (not with shuffle), and Rem
   expect(await opacity('.row-main')).toBe(1);
   const row = page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(1);
   const autoRows = page.locator('[data-testid="upnext-row"][data-section="autoplay"]');
-  // ▲/▼ within the section: the first can't go up, the last can't go down.
-  await expect(autoRows.first().getByTestId('upnext-up')).toBeDisabled();
-  await expect(autoRows.last().getByTestId('upnext-down')).toBeDisabled();
+  // Within the section: ↑ on the first moves nothing.
   const first = (await autoRows.nth(0).getAttribute('data-track-id'))!;
   const second = (await autoRows.nth(1).getAttribute('data-track-id'))!;
-  await autoRows.first().getByTestId('upnext-down').click();
+  await nudge(autoRows.first(), 'ArrowUp');
+  await expect(autoRows.nth(0)).toHaveAttribute('data-track-id', first);
+  await nudge(autoRows.first(), 'ArrowDown');
   await expect(autoRows.nth(0)).toHaveAttribute('data-track-id', second);
   await expect(autoRows.nth(1)).toHaveAttribute('data-track-id', first);
   // Still autoplay picks after the move.
@@ -200,15 +200,14 @@ test('an album shows its suggestions under Autoplay from its first song, and pla
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('Autoplay');
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first().locator('.row-title')).toHaveText(q.autoplay[0].title);
   await expect(page.getByTestId('upnext-list-label')).toContainText('Next from:');
-  // List rows can be reordered: Up, Down and Remove, 44x48 and side by side, so the title gets the room.
+  // List rows can be reordered: the handle and Remove, 44x48 and side by side, so the title gets the room.
   const listRow = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(1);
-  const [up, down, remove] = await Promise.all(['upnext-up', 'upnext-down', 'upnext-remove'].map((id) => listRow.getByTestId(id).boundingBox()));
-  for (const b of [up, down, remove]) {
+  const [grip, remove] = await Promise.all(['upnext-drag', 'upnext-remove'].map((id) => listRow.getByTestId(id).boundingBox()));
+  for (const b of [grip, remove]) {
     expect(b!.width).toBeCloseTo(44, 1);
     expect(b!.height).toBeCloseTo(48, 1);
   }
-  expect(Math.round(down!.x - (up!.x + up!.width))).toBe(0);
-  expect(Math.round(remove!.x - (down!.x + down!.width))).toBe(0);
+  expect(Math.round(remove!.x - (grip!.x + grip!.width))).toBe(0);
   // Jump to the album's last track; Next then plays the first autoplay track.
   const lastRow = page.locator('[data-testid="upnext-row"][data-section="list"]').last();
   await expect(lastRow.locator('.row-title')).toHaveText(titles[7]);
@@ -846,7 +845,7 @@ test('a tap on a later row plays it and the songs you queued stay next; a tap on
   await expect(page.getByTestId('upnext-row').first()).toHaveAttribute('data-section', 'queued');
 });
 
-test('↑ ↓ move a queued song within Queued by you only, shuffled too; ✕ and Undo keep it in the run; shuffled, other rows have only ✕ (QB5, D18)', async ({ page }) => {
+test('a queued song moves within Queued by you only, shuffled too; ✕ and Undo keep it in the run; shuffled, other rows have only ✕ (QB5, D18, D27)', async ({ page }) => {
   await start(page);
   await playGenre(page);
   for (const i of [3, 4, 5]) await queueRow(page, i);
@@ -855,18 +854,20 @@ test('↑ ↓ move a queued song within Queued by you only, shuffled too; ✕ an
   const titles = queued.locator('.row-title');
   const t = (await titles.allTextContents()).map((s) => s.trim());
   expect(t).toHaveLength(3);
-  // The run's ends: its first can't go up, its last can't go down, and the list's first can't go up into it.
-  await expect(queued.first().getByTestId('upnext-up')).toBeDisabled();
-  await expect(queued.first().getByTestId('upnext-down')).toBeEnabled();
-  await expect(queued.last().getByTestId('upnext-down')).toBeDisabled();
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first().getByTestId('upnext-up')).toBeDisabled();
-  // Focus follows the moved row to its new place, on the same button.
-  await queued.first().getByTestId('upnext-down').click();
+  // The run's ends: its first doesn't go up, its last doesn't go down, and the list's first doesn't go up into it.
+  const list0 = (await page.locator('[data-testid="upnext-row"][data-section="list"]').first().getAttribute('data-track-id'))!;
+  await nudge(queued.first(), 'ArrowUp');
+  await nudge(queued.last(), 'ArrowDown');
+  await nudge(page.locator('[data-testid="upnext-row"][data-section="list"]').first(), 'ArrowUp');
+  await expect(titles).toHaveText(t);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first()).toHaveAttribute('data-track-id', list0);
+  // Focus follows the moved row to its new place, on its handle.
+  await nudge(queued.first(), 'ArrowDown');
   await expect(titles).toHaveText([t[1], t[0], t[2]]);
-  await expect(queued.nth(1).getByTestId('upnext-down')).toBeFocused();
-  await queued.last().getByTestId('upnext-up').click();
+  await expect(queued.nth(1).getByTestId('upnext-drag')).toBeFocused();
+  await nudge(queued.last(), 'ArrowUp');
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
-  await expect(queued.nth(1).getByTestId('upnext-up')).toBeFocused();
+  await expect(queued.nth(1).getByTestId('upnext-drag')).toBeFocused();
   // ✕ on the middle one, then Undo: back in the run, at its place.
   await page.waitForTimeout(350); // past the double-tap guard
   await queued.nth(1).getByTestId('upnext-remove').click();
@@ -875,13 +876,11 @@ test('↑ ↓ move a queued song within Queued by you only, shuffled too; ✕ an
   await expect(queued.nth(1).getByTestId('upnext-remove')).toBeFocused();
   await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
-  // Shuffled: still next, in their order (never shuffled, QB3), so they keep ↑ ↓; the mixed rows have only ✕.
+  // Shuffled: still next, in their order (never shuffled, QB3), so they keep their handle; the mixed rows have only ✕.
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
-  await expect(queued.getByTestId('upnext-up')).toHaveCount(3);
-  await expect(queued.first().getByTestId('upnext-up')).toBeDisabled();
-  await expect(queued.last().getByTestId('upnext-down')).toBeDisabled();
+  await expect(queued.getByTestId('upnext-drag')).toHaveCount(3);
   await expect(queued.first().getByTestId('upnext-remove')).toBeVisible();
   const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(list.first().getByTestId('upnext-remove')).toBeVisible();
@@ -889,16 +888,109 @@ test('↑ ↓ move a queued song within Queued by you only, shuffled too; ✕ an
   await expect(queued.first().getByTestId('upnext-remove')).toHaveAccessibleName(`Remove ${t[1]} from queue`);
   const listTitle = (await list.first().locator('.row-title').textContent())!.trim();
   await expect(list.first().getByTestId('upnext-remove')).toHaveAccessibleName(`Remove ${listTitle} from Up next`);
-  await expect(list.getByTestId('upnext-up')).toHaveCount(0);
-  await expect(list.getByTestId('upnext-down')).toHaveCount(0);
-  await page.waitForTimeout(350); // past the double-tap guard
-  await queued.first().getByTestId('upnext-down').click();
+  await expect(list.getByTestId('upnext-drag')).toHaveCount(0);
+  await nudge(queued.first(), 'ArrowDown');
   await expect(titles).toHaveText([t[2], t[1], t[0]]);
-  await expect(queued.nth(1).getByTestId('upnext-down')).toBeFocused();
+  await expect(queued.nth(1).getByTestId('upnext-drag')).toBeFocused();
   // Shuffle off: the queued songs keep the order they were moved to.
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'false');
   await expect(titles).toHaveText([t[2], t[1], t[0]]);
+});
+
+test("Up next's handle drags a queued song to another place in Queued by you, never out of it; a list row stops under it (A, QB5)", async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  for (const i of [3, 4, 5]) await queueRow(page, i);
+  await openNowPlaying(page);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const titles = queued.locator('.row-title');
+  const t = (await titles.allTextContents()).map((s) => s.trim());
+  const first = (await queued.first().getAttribute('data-track-id'))!;
+  const h = (await queued.first().boundingBox())!.height;
+  // Past the third row's middle: it lands third, glows there, and a screen reader hears where.
+  await dragHandle(queued.first(), 2.4 * h);
+  await expect(titles).toHaveText([t[1], t[2], t[0]]);
+  await expect(page.locator('[data-testid="up-next"] .row.moved')).toHaveAttribute('data-track-id', first);
+  await expect(page.getByTestId('upnext-moved')).toHaveText('Moved to 3 of 3');
+  // No row keeps the drag's offset once Up next shows the move.
+  await expect(page.locator('[data-testid="upnext-row"][style*="translate"]')).toHaveCount(0);
+  // Dragged far down, into the list: it stops at the end of Queued by you.
+  const listFirst = (await list.first().getAttribute('data-track-id'))!;
+  await dragHandle(queued.first(), 6 * h);
+  await expect(titles).toHaveText([t[2], t[0], t[1]]);
+  await expect(list.first()).toHaveAttribute('data-track-id', listFirst);
+  // A list row dragged far up stops at the top of its own run, under Queued by you.
+  const listSecond = (await list.nth(1).getAttribute('data-track-id'))!;
+  await dragHandle(list.nth(1), -6 * h);
+  await expect(list.first()).toHaveAttribute('data-track-id', listSecond);
+  await expect(list.nth(1)).toHaveAttribute('data-track-id', listFirst);
+  await expect(titles).toHaveText([t[2], t[0], t[1]]);
+});
+
+test("Up next's handle drags a list row within its run, and the queue follows; shuffled, the list's rows have no handle (A, D27)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const b = await ids();
+  const h = (await list.first().boundingBox())!.height;
+  await dragHandle(list.nth(1), 2.4 * h);
+  await expect.poll(ids).toEqual([b[0], b[2], b[3], b[1], ...b.slice(4)]);
+  expect((await queueState(page)).list.slice(0, 4).map((x) => x.id)).toEqual([b[0], b[2], b[3], b[1]]);
+  // Let go where it started: nothing moves.
+  await dragHandle(list.nth(2), 0.2 * h);
+  await expect.poll(ids).toEqual([b[0], b[2], b[3], b[1], ...b.slice(4)]);
+  await expect(page.getByTestId('track-menu')).toBeHidden();
+  // Shuffled, the list's order is random: no handle, only ✕ (D27).
+  await page.getByTestId('np-shuffle').click();
+  await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(list.first().getByTestId('upnext-remove')).toBeVisible();
+  await expect(list.getByTestId('upnext-drag')).toHaveCount(0);
+});
+
+test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a tap on the handle opens the row's menu with Move up and Move down (TalkBack)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const id = (await list.nth(1).getAttribute('data-track-id'))!;
+  const title = (await list.nth(1).locator('.row-title').textContent())!.trim();
+  await expect(list.nth(1).getByTestId('upnext-drag')).toHaveAccessibleName(`Move ${title}`);
+  // ↓: one place down, focus staying on its handle; the page doesn't scroll.
+  await list.nth(1).getByTestId('upnext-drag').focus();
+  const top = await page.locator('.np-scroll').evaluate((el) => el.scrollTop);
+  await page.keyboard.press('ArrowDown');
+  await expect(list.nth(2)).toHaveAttribute('data-track-id', id);
+  await expect(list.nth(2).getByTestId('upnext-drag')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(list.nth(1)).toHaveAttribute('data-track-id', id);
+  await expect(list.nth(1).getByTestId('upnext-drag')).toBeFocused();
+  expect(Math.abs((await page.locator('.np-scroll').evaluate((el) => el.scrollTop)) - top)).toBeLessThan(80);
+  // ↑ on the first row moves nothing.
+  const head = (await list.first().getAttribute('data-track-id'))!;
+  await nudge(list.first(), 'ArrowUp');
+  await expect(list.first()).toHaveAttribute('data-track-id', head);
+  // A tap on the handle: the row's menu, with Move up and Move down.
+  const menu = page.getByTestId('track-menu');
+  await list.nth(1).getByTestId('upnext-drag').click();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByTestId('menu-move-up')).toHaveText('Move up');
+  await expect(menu.getByTestId('menu-move-down')).toHaveText('Move down');
+  await menu.getByTestId('menu-move-down').click();
+  await expect(menu).toBeHidden();
+  await expect(list.nth(2)).toHaveAttribute('data-track-id', id);
+  await expect(page.getByTestId('upnext-moved')).toHaveText(/^Moved to 3 of \d+$/);
+  // Focus goes to the moved row, at its new place.
+  await expect(list.nth(2).locator('.row-main')).toBeFocused();
+  // The first row's menu has no Move up.
+  await list.first().getByTestId('upnext-drag').click();
+  await expect(menu.getByTestId('menu-move-down')).toBeVisible();
+  await expect(menu.getByTestId('menu-move-up')).toHaveCount(0);
 });
 
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
@@ -1279,7 +1371,7 @@ test.describe('the glow on a song just moved', () => {
     await openNowPlaying(page);
     await expect(autoRows(page).nth(9)).toBeVisible();
     const id = (await autoRows(page).nth(0).getAttribute('data-track-id'))!;
-    await autoRows(page).nth(0).getByTestId('upnext-down').click();
+    await nudge(autoRows(page).nth(0), 'ArrowDown');
     await expect(glowing(page)).toHaveCount(1);
     await expect(glowing(page)).toHaveAttribute('data-track-id', id);
     await expect(autoRows(page).nth(1)).toHaveAttribute('data-track-id', id);
@@ -1296,11 +1388,11 @@ test.describe('the glow on a song just moved', () => {
     await expect(autoRows(page).nth(11)).toBeVisible();
     await watchGlow(page);
     // Twelve quick moves, different rows and the same row twice, up and down, no waiting between.
-    const plan: [number, 'upnext-up' | 'upnext-down'][] = [[0, 'upnext-down'], [3, 'upnext-up'], [5, 'upnext-down'], [6, 'upnext-down'], [7, 'upnext-up'], [2, 'upnext-down'], [3, 'upnext-down'], [9, 'upnext-up'], [8, 'upnext-up'], [4, 'upnext-down'], [1, 'upnext-up'], [10, 'upnext-down']];
+    const plan: [number, 'ArrowUp' | 'ArrowDown'][] = [[0, 'ArrowDown'], [3, 'ArrowUp'], [5, 'ArrowDown'], [6, 'ArrowDown'], [7, 'ArrowUp'], [2, 'ArrowDown'], [3, 'ArrowDown'], [9, 'ArrowUp'], [8, 'ArrowUp'], [4, 'ArrowDown'], [1, 'ArrowUp'], [10, 'ArrowDown']];
     let last = '';
-    for (const [row, button] of plan) {
+    for (const [row, key] of plan) {
       last = (await autoRows(page).nth(row).getAttribute('data-track-id'))!;
-      await autoRows(page).nth(row).getByTestId(button).click();
+      await nudge(autoRows(page).nth(row), key);
     }
     await expect(glowing(page)).toHaveCount(1);
     await expect(glowing(page)).toHaveAttribute('data-track-id', last);
@@ -1310,7 +1402,7 @@ test.describe('the glow on a song just moved', () => {
     await page.waitForTimeout(700);
     const again = (await autoRows(page).nth(4).getAttribute('data-track-id'))!;
     const before = await now(page);
-    await autoRows(page).nth(4).getByTestId('upnext-down').click();
+    await nudge(autoRows(page).nth(4), 'ArrowDown');
     await expect(glowing(page)).toHaveAttribute('data-track-id', again);
     // The fade started after the move, not 0.7 s before it: it started anew, however slow the machine.
     // (Its start time is null until its first frame.)
@@ -1338,7 +1430,7 @@ test('Undo after ✕ in the queue: the song back in its place glows as a moved o
   // A move straight after: only the moved song glows now.
   await page.waitForTimeout(350); // past the removal's guard
   const other = (await auto.nth(5).getAttribute('data-track-id'))!;
-  await auto.nth(5).getByTestId('upnext-down').click();
+  await nudge(auto.nth(5), 'ArrowDown');
   await expect(glowing).toHaveCount(1);
   await expect(glowing).toHaveAttribute('data-track-id', other);
   await expect(glowing).toHaveCount(0, { timeout: 3000 });
