@@ -76,6 +76,9 @@ internal interface QueueHost<T> {
      */
     fun replaceAt(index: Int, item: T)
 
+    /** The kind the item at [index] is tagged with. */
+    fun kindAt(index: Int): MusicQueue.Kind
+
     /** Tags the item at [index] with [kind] (the playing one too: QB4); playback isn't touched. */
     fun setKindAt(index: Int, kind: MusicQueue.Kind)
 
@@ -163,13 +166,17 @@ internal class NativeQueue<T>(
 
     /**
      * A timeline event. Ours are mirrored and reported ([changed]) already; a list set around the
-     * queue (a controller's setMediaItems: the debug builds' CI tone) becomes the queue, unshuffled and with nothing queued,
-     * so the model never runs on a playlist it doesn't hold. By the count and the playing item's id
+     * queue (a controller's setMediaItems: the debug builds' CI tone; an item a controller with full access adds or
+     * removes) becomes the queue, unshuffled, all list songs, tags too, so the model never runs on a playlist it doesn't hold. By the count and the playing item's id
      * only: it runs on every event.
      */
     fun onPlaylistChanged() {
         if (busy || host.count == model.entries.size && holdsCurrent()) return
-        quiet { model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex, keepQueued = false) }
+        quiet {
+            model.setQueue(List(host.count) { host.itemAt(it) }, host.currentIndex, keepQueued = false)
+            // The items keep their old tags (an item added or removed by another controller): they are list songs now.
+            model.entries.forEachIndexed { i, e -> if (host.kindAt(i) != e.kind) host.setKindAt(i, e.kind) }
+        }
         changed()
     }
 

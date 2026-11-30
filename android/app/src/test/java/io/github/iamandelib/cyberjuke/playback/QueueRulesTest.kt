@@ -396,6 +396,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             if (index == current) emit(timeline, transition) else emit(timeline)
         }
 
+        override fun kindAt(index: Int) = kinds[index]
+
         override fun setKindAt(index: Int, kind: MusicQueue.Kind) {
             kinds[index] = kind
             emit(timeline)
@@ -490,6 +492,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override fun removeAt(index: Int) = call(player.removeAt(index))
                 override fun replaceRange(from: Int, to: Int, items: List<String>, kinds: List<MusicQueue.Kind>) = call(player.replaceRange(from, to, items, kinds))
                 override fun replaceAt(index: Int, item: String) = call(player.replaceAt(index, item))
+                override fun kindAt(index: Int) = call(player.kindAt(index))
                 override fun setKindAt(index: Int, kind: MusicQueue.Kind) = call(player.setKindAt(index, kind))
                 override fun seekTo(index: Int) = call(player.seekTo(index))
             },

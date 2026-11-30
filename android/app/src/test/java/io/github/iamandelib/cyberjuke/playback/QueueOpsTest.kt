@@ -190,6 +190,17 @@ class QueueOpsTest {
     }
 
     @Test
+    fun anItemAddedAroundTheQueueLeavesNoStaleKindTags() {
+        // A controller with full access (Android Auto) adds an item: the queue becomes the player's list, all list
+        // songs, so x's queued tag goes too.
+        val r = rig(listOf("a", "b"))
+        r.queue.addToQueue(listOf("x")) // a x b
+        r.player.insert(3, listOf("y"), MusicQueue.Kind.LIST)
+        assertEquals(listOf("a", "x", "b", "y"), r.queue.entries.map { it.item })
+        r.assertInStep()
+    }
+
+    @Test
     fun aListOfTheSameLengthSetAroundTheQueueBecomesTheQueue() {
         // As the CI tone, over a queue of as many songs: the count alone doesn't tell.
         val r = rig(listOf("a", "b"))

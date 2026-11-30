@@ -35,6 +35,15 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override fun replaceAt(index: Int, item: MediaItem) = p.replaceMediaItem(index, item)
 
+    override fun kindAt(index: Int): MusicQueue.Kind {
+        val extras = p.getMediaItemAt(index).mediaMetadata.extras
+        return when {
+            extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> MusicQueue.Kind.AUTO
+            extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true -> MusicQueue.Kind.QUEUED
+            else -> MusicQueue.Kind.LIST
+        }
+    }
+
     // Only the metadata changes: Media3 updates the item in place, the playing one too (same window, no transition).
     override fun setKindAt(index: Int, kind: MusicQueue.Kind) = p.replaceMediaItem(index, tagged(p.getMediaItemAt(index), kind))
 
