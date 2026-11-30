@@ -373,10 +373,25 @@ export class MusicQueue<T extends { id: string }> {
     const tucked = (xs: Entry<T>[]) => {
       const rest = xs.filter((e) => !set.has(e));
       const at = rest.indexOf(current);
-      return [...rest.slice(0, at), ...xs.filter((e) => set.has(e)), ...rest.slice(at)];
+      const out = xs.flatMap((e, k) => (set.has(e) ? [k] : []));
+      // A place shifts as drop shifts it, then past them again from the current entry on.
+      const place = (k: number) => {
+        const j = k - out.filter((x) => x < k).length;
+        return j >= at ? j + set.size : j;
+      };
+      return { list: [...rest.slice(0, at), ...xs.filter((e) => set.has(e)), ...rest.slice(at)], place };
     };
-    this.entries = tucked(this.entries);
-    this.original = this.shuf ? tucked(this.original) : this.entries;
+    const shown = tucked(this.entries);
+    const listed = tucked(this.original);
+    // Pending Undo tokens move with the entries, so each still lands between the same neighbours.
+    for (const r of this.removals.values()) {
+      r.index = shown.place(r.index);
+      r.originalIndex = listed.place(r.originalIndex);
+      r.previousCurrentIndex = shown.place(r.previousCurrentIndex);
+      r.currentIndexAfterRemoval = shown.place(r.currentIndexAfterRemoval);
+    }
+    this.entries = shown.list;
+    this.original = this.shuf ? listed.list : this.entries;
     this.i = this.entries.indexOf(current);
   }
 

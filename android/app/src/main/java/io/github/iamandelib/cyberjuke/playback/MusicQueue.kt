@@ -161,13 +161,25 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     private fun tuck(cur: Entry<T>, back: List<Entry<T>>) {
         if (back.isEmpty()) return
         val keys = back.mapTo(HashSet()) { it.key }
-        fun tucked(xs: List<Entry<T>>): List<Entry<T>> {
+        fun tucked(xs: List<Entry<T>>): Pair<List<Entry<T>>, (Int) -> Int> {
             val rest = xs.filterNot { it.key in keys }
             val at = rest.at(cur)
-            return rest.take(at) + xs.filter { it.key in keys } + rest.drop(at)
+            val out = xs.indices.filter { xs[it].key in keys }
+            // A place shifts as dropEntries shifts it, then past them again from the current entry on.
+            val place = { k: Int -> (k - out.count { it < k }).let { if (it >= at) it + keys.size else it } }
+            return Pair(rest.take(at) + xs.filter { it.key in keys } + rest.drop(at), place)
         }
-        entries = tucked(entries)
-        original = if (isShuffled) tucked(original) else entries
+        val (shown, byShown) = tucked(entries)
+        val (listed, byListed) = tucked(original)
+        // Pending Undo tokens move with the entries, so each still lands between the same neighbours.
+        for (r in removals.values) {
+            r.index = byShown(r.index)
+            r.originalIndex = byListed(r.originalIndex)
+            r.previousCurrentIndex = byShown(r.previousCurrentIndex)
+            r.currentIndexAfterRemoval = byShown(r.currentIndexAfterRemoval)
+        }
+        entries = shown
+        original = if (isShuffled) listed else entries
         currentIndex = entries.at(cur)
     }
 
