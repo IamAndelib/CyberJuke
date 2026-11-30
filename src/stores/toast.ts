@@ -98,9 +98,12 @@ function startTimer(id: number, ms: number): void {
   );
 }
 
-/** The user has moved on (touched or scrolled elsewhere): no toast lingers. */
-export function dismissAllToasts(): void {
-  for (const t of toasts.peek()) dismissToast(t.id);
+/**
+ * The user has moved on (touched or scrolled elsewhere): a message goes. One with a button
+ * (Undo, Settings) stays its time, so it can still be reached after scrolling to check.
+ */
+export function dismissPlainToasts(): void {
+  for (const t of toasts.peek()) if (!t.action) dismissToast(t.id);
 }
 
 /** A finger is dragging the toast: it doesn't time out meanwhile. */

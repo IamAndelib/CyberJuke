@@ -287,46 +287,65 @@ test('after swiping a toast away, the next tap on the heart works the first time
   }
 });
 
-test('a toast goes as soon as the user does something else: a scroll, a tap elsewhere, the wheel', async ({ page }) => {
+test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and the wheel; one without goes at once', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const heart = page.getByTestId('np-like');
   const toast = page.getByTestId('toast');
+  const np = await box(page.getByTestId('now-playing'));
 
-  // Each time an Undo message (4 s), so only the user's action can make it go within a second.
+  // An Undo message (4 s).
   const removed = async () => {
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
     await heart.click();
     await expect(toast).toContainText('Removed from Liked');
   };
+  const stays = async () => {
+    await page.waitForTimeout(300);
+    await expect(toast).toContainText('Removed from Liked');
+    await expect(toast.getByTestId('toast-action')).toBeVisible();
+  };
+  // A message with no button.
+  const plain = () => page.evaluate(() => (window as unknown as { __cyberjukeToast(t: string): void }).__cyberjukeToast('Just saying'));
   const goneAtOnce = () => expect(toast).toHaveCount(0, { timeout: 1000 });
 
-  // A finger scrolls Now Playing: the toast goes at once.
+  // A finger scrolls Now Playing, to check where the song went: Undo is still there.
   await removed();
-  const np = await box(page.getByTestId('now-playing'));
   await touchDrag(page, np.x + np.width / 2, np.y + np.height * 0.7, np.y + np.height * 0.4, 300);
-  await goneAtOnce();
-
-  // A tap somewhere else (the shuffle button): gone.
-  await removed();
-  await page.getByTestId('np-shuffle').click();
-  await goneAtOnce();
-  await page.getByTestId('np-shuffle').click();
-
-  // The mouse wheel counts too.
-  await removed();
+  await stays();
+  // A tap somewhere else (the cover), and the mouse wheel: still there.
+  await page.getByTestId('np-art').click();
+  await stays();
   await page.mouse.move(np.x + np.width / 2, np.y + np.height / 2);
   await page.mouse.wheel(0, 200);
-  await goneAtOnce();
-
-  // Undo on the toast itself still works.
-  await removed();
-  await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await stays();
+  // Undo on the toast itself works, and it goes.
   await toast.getByTestId('toast-action').click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(toast).toHaveCount(0);
+
+  // Another toast replaces it.
+  await heart.click();
+  await expect(toast).toContainText('Removed from Liked');
+  await plain();
+  await expect(toast).toHaveText('Just saying');
+
+  // Without a button: a finger scrolling, a tap elsewhere or the wheel and it goes at once.
+  await touchDrag(page, np.x + np.width / 2, np.y + np.height * 0.7, np.y + np.height * 0.4, 300);
+  await goneAtOnce();
+  await plain();
+  await page.getByTestId('np-shuffle').click();
+  await goneAtOnce();
+  await page.getByTestId('np-shuffle').click();
+  await plain();
+  await page.mouse.wheel(0, 200);
+  await goneAtOnce();
+
+  // With its button, it goes when its time is up.
+  await removed();
+  await expect(toast).toHaveCount(0, { timeout: 6000 });
 });
 
 test('Clear history asks first, away from Play; Undo brings the plays back (M3, M1)', async ({ page }) => {
