@@ -107,10 +107,10 @@ function LibItem({ art, title, sub, onOpen, testid, nameTestid }: { art: Compone
 /** Library's rows, or its grid of tiles. */
 const libListClass = () => (libraryLayout.value === 'grid' ? 'lib-grid' : 'list lib-list');
 
-/** Liked and Recently played, each once, for Here search on Library's list. */
+/** Everything Library holds, each song once, for Here search on Library's list: Liked, Recently played, the playlists, Local. */
 const libraryTracks = computed(() => {
   const seen = new Set<string>();
-  return [...likedShown.value, ...recentShown.value].filter((t) => !seen.has(t.id) && (seen.add(t.id), true));
+  return [...likedShown.value, ...recentShown.value, ...playlistsShown.value.flatMap((p) => p.tracks), ...localTracks.value].filter((t) => !seen.has(t.id) && (seen.add(t.id), true));
 });
 
 /** Top right: switches Library between rows and a grid of tiles (remembered). */

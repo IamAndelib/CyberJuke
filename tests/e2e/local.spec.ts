@@ -368,6 +368,16 @@ test.describe('playing', () => {
     await expect(page.getByTestId('screen-library')).toBeVisible();
   });
 
+  test('Search in Library finds local songs too', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await openSearch(page);
+    await expect(page.getByTestId('search-input')).toHaveAttribute('placeholder', 'Search in Library');
+    await page.getByTestId('search-input').fill('Music song J');
+    await expect(page.getByTestId('here-results').getByTestId('track-title').getByText('Music song J', { exact: true })).toHaveCount(1);
+  });
+
   test('turning it off asks first, then Local’s songs, in the queue too, go; Local stays in Library, empty', async ({ page }) => {
     await localOn(page);
     await page.goto('/');

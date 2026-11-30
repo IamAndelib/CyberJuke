@@ -29,6 +29,7 @@
 - A song you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the song, as a tap on the page does, instead of starting a radio.
 - Back from Settings takes you to where you opened it, such as Library → Local after **[Folders]**, instead of always to Home.
 - **Local** is always in Library, so you can find your phone's music before turning it on in Settings: its **Add folder** turns it on.
+- Search in Library finds the songs in your playlists and your local songs too, not only Liked and Recently played.
 
 ### Fixed
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).

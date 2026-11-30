@@ -190,6 +190,21 @@ test.describe('a playlist', () => {
   });
 });
 
+test.describe('Search in Library', () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, seeded([NIGHT, EMPTY]));
+  });
+
+  test('finds the songs in your playlists too', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    await expect(page.getByTestId('search-input')).toHaveAttribute('placeholder', 'Search in Library');
+    await page.getByTestId('search-input').fill('Song 2');
+    await expect(page.getByTestId('here-results').getByTestId('track-title').getByText('Song 2', { exact: true })).toHaveCount(1);
+  });
+});
+
 test.describe('adding songs', () => {
   test('with no playlists, ≡+ opens New playlist with the song; you stay in Now Playing, and Undo takes the song out but keeps the playlist', async ({ page }) => {
     await start(page);
