@@ -1465,6 +1465,7 @@ class PlaybackService : MediaSessionService() {
                     artists = extra?.artists ?: emptyList(),
                     auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                     queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
+                    once = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
                 ),
             )
         }

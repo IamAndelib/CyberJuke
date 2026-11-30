@@ -55,6 +55,8 @@ internal data class LastSession(
         val auto: Boolean = false,
         /** A song queued by the user (MusicQueue.Entry.queued, QB7); 1.4.0 saved it as "q". */
         val queued: Boolean = false,
+        /** A queued song that played (MusicQueue.Kind.ONCE, QB4): it plays once. Files before it have none. */
+        val once: Boolean = false,
         /** A members-only post: the page drops it when signed out. */
         val membersOnly: Boolean = false,
         /** The album it was opened from (MediaMetadata.albumTitle): Crossfade's same-album rule needs it back. */
@@ -67,7 +69,12 @@ internal data class LastSession(
         val artists: List<YtMusic.Credit> = emptyList(),
     ) {
         /** Its kind in the queue. */
-        val kind: MusicQueue.Kind get() = if (auto) MusicQueue.Kind.AUTO else if (queued) MusicQueue.Kind.QUEUED else MusicQueue.Kind.LIST
+        val kind: MusicQueue.Kind get() = when {
+            auto -> MusicQueue.Kind.AUTO
+            queued -> MusicQueue.Kind.QUEUED
+            once -> MusicQueue.Kind.ONCE
+            else -> MusicQueue.Kind.LIST
+        }
 
         /** The NativeTrack JSON that [JukeTracks.toMediaItem] takes. */
         fun toNativeTrack(): JSONObject = JSONObject().apply {
@@ -92,6 +99,7 @@ internal data class LastSession(
             e.toNativeTrack().apply {
                 if (e.auto) put("auto", true)
                 if (e.queued) put("queued", true)
+                if (e.once) put("once", true)
             },
         )
         return JSONObject().apply {
@@ -254,6 +262,7 @@ internal data class LastSession(
                     // and so is every song of an endless queue (S2), which 1.4.0 tagged autoplay's.
                     auto = mode != "radio" && (if (v1) t.optString("k") == "a" else t.optBoolean("auto", false)),
                     queued = if (v1) t.optString("k") == "q" else t.optBoolean("queued", false),
+                    once = !v1 && t.optBoolean("once", false),
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),
                     artists = MusicText.creditsOf(t.optJSONArray("artists")),
