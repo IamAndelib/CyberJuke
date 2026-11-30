@@ -1410,6 +1410,24 @@
         { "op": "next" },
         { "op": "expect", "current": "s6", "history": ["s1", "s2", "s3", "s4", "s5"] }
       ]
+    },
+    {
+      "name": "D25, SH1, SH2: shuffle on and off keep which songs were heard",
+      "list": ["a", "b", "c"],
+      "start": 1,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "expect", "current": "b", "index": 0, "history": [] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "current": "b", "entries": ["a", "b", "c"], "history": [] },
+        { "op": "next" },
+        { "op": "setShuffle", "on": true },
+        { "op": "expect", "current": "c", "index": 0, "history": [] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "current": "c", "entries": ["a", "b", "c"], "history": ["b"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "b", "history": [] }
+      ]
     }
   ]
 }
