@@ -148,7 +148,7 @@ Nothing is sent to the developer. Your password is never stored or logged.
 
 ## Signing in
 
-Signing in is optional. Without it, CyberJuke shows the Jukebox's public posts. With your Cyberspace account (Settings → Account → Sign in with Cyberspace) it also shows **members-only shared tracks**, the ones the site shows only when you're logged in. They're marked `[members]` in lists and in Now Playing. Their post links need a login on the site too.
+Signing in is optional. Without it, CyberJuke shows the Jukebox's public posts. With your Cyberspace account (Settings → Account → **Sign in to Cyberspace (optional)**, then your email and password) it also shows **members-only shared tracks**, the ones the site shows only when you're logged in. They're marked `[members]` in lists and in Now Playing. Their post links need a login on the site too.
 
 - **Your password** goes only to Cyberspace's own login service (Google's Firebase Auth, the same one the website uses). CyberJuke never stores or logs it.
 - **What is kept:** a login token (the refresh token), your user id and your @username, encrypted on the phone with an Android Keystore key. The short-lived access token stays in memory and is renewed before it expires. If the token can't be saved, you stay signed in until the app closes.

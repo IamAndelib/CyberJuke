@@ -364,6 +364,7 @@ test('pressed text buttons keep the rounded corners of the rest of the UI', asyn
     });
   // [show] beside the password, and a text button (See all).
   await page.getByTestId('open-settings').click();
+  await page.getByTestId('signin-open').click();
   expect(await pressedRadius(page.getByTestId('signin-reveal'))).toBe(radius);
   await page.getByTestId('settings-back').click();
   await page.getByTestId('tab-artists').click();

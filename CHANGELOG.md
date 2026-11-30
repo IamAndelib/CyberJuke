@@ -48,6 +48,7 @@
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 - Section headings start with "//", like Up next's labels ("// ALBUMS", "// ACCOUNT"), instead of ">".
 - **Settings → Network → IPv4** explains itself plainly: "If tracks often fail to play, try Always."
+- Signed out, **Settings → Account** shows one button, **Sign in to Cyberspace (optional)**, instead of the whole form; it opens the email and password fields in place.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

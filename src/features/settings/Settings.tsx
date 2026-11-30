@@ -15,7 +15,7 @@ import {
   type ThemeId,
 } from '../../stores/library';
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { player } from '../../player';
 import { clearListeningCache } from '../../player/listeningCache';
 import { block, netStatusText } from '../../stores/block';
@@ -278,6 +278,8 @@ function CrossfadeSetting() {
 const signInEmail = signal('');
 const signInBusy = signal(false);
 const signInError = signal<string | null>(null);
+/** Signed out, Account shows one button until it's tapped; then the form, until signed in. */
+const signInOpen = signal(false);
 
 /** Settings → Account, signed out: "Sign in with Cyberspace". The password is never kept. */
 function SignInForm() {
@@ -286,6 +288,12 @@ function SignInForm() {
   const error = signInError.value;
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
+  const emailField = useRef<HTMLInputElement>(null);
+  // Opened by its button: ready to type (not when Settings reopens on it).
+  useEffect(() => {
+    if (focusEmail) emailField.current?.focus();
+    focusEmail = false;
+  }, []);
   const submit = async (e: Event) => {
     e.preventDefault();
     if (signInBusy.peek()) return;
@@ -294,6 +302,7 @@ function SignInForm() {
     try {
       const user = await auth.signIn(email, password);
       setPassword('');
+      signInOpen.value = false;
       toast(
         user.saved
           ? `Signed in as ${user.name}`
@@ -326,6 +335,7 @@ function SignInForm() {
           autocapitalize="off"
           spellcheck={false}
           value={email}
+          ref={emailField}
           onInput={(e) => (signInEmail.value = (e.currentTarget as HTMLInputElement).value)}
           disabled={busy}
           data-testid="signin-email"
@@ -422,12 +432,27 @@ function SignedIn({ name }: { name: string }) {
   );
 }
 
+let focusEmail = false;
+
+/** Signed out and not asked for yet: one button, as signing in is optional. */
+function SignInButton() {
+  const open = () => {
+    focusEmail = true;
+    signInOpen.value = true;
+  };
+  return (
+    <button class="btn signin-open" onClick={open} data-testid="signin-open">
+      Sign in to Cyberspace (optional)
+    </button>
+  );
+}
+
 function Account() {
   const st = auth.state.value;
   return (
     <section class="card" data-testid="account">
       <h2 class="card-title">Account</h2>
-      {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : <SignInForm />}
+      {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : signInOpen.value ? <SignInForm /> : <SignInButton />}
     </section>
   );
 }

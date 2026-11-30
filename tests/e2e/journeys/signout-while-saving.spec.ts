@@ -19,6 +19,7 @@ const homeRow = (page: Page, title: string) =>
 test('signing out while a members-only like is being saved: Liked is sent first, then signedOut; the track is gone everywhere, quietly', async ({ page, backend }) => {
   await start(page);
   await openSettings(page);
+  await page.getByTestId('signin-open').click();
   await page.getByTestId('signin-email').fill(AUTH_USER.email);
   await page.getByTestId('signin-password').fill(AUTH_USER.password);
   await page.getByTestId('signin-submit').click();
@@ -48,7 +49,7 @@ test('signing out while a members-only like is being saved: Liked is sent first,
   await openSettings(page);
   await page.getByTestId('signout').click();
   await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('signin-form')).toBeVisible();
+  await expect(page.getByTestId('signin-open')).toBeVisible();
 
   // Native hears Liked without the members-only song first, then that the user signed out:
   // the save in progress is dropped with its audio, the public song stays saved.

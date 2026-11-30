@@ -253,6 +253,7 @@
   line-height: 1.4;
   color: var(--color-accent);
 }
+.signin-open,
 .signin-submit {
   width: 100%;
   margin: 2px 0 12px;

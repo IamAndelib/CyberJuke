@@ -304,6 +304,7 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   await expect(card('Network').locator('.setting-name')).toHaveText(['IPv4']);
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
+  await account.getByTestId('signin-open').click();
   await expect(account.locator('.signin-lead')).toHaveText('Optional. Signed in, the Jukebox also shows members-only shared tracks, marked [members].');
   await expect(settings).not.toContainText('members-only posts');
   // About is one line, with How it works and Credits folded away until opened.
@@ -497,6 +498,9 @@ test('a focused switch segment shows its ring inside, where the frame does not c
   await seg.focus();
   expect(await seg.evaluate((el) => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineOffset) < 0)).toBe(true);
   // The field's border is the dim text colour (readable), not the faint border colour.
+  await page.getByTestId('signin-open').click();
+  // Unfocused (the form opens with focus in the email field).
+  await page.getByTestId('signin-email').blur();
   const [border, dim] = await page.locator('.field-input').first().evaluate((el) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--color-fg-dim)';
