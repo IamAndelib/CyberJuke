@@ -102,6 +102,9 @@ internal interface QueueHost<T> {
 
     /** A jump to [index] (Player.seekTo(index, 0)). */
     fun seekTo(index: Int)
+
+    /** The player has ended (Player.STATE_ENDED); masked at once after an edit, as Media3 resolves it. */
+    val ended: Boolean
 }
 
 /**
@@ -309,15 +312,15 @@ internal class NativeQueue<T>(
      * changed. If it didn't, the host still plays it at the model's index: moves keep the playing
      * item, and an edit removes or replaces it only when the model does. A song's end reaches the
      * model before any edit (Media3 tells the listeners as the player moves on: [onTransition]).
+     * Media3 ends, on the first item, when the playing one goes with none to play after it (the last,
+     * or under repeat one: removeMediaItemsInternal), so the model's is sought then too.
      */
     private fun mirror(before: List<MusicQueue.Entry<T>>, playing: Long?) {
         val after = model.entries
         if (after !== before) mirrorItems(before, after, playing)
         val now = after.getOrNull(model.currentIndex) ?: return
-        // The playing item removed as the last one: Media3 ends, on the first (removeMediaItemsInternal), unless repeat all
-        // wraps; the one before plays (J2), so it is sought even when it is the first.
-        val endedOnFirst = !model.repeatAll && before.lastOrNull()?.key == playing && after.none { it.key == playing }
-        if (now.key != playing && (host.currentIndex != model.currentIndex || endedOnFirst)) host.seekTo(model.currentIndex)
+        if (now.key == playing || (host.currentIndex == model.currentIndex && !host.ended)) return
+        host.seekTo(model.currentIndex)
     }
 
     /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the kinds' tags. */

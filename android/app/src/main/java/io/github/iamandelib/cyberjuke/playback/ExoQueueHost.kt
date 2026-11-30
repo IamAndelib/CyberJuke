@@ -2,6 +2,7 @@ package io.github.iamandelib.cyberjuke.playback
 
 import android.os.Bundle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 
 /**
@@ -49,6 +50,8 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
     override fun setKindAt(index: Int, kind: MusicQueue.Kind) = p.replaceMediaItem(index, tagged(p.getMediaItemAt(index), kind))
 
     override fun seekTo(index: Int) = p.seekTo(index, 0L)
+
+    override val ended: Boolean get() = p.playbackState == Player.STATE_ENDED
 
     /**
      * [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set

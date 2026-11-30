@@ -166,6 +166,18 @@ class QueueOpsTest {
     }
 
     @Test
+    fun underRepeatOneRemovingThePlayingFirstSongPlaysTheNext() {
+        // Media3 ends on the first item when the playing one goes under repeat one (its next is itself): b must play (J2).
+        val r = rig(listOf("a", "b", "c"))
+        r.player.setRepeatMode(Player.REPEAT_MODE_ONE)
+        r.queue.remove(0)
+        assertEquals(listOf("b", "c"), r.player.ids)
+        assertEquals("b", r.playing)
+        assertFalse(r.player.ended)
+        r.assertInStep()
+    }
+
+    @Test
     fun offlinePreviousFromAControllerGoesToTheNearestSavedSongBeforeElseRestarts() {
         // A list started at c; b isn't saved: Previous goes to a, as Next goes to the next saved song.
         val r = rig(listOf("a", "b", "c", "d"), start = 2)

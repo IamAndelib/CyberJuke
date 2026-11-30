@@ -267,7 +267,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             private set
 
         /** The list played to its end (PlaybackService: ENDED). */
-        var ended = false
+        override var ended = false
 
         /** moveItem calls so far. */
         var moves = 0
@@ -386,10 +386,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             uids.removeAt(index)
             val playing = index == current
             if (index < current) current--
-            if (current >= ids.size) {
+            // Media3 (removeMediaItemsInternal): the playing item gone, the one after it plays. With none (it was the last, or
+            // under repeat one, whose next is itself) the player ends, on the first, unless repeat all wraps.
+            if (playing && (repeat == Player.REPEAT_MODE_ONE || (current >= ids.size && repeat != Player.REPEAT_MODE_ALL))) {
                 current = if (ids.isEmpty()) -1 else 0
-                // No item after the playing one: Media3 ends, on the first (removeMediaItemsInternal), unless repeat all wraps.
-                if (playing && repeat != Player.REPEAT_MODE_ALL) ended = true
+                ended = true
+            } else if (current >= ids.size) {
+                current = if (ids.isEmpty()) -1 else 0
             }
             if (playing) timelineChanged(transition) else timelineChanged()
         }
@@ -522,6 +525,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override fun kindAt(index: Int) = call(player.kindAt(index))
                 override fun setKindAt(index: Int, kind: MusicQueue.Kind) = call(player.setKindAt(index, kind))
                 override fun seekTo(index: Int) = call(player.seekTo(index))
+                // Read before every edit: a state flag, not work on the playlist, so not counted.
+                override val ended get() = player.ended
             },
             { it },
             kotlin.random.Random(seed),
