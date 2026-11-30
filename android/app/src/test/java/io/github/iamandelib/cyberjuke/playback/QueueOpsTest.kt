@@ -1,6 +1,7 @@
 package io.github.iamandelib.cyberjuke.playback
 
 import androidx.media3.common.Player
+import io.github.iamandelib.cyberjuke.bridge.StateEvents
 import io.github.iamandelib.cyberjuke.playback.QueueRulesTest.Rig
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -155,6 +156,19 @@ class QueueOpsTest {
         assertEquals("b", r.playing)
         assertEquals(listOf("a", "b", "c"), r.player.ids)
         r.assertInStep()
+    }
+
+    @Test
+    fun aControllerSeesTheSongsHeardSoTheAppsPreviousAndPlayedAreRight() {
+        // D25 through the page's MediaController (StateEncoder, JukePlayerPlugin.skipToPrevious): a ends into b, Next to c.
+        val r = rig(listOf("a", "b", "c"))
+        r.player.nextAuto()
+        r.player.next()
+        val seen = r.player.shipped
+        assertEquals(r.player.tags, seen)
+        val played = StateEvents.previous(r.player.current, 50, { seen[it].heard }, { seen[it].kind == MusicQueue.Kind.ONCE })
+        assertEquals(listOf("a", "b"), played.map { r.player.ids[it] })
+        assertEquals(1, QueueOrder.previous(r.player.current, r.player.count, false, 0L, QueueCommands.MAX_SEEK_TO_PREVIOUS_MS) { seen[it].heard })
     }
 
     @Test

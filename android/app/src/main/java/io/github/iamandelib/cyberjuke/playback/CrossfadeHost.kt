@@ -128,7 +128,9 @@ internal class ExoCrossfadeHost(
         val p = main() ?: return false
         val target = crossfadeTarget(p)
         if (target == C.INDEX_UNSET || target >= p.mediaItemCount) return false
-        return incoming()?.currentMediaItem == p.getMediaItemAt(target)
+        // The same song whatever its queue tag (a retag mid-fade is no other song).
+        val untagged = { m: MediaItem? -> m?.buildUpon()?.setTag(null)?.build() }
+        return untagged(incoming()?.currentMediaItem) == untagged(p.getMediaItemAt(target))
     }
 
     override fun handOver() = hand()

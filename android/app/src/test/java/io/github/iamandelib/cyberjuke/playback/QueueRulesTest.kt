@@ -255,6 +255,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         val tags = ArrayList<MusicQueue.Tag>()
         val kinds: List<MusicQueue.Kind> get() = tags.map { it.kind }
 
+        /**
+         * The tags a controller sees (the page's MediaController, StateEncoder): the session sends the items with a timeline
+         * change only, and a retag changes the timeline only if the MediaItem changes ([itemTagOf]; MediaMetadata.equals
+         * ignores the extras).
+         */
+        val shipped = ArrayList<MusicQueue.Tag>()
+
         /** Each item's own id in the player (Media3's media source holder): kept by moves, new for what goes in. */
         val uids = ArrayList<Long>()
         private var nextUid = 1L
@@ -293,6 +300,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
 
         private val timeline: (Listener) -> Unit = { it.onTimeline() }
+
+        /** A timeline change: the controllers get the items as they are now. */
+        private fun timelineChanged(vararg then: (Listener) -> Unit) {
+            shipped.clear()
+            shipped.addAll(tags)
+            emit(timeline, *then)
+        }
         private val transition: (Listener) -> Unit = {
             transitions++
             it.onTransition()
@@ -320,6 +334,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             ids.addAll(old.ids)
             tags.clear()
             tags.addAll(old.tags)
+            // Adopted, it is the session's player: controllers get its whole state (PlaybackService.adopt).
+            shipped.clear()
+            shipped.addAll(tags)
             uids.clear()
             uids.addAll(old.uids)
             // Else the next track, wrapping under repeat all (crossfadeTarget online: the player's nextMediaItemIndex).
@@ -344,7 +361,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 current in to until from -> current + 1
                 else -> current
             }
-            emit(timeline)
+            timelineChanged()
         }
 
         override fun insert(at: Int, items: List<String>, tag: MusicQueue.Tag) {
@@ -354,11 +371,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             uids.addAll(at, newUids(items.size))
             if (current < 0) {
                 current = 0
-                emit(timeline, transition)
+                timelineChanged(transition)
                 return
             }
             if (at <= current) current += items.size
-            emit(timeline)
+            timelineChanged()
         }
 
         override fun setItems(items: List<String>, start: Int, positionMs: Long, tags: List<MusicQueue.Tag>) {
@@ -370,7 +387,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             uids.addAll(newUids(items.size))
             current = if (items.isEmpty()) -1 else start.coerceIn(0, items.size - 1)
             ended = false
-            emit(timeline, transition)
+            timelineChanged(transition)
         }
 
         /** Media3: the playing item gone, the next one plays; it was the last, the first (no subsequent item). */
@@ -382,7 +399,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             val playing = index == current
             if (index < current) current--
             if (current >= ids.size) current = if (ids.isEmpty()) -1 else 0
-            if (playing) emit(timeline, transition) else emit(timeline)
+            if (playing) timelineChanged(transition) else timelineChanged()
         }
 
         /** Player.replaceMediaItems: new items (new uids) in one timeline change; the playing item is never in it. */
@@ -398,7 +415,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             this.tags.addAll(from, tags)
             uids.addAll(from, newUids(items.size))
             if (current >= to) current += items.size - (to - from)
-            emit(timeline)
+            timelineChanged()
         }
 
         /** Media3 adds the new item after the old one and removes the old one: playing, it moves on to the new one. */
@@ -406,14 +423,16 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             require(index in ids.indices)
             ids[index] = item
             uids[index] = nextUid++
-            if (index == current) emit(timeline, transition) else emit(timeline)
+            if (index == current) timelineChanged(transition) else timelineChanged()
         }
 
         override fun tagAt(index: Int) = tags[index]
 
+        /** Player.replaceMediaItem in place: a timeline change only if the MediaItem differs, by its tag. */
         override fun setTagAt(index: Int, tag: MusicQueue.Tag) {
+            val item = itemTagOf(tags[index])
             tags[index] = tag
-            emit(timeline)
+            if (itemTagOf(tag) != item) timelineChanged()
         }
 
         override fun seekTo(index: Int) {
@@ -594,6 +613,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         fun assertInStep(where: String = "") {
             assertEquals("ids in $where", queue.entries.map { it.item }, player.ids)
             assertEquals("tags in $where", queue.entries.map { it.tag }, player.tags)
+            assertEquals("tags a controller sees in $where", player.tags, player.shipped)
             assertEquals("songs ahead in $where", (player.count - player.currentIndex - 1).coerceAtLeast(0), queue.ahead())
         }
     }

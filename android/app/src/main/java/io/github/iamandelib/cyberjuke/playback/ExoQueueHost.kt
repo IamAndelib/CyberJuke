@@ -53,9 +53,10 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     /**
      * [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set
-     * for [tag]'s kind, and [QueueCommands.EXTRA_HEARD] for whether it was heard (D25).
+     * for [tag]'s kind, and [QueueCommands.EXTRA_HEARD] for whether it was heard (D25); and its MediaItem tag ([itemTagOf]).
      */
     private fun tagged(item: MediaItem, tag: MusicQueue.Tag): MediaItem {
+        val itemTag = itemTagOf(tag)
         val extras = item.mediaMetadata.extras
         val kind = tag.kind
         val tags = mapOf(
@@ -64,10 +65,18 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
             QueueCommands.EXTRA_ONCE to (kind == MusicQueue.Kind.ONCE),
             QueueCommands.EXTRA_HEARD to tag.heard,
         )
-        if (tags.all { (key, on) -> (extras?.getBoolean(key, false) == true) == on }) return item
+        if (item.localConfiguration?.tag == itemTag && tags.all { (key, on) -> (extras?.getBoolean(key, false) == true) == on }) return item
         val edited = Bundle(extras ?: Bundle.EMPTY).apply {
             for ((key, on) in tags) if (on) putBoolean(key, true) else remove(key)
         }
-        return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(edited).build()).build()
+        return item.buildUpon().setTag(itemTag).setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(edited).build()).build()
     }
 }
+
+/**
+ * The MediaItem tag ([MediaItem.Builder.setTag]) of an item tagged [tag]. MediaMetadata.equals ignores the extras, so a change
+ * of them alone leaves the timeline equal: the player raises no timeline change, and the session keeps sending its
+ * controllers (the page's, StateEncoder) the old items. The tag is part of MediaItem.equals, so a retag changes the
+ * timeline. Progressive and HLS sources, the only ones built, update in place whatever the tag (canUpdateMediaItem).
+ */
+internal fun itemTagOf(tag: MusicQueue.Tag): Any = tag
