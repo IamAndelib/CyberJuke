@@ -174,9 +174,9 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
  * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
- * Repeat all, the list's end closes with the song the wrap plays. Up and
- * Down move a track under its heading (a queued one within Queued by you, QB5). ✕ removes a row,
- * and held, a row offers Remove from queue (U3, J2); both offer Undo.
+ * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
+ * its heading (a queued one within Queued by you, QB5). ✕ removes a row, and held, a row offers
+ * Remove from queue (U3, J2); both offer Undo.
  */
 export function UpNext() {
   const sec = upNextSections.value;

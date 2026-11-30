@@ -112,8 +112,8 @@ export function longPress(track: Track, row: UpItem | null = null) {
   };
 }
 
-/** The playing track's visualiser (on its art, in lists and Up next). */
-export function Bars() {
+/** The playing track's visualiser (on its art, in lists). */
+function Bars() {
   return (
     <span class="bars" aria-hidden="true">
       <i />

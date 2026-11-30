@@ -20,7 +20,7 @@ const TOAST_GAP_ABOVE_BUTTON_PX = 12;
  * Where the toasts go (CSS `bottom`): above whatever is docked under the page (tab bar, mini
  * player, the block banner), and above the back-to-top and search buttons showing there, so
  * a toast never sits on something the user may want to tap. Over Now Playing: at the bottom edge, where
- * the sheet leaves room for it under its last row (now-playing.css), above the button back to the song playing.
+ * the sheet leaves room for it under its last row (now-playing.css), above the button back to the player.
  */
 function toastBottom(): string | null {
   if (document.querySelector('.np.open')) {
