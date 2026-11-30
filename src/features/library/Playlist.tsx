@@ -55,6 +55,13 @@ export function PlaylistPage({ id }: { id: string }) {
   useSearchContext({ label: p?.name ?? 'Playlist', tracks: () => playlistShown(id)?.tracks ?? [] });
   // Leaving the page ends editing.
   useEffect(() => () => void (editing.value === id && (editing.value = null)), [id]);
+  // Editing over ([Done], Android back): focus (TalkBack, a keyboard) goes to ⋯, where it began, not lost with the rows.
+  const more = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(isEditing);
+  useEffect(() => {
+    if (wasEditing.current && !isEditing) more.current?.focus({ preventScroll: true });
+    wasEditing.current = isEditing;
+  }, [isEditing]);
   if (!p)
     return (
       <Screen testid="screen-playlist" title="Playlist" left={<BackButton testid="playlist-back" />}>
@@ -76,7 +83,7 @@ export function PlaylistPage({ id }: { id: string }) {
             [Done]
           </button>
         ) : (
-          <button class="icon-btn" onClick={() => (playlistMenuFor.value = id)} aria-label={`More options for ${p.name}`} aria-haspopup="dialog" data-testid="pl-more">
+          <button ref={more} class="icon-btn" onClick={() => (playlistMenuFor.value = id)} aria-label={`More options for ${p.name}`} aria-haspopup="dialog" data-testid="pl-more">
             <Icon name="more" />
           </button>
         )

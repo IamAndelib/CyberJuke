@@ -35,7 +35,7 @@
 - **Local** is always in Library, so you can find your phone's music before turning it on in Settings: its **Add folder** turns it on.
 - Search in Library finds the songs in your playlists and your local songs too, not only Liked and Recently played.
 - While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
-- Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist.
+- Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

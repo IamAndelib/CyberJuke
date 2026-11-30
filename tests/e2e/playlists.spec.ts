@@ -183,9 +183,13 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-more').click();
     await page.getByTestId('pl-edit').click();
     await expect(page.getByTestId('pl-edit-row')).toHaveCount(3);
+    // Focus on a song's ↓ (its row goes when editing ends).
+    await page.getByTestId('pl-edit-row').first().getByTestId('pl-down').click();
+    await expect(page.getByTestId('pl-edit-row').nth(1).getByTestId('pl-down')).toBeFocused();
     await androidBack(page);
     await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
-    await expect(page.getByTestId('pl-more')).toBeVisible();
+    // Focus (TalkBack, a keyboard) lands on the playlist's ⋯, where editing began.
+    await expect(page.getByTestId('pl-more')).toBeFocused();
     await expect(page.getByTestId('screen-playlist')).toBeVisible();
     await androidBack(page);
     await expect(page.getByTestId('screen-library')).toBeVisible();
