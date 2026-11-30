@@ -6,11 +6,14 @@ import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
+/** The queue's parts: what played, then Up next's list songs and autoplay songs. */
+export type UpNextKind = 'played' | 'list' | 'autoplay';
+
 export interface UpNextItem {
   track: Track;
   /** Index in play order (what move/remove/skipTo take). */
   index: number;
-  /** An autoplay song (shown below the Autoplay row). */
+  /** An autoplay song (shown under "Autoplay"). */
   auto?: boolean;
 }
 
@@ -35,29 +38,32 @@ export interface UpItem {
   playing?: boolean;
 }
 
-/** Up next's rows (U1): what played, oldest first, then what's next in play order; `autoplayAt` is where the Autoplay row goes. */
-export interface UpNextRows {
-  history: UpItem[];
-  upcoming: (UpItem & { auto: boolean })[];
-  /**
-   * Right after the last list song in `upcoming` (D8: no list song under the row), else 0. Null while
-   * the rows end on a list song and more follow (D9: the list's end isn't in view yet), and for an
-   * endless queue, which has no Autoplay row (S2).
-   */
-  autoplayAt: number | null;
-  /** Then, for a list, the songs after the rows that Up next doesn't show ("…and N more"), else 0: an endless queue keeps loading (D12). */
-  more: number;
+export type UpRowKind = Exclude<UpNextKind, 'played'>;
+
+/** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */
+export interface UpRun {
+  kind: UpRowKind;
+  items: UpItem[];
 }
 
-export function rowsOf(s: Pick<PlayerState, 'upNext' | 'previous' | 'queue' | 'index' | 'context'>): UpNextRows {
-  const upcoming = s.upNext.map((u) => ({ track: u.track, index: u.index, auto: !!u.auto }));
-  let autoplayAt = upcoming.length;
-  while (autoplayAt > 0 && upcoming[autoplayAt - 1].auto) autoplayAt--;
-  // Nothing current yet (index -1): no rows to end, so no count.
-  const beyond = s.index < 0 ? 0 : Math.max(0, s.queue.length - s.index - 1 - upcoming.length);
-  const hidden = beyond > 0 && autoplayAt === upcoming.length;
-  const list = !endless(s.context);
-  return { history: s.previous.map((u) => ({ track: u.track, index: u.index })), upcoming, autoplayAt: hidden || !list ? null : autoplayAt, more: hidden && list ? beyond : 0 };
+/** Up next's sections (C2): each row by its own kind, never by its place, each in play order; and the same rows as `runs`. */
+export interface UpNextSections {
+  list: UpItem[];
+  autoplay: UpItem[];
+  runs: UpRun[];
+}
+
+export function sectionsOf(upNext: UpNextItem[]): UpNextSections {
+  const out: UpNextSections = { list: [], autoplay: [], runs: [] };
+  for (const u of upNext) {
+    const item: UpItem = { track: u.track, index: u.index };
+    const kind = u.auto ? 'autoplay' : 'list';
+    out[kind].push(item);
+    const run = out.runs.at(-1);
+    if (run?.kind === kind) run.items.push(item);
+    else out.runs.push({ kind, items: [item] });
+  }
+  return out;
 }
 
 /** The queue wants more (wantsMore): `left` tracks to go after the current one. */

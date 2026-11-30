@@ -21,7 +21,6 @@ import {
   type Tab,
 } from '../ui/nav';
 import { ArtistChooser, MiniPlayer, NowPlaying, TrackMenu } from '../features/now-playing/PlayerUI';
-import { UpNextSheet } from '../features/now-playing/UpNext';
 import { Toasts } from '../ui/components/Toasts';
 import { holdInert, releaseInert } from '../ui/inert';
 import { ConfirmSheet } from '../ui/components/ConfirmSheet';
@@ -306,7 +305,6 @@ export function Overlays() {
   return (
     <>
       <NowPlaying />
-      <UpNextSheet />
       <TrackMenu />
       <ArtistChooser />
       <PlaylistMenu />

@@ -12,7 +12,9 @@ const fake = vi.hoisted(() => ({
 vi.mock('../../player', async () => {
   const { signal: s } = await import('@preact/signals');
   const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  return { player: { ...fake, state: s({ queue, index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
+  // Up next: b from the list, then c, a suggestion.
+  const upNext = [{ track: queue[1], index: 1 }, { track: queue[2], index: 2, auto: true }];
+  return { player: { ...fake, state: s({ queue, upNext, index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
 });
 
 const { removeWithUndo } = await import('./UpNext');
@@ -46,7 +48,7 @@ describe('removeWithUndo', () => {
   it('✕ on a suggestion, then Autoplay off: the Undo goes, as the queue would not put it back', async () => {
     currentId.value = 'a';
     fake.remove.mockResolvedValueOnce(8);
-    removeWithUndo({ track: { id: 'c' }, index: 2, auto: true } as unknown as UpItem);
+    removeWithUndo({ track: { id: 'c' }, index: 2 } as unknown as UpItem);
     await new Promise((r) => setTimeout(r, 0));
     expect(toasts.peek()[0]?.action?.label).toBe('Undo');
     updateSettings({ autoplay: false });

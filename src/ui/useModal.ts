@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { holdInert, isHeldInert, releaseInert } from './inert';
 
-/** What sits behind a sheet: the app and, when they are up, Now Playing and its Up next. */
-const BEHIND = '.app, .np, .upnext-wrap';
+/** What sits behind a sheet: the app and, when it is up, Now Playing. */
+const BEHIND = '.app, .np';
 
 /**
  * A sheet that is modal for real while [open]:
@@ -51,7 +51,7 @@ const FOCUS_BACK_FRAMES = 20;
  * isn't inert, unless the user has put focus somewhere else meanwhile.
  */
 function giveFocusBack(sheet: HTMLElement | null, before: HTMLElement | null, page: HTMLElement | null, frames = FOCUS_BACK_FRAMES): void {
-  // In a sheet, its own place for focus first (Up next: the playing row).
+  // In a sheet, its own place for focus first.
   const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
   const target = before?.isConnected ? before : page?.isConnected ? first(page) : null;
   if (!target) return;

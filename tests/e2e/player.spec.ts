@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, closeUpNext, musicCalls, openNowPlaying, openUpNext, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { box, musicCalls, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -15,14 +15,12 @@ test('tapping a track shows the mini player, which opens Now Playing', async ({ 
   await openNowPlaying(page);
   await expect(page.getByTestId('np-title')).toHaveText(title);
   await expect(page.getByTestId('np-post')).toContainText('Posted by @');
-  await openUpNext(page);
   await expect(page.getByTestId('upnext-row').first()).toBeVisible();
 
   // Remove the first one: it leaves Up next (the list may hold more than is shown).
   const removed = (await page.getByTestId('upnext-row').first().locator('.row-title').textContent())!;
   await page.getByTestId('upnext-remove').first().click();
   await expect(page.getByTestId('upnext-row').first().locator('.row-title')).not.toHaveText(removed);
-  await closeUpNext(page);
 
   // R1: a Home song's radio has no Repeat all; its first step is Repeat one.
   await page.getByTestId('np-repeat').click();
@@ -248,7 +246,7 @@ test('⋯ → Play next puts the song right after the playing one; a second play
   await queue(page, 5, 'menu-play-next');
   await expect(page.getByTestId('toast').last()).toHaveText('Plays next');
   await queue(page, 6, 'menu-play-next');
-  await openUpNext(page);
+  await openNowPlaying(page);
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[6]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[5]);
@@ -273,7 +271,7 @@ test('⋯ → Add to queue puts it after the list, before Autoplay, in the order
     await queue(page, i);
     await expect(page.getByTestId('toast').last()).toHaveText('Added to queue');
   }
-  await openUpNext(page);
+  await openNowPlaying(page);
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[5]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[6]);
@@ -283,18 +281,14 @@ test('⋯ → Add to queue puts it after the list, before Autoplay, in the order
   expect((await playerCalls(page)).filter((c) => c[0] === 'addToQueue')).toHaveLength(2);
 
   // With shuffle on they are list songs, mixed among themselves, still before the suggestions (SH1).
-  await closeUpNext(page);
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
-  await openUpNext(page);
   expect((await listRows.locator('.row-title').allTextContents()).map((t) => t.trim()).sort()).toEqual([titles[5], titles[6]].sort());
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
   // Playing one takes it out of Up next.
   const next = (await rows.nth(0).locator('.row-title').textContent())!.trim();
-  await closeUpNext(page);
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).toHaveText(next);
-  await openUpNext(page);
   await expect(listRows).toHaveCount(1);
 });
 
@@ -342,8 +336,6 @@ test('the Now Playing heart follows the track: liked on one, empty on the next, 
 });
 
 test('a scroll that starts on the seek bar scrolls Now Playing and seeks nothing', async ({ page }) => {
-  // A short phone, where the player is taller than the screen and Now Playing scrolls.
-  await page.setViewportSize({ width: 412, height: 700 });
   await start(page);
   await playAndOpen(page);
   const pos = page.getByTestId('time-pos');
@@ -477,7 +469,7 @@ test('a tapped suggestion moves up to play, so the songs you added stay next (J1
     await page.getByTestId('menu-add-queue').click();
     await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
   }
-  await openUpNext(page);
+  await openNowPlaying(page);
   // Jump to a suggestion further down: it moves right after the current song first (J1).
   const target = page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(2);
   const pick = (await target.locator('.row-title').textContent())!.trim();
@@ -660,25 +652,10 @@ test('the Now Playing genre tag takes a tap a little above or below it (44px tar
   expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + 10])).toBe(true);
 });
 
-test("Up next from the keyboard: the playing row's focus ring shows inside its accent outline (D16)", async ({ page }) => {
-  await start(page);
-  await page.getByTestId('track-play').first().click();
-  await openNowPlaying(page);
-  await page.getByTestId('np-upnext').focus();
-  await page.keyboard.press('Enter');
-  const main = page.getByTestId('upnext-current').locator('.row-main');
-  await expect(main).toBeFocused();
-  // The outline is the row's outer 2px: the ring sits clear of it, or the two look like one where fg and accent are alike.
-  const ring = await main.evaluate((el) => ({ visible: el.matches(':focus-visible'), style: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth), offset: parseFloat(getComputedStyle(el).outlineOffset) }));
-  expect(ring.visible).toBe(true);
-  expect(ring.style).not.toBe('none');
-  expect(ring.offset + ring.width).toBeLessThanOrEqual(-4);
-});
-
 test('Up next from the keyboard: focus follows a moved row, and goes to the next row after a removal', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
-  await openUpNext(page);
+  await openNowPlaying(page);
   // A Home tap: its radio's own songs.
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   const id = (await rows.nth(1).getAttribute('data-track-id'))!;
@@ -703,29 +680,29 @@ test('Up next from the keyboard: focus follows a moved row, and goes to the next
   await expect.poll(focused).toBe(`upnext-remove:${after}`);
 });
 
-test('Up next from the keyboard: removing the only played row moves focus past the playing song, to the next row', async ({ page }) => {
+test('Up next from the keyboard: removing the only row of its part moves focus to the next row', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   await page.getByTestId('np-next').click();
-  await openUpNext(page);
+  await page.getByTestId('upnext-played-fold').click();
   const played = page.getByTestId('upnext-played');
   await expect(played).toHaveCount(1);
   const next = (await page.getByTestId('upnext-row').first().getAttribute('data-track-id'))!;
   await played.getByTestId('upnext-remove').focus();
   await page.keyboard.press('Enter');
   await expect(played).toHaveCount(0);
-  // Focus goes on past the playing song, not off the page.
+  // The fold went with it: focus goes on past the playing song, not off the page.
   await expect.poll(() => page.evaluate(() => {
     const a = document.activeElement as HTMLElement | null;
     return `${a?.dataset.testid}:${a?.closest('li')?.getAttribute('data-track-id')}`;
   })).toBe(`upnext-remove:${next}`);
 });
 
-test('in Up next an Undo message sits at the bottom, and the list scrolls clear of it', async ({ page }) => {
+test('in Now Playing an Undo message sits at the bottom, and Up next scrolls clear of it', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
-  await openUpNext(page);
+  await openNowPlaying(page);
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(3)).toBeVisible();
   await rows.first().getByTestId('upnext-remove').click();
@@ -735,7 +712,7 @@ test('in Up next an Undo message sits at the bottom, and the list scrolls clear 
   const vh = page.viewportSize()!.height;
   expect(vh - (t.y + t.height)).toBeLessThanOrEqual(30);
   // At the end of Up next, the last row's buttons are all above the message.
-  await page.getByTestId('up-next').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.locator('.np-scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const last = rows.last();
   for (const id of ['upnext-up', 'upnext-down', 'upnext-remove']) {
     const b = await box(last.getByTestId(id));

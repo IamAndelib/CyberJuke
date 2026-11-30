@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { box, isFeedQuery, openNowPlaying, openUpNext, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
+import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
 /** Home: the Latest feed, genre chips, Most saved, the new-tracks pill and the CI autoplay hook. */
@@ -267,16 +267,15 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'false');
   await page.getByTestId('np-close').click();
   // Near the end of the list: more of the genre after it, the queue's own songs (an endless queue, S2, A2).
-  await openUpNext(page);
+  await openNowPlaying(page);
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await rows.nth(Math.max(0, (await rows.count()) - 5)).locator('.row-main').click();
   await expect.poll(async () => (await queue()).list.length, { message: 'more of the genre after the list' }).toBeGreaterThan(4);
-  await expect(page.getByTestId('upnext-autoplay')).toHaveCount(0);
+  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   const q = await queue();
   expect(q.context).toEqual({ label: `Jukebox shuffle · ${genre}`, mode: 'radio' });
   expect(q.autoplay).toEqual([]);
   expect(q.list.every((t) => t.genre === genre)).toBe(true);
-  await page.keyboard.press('Escape');
   await page.getByTestId('np-close').click();
   // Back to All: the whole Jukebox again.
   await page.getByTestId('chip-all').click();

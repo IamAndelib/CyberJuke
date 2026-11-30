@@ -19,16 +19,17 @@ import {
   player,
   playWanted,
   positionSample,
+  previousTracks,
   repeatMode,
   shuffleOn,
-  upNextRows,
+  upNextSections,
   waitingForNetwork,
 } from '../../player';
 import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openMenu, upNextOpen } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openMenu } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -45,7 +46,7 @@ import { OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
-import { removeWithUndo } from './UpNext';
+import { ToPlaying, UpNext, removeWithUndo } from './UpNext';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
@@ -649,10 +650,6 @@ function NowPlayingContent() {
 
           <SeekBar />
           <NpControls />
-          <button class="np-post np-upnext" onClick={(e) => afterPress(e.currentTarget, () => (upNextOpen.value = true))} aria-haspopup="dialog" data-testid="np-upnext">
-            <span>Up next</span>
-            <Icon name="list" size={18} />
-          </button>
 
           {isLocal(t) ? (
             <div class="np-post np-global" data-testid="np-local">
@@ -678,6 +675,9 @@ function NowPlayingContent() {
               <Icon name="external" size={18} />
             </button>
           )}
+
+          <UpNext />
+          <ToPlaying />
         </div>
       )}
     </>
@@ -826,14 +826,15 @@ export function TrackMenu() {
   // this way). Gone from there (a held row started playing, the playing one ended, or the queue
   // moved), the menu closes rather than act on another row.
   const held = menuRow.value?.track === t ? menuRow.value : null;
-  const { history, upcoming } = upNextRows.value;
+  // Every row but the playing one: what played and what is next.
+  const rest = held ? [...previousTracks.value, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
   const row = !held
     ? undefined
     : held.playing
       ? held.index === currentIndex.value && held.track.id === currentId.value
         ? held
         : undefined
-      : [...history, ...upcoming].find((u) => u.index === held.index && u.track.id === held.track.id);
+      : rest.find((u) => u.index === held.index && u.track.id === held.track.id);
   useEffect(() => {
     if (open && held && !row) close();
   });
@@ -860,7 +861,7 @@ export function TrackMenu() {
             <button class="sheet-item" onClick={() => add('addToQueue', 'Added to queue')} disabled={!known} data-testid="menu-add-queue">
               <Icon name="addQueue" size={20} /> Add to queue
             </button>
-            {row && (history.length > 0 || upcoming.length > 0) && (
+            {row && rest.length > 0 && (
               <button
                 class="sheet-item"
                 onClick={() => {

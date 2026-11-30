@@ -1,6 +1,6 @@
 /**
  * App navigation: which tab is showing, each tab's own stack of pages, and the overlays
- * (Now Playing and its Up next, the ⋯ menu, the artist chooser, confirm sheets).
+ * (Now Playing, the ⋯ menu, the artist chooser, confirm sheets).
  *
  * Every tab has a root screen (Home, the Genres and Artists grids, Library, Signal Radio)
  * and a stack of pages pushed on top of it: artist, genre, album, "See all" and Search.
@@ -80,11 +80,6 @@ const stack = computed(() => stacks.value[tab.value]);
 export const topEntry = computed<StackEntry | null>(() => stack.value.at(-1) ?? null);
 
 export const nowPlayingOpen = signal(false);
-/** Now Playing's Up next sheet (U1); it goes with Now Playing. */
-export const upNextOpen = signal(false);
-effect(() => {
-  if (!nowPlayingOpen.value) upNextOpen.value = false;
-});
 /** Lyrics shown instead of the art (kept across tracks and reopenings). */
 export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */
@@ -477,10 +472,6 @@ export function goBack(switchTab = true): boolean {
   }
   if (artistChoice.value) {
     artistChoice.value = null;
-    return true;
-  }
-  if (upNextOpen.value) {
-    upNextOpen.value = false;
     return true;
   }
   if (nowPlayingOpen.value) {

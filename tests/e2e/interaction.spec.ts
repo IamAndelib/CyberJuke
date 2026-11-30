@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, box, expectStable, openNowPlaying, openUpNext, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary } from '../helpers';
+import { androidBack, backCalls, box, expectStable, openNowPlaying, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary } from '../helpers';
 
 /**
  * Wave 1c interaction: navigation in place (P4, P5, SM7, M10), undo toasts and confirm
@@ -683,15 +683,15 @@ test('a long unbroken word wraps inside a message and inside an Up next heading'
   await expect(toast).toBeVisible();
   expect(await inside(toast)).toBe(true);
 
-  // An artist named so: Up next says "Playing from <name>".
+  // An artist named so: Up next says "Next from: <name>".
   await openSearch(page);
   await page.getByTestId('mode-global').click();
   await page.getByTestId('search-input').fill(word);
   await page.getByTestId('filter-artists').click();
   await page.getByTestId('music-open').first().click();
   await page.getByTestId('artist-top-play').click();
-  await openUpNext(page);
-  const label = page.getByTestId('upnext-title');
+  await openNowPlaying(page);
+  const label = page.getByTestId('upnext-list-label');
   await expect(label).toContainText(word);
   expect(await inside(label)).toBe(true);
 });
