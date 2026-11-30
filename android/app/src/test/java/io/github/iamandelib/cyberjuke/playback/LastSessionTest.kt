@@ -398,6 +398,9 @@ class LastSessionTest {
         val old = LastSession.decode(o.toString())!!
         assertEquals(listOf(true, true, true, false, false), old.entries.map { it.heard })
         assertEquals(listOf("t0", "t1", "t2"), played(restore(old)))
+        // A played queued song was heard wherever it is: after the current one (back on another, D24), it still counts.
+        tracks.getJSONObject(4).put("once", true)
+        assertEquals(listOf(true, true, true, false, true), LastSession.decode(o.toString())!!.entries.map { it.heard })
     }
 
     /** The Played rows the state would send (StateEncoder's prevIndex). */

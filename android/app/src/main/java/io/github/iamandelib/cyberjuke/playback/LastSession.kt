@@ -298,8 +298,9 @@ internal data class LastSession(
                 offset = o.optInt("offset", 0).coerceAtLeast(0),
             ).withPositionPref(positionPref)
             val inOrder = if (v1) s.inPlayOrder(order) else s
-            // A file from before D25: the songs before the current one count as heard, so Played isn't emptied.
-            if (o.optBoolean("heard", false)) inOrder else inOrder.copy(entries = inOrder.entries.mapIndexed { i, e -> e.copy(heard = i < inOrder.index) })
+            // A file from before D25: the songs before the current one count as heard, so Played isn't emptied, and so do
+            // the played queued ones wherever they are.
+            if (o.optBoolean("heard", false)) inOrder else inOrder.copy(entries = inOrder.entries.mapIndexed { i, e -> e.copy(heard = i < inOrder.index || e.once) })
         } catch (e: Exception) { // not JSON, or a field of the wrong type
             null
         }
