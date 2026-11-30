@@ -44,6 +44,7 @@ internal object StateEncoder {
                 StateEvents.kindLetter(
                     auto = extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                     queued = extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
+                    once = extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
                 ),
             )
         }

@@ -107,8 +107,9 @@ export class MusicQueue<T extends { id: string }> {
   originalIds(): string[] {
     return this.original.map((e) => e.item.id);
   }
+  /** A played queued song ahead (Previous back onto another, D24) shows under Queued by you, as it was queued. */
   upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
-    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
+    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind !== 'list' && e.kind !== 'auto' && { queued: true }) }));
   }
   /** History: the indices before the current one, the last `max`. */
   previousIndices(max = UP_NEXT_MAX): number[] {
