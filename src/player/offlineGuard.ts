@@ -65,16 +65,17 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
   /** Online, or `t` saved: run it; else refused. */
   const onto = (t: Track | null | undefined, run: () => Promise<void>) => (o.online() || isSaved(t, o.saved()) ? run() : refused(why(t)));
   /**
-   * The song Previous lands on: in its first seconds the nearest one heard (D25), from the first
-   * going round to the last with Repeat all; else this one from its start. As the player's Previous does (P1;
-   * Repeat one counts as off).
+   * The song Previous lands on: in its first seconds the nearest one heard that plays (D25; offline, a saved one), from
+   * the first going round to the last with Repeat all if it plays; else this one from its start. As the player's
+   * Previous does (P1; Repeat one counts as off; offline, the native SessionPlayer's previousTarget).
    */
   const behind = () => {
     const s = p.state.peek();
     if (livePosition(s) >= RESTART_MS) return s.current;
-    // D25: the nearest song heard (Played's last row), else the song again; from the first, repeat all goes round.
-    if (s.index > 0) return s.previous.at(-1)?.track ?? s.current;
-    return (s.repeat === 'all' ? s.queue.at(-1) : undefined) ?? s.current;
+    const plays = (t: Track | undefined) => !!t && (o.online() || isSaved(t, o.saved()));
+    if (s.index > 0) return [...s.previous].reverse().find((r) => plays(r.track))?.track ?? s.current;
+    const last = s.repeat === 'all' ? s.queue.at(-1) : undefined;
+    return plays(last) ? last : s.current;
   };
   /** Online, or the current track plays offline: run it; else refused as its row would be. */
   const resume = (run: () => Promise<void>) => {

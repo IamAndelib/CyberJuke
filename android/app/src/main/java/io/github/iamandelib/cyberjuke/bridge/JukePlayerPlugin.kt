@@ -55,6 +55,7 @@ import io.github.iamandelib.cyberjuke.playback.SessionPolicy
 import io.github.iamandelib.cyberjuke.playback.StreamResolver
 import io.github.iamandelib.cyberjuke.playback.TooLargeException
 import io.github.iamandelib.cyberjuke.playback.TrackExtras
+import io.github.iamandelib.cyberjuke.playback.playsNow
 import io.github.iamandelib.cyberjuke.playback.previousTarget
 import io.github.iamandelib.cyberjuke.yt.MusicText
 import org.json.JSONArray
@@ -744,12 +745,14 @@ class JukePlayerPlugin : Plugin() {
     @PluginMethod
     fun skipToPrevious(call: PluginCall) {
         withController(call) { c ->
-            // The nearest song heard (D25), else a restart, as from past the first few seconds, like most players.
-            // Sought here, not with seekToPrevious: the controller would first show the item before.
-            // A restart by index: seeking within the item needs it seekable, which a restored session not loaded yet isn't.
-            val to = c.previousTarget()
+            if (c.mediaItemCount == 0) return@withController call.resolve()
+            // The nearest song heard (D25; offline, a saved one, as the notification's), else a restart, as from past the
+            // first few seconds, like most players. Sought here, not with seekToPrevious: the controller would first show
+            // the item before. A restart by index: seeking within the item needs it seekable, which a restored session not
+            // loaded yet isn't.
+            val to = c.previousTarget(playable = { c.playsNow(it) })
             if (to >= 0) c.seekToDefaultPosition(to) else c.seekTo(c.currentMediaItemIndex, 0L)
-            if (c.playbackState == Player.STATE_IDLE && c.mediaItemCount > 0 && !blocked(c)) c.prepare()
+            if (c.playbackState == Player.STATE_IDLE && !blocked(c)) c.prepare()
             call.resolve()
         }
     }
