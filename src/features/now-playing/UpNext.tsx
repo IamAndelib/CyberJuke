@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, type UpItem, type UpNextKind } from '../../player';
+import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings } from '../../stores/library';
@@ -144,7 +144,8 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * Now Playing → Queue: Up next under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
  * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
- * playing song is the player above, and what played is in Library → Recently played (D26). Up and
+ * playing song is the player above, and what played is in Library → Recently played (D26). Under
+ * Repeat all, the list's end closes with the song the wrap plays. Up and
  * Down move a track under its heading (a queued one within Queued by you, QB5). ✕ removes a row,
  * and held, a row offers Remove from queue (U3, J2); both offer Undo.
  */
@@ -300,6 +301,12 @@ export function UpNext() {
       <p class="sr-only" aria-live="polite" data-testid="upnext-moved">
         {glowing ? `${g?.to == null ? 'Back at' : 'Moved to'} ${glowing.place} of ${glowing.of}` : ''}
       </p>
+      {/* Repeat all: what plays after the list's last song. */}
+      {wrapsTo.value && (
+        <div class="dim small upnext-empty" data-testid="upnext-wrap">
+          ↻ Then from the top: {wrapsTo.value.title}
+        </div>
+      )}
       {total === 0 && repeat !== 'all' && (
         <div class="dim small upnext-empty">{`${settings.value.autoplay ? 'Nothing queued.' : 'Autoplay is off.'} ⋯ → Add to queue plays a track next.`}</div>
       )}

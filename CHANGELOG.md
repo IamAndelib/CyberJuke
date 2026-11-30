@@ -18,6 +18,7 @@
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
 - Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the songs you queued still play next.
 - A song you queue plays once: with **Repeat all** it doesn't come back on the next run.
+- With **Repeat all**, Up next ends with the song it goes round to ("↻ Then from the top: …"), so the last song no longer shows an empty queue.
 - **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
 - Up next lists only what is next: not the songs that played, which are in **Library → Recently played**, nor the song playing, which the player above shows.
 - Offline, **Previous** goes back to the nearest saved song, from the notification and Bluetooth too, and restarts the song when there is none.

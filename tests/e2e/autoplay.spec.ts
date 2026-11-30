@@ -688,6 +688,20 @@ test('after Next twice, Up next shows only what is next: no Played fold, no play
   await expect(upNext.locator('[data-testid="upnext-row"] .row-title').first()).toHaveText(titles[2]);
 });
 
+test('under Repeat all, Up next ends with the song it goes round to: "↻ Then from the top", the only line at the last song', async ({ page }) => {
+  const titles = await playAlbum(page);
+  const wrap = page.getByTestId('upnext-wrap');
+  await expect(page.getByTestId('upnext-row').first()).toBeVisible();
+  await expect(wrap).toHaveCount(0);
+  const repeat = page.getByTestId('np-repeat');
+  while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
+  // The whole album is in view: after its last song the first plays again.
+  await expect(wrap).toHaveText(`↻ Then from the top: ${titles[0]}`);
+  await toListEnd(page);
+  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
+  await expect(wrap).toHaveText(`↻ Then from the top: ${titles[0]}`);
+});
+
 test('a suggestion added with Add to queue leaves Autoplay for the bottom of Queued by you (QB1, QB2)', async ({ page }) => {
   await playAlbum(page);
   const q = await withAutoplay(page, 5);
