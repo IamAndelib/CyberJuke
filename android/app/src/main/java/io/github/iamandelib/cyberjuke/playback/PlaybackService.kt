@@ -722,8 +722,8 @@ class PlaybackService : MediaSessionService() {
      * The session's view of [player] (Media3's ForwardingPlayer, for every controller: the app,
      * the notification, headphones). A Next during a crossfade goes to the track fading in, where
      * it is (Crossfader.takeNext), instead of that track starting again from its start. Offline,
-     * Next goes to the next saved song ([offlineNext]). Previous goes to the nearest song heard, and
-     * with none restarts the song (D25: Played shows only what was heard; [previousTarget]).
+     * Next goes to the next saved song ([offlineNext]), and Previous to the nearest saved one before
+     * ([previousTarget]); online, Previous is Media3's own.
      */
     private inner class SessionPlayer(p: ExoPlayer) : ForwardingPlayer(p) {
         override fun seekToNext() {
@@ -734,10 +734,10 @@ class PlaybackService : MediaSessionService() {
             if (!takeNext() && !nextSaved()) super.seekToNextMediaItem()
         }
 
-        // Offline, to the nearest song heard that is saved, as Next goes to the next saved one (nextSaved).
-        override fun seekToPrevious() = previous(previousTarget(playable = { playsNow(it) }))
+        override fun seekToPrevious() = if (AudioCache.online) super.seekToPrevious() else previous(previousTarget { savedAt(it) })
 
-        override fun seekToPreviousMediaItem() = previous(previousTarget(positionMs = 0L, playable = { playsNow(it) }))
+        override fun seekToPreviousMediaItem() =
+            if (AudioCache.online) super.seekToPreviousMediaItem() else previous(previousTarget(positionMs = 0L) { savedAt(it) })
 
         private fun previous(to: Int) = if (to >= 0) seekToDefaultPosition(to) else seekTo(0L)
 
@@ -747,10 +747,7 @@ class PlaybackService : MediaSessionService() {
         private fun takeNext() = crossfade?.takeNext(repeatOne = repeatMode == Player.REPEAT_MODE_ONE) == true
 
         private fun nextSaved(): Boolean {
-            val to = offlineNext() ?: return false
-            // From the last song under repeat all, Next goes through the first: the wrap (QB4).
-            queue.passing(0)
-            seekToDefaultPosition(to)
+            seekToDefaultPosition(offlineNext() ?: return false)
             return true
         }
     }
@@ -819,9 +816,7 @@ class PlaybackService : MediaSessionService() {
         updateLoadAhead()
         // The new player moved to its track with nobody listening: a track change's bookkeeping
         // (the queue, autoplay, the saved session, prefetch, Auto quality) runs now, as for a
-        // jump: its start isn't a rebuffer, nor a track's own end to judge. From the last song under repeat all it went
-        // through the first (offline, on to the next saved one): the wrap (QB4).
-        queue.passing(0)
+        // jump: its start isn't a rebuffer, nor a track's own end to judge.
         listener.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
     }
 
@@ -1055,8 +1050,6 @@ class PlaybackService : MediaSessionService() {
             val playable = JukeUris.audioIdOf(mediaItem) in AudioCache.savedLiked || JukeUris.isLocal(mediaItem)
             if (p != null) {
                 OfflineNext.skipOnArrival(auto, AudioCache.online, playable) { p.offlineNext() }?.let {
-                    // Repeat all's wrap onto a song that isn't saved still counts (QB4).
-                    queue.passing(p.currentMediaItemIndex)
                     p.seekToDefaultPosition(it)
                     return
                 }
@@ -1419,7 +1412,7 @@ class PlaybackService : MediaSessionService() {
         } finally {
             restoring = false
         }
-        queue.restoreSession(items, s.entries.map { it.tag }, s.index, s.positionMs, s.shuffle, s.original)
+        queue.restoreSession(items, s.entries.map { it.kind }, s.index, s.positionMs, s.shuffle, s.original)
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId
@@ -1481,7 +1474,6 @@ class PlaybackService : MediaSessionService() {
                     auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                     queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
                     once = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
-                    heard = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_HEARD, false) == true,
                 ),
             )
         }

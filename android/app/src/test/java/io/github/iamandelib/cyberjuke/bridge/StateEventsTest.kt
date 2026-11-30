@@ -70,15 +70,9 @@ class StateEventsTest {
 
     @Test
     fun upNextSaysWhichSongsAreQueuedByYou() {
-        assertEquals('q', StateEvents.kindLetter(auto = false, queued = true, once = false))
-        assertEquals('a', StateEvents.kindLetter(auto = true, queued = false, once = false))
-        assertEquals('l', StateEvents.kindLetter(auto = false, queued = false, once = false))
-    }
-
-    @Test
-    fun aPlayedQueuedSongAheadIsUnderQueuedByYou() {
-        // Previous back onto one played queued song keeps the next one ahead (D24): it shows as queued, not as a list song.
-        assertEquals('q', StateEvents.kindLetter(auto = false, queued = false, once = true))
+        assertEquals('q', StateEvents.kindLetter(auto = false, queued = true))
+        assertEquals('a', StateEvents.kindLetter(auto = true, queued = false))
+        assertEquals('l', StateEvents.kindLetter(auto = false, queued = false))
     }
 
     @Test

@@ -307,12 +307,11 @@ test.describe('adding songs', () => {
     await openPlaylist(page, 'Big');
     await page.getByTestId('pl-shuffle').click();
     await openNowPlaying(page);
-    // 50 songs on, then 10 more: the songs jumped over weren't heard (D25), so Played shows the two tapped from.
+    // 50 songs on, then 10 more: Up next shows only the last 50 played.
     const rows = page.locator('[data-testid="upnext-row"][data-section="list"] .row-main');
     await rows.nth(49).click();
-    await expect(page.getByTestId('upnext-played-fold')).toHaveText('Played · 1');
+    await expect(page.getByTestId('upnext-played-fold')).toContainText('50+');
     await rows.nth(9).click();
-    await expect(page.getByTestId('upnext-played-fold')).toHaveText('Played · 2');
     const queue = (await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[] } }).__cyberjukeQueue())).queue;
     expect(queue).toHaveLength(200);
     await page.getByTestId('upnext-save').click();

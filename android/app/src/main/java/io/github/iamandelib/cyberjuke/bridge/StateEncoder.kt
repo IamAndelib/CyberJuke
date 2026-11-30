@@ -17,7 +17,7 @@ import org.json.JSONObject
  * list (K1). The list order is the play order (NativeQueue). Main thread only (the player's).
  */
 internal object StateEncoder {
-    /** Up next and Played list at most this many entries (Played also every played queued song: StateEvents.previous). */
+    /** Up next and history list at most this many entries. */
     const val MAX_UP_NEXT = 50
 
     fun queueIdsOf(c: Player): List<String> {
@@ -44,13 +44,11 @@ internal object StateEncoder {
                 StateEvents.kindLetter(
                     auto = extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                     queued = extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
-                    once = extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
                 ),
             )
         }
-        // Played: what was heard before the current one, oldest first.
-        fun tagged(i: Int, key: String) = c.getMediaItemAt(i).mediaMetadata.extras?.getBoolean(key, false) == true
-        val previous = StateEvents.previous(index, MAX_UP_NEXT, { tagged(it, QueueCommands.EXTRA_HEARD) }, { tagged(it, QueueCommands.EXTRA_ONCE) })
+        // History: what is before the current one, oldest first.
+        val previous = maxOf(0, index - MAX_UP_NEXT) until index
 
         // Not loaded yet (a restored session): the length it had when it was saved.
         val duration = c.duration.takeIf { it != C.TIME_UNSET && it > 0L }
