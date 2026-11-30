@@ -5,18 +5,17 @@
 ## [1.5.0] - 2026-11-30
 
 ### Added
-- **Play next** in a song's ⋯ menu, above **Add to queue**, puts the song right after the one playing; songs you play next one after another play the last one first. With nothing playing, it plays the song.
-- Press and hold any song in Up next, a suggestion, one already played or the one playing too, and its menu offers **Remove from queue** below **Play next** and **Add to queue**, unless it is the only song in the queue. Removing the song playing lets the next one take its place.
+- Press and hold any song in Up next, a suggestion, one already played or the one playing too, and its menu offers **Remove from queue** below **Add to queue**, unless it is the only song in the queue. Removing the song playing lets the next one take its place.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the song playing; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 
 ### Changed
-- A tap further down Up next plays that song; the ones before it count as played.
-- **Add to queue** puts the song after the rest of the list you're playing, before the suggestions, instead of next; to hear a song next, use **Play next**. A suggestion you add or play next joins your list.
-- Shuffle now works the way most music apps do: turning it on puts the song playing first and mixes the rest; turning it off goes back to the list's order at that song. Songs you play next or add to the queue while shuffled keep their place: next, or before the suggestions.
+- A tap further down Up next plays that song; the ones before it count as played, except the songs you queued, which stay next.
+- **Add to queue** on a song already ahead in Up next, a suggestion too, moves it under Queued by you instead of adding it a second time.
+- Shuffle now works the way most music apps do: turning it on puts the song playing first, then the songs you queued, and mixes the rest; turning it off goes back to the list's order at that song.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
-- Starting something new replaces the whole queue, with Shuffle off unless you start it with **Shuffle**.
+- Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the songs you queued still play next.
 - **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
@@ -36,6 +35,7 @@
 - Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
 - On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
 - **Add to queue** tapped the moment the app reopens adds the song to the queue it reopened with. Before, it could replace that queue with just that song.
+- Offline, **Add to queue** on a song that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 
 ## [1.4.0] - 2026-11-04
 
