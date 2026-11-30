@@ -24,6 +24,12 @@ internal object OfflineNext {
     }
 
     /**
+     * Whether offline Next lands on an item: [saved] on the phone (or local), and not a played queued song ([once]),
+     * which through repeat all's wrap would play again (QB4). Player.offlineNext and the tests' rig both ask it.
+     */
+    fun lands(saved: Boolean, once: Boolean): Boolean = saved && !once
+
+    /**
      * A transition by a song's end ([auto]) offline ([online] false) onto a song that can't play there ([playable]
      * false): the item to seek on to ([next]), else null. The caller then skips this transition's work, the queue's
      * too, and the seek's own transition does it: a queued song skipped stays queued (QB4).
@@ -35,7 +41,8 @@ internal object OfflineNext {
 /**
  * Offline, the item a move forward from [from] goes to: the next liked song saved whole
  * ([AudioCache.savedLiked]), in play order, where Repeat one is as off (as Next). Null online,
- * or when no saved song is ahead: then the move is the player's own.
+ * or when no saved song is ahead: then the move is the player's own. A queued song that played
+ * ([QueueCommands.EXTRA_ONCE]) is passed over: through repeat all's wrap it would play again (QB4).
  */
 internal fun Player.offlineNext(from: Int = currentMediaItemIndex): Int? {
     val t = currentTimeline
@@ -46,7 +53,7 @@ internal fun Player.offlineNext(from: Int = currentMediaItemIndex): Int? {
         from,
         mediaItemCount,
         { t.getNextWindowIndex(it, mode, shuffleModeEnabled) },
-        { savedAt(it, saved) },
+        { OfflineNext.lands(savedAt(it, saved), getMediaItemAt(it).mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true) },
     )
 }
 

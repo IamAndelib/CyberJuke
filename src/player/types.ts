@@ -6,8 +6,8 @@ import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
-/** The queue's parts: what played, then Up next's songs queued by you, list songs and autoplay songs. */
-export type UpNextKind = 'played' | 'queued' | 'list' | 'autoplay';
+/** Up next's parts: the songs queued by you, list songs and autoplay songs. */
+export type UpNextKind = 'queued' | 'list' | 'autoplay';
 
 export interface UpNextItem {
   track: Track;
@@ -36,15 +36,13 @@ export const LIST_CONTEXT: PlayContext = { label: '', mode: 'list' };
 export interface UpItem {
   track: Track;
   index: number;
-  /** The playing row, held in Up next: its menu offers Remove from queue too (U3, J2). */
+  /** The playing song, from Now Playing's ⋯: its menu offers Remove from queue too (U3, J2). */
   playing?: boolean;
 }
 
-type UpRowKind = Exclude<UpNextKind, 'played'>;
-
 /** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */
 interface UpRun {
-  kind: UpRowKind;
+  kind: UpNextKind;
   items: UpItem[];
 }
 
@@ -124,8 +122,8 @@ export interface PlayerState {
   repeat: RepeatMode;
   /** The next tracks in play order (at most UP_NEXT_MAX). */
   upNext: UpNextItem[];
-  /** History: the tracks before the current one, oldest first (the last UP_NEXT_MAX): Up next shows them above it. */
-  previous: UpNextItem[];
+  /** Where repeat all's wrap goes, in `queue` (QB4: past the played queued songs at the top). */
+  wrapIndex: number;
   /** The context of the current list (same object until it changes); null before the first. */
   context: PlayContext | null;
   /** The track autoplay follows: the started track, or the autoplay track tapped. */
@@ -158,7 +156,7 @@ export const EMPTY_STATE: PlayerState = {
   shuffle: false,
   repeat: 'off',
   upNext: [],
-  previous: [],
+  wrapIndex: 0,
   context: null,
   seed: null,
   currentAuto: false,

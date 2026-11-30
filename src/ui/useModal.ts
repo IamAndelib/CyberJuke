@@ -51,7 +51,7 @@ const FOCUS_BACK_FRAMES = 20;
  * isn't inert, unless the user has put focus somewhere else meanwhile.
  */
 function giveFocusBack(sheet: HTMLElement | null, before: HTMLElement | null, page: HTMLElement | null, frames = FOCUS_BACK_FRAMES): void {
-  // In a sheet, its own place for focus first (Now Playing: the playing row, not Close player).
+  // In a sheet, its own place for focus first (Now Playing: the song's title, not Close player).
   const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus], [data-refocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
   const target = before?.isConnected ? before : page?.isConnected ? first(page) : null;
   if (!target) return;

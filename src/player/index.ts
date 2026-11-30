@@ -132,6 +132,16 @@ export const shuffleOn = computed(() => state.value.shuffle);
 export const repeatMode = computed(() => state.value.repeat);
 /** The current track's length (0 until known). */
 export const durationMs = computed(() => state.value.durationMs);
+/**
+ * Under Repeat all, the song the wrap plays (wrapIndex: past the played queued songs it leaves out)
+ * once Up next reaches the end of the list, not cut off at its rows; else null.
+ */
+export const wrapsTo = computed<Track | null>(() => {
+  const s = state.value;
+  if (s.repeat !== 'all') return null;
+  const last = s.upNext.at(-1)?.index ?? s.index;
+  return last === s.queue.length - 1 ? (s.queue[s.wrapIndex] ?? null) : null;
+});
 /** "Next" does something: a track after this one, or repeat wraps around. */
 export const canSkipNext = computed(() => state.value.upNext.length > 0 || state.value.repeat === 'all');
 
@@ -144,14 +154,6 @@ let lastSections = sectionsOf([]);
 export const upNextSections = computed<UpNextSections>(() => {
   const next = sectionsOf(state.value.upNext);
   return sameSections(lastSections, next) ? lastSections : (lastSections = next);
-});
-
-let lastPrevious: UpItem[] = [];
-
-/** The tracks before the current one in play order, oldest first (Up next shows them above it). The same array until they change. */
-export const previousTracks = computed<UpItem[]>(() => {
-  const next = state.value.previous.map((u) => ({ track: u.track, index: u.index }));
-  return sameItems(lastPrevious, next) ? lastPrevious : (lastPrevious = next);
 });
 
 function sameItems(a: UpItem[], b: UpItem[]): boolean {
@@ -169,7 +171,7 @@ exposeForTests('__cyberjukeQueue', () => {
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return { context: s.context, current: t(s.current), seed: t(s.seed), previous: items(s.previous), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
+  return { context: s.context, current: t(s.current), seed: t(s.seed), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
 
 interface PositionSample {

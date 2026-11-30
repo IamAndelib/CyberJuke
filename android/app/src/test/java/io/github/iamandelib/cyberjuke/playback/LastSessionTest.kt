@@ -1,6 +1,5 @@
 package io.github.iamandelib.cyberjuke.playback
 
-import io.github.iamandelib.cyberjuke.bridge.StateEvents
 import io.github.iamandelib.cyberjuke.yt.YtMusic
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,7 +33,7 @@ class LastSessionTest {
         r.restoring = true
         r.player.setShuffleMode(s.shuffle)
         r.restoring = false
-        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { it.tag }, s.index, s.positionMs, s.shuffle, s.original)
+        r.queue.restoreSession(s.entries.map { it.id }, s.entries.map { it.kind }, s.index, s.positionMs, s.shuffle, s.original)
         r.assertInStep("restored")
         return r
     }
@@ -378,34 +377,16 @@ class LastSessionTest {
     }
 
     @Test
-    fun theSongsHeardComeBackAndAFileFromBeforeCountsThoseBeforeTheCurrentOne() {
-        // D25: a list started at t2, t2 and t3 heard, t3 playing.
-        val s = LastSession.of((0 until 5).map { entry(it).copy(heard = it in 2..3) }, 3, 61_000L, 0L, false, null, 0, null, null)!!
-        val back = LastSession.decode(s.encode())!!
+    fun aFileThatSaysWhichSongsWereHeardStillRestoresAndTheFlagsAreDropped() {
+        // Saved while Played showed only the songs heard (D25, since removed): the flags are ignored, and not written again.
+        val s = LastSession.of((0 until 4).map { entry(it) }, 2, 61_000L, 0L, false, null, 0, null, null)!!
+        val o = JSONObject(s.encode()).put("heard", true)
+        for (i in 0..2) o.getJSONArray("tracks").getJSONObject(i).put("heard", true)
+        val back = LastSession.decode(o.toString())!!
         assertEquals(s, back)
-        val r = restore(back)
-        assertEquals(listOf("t2"), played(r))
-        // Previous goes to t2; from there, nothing heard before it: a restart.
-        r.prev(0L)
-        assertEquals("t2", r.playing)
-        r.prev(0L)
-        assertEquals("t2", r.playing)
-        // A file from before has no heard flags: the songs before the current one count as heard, so Played keeps them.
-        val o = JSONObject(s.encode())
-        o.remove("heard")
-        val tracks = o.getJSONArray("tracks")
-        for (i in 0 until tracks.length()) tracks.getJSONObject(i).remove("heard")
-        val old = LastSession.decode(o.toString())!!
-        assertEquals(listOf(true, true, true, false, false), old.entries.map { it.heard })
-        assertEquals(listOf("t0", "t1", "t2"), played(restore(old)))
-        // A played queued song was heard wherever it is: after the current one (back on another, D24), it still counts.
-        tracks.getJSONObject(4).put("once", true)
-        assertEquals(listOf(true, true, true, false, true), LastSession.decode(o.toString())!!.entries.map { it.heard })
+        assertEquals(false, back.encode().contains("heard"))
+        assertEquals("t2", restore(back).playing)
     }
-
-    /** The Played rows the state would send (StateEncoder's prevIndex). */
-    private fun played(r: QueueRulesTest.Rig): List<String> =
-        StateEvents.previous(r.player.current, 50, { r.player.tags[it].heard }, { r.player.tags[it].kind == MusicQueue.Kind.ONCE }).map { r.player.ids[it] }
 
     @Test
     fun aLocalSongComesBackByItsIdOnly() {

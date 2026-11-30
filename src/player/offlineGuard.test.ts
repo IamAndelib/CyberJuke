@@ -318,7 +318,7 @@ describe('offlineGuard', () => {
 
   it('offline, Previous checks the song it lands on: the one before in the first 5 s if saved, else this one again (P1)', async () => {
     const [a, b] = ['a', 'b'].map(t);
-    const state: Partial<PlayerState> = { queue: [a, b], index: 1, current: b, previous: [{ track: a, index: 0 }], upNext: [] };
+    const state: Partial<PlayerState> = { queue: [a, b], index: 1, current: b, upNext: [] };
     // a isn't saved: Previous restarts b, as the notification's does.
     const early = setup({ ...state, positionMs: 1000 }, [b.ytId]);
     early.offline();
@@ -339,27 +339,35 @@ describe('offlineGuard', () => {
     expect(back.inner.prev).toHaveBeenCalledTimes(1);
   });
 
-  it('offline, Previous checks the song it lands on: the nearest heard that is saved, else this one again (D25), or round to a saved last', async () => {
+  it('offline, Previous checks the song it lands on: the nearest saved one before, heard or not, else this one again, or round to a saved last', async () => {
     const [a, b, c] = ['a', 'b', 'c'].map(t);
-    // Started on b: nothing heard before it, so Previous restarts b.
-    const state: Partial<PlayerState> = { queue: [a, b, c], index: 1, current: b, previous: [], upNext: [{ track: c, index: 2 }], positionMs: 500 };
-    const midway = setup(state, [b.ytId]);
+    // Started on b: a was never heard, yet Previous goes to it if saved; else it restarts b.
+    const state: Partial<PlayerState> = { queue: [a, b, c], index: 1, current: b, upNext: [{ track: c, index: 2 }], positionMs: 500 };
+    const midway = setup(state, [a.ytId]);
     midway.offline();
     await midway.p.prev();
     expect(midway.inner.prev).toHaveBeenCalledTimes(1);
-    // A tap from a over b to c: b was never heard, so Previous doesn't land on it, saved or not; a isn't saved, c restarts.
-    const tapped = { ...state, index: 2, current: c, previous: [{ track: a, index: 0 }], upNext: [] };
-    const overB = setup(tapped, [b.ytId]);
-    overB.offline();
-    await overB.p.prev();
-    expect(overB.inner.prev).not.toHaveBeenCalled();
-    expect(overB.refused).toHaveBeenCalledWith('offline');
-    // a saved and b not, both heard: Previous from c skips b back to a, as the notification's does (SessionPlayer).
-    const pastB = setup({ ...tapped, previous: [{ track: a, index: 0 }, { track: b, index: 1 }] }, [a.ytId]);
+    const restart = setup(state, [b.ytId]);
+    restart.offline();
+    await restart.p.prev();
+    expect(restart.inner.prev).toHaveBeenCalledTimes(1);
+    // On c: b saved, it lands there; a saved and b not, it skips b back to a, as the notification's does (SessionPlayer).
+    const onC = { ...state, index: 2, current: c, upNext: [] };
+    const toB = setup(onC, [b.ytId]);
+    toB.offline();
+    await toB.p.prev();
+    expect(toB.inner.prev).toHaveBeenCalledTimes(1);
+    const pastB = setup(onC, [a.ytId]);
     pastB.offline();
     await pastB.p.prev();
     expect(pastB.inner.prev).toHaveBeenCalledTimes(1);
     expect(pastB.refused).not.toHaveBeenCalled();
+    // None saved: c again, which isn't saved either.
+    const none = setup(onC, []);
+    none.offline();
+    await none.p.prev();
+    expect(none.inner.prev).not.toHaveBeenCalled();
+    expect(none.refused).toHaveBeenCalledWith('offline');
     // Repeat all at the first song: Previous goes round to the last one if it is saved, else restarts this one.
     const first = { ...state, index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }], repeat: 'all' as const };
     const round = setup(first, [a.ytId]);
@@ -376,7 +384,7 @@ describe('offlineGuard', () => {
     expect(roundSaved.inner.prev).toHaveBeenCalledTimes(1);
     // A long list: the last song is the list's, past the 50 Up next shows.
     const long = Array.from({ length: 60 }, (_, k) => t(`x${k}`));
-    const longFirst = { queue: long, index: 0, current: long[0], previous: [], upNext: long.slice(1, 51).map((track, k) => ({ track, index: k + 1 })), positionMs: 500, repeat: 'all' as const };
+    const longFirst = { queue: long, index: 0, current: long[0], upNext: long.slice(1, 51).map((track, k) => ({ track, index: k + 1 })), positionMs: 500, repeat: 'all' as const };
     const fifty = setup(longFirst, [long[50].ytId]);
     fifty.offline();
     await fifty.p.prev();

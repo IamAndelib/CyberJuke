@@ -86,10 +86,10 @@ export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */
 export const menuTrack = signal<Track | null>(null);
 
-/** The Up next row the open menu was held on, if any: the menu offers Remove from queue for it (U3). */
+/** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: the menu offers Remove from queue for it (U3). */
 export const menuRow = signal<UpItem | null>(null);
 
-/** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next. */
+/** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯). */
 export function openMenu(track: Track, row: UpItem | null = null): void {
   menuRow.value = row;
   menuTrack.value = track;

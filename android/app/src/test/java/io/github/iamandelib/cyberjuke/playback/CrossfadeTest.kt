@@ -728,7 +728,7 @@ class CrossfadeTest {
     }
 
     @Test
-    fun theHandOverAtTheRepeatAllWrapStartsPlayedOver() {
+    fun theHandOverAtTheRepeatAllWrapDropsAPlayedQueuedSong() {
         // Repeat all: a fade from c, the last song, into a, the first, with x, queued and played, mid-list (QB4).
         val r = QueueRulesTest.Rig(1L)
         r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
@@ -747,7 +747,7 @@ class CrossfadeTest {
     }
 
     @Test
-    fun offlineTheHandOverAtTheRepeatAllWrapOntoASavedSongPastTheFirstStartsPlayedOver() {
+    fun offlineTheHandOverAtTheRepeatAllWrapOntoASavedSongPastTheFirstPlaysIt() {
         // Offline, repeat all: a fade from c, the last song, into b, the next saved one past a and x (QB4).
         val r = QueueRulesTest.Rig(1L)
         r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
@@ -761,7 +761,8 @@ class CrossfadeTest {
         h.onHandOver = { r.handOver(incoming) }
         c.settle()
         assertTrue(r.player === incoming)
-        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        // x, played, stays before b, where it is never next (D23 as merged in #178): the next wrap leaves it out.
+        assertEquals(listOf("a", "x", "b", "c"), r.player.ids)
         assertEquals("b", r.player.ids[r.player.current])
         r.assertInStep()
     }

@@ -190,7 +190,7 @@ export class WebPlayer implements Player {
       shuffle: this.q.shuffle,
       repeat: this.q.repeat,
       upNext: this.q.upNextItems().map(({ item, ...u }) => ({ track: item, ...u })),
-      previous: this.q.previousIndices().map((i) => ({ track: items[i], index: i })),
+      wrapIndex: this.q.wrapIndex,
       context: this.context,
       seed: this.seed,
       currentAuto: index >= 0 && this.q.isAuto(index),

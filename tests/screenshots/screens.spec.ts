@@ -528,6 +528,10 @@ test.describe('playlists', () => {
         await settle(page);
         await shot(page, `playlist-add-${tag}`);
         await page.getByTestId('add-to-playlist').getByRole('button', { name: /cancel/i }).click();
+        // Repeat all: Up next ends with "↻ Then from the top", in each theme's font.
+        const repeat = page.getByTestId('np-repeat');
+        while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
+        await expect(page.getByTestId('upnext-wrap')).toBeVisible();
         await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
         await settle(page);
         await shot(page, `playlist-queue-${tag}`);
