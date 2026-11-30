@@ -28,7 +28,10 @@
   border-color: var(--color-fg);
   text-shadow: none;
 }
-.np-global {
+/* Global's source: nowhere to open, so a plain caption, not a card. */
+.np-source {
+  margin: 14px var(--gutter) 6px;
+  font-size: 14px;
   color: var(--color-fg-dim);
 }
 

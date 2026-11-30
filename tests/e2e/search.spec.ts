@@ -191,6 +191,9 @@ test('a Global track shows "From Global search", and no visible text names YouTu
   await page.getByTestId('search-close').click();
   await page.getByTestId('mini-open').click();
   await expect(page.getByTestId('np-global')).toHaveText('From Global search');
+  // Nowhere to go: a plain caption, not a card or a button.
+  await expect(page.getByRole('button', { name: /From Global search/ })).toHaveCount(0);
+  expect(await page.getByTestId('np-global').evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual(['P', 'none', true]);
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
   await expect(page.getByTestId('np-artist')).toBeVisible();

@@ -314,6 +314,26 @@ test.describe('playing', () => {
     await expect(page.getByTestId('screen-artist')).toContainText('Ana Tape');
   });
 
+  test('Now Playing\u2019s "On this phone" opens Library \u2192 Local, from any tab, without changing what plays', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-play').click();
+    await expect(page.getByTestId('mini-title')).toHaveText('Music song A');
+    await page.getByTestId('tab-home').click();
+    await openNowPlaying(page);
+    const box = page.getByRole('button', { name: 'On this phone · Music: open Local in Library' });
+    await expect(box).toHaveAttribute('data-testid', 'np-local');
+    await box.click();
+    await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+    await expect(page.getByTestId('screen-local')).toBeVisible();
+    await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('mini-title')).toHaveText('Music song A');
+    // Back: Library's list, where Local is a row.
+    await androidBack(page);
+    await expect(page.getByTestId('lib-local')).toBeVisible();
+  });
+
   test('songs with no album tag are the Unknown album, last; an Unknown artist isn\u2019t a link', async ({ page }) => {
     await seedStorage(page, { 'CapacitorStorage.settings': { localMusic: true, localView: 'albums', version: 3 } });
     await page.goto('/');

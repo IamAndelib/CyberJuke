@@ -41,6 +41,27 @@ async function tune(page: Page, id: string) {
   await expect(page.getByTestId('mini-player')).toBeVisible();
 }
 
+test('Now Playing\u2019s "On Signal Radio" opens the Radio tab at its station, focused, without changing what plays', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  // The last station: far down the list, and the tab scrolled back to the top.
+  await tune(page, 'circuit-crush');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  await page.getByTestId('screen-radio').evaluate((el) => el.scrollTo(0, 0));
+  await page.getByTestId('tab-home').click();
+  await openNowPlaying(page);
+  const box = page.getByRole('button', { name: 'On Signal Radio · CIRCUIT CRUSH: open the station on Radio' });
+  await expect(box).toHaveAttribute('data-testid', 'np-signal');
+  await box.click();
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await expect(page.getByTestId('screen-radio')).toBeVisible();
+  const tuneBtn = page.locator('[data-testid="station"][data-station="circuit-crush"]').getByTestId('station-tune');
+  await expect(tuneBtn).toBeFocused();
+  await expect(tuneBtn).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  expect((await queueState(page)).context?.label).toBe('Signal Radio · CIRCUIT CRUSH');
+});
+
 test('the Radio tab lists both bands; tuning in plays the station and Now Playing says so', async ({ page }) => {
   await start(page);
   await openRadio(page);

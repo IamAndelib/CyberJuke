@@ -39,6 +39,7 @@
 - Search in Library finds the songs in your playlists and your local songs too, not only Liked and Recently played.
 - While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
 - Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
+- Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local song's opens **Library → Local**, and a station song's opens the **Radio** tab at its station. A Global song's "From Global search" is a plain line instead of a box that did nothing when tapped.
 - With TalkBack, after ✕, or **Add to queue** or **Remove from queue** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 
 ### Fixed

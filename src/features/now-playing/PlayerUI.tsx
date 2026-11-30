@@ -29,12 +29,13 @@ import { block } from '../../stores/block';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openMenu } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
+import { stationOfTrackId } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { hasAudio } from '../../core/guards';
@@ -652,21 +653,15 @@ function NowPlayingContent() {
           <SeekBar />
           <NpControls />
 
+          {/* Where the song comes from: a card that goes there (the post, Library → Local, its station), or for Global, which has no place to open, a caption. */}
           {isLocal(t) ? (
-            <div class="np-post np-global" data-testid="np-local">
-              <span>On this phone{localFolderOf(t.id) && ` · ${localFolderOf(t.id)}`}</span>
-              <Icon name="folder" size={18} />
-            </div>
+            <SourceCard text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`} to="open Local in Library" icon="folder" onOpen={openLocalList} testid="np-local" />
           ) : isGlobal(t) ? (
-            <div class="np-post np-global" data-testid="np-global">
-              <span>From Global search</span>
-              <Icon name="search" size={18} />
-            </div>
+            <p class="np-source" data-testid="np-global">
+              From Global search
+            </p>
           ) : isSignal(t) ? (
-            <div class="np-post np-global" data-testid="np-signal">
-              <span>On Signal Radio · {t.genre}</span>
-              <Icon name="radio" size={18} />
-            </div>
+            <SourceCard text={`On Signal Radio · ${t.genre}`} to="open the station on Radio" icon="radio" onOpen={() => showStationOf(t)} testid="np-signal" />
           ) : t.by && (
             <button class="np-post" onClick={() => openPost(t.postUrl)} data-testid="np-post">
               <span>
@@ -682,6 +677,22 @@ function NowPlayingContent() {
         </div>
       )}
     </>
+  );
+}
+
+/** The Radio tab at a station song's station. */
+function showStationOf(t: Track): void {
+  const s = stationOfTrackId(t.id);
+  if (s) openStation(s.id);
+}
+
+/** A card under the controls that opens where the song comes from; its name says where (`to`). */
+function SourceCard({ text, to, icon, onOpen, testid }: { text: string; to: string; icon: 'folder' | 'radio'; onOpen: () => void; testid: string }) {
+  return (
+    <button class="np-post" onClick={(e) => afterPress(e.currentTarget, onOpen)} aria-label={`${text}: ${to}`} data-testid={testid}>
+      <span>{text}</span>
+      <Icon name={icon} size={18} />
+    </button>
   );
 }
 

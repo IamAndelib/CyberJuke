@@ -296,6 +296,25 @@ export function openUserPlaylist(id: string): void {
   pushPage({ kind: 'userPlaylist', id });
 }
 
+/** Library → Local, from anywhere (Now Playing's "On this phone"): over Library's list, so Back goes there. */
+export function openLocalList(): void {
+  closeOverlays();
+  popToRoot('library');
+  tab.value = 'library';
+  pushPage({ kind: 'local' });
+}
+
+/** The station the Radio tab scrolls to and focuses once it shows (openStation); the Radio tab clears it. */
+export const stationToShow = signal<string | null>(null);
+
+/** The Radio tab at its list, at station `id` (Now Playing's "On Signal Radio"). What plays doesn't change. */
+export function openStation(id: string): void {
+  closeOverlays();
+  popToRoot('radio');
+  tab.value = 'radio';
+  stationToShow.value = id;
+}
+
 /** A local album or artist, over Library → Local. */
 export function openLocalPage(kind: 'localAlbum' | 'localArtist', key: string): void {
   pushPage({ kind, key });
