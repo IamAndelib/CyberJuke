@@ -380,16 +380,20 @@ export class WebPlayer implements Player {
     void this.loadCurrent(true, n === before);
   }
 
-  async playList(tracks: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean }): Promise<void> {
+  async playList(tracks: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean; positionMs?: number }): Promise<void> {
     if (!tracks.length) return;
     const i = Math.max(0, Math.min(startIndex, tracks.length - 1));
     const shuffled = opts?.shuffle === true;
+    const loaded = this.q.current;
     this.q.setList(tracks, i, { shuffled });
     this.context = { label: ctx.label, mode: ctx.mode };
     // R4: repeat carries over, but an endless queue has no Repeat all (R1).
     this.q.setRepeat(allowedRepeat(this.q.repeat, endless(this.context)));
     this.seed = this.q.current;
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: this.q.length, ...(shuffled && { shuffle: true }), context: this.context }]);
+    const at = opts?.positionMs;
+    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: this.q.length, ...(shuffled && { shuffle: true }), ...(at != null && { positionMs: at }), context: this.context }]);
+    // The song loaded goes on where it is (`positionMs`): only the list around it changed.
+    if (at != null && loaded?.id === this.q.current?.id) return this.play();
     await this.loadCurrent(true, true);
   }
 

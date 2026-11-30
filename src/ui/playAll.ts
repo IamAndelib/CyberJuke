@@ -8,15 +8,23 @@
  *    order, then with Autoplay on similar ones.
  */
 import type { Track } from '../data/model';
-import { playableNow, player, type PlayContext } from '../player';
+import { livePosition, playableNow, player, type PlayContext } from '../player';
 
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 export const list = (label: string): PlayContext => ({ label, mode: 'list' });
 
-/** A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone. */
+/**
+ * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone. The song
+ * playing (tapped in another list) goes on where it is, now in this list.
+ */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
-  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, ctx) : player.playList(tracks, i, ctx);
+  const s = player.state.peek();
+  const at = tracks[i] && tracks[i].id === s.current?.id ? { positionMs: livePosition(s) } : undefined;
+  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, ctx, at) : player.playList(tracks, i, ctx, at);
 }
+
+/** A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?). */
+export const listKey = (ctx: PlayContext | null): string => (ctx ? `${ctx.mode}:${ctx.label}` : '');
 
 /**
  * A found song (row `i` of `rows`, Here search's hits) plays `all`, the list it was found in,

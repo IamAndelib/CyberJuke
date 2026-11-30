@@ -6,7 +6,7 @@ import { mark } from '../../core/marks';
 import type { Paged } from '../usePaged';
 import { useChunks } from '../useChunks';
 import { Icon } from '../icons';
-import { playAll, playFrom, playWithin } from '../playAll';
+import { listKey, playAll, playFrom, playWithin } from '../playAll';
 import type { PlayContext } from '../../player';
 import { SkeletonRows, TrackRow } from './TrackRow';
 import { OfflineState } from './OfflineGate';
@@ -81,7 +81,7 @@ export function Tracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={listKey(ctx)} onPlay={play} />
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}
@@ -100,7 +100,7 @@ export function ChunkedTracks({ tracks, ctx, chunkKey, testid, first }: { tracks
     <div data-testid={testid}>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} list={listKey(ctx)} onPlay={play} />
         ))}
       </ul>
       {more ? <div ref={sentinel} class="list-foot" aria-hidden="true" /> : <div class="list-foot end">— end of tape —</div>}
@@ -195,7 +195,7 @@ export function PagedTracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, chunks.shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} list={listKey(ctx)} onPlay={play} />
         ))}
       </ul>
       {chunks.more && <div ref={chunks.sentinel} class="list-foot" aria-hidden="true" />}

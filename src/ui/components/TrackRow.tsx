@@ -3,7 +3,8 @@ import { memo } from 'preact/compat';
 import { useId } from 'preact/hooks';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
-import { currentId, currentPlaysOffline, isPlaying, player, queuedIds, type UpItem } from '../../player';
+import { currentId, currentPlaysOffline, isPlaying, playContext, player, queuedIds, type UpItem } from '../../player';
+import { listKey } from '../playAll';
 import { glow } from '../../stores/glow';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { Icon } from '../icons';
@@ -20,14 +21,14 @@ const PRESS_SLOP = 10;
 let lastRowTap = { id: '', at: 0 };
 
 /**
- * A tap on a row: ignored right after a tap on the same row; on the track that's
- * already current it resumes (paused) or opens Now Playing (playing), never restarts;
- * otherwise it plays.
+ * A tap on a row: ignored right after a tap on the same row; on the track that's already
+ * current, from this list, it resumes (paused) or opens Now Playing (playing), never restarts;
+ * otherwise it plays (the current track from another list: that list, from it, where it is).
  */
-function tapRow(track: Track, play: () => void, now = performance.now()): void {
+function tapRow(track: Track, list: string | undefined, play: () => void, now = performance.now()): void {
   if (lastRowTap.id === track.id && now - lastRowTap.at < ROW_DOUBLE_TAP_MS) return;
   lastRowTap = { id: track.id, at: now };
-  if (currentId.peek() === track.id) {
+  if (currentId.peek() === track.id && (list == null || list === listKey(playContext.peek()))) {
     if (isPlaying.peek()) nowPlayingOpen.value = true;
     else void player.play();
     return;
@@ -145,9 +146,12 @@ export const TrackRow = memo(function TrackRow({
   showSaves,
   inLocal,
   dimUnsaved,
+  list,
   glow: scope,
 }: {
   track: Track;
+  /** The list it's in (listKey of its play context): the playing song tapped here opens Now Playing only if it's from this list. */
+  list?: string;
   /** The list it's in, for the glow on a song Undo puts back (stores/glow); none: never glows. */
   glow?: string;
   /** Plays the list from row `index`. */
@@ -188,7 +192,7 @@ export const TrackRow = memo(function TrackRow({
         class="row-main"
         aria-disabled={off || undefined}
         {...press}
-        onClick={() => tapRow(track, () => onPlay(index))}
+        onClick={() => tapRow(track, list, () => onPlay(index))}
         aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}${unsaved ? ', not saved to play offline' : ''}`}
         aria-describedby={hasMeta ? metaId : undefined}
         aria-current={isCurrent || undefined}

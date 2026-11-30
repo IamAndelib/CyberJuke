@@ -2,9 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
 
 const calls = vi.hoisted(() => [] as string[]);
-vi.mock('../player', () => ({
+/** What plays: nothing, or a song paused at a point. */
+const now = vi.hoisted(() => ({ current: null as { id: string } | null, positionMs: 0 }));
+vi.mock('../player', async () => ({
   playableNow: (ts: Track[]) => ts,
+  livePosition: (await import('../player/types')).livePosition,
   player: {
+    state: { peek: () => ({ ...now, isPlaying: false, isBuffering: false, sampledAt: 0, durationMs: 0 }) },
     playList: vi.fn(() => {
       calls.push('list');
       return Promise.resolve();
@@ -46,11 +50,30 @@ describe('playAll', () => {
     const tracks = [tr('a'), tr('b'), tr('c')];
     const radio = { label: 'Home · Latest', mode: 'radio' } as const;
     await playFrom(tracks, 1, radio);
-    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, radio);
+    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, radio, undefined);
     await playFrom(tracks, 1, ctx);
-    expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx);
+    expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx, undefined);
     await playAll(tracks, { shuffle: false, ctx: radio });
     expect(player.playList).toHaveBeenLastCalledWith(tracks, 0, radio);
+  });
+});
+
+describe('playFrom on the song playing (tapped in another list)', () => {
+  it('starts that list from it where it is, not from its start', async () => {
+    const tracks = [tr('a'), tr('b'), tr('c')];
+    Object.assign(now, { current: tr('b'), positionMs: 42_000 });
+    try {
+      await playFrom(tracks, 1, ctx);
+      expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx, { positionMs: 42_000 });
+      const radio = { label: 'Search', mode: 'radio' } as const;
+      await playFrom(tracks, 1, radio);
+      expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, radio, { positionMs: 42_000 });
+      // Another song of the list starts from its start.
+      await playFrom(tracks, 2, ctx);
+      expect(player.playList).toHaveBeenLastCalledWith(tracks, 2, ctx, undefined);
+    } finally {
+      Object.assign(now, { current: null, positionMs: 0 });
+    }
   });
 });
 
@@ -60,12 +83,12 @@ describe('playWithin (a Here search hit)', () => {
   it('plays the list it was found in, from that song', async () => {
     const all = [tr('a'), tr('b'), tr('c')];
     await playWithin(all, [tr('c')], 0, ctx);
-    expect(player.playList).toHaveBeenLastCalledWith(all, 2, ctx);
+    expect(player.playList).toHaveBeenLastCalledWith(all, 2, ctx, undefined);
   });
 
   it('a song no longer in that list plays the hits from it, not the list from its first song', async () => {
     const hits = [tr('b'), tr('x')];
     await playWithin([tr('a'), tr('b')], hits, 1, ctx);
-    expect(player.playList).toHaveBeenLastCalledWith(hits, 1, ctx);
+    expect(player.playList).toHaveBeenLastCalledWith(hits, 1, ctx, undefined);
   });
 });

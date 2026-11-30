@@ -27,7 +27,7 @@ import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/play
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
 import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
-import { list } from '../../ui/playAll';
+import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
 import { savedLiked } from '../../stores/savedOffline';
@@ -35,6 +35,7 @@ import { savedLiked } from '../../stores/savedOffline';
 const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
 const LOCAL_CTX = list('Local');
+const RECENT_LIST = listKey(RECENT_CTX);
 
 /** Library's list, from anywhere (the offline line, at the top and in Now Playing, and the offline toast's button). */
 export function openLibrary(): void {
@@ -349,7 +350,7 @@ function HistoryDays() {
             </h3>
             <ul class="list" data-testid="track-list">
               {d.tracks.slice(0, shown - start).map((t, i) => (
-                <TrackRow key={t.id} track={t} index={all.length - 1 - (start + i)} onPlay={onPlay} />
+                <TrackRow key={t.id} track={t} index={all.length - 1 - (start + i)} list={RECENT_LIST} onPlay={onPlay} />
               ))}
             </ul>
           </section>
@@ -500,7 +501,7 @@ function SongsAZ({ tracks, ctx, testid, inLocal, dimUnsaved, glow }: { tracks: T
             <AZHead letter={sec.letter} />
             <ul class="list">
               {sec.items.map((t, i) => (
-                <TrackRow key={t.id} track={t} index={from + i} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} onPlay={play} />
+                <TrackRow key={t.id} track={t} index={from + i} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={listKey(ctx)} onPlay={play} />
               ))}
             </ul>
           </section>

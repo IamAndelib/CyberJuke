@@ -114,6 +114,29 @@ test('a double tap on a row plays once; tapping the playing row opens Now Playin
   expect(await queues(page)).toHaveLength(1);
 });
 
+test('the playing song tapped in another list starts that list from it, where it is; in its own list it opens Now Playing', async ({ page }) => {
+  await start(page);
+  const home = page.getByTestId('screen-home').getByTestId('track-play').nth(2);
+  await home.click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  expect((await queues(page)).map((q) => q.context.label)).toEqual(['Home · Latest']);
+  // The same song in Recently played, another list: a tap starts Recently played from it, at the
+  // point it had reached (not from its start), and Now Playing stays closed, as for any other song there.
+  await openLibrary(page, 'recent');
+  await elapsed(page, 550);
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect.poll(async () => (await queues(page)).map((q) => q.context.label)).toEqual(['Home · Latest', 'Recently played']);
+  expect(((await queues(page)).at(-1) as { positionMs?: number }).positionMs).toBeGreaterThan(0);
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  // Tapped again there, its own list now: Now Playing opens, nothing restarts.
+  await elapsed(page, 550);
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await queues(page)).toHaveLength(2);
+});
+
 /** The Genres grid in its final order (it reorders once the whole catalog has loaded). */
 async function genresLoaded(page: Page): Promise<void> {
   await page.getByTestId('tab-genres').click();

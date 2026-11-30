@@ -172,9 +172,10 @@ export interface Player {
   /**
    * Start `tracks` at `startIndex`, replacing the whole queue (S1); `ctx` says whether it is endless
    * (S2). A new queue starts with shuffle off; `shuffle` (a Shuffle button) starts it shuffled, the
-   * start track first (SH1).
+   * start track first (SH1). `positionMs`: the start track from there (the song playing, tapped in
+   * another list, goes on where it is).
    */
-  playList(tracks: Track[], startIndex: number, ctx?: PlayContext, opts?: { shuffle?: boolean }): Promise<void>;
+  playList(tracks: Track[], startIndex: number, ctx?: PlayContext, opts?: { shuffle?: boolean; positionMs?: number }): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
   toggle(): Promise<void>;
