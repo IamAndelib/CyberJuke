@@ -8,6 +8,7 @@
 - Press and hold any song in Up next, a suggestion too, and its menu offers **Remove from queue**, below **Add to queue**, or in its place for a song you queued. Now Playing's ⋯ offers it for the song playing, unless it is the only song in the queue; the next one then takes its place.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
+- A song waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 
 ### Changed

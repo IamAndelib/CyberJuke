@@ -999,6 +999,37 @@ test("Home's ⋯ on a song waiting under Queued by you offers Remove from queue 
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
 });
 
+test('a song waiting under Queued by you shows Up next\u2019s "+" on its row in every list, Home and its genre page, until it plays', async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await queueRow(page, 3);
+  const q = (await queueState(page)).queued[0];
+  const plus = (row: Locator) => row.locator('.row-title').evaluate((el) => getComputedStyle(el, '::before').content);
+  const home = page.locator(`[data-testid="screen-home"] [data-testid="track-row"][data-track-id="${q.id}"]`).first();
+  await expect(home).toHaveClass(/\bqueued\b/);
+  expect(await plus(home)).toBe('"+ "');
+  await expect(home.getByTestId('track-play')).toHaveAccessibleName(`Play ${q.title} by ${q.artist}, queued`);
+  // A song that isn't queued has no "+".
+  const other = visible(page, 'track-row').nth(4);
+  await expect(other).not.toHaveClass(/\bqueued\b/);
+  expect(await plus(other)).toBe('none');
+  // Its genre page: the same song, the same "+".
+  await page.getByTestId('tab-genres').click();
+  await page.locator(`[data-testid="genre-tile"][data-genre="${q.genre}"]`).first().click();
+  const inGenre = page.locator(`[data-testid="screen-genre"] [data-testid="track-row"][data-track-id="${q.id}"]`);
+  await expect(inGenre).toHaveClass(/\bqueued\b/);
+  expect(await plus(inGenre)).toBe('"+ "');
+  // It plays: no longer waiting, so the "+" goes, here and on Home.
+  await openNowPlaying(page);
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).toHaveText(q.title);
+  await page.getByTestId('np-close').click();
+  await expect(inGenre).not.toHaveClass(/\bqueued\b/);
+  expect(await plus(inGenre)).toBe('none');
+  await expect(home).not.toHaveClass(/\bqueued\b/);
+});
+
 test('a list row whose song also waits under Queued by you offers only Remove from queue, and it removes that row', async ({ page }) => {
   // A Home song plays; a genre song is queued, then the genre starts: it waits under Queued by you, and is in the list too (D20).
   await start(page);

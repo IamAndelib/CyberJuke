@@ -3,7 +3,7 @@ import { memo } from 'preact/compat';
 import { useId } from 'preact/hooks';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
-import { currentId, currentPlaysOffline, isPlaying, player, type UpItem } from '../../player';
+import { currentId, currentPlaysOffline, isPlaying, player, queuedIds, type UpItem } from '../../player';
 import { glow } from '../../stores/glow';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { Icon } from '../icons';
@@ -164,6 +164,8 @@ export const TrackRow = memo(function TrackRow({
   // and only the current row follows play/pause.
   const current = useComputed(() => currentId.value === track.id);
   const isCurrent = current.value;
+  // Waiting under Queued by you: Up next's "+" before its title. Only a row that starts or stops waiting re-renders.
+  const queued = useComputed(() => queuedIds.value.has(track.id)).value;
   // Only the row that starts or stops glowing re-renders.
   const lit = useComputed(() => scope != null && glow.value?.scope === scope && glow.value.id === track.id).value;
   // Offline only saved liked songs play, in any list, and the current track while it plays or
@@ -177,13 +179,13 @@ export const TrackRow = memo(function TrackRow({
   const album = local && !hideAlbum && track.album;
   const hasMeta = (local && !inLocal) || album || showSaves || track.membersOnly || (track.genre && !hideGenre) || track.by;
   return (
-    <li class={'row' + (isCurrent ? ' is-current' : '') + (off ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
+    <li class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
       <button
         class="row-main"
         aria-disabled={off || undefined}
         {...press}
         onClick={() => tapRow(track, () => onPlay(index))}
-        aria-label={`Play ${track.title} by ${track.artist}`}
+        aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}`}
         aria-describedby={hasMeta ? metaId : undefined}
         aria-current={isCurrent || undefined}
         data-testid="track-play"

@@ -156,6 +156,15 @@ export const upNextSections = computed<UpNextSections>(() => {
   return sameSections(lastSections, next) ? lastSections : (lastSections = next);
 });
 
+let lastQueuedIds: ReadonlySet<string> = new Set();
+
+/** Ids of the songs waiting under Queued by you: their rows anywhere show Up next's "+" (TrackRow). The same set until those change. */
+export const queuedIds = computed<ReadonlySet<string>>(() => {
+  const ids = upNextSections.value.queued.map((u) => u.track.id);
+  const same = ids.length === lastQueuedIds.size && ids.every((id) => lastQueuedIds.has(id));
+  return same ? lastQueuedIds : (lastQueuedIds = new Set(ids));
+});
+
 function sameItems(a: UpItem[], b: UpItem[]): boolean {
   return a.length === b.length && a.every((x, i) => x.track === b[i].track && x.index === b[i].index);
 }
