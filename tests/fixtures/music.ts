@@ -145,6 +145,7 @@ const FAKE_MUSIC = `
     search({ query, filter }) {
       calls.push(['search', query, filter]);
       if (opts.botCheck) return fail('BOT_CHECK', 'Sign in to confirm you are not a bot');
+      if (opts.noSearch) return fail('UNAVAILABLE', 'search could not be read');
       const items = page(query, filter, 0);
       return wait(filter === 'songs' ? { items, next: 'tok|songs|' + query + '|1' } : { items });
     },
@@ -262,6 +263,8 @@ export interface MusicStubOptions {
   noArtistPage?: boolean;
   /** playlist() rejects UNAVAILABLE for albums and playlists (not the top songs one). */
   noAlbum?: boolean;
+  /** search() rejects UNAVAILABLE (not a network or bot check problem). */
+  noSearch?: boolean;
   /** artist() finds no artist of exactly these names (only the decoys): their page isn't resolved. */
   unknownArtists?: string[];
   /** Only these release kinds on the artist page. */

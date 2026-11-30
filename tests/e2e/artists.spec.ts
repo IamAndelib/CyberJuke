@@ -264,6 +264,16 @@ test.describe('without the artist page', () => {
   });
 });
 
+test.describe('without the artist page, and search failing', () => {
+  test.use({ musicOptions: { noArtistPage: true, noSearch: true } });
+  test('More by and Albums say they couldn\'t load, not that Global search is down', async ({ page }) => {
+    await openFirstArtist(page);
+    await expect(page.getByTestId('artist-more').getByTestId('global-error')).toContainText("Couldn't load more by this artist.");
+    await expect(page.getByTestId('albums-error')).toContainText("Couldn't load albums by this artist.");
+    await expect(page.getByTestId('screen-artist')).not.toContainText("isn't available on this network");
+  });
+});
+
 test.describe('a bot check', () => {
   test.use({ musicOptions: { botCheck: true } });
   test('only affects the Global sections', async ({ page }) => {

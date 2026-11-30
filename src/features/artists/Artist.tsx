@@ -292,7 +292,7 @@ function SearchSections({ name }: { name: string }) {
           {more.snap.status === 'loading' ? (
             <SkeletonRows n={4} />
           ) : more.snap.status === 'error' && more.snap.error ? (
-            <GlobalError error={more.snap.error} onRetry={() => more.feed.retry()} />
+            <GlobalError error={more.snap.error} onRetry={() => more.feed.retry()} unavailable="Couldn't load more by this artist." />
           ) : moreTracks.length ? (
             <>
               <PlayShuffle tracks={moreTracks} ctx={listCtx(name)} testid="artist-more" />
@@ -312,7 +312,7 @@ function SearchSections({ name }: { name: string }) {
         {albums.snap.status === 'loading' ? (
           <ShelfSkeleton />
         ) : albums.snap.status === 'error' && albums.snap.error ? (
-          <GlobalError error={albums.snap.error} onRetry={() => albums.feed.retry()} testid="albums-error" />
+          <GlobalError error={albums.snap.error} onRetry={() => albums.feed.retry()} testid="albums-error" unavailable="Couldn't load albums by this artist." />
         ) : albums.snap.items.length ? (
           <AlbumShelf items={albums.snap.items} fallbackArtist={name} />
         ) : (
