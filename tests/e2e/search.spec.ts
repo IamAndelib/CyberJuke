@@ -244,6 +244,17 @@ test.describe('while the Jukebox is still indexing', () => {
   });
 });
 
+test('when the Jukebox couldn\'t load, a typed query still offers Search globally under the error', async ({ page, backend }) => {
+  backend.offline = true;
+  await page.goto('/');
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('neon');
+  await expect(page.getByTestId('search').getByTestId('retry')).toBeVisible();
+  await expect(page.getByTestId('search-bridge')).toHaveText('Search globally for “neon” →');
+  await page.getByTestId('search-bridge').click();
+  await expect(page.getByTestId('global-results')).toBeVisible();
+});
+
 test('Here: search from a genre page is scoped to it; Home has no Here', async ({ page }) => {
   await page.goto('/');
   await openSearch(page);

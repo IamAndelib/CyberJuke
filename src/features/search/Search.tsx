@@ -272,16 +272,17 @@ function JukeboxResults({ q }: { q: string }) {
   const artistList = q.trim() ? artistIndex.value.artists : null;
   const aHits = useMemo(() => (artistList ? searchTitles(artistList, (a) => a.name, q) : []), [artistList, q]);
   if (!tracks.length) {
-    if (status === 'error') {
-      return <CatalogError />;
-    }
-    // Global needs no index: a typed query can be searched there meanwhile.
+    // Global needs no Jukebox: a typed query can be searched there meanwhile.
     return (
       <>
-        <div class="state" data-testid="search-indexing" role="status">
-          <span class="spinner big" aria-hidden="true" />
-          <div class="state-title">Indexing the Jukebox…</div>
-        </div>
+        {status === 'error' ? (
+          <CatalogError />
+        ) : (
+          <div class="state" data-testid="search-indexing" role="status">
+            <span class="spinner big" aria-hidden="true" />
+            <div class="state-title">Indexing the Jukebox…</div>
+          </div>
+        )}
         {q.trim() && <Bridge q={q} />}
       </>
     );
