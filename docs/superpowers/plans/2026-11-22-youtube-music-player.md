@@ -17,7 +17,7 @@ Status: built in #168–#173 and the 1.5.0 release fixes; ships in 1.5.0.
 
 **Spec:** `docs/superpowers/specs/2026-11-22-youtube-music-player-design.md`. Rule ids S1–S2, SH1–SH3, Q1–Q3, J1–J3, R1–R4, A1–A3, P1–P2 and U1–U3 are cited below.
 
-U1 and U2 (Up next as one list, in its own sheet) are superseded by the design's D18 (2026-11-30): Up next is back inside Now Playing as in #169. U3 stands.
+U1 (Up next as one list, in its own sheet) is superseded by the design's D18 (2026-11-30): Up next is back inside Now Playing as in #169. U2 and U3 stand.
 
 **Background:** the Metrolist sources and algorithms in `research_notes/YouTube Music queue behaviour/metrolist_algorithms.md`, which has links at commit `423bc68f`. Fetch a source file with `gh api repos/MetrolistGroup/Metrolist/contents/<path>?ref=423bc68f69dbb505d2139c9b09a3ba76026d1457 -H 'Accept: application/vnd.github.raw'`. Also read `reports/Fixes since v1.4.0.md` and `reports/YouTube Music queue behaviour.md`. All three are untracked, in the repo root.
 
