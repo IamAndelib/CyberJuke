@@ -436,10 +436,11 @@ test('quick taps on the Now Playing heart leave one toast, about the last tap', 
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   const toasts = page.getByTestId('toast');
   await expect(toasts).toHaveCount(1);
-  await expect(toasts).toHaveText('Added to Liked songs');
+  await expect(toasts).toHaveText('Added to Liked');
   await heart.click();
   await expect(toasts).toHaveCount(1);
   await expect(toasts).toContainText('Removed from Liked');
+  await expect(toasts).not.toContainText('songs');
 });
 
 test('a tapped suggestion moves up to play, so the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {

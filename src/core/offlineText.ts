@@ -33,7 +33,7 @@ export const OFFLINE = {
   backOnline: 'CONNECT. Back online.',
   /** Home's Shuffle while offline with liked songs saved: they play. */
   heroKicker: 'No carrier',
-  heroLiked: 'Shuffle liked songs',
+  heroLiked: 'Shuffle liked tracks',
   heroLikedSub: 'Saved on the phone · plays offline',
   /** A pull to refresh while offline. */
   pullAgain: 'No carrier. Connect, then refresh.',
@@ -42,7 +42,7 @@ export const OFFLINE = {
 
 /** What still plays offline, as the offline lines name it: liked songs saved, local songs, both, or nothing. */
 export function stillPlays(liked: boolean, local: boolean): string | null {
-  return liked && local ? 'liked and local songs' : liked ? 'liked songs' : local ? 'local songs' : null;
+  return liked && local ? 'liked and local tracks' : liked ? 'liked tracks' : local ? 'local tracks' : null;
 }
 
 /** Offline, a song that couldn't load was passed over for the next saved one. */

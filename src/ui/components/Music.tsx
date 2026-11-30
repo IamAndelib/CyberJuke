@@ -131,10 +131,10 @@ export function ReleaseShelf({
           <button
             class="link-btn see-all"
             onClick={(e) => afterPress(e.currentTarget, () => openReleasesPage({ artist, channelId, kind, token }))}
-            aria-label={`See all ${title.toLowerCase()} by ${artist}`}
+            aria-label={`Show all ${title.toLowerCase()} by ${artist}`}
             data-testid="see-all"
           >
-            [See all]
+            [Show all]
           </button>
         )}
       </div>

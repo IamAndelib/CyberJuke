@@ -119,7 +119,7 @@ function saveQueue(): void {
   const songs = s.queue.slice(Math.max(0, s.index)).filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
   askName({
     title: 'New playlist',
-    note: `With ${plural(songs.length, 'song')}`,
+    note: `With ${plural(songs.length, 'track')}`,
     confirm: 'Create',
     run: (name) => {
       const r = createPlaylist(name, songs);
@@ -302,7 +302,7 @@ export function UpNext() {
               {' '}
               <span class="upnext-modes">
                 {shuffle && <span>· Shuffled </span>}
-                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat song' : 'Repeat queue'}</span>}
+                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat track' : 'Repeat queue'}</span>}
               </span>
             </>
           )}

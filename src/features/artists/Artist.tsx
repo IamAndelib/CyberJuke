@@ -139,7 +139,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
               <div data-testid="artist-page-loading">
                 <section>
                   <div class="section-head">
-                    <h2 class="section-title">Top songs</h2>
+                    <h2 class="section-title">Top tracks</h2>
                   </div>
                   <SkeletonRows n={4} />
                 </section>
@@ -155,7 +155,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
                 {page.snap.items.length > 0 && (
                   <section data-testid="artist-top">
                     <div class="section-head">
-                      <h2 class="section-title">Top songs</h2>
+                      <h2 class="section-title">Top tracks</h2>
                     </div>
                     <PlayShuffle tracks={page.snap.items} ctx={ctx} testid="artist-top" />
                     <Tracks tracks={page.snap.items} ctx={ctx} />

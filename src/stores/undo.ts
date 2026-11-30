@@ -39,11 +39,11 @@ export function toggleLikeWithUndo(track: Track): boolean {
   }
   if (!isLiked(track.id)) {
     toggleLike(track);
-    toast('Added to Liked songs', BRIEF_MS);
+    toast('Added to Liked', BRIEF_MS);
     return true;
   }
   const r = unlike(track.id);
-  if (r) toast('Removed from Liked songs', undefined, { label: UNDO, run: () => (restoreLike(r), glowRow('liked', r.item.id)), ...(r.item.membersOnly && { membersOnly: true }) });
+  if (r) toast('Removed from Liked', undefined, { label: UNDO, run: () => (restoreLike(r), glowRow('liked', r.item.id)), ...(r.item.membersOnly && { membersOnly: true }) });
   return false;
 }
 
@@ -86,7 +86,7 @@ export function addToPlaylistWithUndo(id: string, track: Track): void {
   const name = playlistName(id);
   const r = addToPlaylist(id, track);
   if (r === 'already') toast(`Already in ${name}`, BRIEF_MS);
-  else if (r === 'full') toast(`${name} is full: ${PLAYLIST_MAX_SONGS.toLocaleString('en')} songs at most`);
+  else if (r === 'full') toast(`${name} is full: ${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks at most`);
   else if (r === 'added') toast(`Added to ${name}`, undefined, { label: UNDO, run: () => void removeFromPlaylist(id, track.id), ...(track.membersOnly && { membersOnly: true }) });
 }
 

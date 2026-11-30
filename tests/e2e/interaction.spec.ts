@@ -159,7 +159,7 @@ test('however long the finger stays down, lifting it after a long press does not
   await expect(page.getByTestId('track-menu')).toBeVisible();
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
   await page.getByTestId('menu-like').click();
-  await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked songs');
+  await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked');
 });
 
 test('a scroll that starts on a row never opens its menu (P10)', async ({ page }) => {
@@ -345,7 +345,7 @@ test('Clear history asks first, away from Play; Undo brings the plays back (M3, 
   await clear.click();
   const sheet = page.getByTestId('confirm-sheet');
   await expect(sheet).toBeVisible();
-  await expect(page.getByTestId('confirm-ok')).toHaveText('Clear 2 songs');
+  await expect(page.getByTestId('confirm-ok')).toHaveText('Clear 2 tracks');
   // A warning: focus starts on the safe choice, so Enter or a stray tap doesn't clear anything.
   await expect(sheet).toHaveAttribute('role', 'alertdialog');
   await expect(page.getByTestId('confirm-cancel')).toBeFocused();
@@ -463,7 +463,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   const toggle = page.getByTestId('autoplay-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
-  await expect(settings).toContainText("When a list ends, similar songs keep playing. A song you tap on Home or in Search, a station and Home's Shuffle always keep going.");
+  await expect(settings).toContainText("When a list ends, similar tracks keep playing. A track you tap on Home or in Search, a station and Home's Shuffle always keep going.");
   for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'Auto switches when IPv6 gets blocked.']) {
     await expect(settings).toContainText(line);
   }
@@ -541,7 +541,7 @@ test('a toast never covers back-to-top or the block banner, and a plain one lets
   await expect(toast).toHaveCount(0);
   await page.getByTestId('track-more').first().click();
   await page.getByTestId('menu-like').click();
-  await expect(toast).toHaveText('Added to Liked songs');
+  await expect(toast).toHaveText('Added to Liked');
   expect(await toast.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
 
   // While YouTube is blocked, the banner sits above the mini player: the toast sits above both.

@@ -11,7 +11,7 @@ test('like from the track menu adds it to Library, and it survives a reload', as
   await page.getByTestId('track-more').first().click();
   await expect(page.getByTestId('track-menu')).toBeVisible();
   await page.getByTestId('menu-like').click();
-  await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked songs');
+  await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked');
   await page.getByTestId('tab-library').click();
   await openLibrary(page, 'liked');
   await expect(page.getByTestId('liked-list').getByTestId('track-title')).toHaveText([title]);
@@ -34,7 +34,7 @@ test('like from the track menu adds it to Library, and it survives a reload', as
   await expect(like).toHaveText('Unlike');
   await like.click();
   await expect(page.getByTestId('liked-list').getByTestId('track-title')).toHaveCount(0);
-  await expect(page.getByTestId('liked-list')).toContainText('No liked songs yet');
+  await expect(page.getByTestId('liked-list')).toContainText('No liked tracks yet');
 });
 
 const tr = (id: string, title: string) => ({
@@ -79,7 +79,7 @@ test('history saved by older versions moves into a file once, grouped by day; ne
   await expect(page.getByTestId('lib-recent').locator('.count')).toHaveText('3');
   // Clear counts what the tab counts (tracks), not the 4 plays behind them.
   await page.getByTestId('lib-clear').click();
-  await expect(page.getByTestId('confirm-ok')).toHaveText('Clear 3 songs');
+  await expect(page.getByTestId('confirm-ok')).toHaveText('Clear 3 tracks');
   await page.getByTestId('confirm-cancel').click();
 
   // Migrated: the old key is gone; the file holds each track once.
@@ -185,7 +185,7 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   await expect(page.getByTestId('screen-library').locator('.topbar-sub')).toHaveText('Your music');
   // Each row: its icon in an outlined tile, its name and count, a chevron.
   await expect(page.getByTestId('lib-liked')).toContainText('Liked');
-  await expect(page.getByTestId('lib-liked')).toContainText('1 song');
+  await expect(page.getByTestId('lib-liked')).toContainText('1 track');
   await expect(page.getByTestId('lib-recent')).toContainText('Recently played');
   await expect(page.getByTestId('liked-list')).toHaveCount(0);
   await page.getByTestId('lib-liked').click();
@@ -237,7 +237,7 @@ test('Liked keeps the newest likes first, or A–Z under letters; A–Z plays in
   await page.goto('/');
   await openLibrary(page, 'liked');
   const titles = page.getByTestId('liked-list').getByTestId('track-title');
-  await expect(page.getByTestId('liked-count')).toHaveText('4 songs');
+  await expect(page.getByTestId('liked-count')).toHaveText('4 tracks');
   await expect(titles).toHaveText(['Zebra Crossing', 'Apple Tree', 'Moon River', 'Avalanche']);
   // The order row's last choice lines up with the Shuffle button's right edge, as rows of controls do.
   const textRight = await page.getByTestId('liked-order-az').evaluate((el) => {

@@ -10,7 +10,7 @@ import { openSettings, playerCalls, saved, setOffline, start, toastsGone, waitFo
  * queue and Recently played, and nothing complains.
  */
 
-const BANNER_LIKED = '[ offline ] no carrier · your liked songs still play';
+const BANNER_LIKED = '[ offline ] no carrier · your liked tracks still play';
 
 const homeRow = (page: Page, title: string) =>
   page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });

@@ -47,7 +47,7 @@ function confirmClear(): void {
   askConfirm({
     title: 'Clear listening history?',
     body: 'Everything under Recently played goes.',
-    confirm: `Clear ${plural(recentShown.peek().length, 'song')}`,
+    confirm: `Clear ${plural(recentShown.peek().length, 'track')}`,
     run: clearHistoryWithUndo,
   });
 }
@@ -57,7 +57,7 @@ function Count({ of, after }: { of: ReadonlySignal<Track[]>; after?: string }) {
   const n = of.value.length;
   return (
     <>
-      <span class="count">{n}</span> {n === 1 ? 'song' : 'songs'}
+      <span class="count">{n}</span> {n === 1 ? 'track' : 'tracks'}
       {after}
     </>
   );
@@ -188,7 +188,7 @@ function Playlists() {
               key={p.id}
               art={<Mosaic tracks={p.tracks} size={libraryLayout.value === 'grid' ? 'lg' : 'sm'} />}
               title={p.name}
-              sub={plural(p.tracks.length, 'song')}
+              sub={plural(p.tracks.length, 'track')}
               onOpen={() => openUserPlaylist(p.id)}
               testid="lib-playlist"
               nameTestid="lib-playlist-name"
@@ -241,7 +241,7 @@ export function LikedPage() {
       {tracks.length > 0 && (
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
-          <OrderRow count={plural(tracks.length, 'song')} prefix="liked" first="newest" order={likedOrder as Signal<string>} />
+          <OrderRow count={plural(tracks.length, 'track')} prefix="liked" first="newest" order={likedOrder as Signal<string>} />
         </>
       )}
       {tracks.length > 0 && az ? (
@@ -254,8 +254,8 @@ export function LikedPage() {
             <div class="list-foot end">— end of tape —</div>
           </>
         ) : (
-          <EmptyState title="No liked songs yet">
-            Tap <Icon name="heartOutline" size={16} /> in the player, or Like in a song's ⋯ menu, to keep it here.
+          <EmptyState title="No liked tracks yet">
+            Tap <Icon name="heartOutline" size={16} /> in the player, or Like in a track's ⋯ menu, to keep it here.
             <BrowseJukebox />
           </EmptyState>
         )}
@@ -340,7 +340,7 @@ function HistoryDays() {
   );
 }
 
-const VIEW_LABELS: Record<LocalView, string> = { songs: 'Songs', albums: 'Albums', artists: 'Artists' };
+const VIEW_LABELS: Record<LocalView, string> = { songs: 'Tracks', albums: 'Albums', artists: 'Artists' };
 
 /** Local as its songs, albums or artists, remembered. */
 function ViewSwitch() {
@@ -373,7 +373,7 @@ function AlbumCards({ albums }: { albums: LocalAlbum[] }) {
             <span class="shelf-title" data-testid="local-album-title">
               {a.title}
             </span>
-            <span class="shelf-year">{!a.artist ? plural(a.songs.length, 'song') : a.year ? `${a.artist} · ${a.year}` : a.artist}</span>
+            <span class="shelf-year">{!a.artist ? plural(a.songs.length, 'track') : a.year ? `${a.artist} · ${a.year}` : a.artist}</span>
           </button>
         </li>
       ))}
@@ -400,7 +400,7 @@ function AlbumGrid() {
 }
 
 /** "2 albums · 7 songs", or only the songs when there's no album. */
-const artistCounts = (a: LocalArtist) => (a.albums.length ? `${plural(a.albums.length, 'album')} · ${plural(a.songs.length, 'song')}` : plural(a.songs.length, 'song'));
+const artistCounts = (a: LocalArtist) => (a.albums.length ? `${plural(a.albums.length, 'album')} · ${plural(a.songs.length, 'track')}` : plural(a.songs.length, 'track'));
 
 /** Artist rows; a tap opens the artist. */
 function ArtistRows({ artists }: { artists: LocalArtist[] }) {
@@ -493,7 +493,7 @@ function SongsAZ({ tracks, ctx, testid, inLocal, glow }: { tracks: Track[]; ctx:
 
 /** Newest | A–Z (songs), or Most songs | A–Z (albums, artists): [prefix]-order-<id> test ids. */
 const orders = (prefix: string, first: 'newest' | 'songs') => [
-  { id: first, label: first === 'newest' ? 'Newest' : 'Most songs', testid: `${prefix}-order-${first}` },
+  { id: first, label: first === 'newest' ? 'Newest' : 'Most tracks', testid: `${prefix}-order-${first}` },
   { id: 'az', label: 'A–Z', testid: `${prefix}-order-az` },
 ];
 
@@ -512,7 +512,7 @@ function OrderRow({ count, prefix, first, order }: { count: string; prefix: stri
 /** Local's view: its count and its order. */
 function LocalOrderRow({ view }: { view: LocalView }) {
   const g = localGroups.value;
-  const count = view === 'albums' ? plural(g.albums.length, 'album') : view === 'artists' ? plural(g.artists.length, 'artist') : plural(localTracks.value.length, 'song');
+  const count = view === 'albums' ? plural(g.albums.length, 'album') : view === 'artists' ? plural(g.artists.length, 'artist') : plural(localTracks.value.length, 'track');
   const order = view === 'songs' ? localSongsOrder : view === 'albums' ? localAlbumsOrder : localArtistsOrder;
   return <OrderRow count={count} prefix="local" first={view === 'songs' ? 'newest' : 'songs'} order={order as Signal<string>} />;
 }
@@ -527,7 +527,7 @@ function Unreachable() {
       {unreachableFolders.value.map((f) => (
         <div key={f.id} class="local-gone" role="status" data-testid="local-gone">
           <span>
-            Can't reach "{f.name}".{f.songs > 0 && (f.songs === 1 ? ' Its 1 song is hidden.' : ` Its ${f.songs} songs are hidden.`)}
+            Can't reach "{f.name}".{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
           </span>
           <button class="link-btn" onClick={() => void addFolder(f.id)} data-testid="local-gone-again">
             [Choose it again]
@@ -548,7 +548,7 @@ export function LocalPage() {
   const scan = localScan.value;
   const view = settings.value.localView;
   useSearchContext({ label: 'Local', tracks: () => orderedLocal.value });
-  const looking = scan && <p class="local-status" role="status" data-testid="local-status">{`Looking in ${scanningName.value}… ${plural(scan.found, 'song')} so far`}</p>;
+  const looking = scan && <p class="local-status" role="status" data-testid="local-status">{`Looking in ${scanningName.value}… ${plural(scan.found, 'track')} so far`}</p>;
   let body;
   if (tracks.length) {
     body = (
@@ -630,7 +630,7 @@ export function LocalPage() {
 function GonePage({ testid }: { testid: string }) {
   return (
     <Screen testid={testid} title="Local" subtitle="On this phone" left={<BackButton testid="local-back" />}>
-      <EmptyState title="Not on the phone any more">Its songs aren't in your chosen folders now.</EmptyState>
+      <EmptyState title="Not on the phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
     </Screen>
   );
 }
@@ -660,9 +660,9 @@ export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
               {a.artist}
             </button>
           ) : (
-            <div class="album-artist dim">Songs with no album tag</div>
+            <div class="album-artist dim">Tracks with no album tag</div>
           )}
-          <div class="dim small">{a.year ? `${a.year} · ${plural(tracks.length, 'song')}` : plural(tracks.length, 'song')}</div>
+          <div class="dim small">{a.year ? `${a.year} · ${plural(tracks.length, 'track')}` : plural(tracks.length, 'track')}</div>
         </div>
       </div>
       <PlayShuffle tracks={tracks} ctx={ctx} testid="album" />
@@ -710,7 +710,7 @@ export function LocalArtistPage({ artistKey }: { artistKey: string }) {
         </section>
       )}
       <div class="section-head">
-        <h2 class="section-title">Songs</h2>
+        <h2 class="section-title">Tracks</h2>
       </div>
       <div data-testid="local-artist-songs">
         <Tracks tracks={tracks} ctx={ctx} inLocal />

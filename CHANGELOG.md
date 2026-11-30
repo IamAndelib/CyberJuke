@@ -30,7 +30,7 @@
 - Library's subtitle reads "Your music": it holds your playlists and Jukebox songs, not only what's on the phone.
 - Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
 - A song's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist. On a narrow phone the genre tag is shortened first, so the name shows whole.
-- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
+- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit tracks**, a pencil for **Rename** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.
 - A song you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the song, as a tap on the page does, instead of starting a radio. Found from Library, it plays the first of your lists that holds it (Liked, then a playlist, then Local); found from Radio, its station, starting with that song.
@@ -40,6 +40,7 @@
 - While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
 - Android Back while you edit a playlist's songs ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
 - Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local song's opens **Library → Local**, and a station song's opens the **Radio** tab at its station. A Global song's "From Global search" is a plain line instead of a box that did nothing when tapped.
+- The app uses one word for each thing: "tracks" everywhere instead of "songs" (counts, messages, menus, Settings), "Liked" instead of "Liked songs" ("Added to Liked"), and **[Show all]** instead of **[See all]** on an artist page.
 - With Shuffle on, the songs under Queued by you keep their ↑ ↓ in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
 - With TalkBack, after ✕, or **Add to queue** or **Remove from queue** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 

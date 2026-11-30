@@ -102,13 +102,13 @@ export function PlaylistPage({ id }: { id: string }) {
             {p.name}
           </h2>
           <div class="dim small pl-count" data-testid="pl-count">
-            Playlist · {plural(tracks.length, 'song')}
+            Playlist · {plural(tracks.length, 'track')}
           </div>
         </div>
       </div>
       {tracks.length === 0 ? (
-        <EmptyState title="No songs yet" testid="pl-empty">
-          Add songs with <Icon name="playlistAdd" size={16} /> in the player or a song's ⋯ menu.
+        <EmptyState title="No tracks yet" testid="pl-empty">
+          Add tracks with <Icon name="playlistAdd" size={16} /> in the player or a track's ⋯ menu.
           <BrowseJukebox />
         </EmptyState>
       ) : isEditing ? (
@@ -148,7 +148,7 @@ export function PlaylistMenu() {
               <Mosaic tracks={r.tracks} size="sm" />
               <div class="row-text">
                 <div class="row-title">{r.name}</div>
-                <div class="row-artist">{plural(r.tracks.length, 'song')}</div>
+                <div class="row-artist">{plural(r.tracks.length, 'track')}</div>
               </div>
             </div>
             {r.tracks.length > 0 && (
@@ -160,7 +160,7 @@ export function PlaylistMenu() {
                 }}
                 data-testid="pl-edit"
               >
-                <Icon name="reorder" size={20} /> Edit songs
+                <Icon name="reorder" size={20} /> Edit tracks
               </button>
             )}
             <button
@@ -180,7 +180,7 @@ export function PlaylistMenu() {
                 // A big step: it asks first, and Undo can still bring it back.
                 askConfirm({
                   title: `Delete ${r.name}?`,
-                  ...(r.tracks.length > 0 && { body: `Its ${plural(r.tracks.length, 'song')} stay wherever else they are: Liked, other playlists, the Jukebox.` }),
+                  ...(r.tracks.length > 0 && { body: `Its ${plural(r.tracks.length, 'track')} stay wherever else they are: Liked, other playlists, the Jukebox.` }),
                   confirm: 'Delete playlist',
                   run: () => {
                     const gone = deletePlaylist(r.id);

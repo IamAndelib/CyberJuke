@@ -48,7 +48,7 @@ test('opened offline, Home shuffles the saved liked songs and lists the Jukebox 
   await expect(home.getByTestId('track-row').filter({ hasText: titles[1] }).first()).toHaveClass(/\boff\b/);
 
   const hero = page.getByTestId('shuffle-all');
-  await expect(hero).toContainText('Shuffle liked songs');
+  await expect(hero).toContainText('Shuffle liked tracks');
   await expect(hero).toContainText('Saved on the phone · plays offline');
   await hero.click();
   const last = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => c[1] as { n: number; context: { label: string } }).at(-1);
@@ -70,7 +70,7 @@ test('opened offline with no Jukebox saved before, Home says no carrier, and wit
   await expect(page.getByTestId('shuffle-all')).toContainText('Shuffle the Jukebox');
   // A liked song saved on the phone: the state offers Library, and the hero shuffles them.
   await saved(page, [liked.ytId]);
-  await expect(page.getByTestId('shuffle-all')).toContainText('Shuffle liked songs');
+  await expect(page.getByTestId('shuffle-all')).toContainText('Shuffle liked tracks');
   await home.getByTestId('offline-library').click();
   await expect(page.getByTestId('screen-library')).toBeVisible();
 });

@@ -174,7 +174,7 @@ test('Global search runs from the first letter, debounced; no "at least 2 letter
   expect(after).toEqual([['search', 'qrst', 'songs']]);
 });
 
-test('a Global track shows "From Global search", and no visible text names YouTube', async ({ page }) => {
+test('a Global track shows "From Global search"; no visible text names YouTube or says "song"', async ({ page }) => {
   const seen: string[] = [];
   const grab = async () => seen.push(await page.evaluate(() => document.body.innerText));
   await start(page);
@@ -217,6 +217,8 @@ test('a Global track shows "From Global search", and no visible text names YouTu
   await page.locator('details').evaluateAll((els) => els.forEach((d) => ((d as HTMLDetailsElement).open = true)));
   await grab();
   for (const text of seen) expect(text).not.toMatch(/youtube/i);
+  // One word for each thing: tracks, not songs (no title here has the word).
+  for (const text of seen) expect(text).not.toMatch(/\bsongs?\b/i);
 });
 
 test.describe('Global behind a bot check', () => {
