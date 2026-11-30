@@ -276,7 +276,7 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save queue as playlist saves the whole list, the songs before the playing one too, not only the 51 Up next shows', async ({ page }) => {
+  test('Save queue as playlist saves what Up next shows: the playing song and every song after it, not the ones before, nor only the 50 rows shown', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -288,13 +288,14 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     const current = (await page.getByTestId('np-title').textContent())!.trim();
     await page.getByTestId('upnext-save').click();
+    await expect(page.getByTestId('name-sheet')).toContainText('With 198 songs');
     await page.getByTestId('name-input').fill('Everything');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Saved as Everything');
     const made = ((await saved(page)).playlists as { name: string; tracks: { title: string }[] }[]).find((p) => p.name === 'Everything')!;
-    expect(made.tracks).toHaveLength(200);
-    // In list order: the two songs above the one tapped come first.
-    expect(made.tracks[2].title).toBe(current);
+    // In list order from the one tapped: the two songs above it aren't in Up next, so they aren't saved.
+    expect(made.tracks).toHaveLength(198);
+    expect(made.tracks[0].title).toBe(current);
   });
 
   test('Save queue as playlist keeps a shuffled queue in its play order, 60 songs in', async ({ page }) => {
@@ -313,15 +314,18 @@ test.describe('adding songs', () => {
     await rows.nth(49).click();
     await expect(page.getByTestId('np-title')).toHaveText(fiftieth);
     await rows.nth(9).click();
-    const queue = (await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[] } }).__cyberjukeQueue())).queue;
-    expect(queue).toHaveLength(200);
+    const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[]; current: { id: string } } }).__cyberjukeQueue());
+    expect(q.queue).toHaveLength(200);
     await page.getByTestId('upnext-save').click();
     await page.getByTestId('name-input').fill('Shuffled');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Saved as Shuffled');
     const file = await saved(page);
     const made = (file.playlists as { name: string; tracks: { id: string }[] }[]).find((p) => p.name === 'Shuffled')!;
-    expect(made.tracks.map((t) => t.id)).toEqual(queue);
+    // The playing song, then the rest in play order: 140 songs, past the 50 rows Up next shows.
+    const playing = q.queue.indexOf(q.current.id);
+    expect(playing).toBe(60);
+    expect(made.tracks.map((t) => t.id)).toEqual(q.queue.slice(playing));
   });
 
   test('≡+ and ♥ are drawn on the same rows: their tops and bottoms line up', async ({ page }) => {

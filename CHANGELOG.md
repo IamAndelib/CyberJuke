@@ -24,7 +24,7 @@
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
-- **Save queue as playlist** saves the whole queue, in play order, the songs already played too, not only the 50 Up next shows.
+- **Save queue as playlist** saves what Up next shows: the song playing, then every song after it in play order, all of them, not only the 50 rows Up next lists.
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.

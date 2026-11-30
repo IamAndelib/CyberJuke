@@ -146,7 +146,7 @@ The player follows the rules in the [design](superpowers/specs/2026-11-22-youtub
 
 ## Playlists
 - [ ] Library → **New playlist**: a name, then its empty page. In Now Playing, **≡+** (beside the heart, lined up with it) adds the playing song: "Added to …" with Undo. With no playlists yet, ≡+ asks for a new one's name, and Undo after making it takes the song out but keeps the playlist.
-- [ ] A song's ⋯ → **Add to playlist**: the playlist you last added to comes first; one that has the song says "Already in it". **[Save queue as playlist]** under the Queue heading saves the whole queue, with shuffle and repeat on too.
+- [ ] A song's ⋯ → **Add to playlist**: the playlist you last added to comes first; one that has the song says "Already in it". **[Save queue as playlist]** under the Queue heading saves the song playing and everything after it in Up next, in that order, not the songs before it, with shuffle and repeat on too.
 - [ ] A playlist's ⋯: **Edit songs** (↑ ↓ ✕, ✕ with Undo, [Done]), **Rename**, **Delete playlist** (asks first, then Undo brings it back with its songs). Play it with the screen off: the notification says the song, and after a restart the app reopens on it.
 - [ ] Update the app over a version with playlists: they're all there. Signed in, add a members-only song to a playlist; sign out: it's gone from the playlist; sign back in: it's back.
 - [ ] Library's button at the top right shows the lists and playlists as tiles, three to a row, each framed and pressing in as a whole; again for a list. The choice stays after a restart.

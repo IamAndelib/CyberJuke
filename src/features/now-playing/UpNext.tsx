@@ -80,13 +80,14 @@ function RowBody({ track }: { track: Track }) {
 }
 
 /**
- * [Save queue as playlist]: New playlist with the whole queue, each song once, in play order (the
- * queue is the play order, shuffled or not), the songs before the playing one too, not only the 50
- * rows Up next shows.
+ * [Save queue as playlist]: New playlist with what Up next shows, the playing song first, then every
+ * song after it in play order (the queue is the play order, shuffled or not), each once: the whole
+ * rest of the queue, not only the 50 rows shown, and not the songs before the playing one (D26).
  */
 function saveQueue(): void {
+  const s = player.state.peek();
   const seen = new Set<string>();
-  const songs = player.state.peek().queue.filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
+  const songs = s.queue.slice(Math.max(0, s.index)).filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
   askName({
     title: 'New playlist',
     note: `With ${plural(songs.length, 'song')}`,
