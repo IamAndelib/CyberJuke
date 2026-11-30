@@ -46,6 +46,7 @@
 - Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the songs you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other song in Up next, a list's, a station's or a suggestion, or the song playing from Now Playing's ⋯, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
 - With Shuffle on, the songs under Queued by you keep their ↑ ↓ in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
+- Section headings start with "//", like Up next's labels ("// ALBUMS", "// ACCOUNT"), instead of ">".
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

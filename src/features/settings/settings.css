@@ -16,7 +16,7 @@
   margin-bottom: 12px;
 }
 .card-title::before {
-  content: '> ';
+  content: '// ';
   color: var(--color-fg-dim);
 }
 

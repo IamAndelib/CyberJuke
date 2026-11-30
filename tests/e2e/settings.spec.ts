@@ -504,3 +504,13 @@ test('a focused switch segment shows its ring inside, where the frame does not c
   });
   expect(border).toBe(dim);
 });
+
+test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page }) => {
+  await start(page);
+  const before = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el, '::before').content);
+  await page.getByTestId('tab-library').click();
+  await expect(page.locator('.section-title').first()).toBeVisible();
+  expect(await before('.section-title')).toBe('"// "');
+  await openSettings(page);
+  expect(await before('.card-title')).toBe('"// "');
+});
