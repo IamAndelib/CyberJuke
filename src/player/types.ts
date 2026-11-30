@@ -38,10 +38,10 @@ export interface UpItem {
   playing?: boolean;
 }
 
-export type UpRowKind = Exclude<UpNextKind, 'played'>;
+type UpRowKind = Exclude<UpNextKind, 'played'>;
 
 /** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */
-export interface UpRun {
+interface UpRun {
   kind: UpRowKind;
   items: UpItem[];
 }

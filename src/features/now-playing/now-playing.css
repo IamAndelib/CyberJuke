@@ -617,7 +617,7 @@ button.lyr-line {
   }
 }
 
-/* ---- Up Next: "Queued by you" ---------------------------------------------------- */
+/* ---- Up Next: its headings ------------------------------------------------------- */
 
 .upnext-label {
   list-style: none;
@@ -632,10 +632,6 @@ button.lyr-line {
 }
 .upnext-label::before {
   content: '// ';
-}
-.row.queued .row-title::before {
-  content: '+ ';
-  color: var(--color-accent);
 }
 .np-members {
   font-size: 12px;
@@ -679,11 +675,6 @@ button.lyr-line {
    which keeps its theme's contrast (themes.test.ts). */
 .upnext .row.autoplay .row-art {
   opacity: 0.72;
-}
-.upnext-label.auto {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .upnext-label.auto::before {
   content: '~ ';
