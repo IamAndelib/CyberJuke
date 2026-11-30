@@ -100,8 +100,8 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     repeat: REPEAT.includes(x.repeat as RepeatMode) ? (x.repeat as RepeatMode) : 'off',
     queueIds,
     upNextIds,
-    // l or a per upNext entry; anything else (an older native's q, missing, unknown) is a list song.
-    upNextKinds: upNextIds.map((_, i) => (kinds[i] === 'a' ? 'a' : 'l')).join(''),
+    // l, q or a per upNext entry; anything else (missing, unknown) is a list song.
+    upNextKinds: upNextIds.map((_, i) => (kinds[i] === 'a' || kinds[i] === 'q' ? kinds[i] : 'l')).join(''),
     upNextIndex,
     prevIndex,
     context: ctx ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' ? 'radio' : 'list' } : null,

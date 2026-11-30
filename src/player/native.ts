@@ -31,7 +31,7 @@ export interface NativeState {
   /** True when the list didn't change since the last event: queueIds is then omitted, keep the previous one. */
   queueIdsUnchanged?: boolean;
   upNextIds: string[];      // the tracks after the current one, in play order, max 50
-  /** One letter per upNextIds entry: l = a list song, a = autoplay. */
+  /** One letter per upNextIds entry: l = a list song, q = queued by you (QB1), a = autoplay. */
   upNextKinds: string;
   /**
    * K1: per upNextIds entry, its index in the queue (always sent, also with
@@ -69,7 +69,7 @@ export const BRIDGE_MAX_STRING = 2000;
  */
 export const STALE_INDEX = 'STALE_INDEX';
 /**
- * setQueue, playNext, addToQueue and addAutoplay reject the whole call ("Invalid tracks: track.ytId
+ * setQueue, addToQueue and addAutoplay reject the whole call ("Invalid tracks: track.ytId
  * invalid") when a track has neither a ytId of 11 characters of [A-Za-z0-9_-] nor (with
  * ytId '') an `mp3` matching MP3_URL_RE or, with `local`, a local song's id (`loc:` and 16 hex):
  * filter before calling (hasAudio).
@@ -91,9 +91,10 @@ interface JukePlayerPlugin {
   addAutoplay(o: { tracks: NativeTrack[]; seedId: string }): Promise<void>;
   /** The Autoplay setting; off drops the autoplay tracks still to come. */
   setAutoplay(o: { enabled: boolean }): Promise<void>;
-  /** Play next (Q1): right after the current song; an upcoming autoplay song moves there and becomes a list song, any other is copied. */
-  playNext(o: { tracks: NativeTrack[] }): Promise<void>;
-  /** Add to queue (Q2): before the first upcoming autoplay song, else at the end; an upcoming autoplay song there moves and becomes a list song. */
+  /**
+   * Add to queue (QB1, QB2): at the bottom of Queued by you, right after the current song and the songs queued
+   * before; the first upcoming copy of a song moves there, any other song is added. With nothing loaded, a list (Q3).
+   */
   addToQueue(o: { tracks: NativeTrack[] }): Promise<void>;
   /**
    * J2: Undo of a remove by the token removeItem gave: back at its places in play and list order, and

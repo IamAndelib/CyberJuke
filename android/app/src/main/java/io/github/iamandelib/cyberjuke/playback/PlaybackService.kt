@@ -1035,6 +1035,17 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Offline, a song ending moves on to the next saved one, past those that aren't; that seek's own
+            // transition does the rest, the queue's too (OfflineNext.skipOnArrival).
+            val p = player
+            val auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
+            val playable = JukeUris.audioIdOf(mediaItem) in AudioCache.savedLiked || JukeUris.isLocal(mediaItem)
+            if (p != null) {
+                OfflineNext.skipOnArrival(auto, AudioCache.online, playable) { p.offlineNext() }?.let {
+                    p.seekToDefaultPosition(it)
+                    return
+                }
+            }
             queue.onTransition()
             // Not in repeat all's loop: it would lose its songs lap after lap.
             // An endless queue keeps at most that many played songs of any kind.
@@ -1063,13 +1074,6 @@ class PlaybackService : MediaSessionService() {
             // Moved on gaplessly, already playing: no READY comes for this one.
             if (player?.playbackState == Player.STATE_READY) lastReadyId = mediaItem?.mediaId
             failureSpot.clear()
-            // Offline, a song ending moves on to the next saved one, past those that aren't (OfflineNext).
-            val p = player
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && p != null && !AudioCache.online &&
-                JukeUris.audioIdOf(mediaItem) !in AudioCache.savedLiked && !JukeUris.isLocal(mediaItem)
-            ) {
-                p.offlineNext()?.let { p.seekToDefaultPosition(it) }
-            }
             StreamResolver.releaseFormats()
             governQuality(mediaItem)
             schedulePrefetch()
@@ -1164,19 +1168,13 @@ class PlaybackService : MediaSessionService() {
         if (rung != before) Log.i(TAG, "Auto quality: rung ${before + 1} -> ${rung + 1}")
     }
 
-    // ---- Play next (Q1) and Add to queue (Q2) -------------------------------------------------
+    // ---- Add to queue (QB1, QB2) ----------------------------------------------------------------
 
     /**
-     * During a fade, after the track fading in: it takes over first (NativeQueue's settle). With
-     * nothing playing, a new list of [items] (Q3): unshuffled, mode list, autoplay following the first.
+     * At the bottom of Queued by you. During a fade, after the track fading in: it takes over first
+     * (NativeQueue's settle). With nothing playing, a new list of [items] (Q3): unshuffled, mode list,
+     * autoplay following the first.
      */
-    private fun playNext(p: ExoPlayer, items: List<MediaItem>) {
-        if (p.mediaItemCount == 0) return setList(p, items, 0, 0L, "", "list", shuffle = false)
-        val at = queue.playNext(items)
-        Log.i(TAG, "playNext: ${items.size} item(s) at $at")
-    }
-
-    /** As [playNext]. */
     private fun addToQueue(p: ExoPlayer, items: List<MediaItem>) {
         if (p.mediaItemCount == 0) return setList(p, items, 0, 0L, "", "list", shuffle = false)
         val at = queue.addToQueue(items)
@@ -1406,7 +1404,7 @@ class PlaybackService : MediaSessionService() {
         } finally {
             restoring = false
         }
-        queue.restoreSession(items, s.entries.map { it.auto }, s.index, s.positionMs, s.shuffle, s.original)
+        queue.restoreSession(items, s.entries.map { it.kind }, s.index, s.positionMs, s.shuffle, s.original)
         context = s.context
         radio.reseedFromId(s.seedId)
         seedId = s.seedId
@@ -1466,6 +1464,7 @@ class PlaybackService : MediaSessionService() {
                     album = item.mediaMetadata.albumTitle?.toString(),
                     artists = extra?.artists ?: emptyList(),
                     auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
+                    queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
                 ),
             )
         }
@@ -1878,7 +1877,6 @@ class PlaybackService : MediaSessionService() {
             }
             try {
                 when (action) {
-                    QueueCommands.ACTION_PLAY_NEXT -> playNext(p, tracks() ?: return bad)
                     QueueCommands.ACTION_ADD_TO_QUEUE -> addToQueue(p, tracks() ?: return bad)
                     QueueCommands.ACTION_SET_LIST -> setList(
                         p,

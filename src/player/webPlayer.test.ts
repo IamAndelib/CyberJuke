@@ -54,15 +54,26 @@ describe('WebPlayer', () => {
     expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
   });
 
-  it('Q3: with nothing playing, Play next and Add to queue start a new list: unshuffled, a list, autoplay following its first song', async () => {
-    for (const how of ['playNext', 'addToQueue'] as const) {
-      const p = new WebPlayer();
-      await p.playList([tr('a'), tr('b')], 0, { label: 'Home · Latest', mode: 'radio' }, { shuffle: true });
-      await p.removeIds(['a', 'b']);
-      await p[how]([tr('c'), tr('d')]);
-      const s = p.state.peek();
-      expect([s.current?.id, s.shuffle, s.context, s.seed?.id]).toEqual(['c', false, { label: '', mode: 'list' }, 'c']);
-    }
+  it('Q3: with nothing playing, Add to queue starts a new list: unshuffled, a list, autoplay following its first song', async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b')], 0, { label: 'Home · Latest', mode: 'radio' }, { shuffle: true });
+    await p.removeIds(['a', 'b']);
+    await p.addToQueue([tr('c'), tr('d')]);
+    const s = p.state.peek();
+    expect([s.current?.id, s.shuffle, s.context, s.seed?.id]).toEqual(['c', false, { label: '', mode: 'list' }, 'c']);
+  });
+
+  it('Up next says which songs are queued by you (QB6): the songs added, right after the playing one', async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b')], 0);
+    await p.addAutoplay([tr('s1')], 'a');
+    await p.addToQueue([tr('c'), tr('d')]);
+    expect(p.state.peek().upNext.map((u) => [u.track.id, u.queued ?? false, u.auto ?? false])).toEqual([
+      ['c', true, false],
+      ['d', true, false],
+      ['b', false, false],
+      ['s1', false, true],
+    ]);
   });
 
   it("NSFW off drops a list's NSFW suggestions past Up next's 50 rows, not its own NSFW songs; an endless queue's NSFW songs ahead all go", async () => {

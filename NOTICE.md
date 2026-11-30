@@ -30,7 +30,7 @@ CyberJuke is copyright © 2026 IamAndelib and is licensed under the GNU General 
 | [SIGNAL](https://github.com/hyphen8d/signal) by hyphen8d, Copyright (c) 2026 Matthew Arevalo | MIT | The Signal Radio stations: names, taglines, descriptions and track lists, bundled as data (`src/data/radio/stations.json`, made by `scripts/update-stations.mjs`) |
 | [MusicBrainz](https://musicbrainz.org) and [ListenBrainz](https://listenbrainz.org) data, MetaBrainz Foundation | CC0-1.0 | Artist names that hold a comma, bundled as data (`src/data/artistNames.json`, made by `scripts/update-artist-names.mjs`) |
 | AndroidX libraries, Kotlin standard library, kotlinx.coroutines, Guava, Okio | Apache-2.0 | Android runtime |
-| [Metrolist](https://github.com/MetrolistGroup/Metrolist) | GPL-3.0 | The queue model behind shuffle, Play next, Add to queue and Undo (`src/player/queue.ts`, `MusicQueue.kt`), translated from it |
+| [Metrolist](https://github.com/MetrolistGroup/Metrolist) | GPL-3.0 | The queue model behind shuffle and Undo (`src/player/queue.ts`, `MusicQueue.kt`), translated from it |
 | [desugar_jdk_libs](https://github.com/google/desugar_jdk_libs) | GPL-2.0 with the Classpath Exception | Newer Java APIs on older Android (needed by NewPipeExtractor) |
 | [nanojson](https://github.com/TeamNewPipe/nanojson) | Apache-2.0 | JSON parsing (NewPipeExtractor) |
 | [jsoup](https://jsoup.org) | MIT | HTML parsing (NewPipeExtractor) |

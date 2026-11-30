@@ -1,8 +1,8 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
- * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): translated to TypeScript with legacy shuffle only, one autoplay flag, Undo tokens, the next, previous and repeat rules folded in, and Play next and Add to queue
- * while shuffled keeping their places for shuffle off.
- * next, prev, setRepeat, skipTo and insert follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
+ * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): translated to TypeScript with legacy shuffle only, each entry a list, queued or autoplay song, Undo tokens, the next, previous and repeat rules folded in, and a Queued by you
+ * run as CyberJuke 1.4.0 had it (its keepQueuedNext, src/player/queue.ts at v1.4.0) in place of Metrolist's playNext and addToQueue.
+ * next, prev, setRepeat and skipTo follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
  * ExoPlaybackPlayer.kt and AndroidPlaybackPolicies.kt (same folder), at the same commit.
  */
 /**
@@ -19,22 +19,26 @@ export const KEEP_PLAYED = 50;
 export const RESTART_MS = 5000;
 const UNDO_MAX = 20;
 
+/** A list song, a song queued by you (QB1) or an autoplay song: Metrolist's generated sources (AUTO_MIX, RECOMMENDED). */
+type Kind = 'list' | 'queued' | 'auto';
+
 /** An entry is known by identity: the same song can be in the queue twice. */
 interface Entry<T> {
   item: T;
-  /** An autoplay song: Metrolist's generated sources (AUTO_MIX, RECOMMENDED). */
-  auto: boolean;
+  kind: Kind;
 }
 
 /** Metrolist's QueueRemoval, for the one entry ✕ removes. */
 interface Removal<T> {
   item: T;
-  auto: boolean;
+  kind: Kind;
   index: number;
   originalIndex: number;
   previousCurrentIndex: number;
   currentIndexAfterRemoval: number;
   wasShuffled: boolean;
+  /** The queued entry that ✕ on the playing one made current: Undo queues it again. */
+  requeue?: Entry<T>;
 }
 
 /** `entry` inserted at `index`, or at the end: Metrolist's mergeRestoredEntries for one entry. */
@@ -43,11 +47,13 @@ const merged = <E>(retained: E[], index: number, entry: E): E[] => {
   return [...retained.slice(0, at), entry, ...retained.slice(at)];
 };
 
-/** Q2's place in `list`: before the first autoplay entry after `current`, else at the end. */
-const queuedAt = <T>(list: Entry<T>[], current: Entry<T>): number => {
-  const from = list.indexOf(current);
-  const k = list.findIndex((e, j) => j > from && e.auto);
-  return k >= 0 ? k : list.length;
+/** QB3: `list` with `queued` right after `current`, or `list` itself if they are there already. */
+const queuedAfter = <T>(list: Entry<T>[], current: Entry<T>, queued: Entry<T>[]): Entry<T>[] => {
+  const at = list.indexOf(current) + 1;
+  if (queued.every((e, k) => list[at + k] === e)) return list;
+  const rest = list.filter((e) => e.kind !== 'queued');
+  const from = rest.indexOf(current) + 1;
+  return [...rest.slice(0, from), ...queued, ...rest.slice(from)];
 };
 
 export class MusicQueue<T extends { id: string }> {
@@ -87,16 +93,19 @@ export class MusicQueue<T extends { id: string }> {
   }
   /** Autoplay entries after the current one. */
   get autoAhead(): number {
-    return this.entries.slice(this.i + 1).filter((e) => e.auto).length;
+    return this.entries.slice(this.i + 1).filter((e) => e.kind === 'auto').length;
   }
   isAuto(index: number): boolean {
-    return this.entries[index]?.auto ?? false;
+    return this.entries[index]?.kind === 'auto';
+  }
+  isQueued(index: number): boolean {
+    return this.entries[index]?.kind === 'queued';
   }
   originalIds(): string[] {
     return this.original.map((e) => e.item.id);
   }
-  upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true }[] {
-    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => (e.auto ? { item: e.item, index: this.i + 1 + k, auto: true } : { item: e.item, index: this.i + 1 + k }));
+  upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
+    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
   }
   /** History: the indices before the current one, the last `max`. */
   previousIndices(max = UP_NEXT_MAX): number[] {
@@ -104,16 +113,21 @@ export class MusicQueue<T extends { id: string }> {
     return Array.from({ length: Math.max(0, this.i - from) }, (_, k) => from + k);
   }
 
-  private entry(item: T, auto: boolean): Entry<T> {
-    return { item, auto };
+  private entry(item: T, kind: Kind): Entry<T> {
+    return { item, kind };
   }
 
-  /** setQueue: a new queue, unshuffled, at `start`; `shuffled` is a Shuffle button's start (Metrolist's shuffleQueue). */
+  /**
+   * setQueue: a new queue, unshuffled, at `start`, the queued songs kept right after it (D20) but the start song's,
+   * which plays once (D22); `shuffled` is a Shuffle button's start (Metrolist's shuffleQueue).
+   */
   setList(items: T[], start: number, opts?: { shuffled?: boolean }): T | null {
-    this.removals.clear();
-    this.original = this.entries = items.map((x) => this.entry(x, false));
-    this.shuf = false;
     this.i = Math.min(Math.max(start, -1), items.length - 1);
+    const queued = this.entries.filter((e) => e.kind === 'queued' && e.item.id !== items[this.i]?.id);
+    const list = items.map((x) => this.entry(x, 'list'));
+    this.removals.clear();
+    this.original = this.entries = this.i < 0 ? list : [...list.slice(0, this.i + 1), ...queued, ...list.slice(this.i + 1)];
+    this.shuf = false;
     if (opts?.shuffled) this.toggleShuffle();
     return this.current;
   }
@@ -124,49 +138,46 @@ export class MusicQueue<T extends { id: string }> {
    */
   addBatch(items: T[], auto: boolean): void {
     if (auto && this.rep === 'all') return;
-    const added = items.map((x) => this.entry(x, auto));
+    const added = items.map((x) => this.entry(x, auto ? 'auto' : 'list'));
     this.entries = [...this.entries, ...added];
     this.original = [...this.original, ...added];
   }
 
-  /** Q1. Several play last-first; with nothing playing they start a list (enqueueOrStartQueue). */
-  playNext(items: T[]): void {
-    if (!this.current) {
-      this.setList(items, 0);
-      return;
-    }
-    // PlayerConnection.addToQueue walks Play next in reverse, so each lands right after the current entry.
-    for (const item of [...items].reverse()) this.insert(item, this.i + 1, true);
-  }
-
-  /** Q2. Before the first upcoming autoplay song, else at the end; with nothing playing they start a list. */
+  /**
+   * QB1, QB2: at the bottom of the queued songs, in their order. The first upcoming copy of a song moves there,
+   * any other song is added; with nothing playing they start a list (Q3). A copy this call queued is never moved
+   * again (D21): the same song twice in one call is queued twice.
+   */
   addToQueue(items: T[]): void {
     if (!this.current) {
       this.setList(items, 0);
       return;
     }
-    for (const item of items) this.insert(item, queuedAt(this.entries, this.entries[this.i]), false);
+    const ahead = this.entries.slice(this.i + 1);
+    for (const item of items) {
+      const k = ahead.findIndex((x) => x.item.id === item.id);
+      const e = k >= 0 ? ahead.splice(k, 1)[0] : this.entry(item, 'queued');
+      e.kind = 'queued';
+      // To the end of both lists: keepQueuedNext then puts it last of the queued ones.
+      const last = (xs: Entry<T>[]) => [...xs.filter((x) => x !== e), e];
+      this.entries = last(this.entries);
+      this.original = this.shuf ? last(this.original) : this.entries;
+    }
+    this.keepQueuedNext();
   }
 
   /**
-   * MusicQueue.playNext / addToQueue for one song at `at` (after the current entry). An upcoming
-   * autoplay song is moved there as a list song (PlayerConnection.playNextQueueEntry /
-   * addQueueEntry), any other song copied. While shuffled it goes in `original` right after the
-   * current entry for Play next (`next`), else before the first autoplay entry after it: the
-   * maintainer's decision, where Metrolist leaves a moved song's list place and appends Add to queue.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are
+   * right after it, in their order, in both lists.
    */
-  private insert(item: T, at: number, next: boolean): void {
-    const e = this.entries.find((x, j) => j > this.i && x.auto && x.item.id === item.id) ?? this.entry(item, false);
-    e.auto = false;
-    const others = (xs: Entry<T>[]) => xs.filter((x) => x !== e);
+  private keepQueuedNext(): void {
     const current = this.entries[this.i];
-    this.entries = merged(others(this.entries), at, e);
-    if (!this.shuf) {
-      this.original = this.entries;
-      return;
-    }
-    const listed = others(this.original);
-    this.original = merged(listed, next ? listed.indexOf(current) + 1 : queuedAt(listed, current), e);
+    if (!current) return;
+    if (current.kind === 'queued') current.kind = 'list';
+    const queued = this.entries.filter((e) => e.kind === 'queued');
+    this.entries = queuedAfter(this.entries, current, queued);
+    this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
+    this.i = this.entries.indexOf(current);
   }
 
   /**
@@ -180,6 +191,7 @@ export class MusicQueue<T extends { id: string }> {
     if (this.i < this.entries.length - 1) this.i++;
     else if (this.rep === 'all') this.i = 0;
     else return null;
+    this.keepQueuedNext();
     return this.current;
   }
 
@@ -189,16 +201,21 @@ export class MusicQueue<T extends { id: string }> {
     if (this.rep === 'all' && this.i === 0 && last > 0 && positionMs < RESTART_MS) this.i = last;
     else if (positionMs >= RESTART_MS || this.i <= 0) return 'restart';
     else this.i--;
+    this.keepQueuedNext();
     return 'moved';
   }
 
-  /** J1. A tapped upcoming autoplay song moves right after the current one first (PlayerConnection.queueSelectionTargetIndex). */
+  /**
+   * J1. A tapped upcoming autoplay song moves right after the current one first (PlayerConnection.queueSelectionTargetIndex);
+   * the queued songs stay next (QB3).
+   */
   skipTo(index: number): T | null {
     const e = this.entries[index];
     if (!e) return null;
-    const target = e.auto && index > this.i ? this.i + 1 : index;
-    this.move(index, target);
+    const target = e.kind === 'auto' && index > this.i ? this.i + 1 : index;
+    this.reorder(index, target);
     this.i = target;
+    this.keepQueuedNext();
     return e.item;
   }
 
@@ -217,25 +234,38 @@ export class MusicQueue<T extends { id: string }> {
       return;
     }
     const prefix = current ? [current] : [];
-    const upcoming = this.original.filter((e) => e !== current);
+    const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
     this.shuf = true;
-    this.entries = [...prefix, ...shuffled(upcoming.filter((e) => !e.auto), this.rand), ...upcoming.filter((e) => e.auto)];
+    // SH1, QB3: the queued songs stay next, unshuffled.
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
     this.i = prefix.length - 1;
   }
 
   /** R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). */
   setRepeat(mode: RepeatMode): void {
     this.rep = mode;
-    if (mode === 'all') this.drop(this.entries.filter((e, j) => j !== this.i && e.auto));
+    if (mode === 'all') this.drop(this.entries.filter((e, j) => j !== this.i && e.kind === 'auto'));
   }
 
   /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
   dropAuto(): number {
-    return this.drop(this.entries.slice(this.i + 1).filter((e) => e.auto));
+    return this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'auto'));
   }
 
-  /** J3. MusicQueue.move: unshuffled, the move becomes the list order. */
-  move(from: number, to: number): void {
+  /**
+   * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
+   * after the current one. Returns whether the queue changed: a move they put back is none.
+   */
+  move(from: number, to: number): boolean {
+    const [entries, original] = [this.entries, this.original];
+    this.reorder(from, to);
+    this.keepQueuedNext();
+    if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
+    return this.entries !== entries;
+  }
+
+  /** MusicQueue.move: unshuffled, the move becomes the list order. */
+  private reorder(from: number, to: number): void {
     const n = this.entries.length;
     if (from < 0 || from >= n || to < 0 || to >= n || from === to) return;
     const current = this.entries[this.i];
@@ -250,7 +280,9 @@ export class MusicQueue<T extends { id: string }> {
   remove(index: number): number {
     const e = this.entries[index];
     if (!e) return 0;
-    const r = { item: e.item, auto: e.auto, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf };
+    const next = index === this.i ? this.entries[index + 1] : undefined;
+    const requeue = next?.kind === 'queued' ? next : undefined;
+    const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue };
     this.drop([e]);
     const token = this.nextToken++;
     this.removals.set(token, { ...r, currentIndexAfterRemoval: this.i });
@@ -259,7 +291,8 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * J2. MusicQueue.restore: back at its places, and the same song current if nothing moved on. False
+   * J2, QB5. MusicQueue.restore: back at its places, a queued song among the queued ones, and the same song current
+   * if nothing moved on, with the queued song it made current queued again. False
    * for an unknown token, and for an autoplay song under repeat all or without `autoplay` (the
    * Autoplay setting off), which would remove it again.
    */
@@ -267,8 +300,8 @@ export class MusicQueue<T extends { id: string }> {
     const r = this.removals.get(token);
     if (!r) return false;
     this.removals.delete(token);
-    if (r.auto && (!autoplay || this.rep === 'all')) return false;
-    const e = this.entry(r.item, r.auto);
+    if (r.kind === 'auto' && (!autoplay || this.rep === 'all')) return false;
+    const e = this.entry(r.item, r.kind);
     const before = this.i;
     const current = this.entries[before];
     const canonical = merged(this.original, r.originalIndex, e);
@@ -282,9 +315,13 @@ export class MusicQueue<T extends { id: string }> {
       restored = merged(this.entries, this.shuf ? r.index : r.originalIndex, e);
     }
     this.entries = restored;
-    const index = this.shuf === r.wasShuffled && before === r.currentIndexAfterRemoval ? r.previousCurrentIndex : restored.indexOf(current);
+    const same = this.shuf === r.wasShuffled && before === r.currentIndexAfterRemoval;
+    const index = same ? r.previousCurrentIndex : restored.indexOf(current);
     this.i = Math.min(Math.max(index, -1), restored.length - 1);
     this.original = this.shuf ? canonical : restored;
+    // Decided by Metrolist's index-only "nothing moved on" check (same), as is which song plays.
+    if (same && r.requeue === current) current.kind = 'queued';
+    this.keepQueuedNext();
     return true;
   }
 
@@ -295,7 +332,7 @@ export class MusicQueue<T extends { id: string }> {
    */
   removeIds(ids: ReadonlySet<string>, autoOnly = false): boolean {
     const current = this.entries[this.i];
-    const hit = (e: { item: T; auto: boolean }) => ids.has(e.item.id) && (!autoOnly || e.auto);
+    const hit = (e: { item: T; kind: Kind }) => ids.has(e.item.id) && (!autoOnly || e.kind === 'auto');
     for (const [token, r] of this.removals) if (hit(r)) this.removals.delete(token);
     this.drop(this.entries.filter(hit));
     return this.entries[this.i] !== current;
@@ -303,11 +340,14 @@ export class MusicQueue<T extends { id: string }> {
 
   /** Our addition, for endless queues: keeps at most KEEP_PLAYED played autoplay entries, or played entries of any kind when `all`. */
   trimHistory(all: boolean): void {
-    const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.auto);
+    const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.kind === 'auto');
     this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
   }
 
-  /** Removes entries from both lists; the current index follows as in MusicQueue.removeAt. Returns how many went. */
+  /**
+   * Removes entries from both lists; the current index follows as in MusicQueue.removeAt, and the queued songs
+   * stay next (QB3, QB4). Returns how many went.
+   */
   private drop(gone: Entry<T>[]): number {
     if (!gone.length) return 0;
     const set = new Set(gone);
@@ -325,6 +365,7 @@ export class MusicQueue<T extends { id: string }> {
     this.entries = this.entries.filter((e) => !set.has(e));
     this.original = this.original.filter((e) => !set.has(e));
     this.i = Math.min(Math.max(shift(shown, this.i), -1), this.entries.length - 1);
+    this.keepQueuedNext();
     return set.size;
   }
 }

@@ -251,7 +251,8 @@ export class NativePlayer implements Player {
         }
         if (i < 0) return;
         used.add(i);
-        upNext.push({ track: queue[i], index: i, ...(st.upNextKinds[k] === 'a' && { auto: true }) });
+        const kind = st.upNextKinds[k];
+        upNext.push({ track: queue[i], index: i, ...(kind === 'a' && { auto: true }), ...(kind === 'q' && { queued: true }) });
       });
       previous = (st.prevIndex ?? []).map((i) => ({ track: queue[i], index: i }));
       seed = st.seedId ? (prev.seed?.id === st.seedId ? prev.seed : this.resolve(st.seedId)) : null;
@@ -437,19 +438,11 @@ export class NativePlayer implements Player {
     for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS), ...(opts?.autoOnly && { autoOnly: true }) });
   }
 
-  playNext(all: Track[]): Promise<void> {
-    return this.add(all, (o) => JukePlayer.playNext(o));
-  }
-
-  addToQueue(all: Track[]): Promise<void> {
-    return this.add(all, (o) => JukePlayer.addToQueue(o));
-  }
-
   /**
-   * Play next or Add to queue: with nothing playing, a list of those songs (Q3). Before native's
-   * first state, native decides (its own empty-queue branch): its queue may be a restored session.
+   * Add to queue: with nothing playing, a list of those songs (Q3). Before native's first state,
+   * native decides (its own empty-queue branch): its queue may be a restored session.
    */
-  private async add(all: Track[], send: (o: { tracks: NativeTrack[] }) => Promise<void>): Promise<void> {
+  async addToQueue(all: Track[]): Promise<void> {
     const tracks = playable(all).slice(0, BRIDGE_MAX_ITEMS);
     if (!tracks.length) {
       if (all.length) toast("Can't play this track");
@@ -457,7 +450,7 @@ export class NativePlayer implements Player {
     }
     if (isEmpty(this.s.value)) return this.playList(tracks, 0);
     this.remember(tracks);
-    await send({ tracks: tracks.map(toNative) });
+    await JukePlayer.addToQueue({ tracks: tracks.map(toNative) });
   }
 
   async restore(removal: number): Promise<void> {

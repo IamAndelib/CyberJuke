@@ -150,16 +150,17 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * Now Playing → Queue: the whole list, top to bottom as it plays (Spotify's Queue). What played
  * comes first, folded under "[+] Played · N" (a tap on one plays from there), then the playing
  * track, marked as in every list, then Up next, each song under its own kind's heading (AP1),
- * one each time the kind changes: the list ("Next from: <source>"), autoplay ("Autoplay", U3).
- * Up and Down move a track under its heading, and the last played one's Down past the playing
- * track, to hear it again. ✕ removes any other row, and held, any row offers Remove from queue, the
+ * one each time the kind changes: the songs queued by you, first ("Queued by you", QB6), the list
+ * ("Next from: <source>"), autoplay ("Autoplay", U3). Up and Down move a track under its heading
+ * (a queued one within Queued by you, QB5), and the last played one's Down past the playing track
+ * and the queued ones, to hear it again. ✕ removes any other row, and held, any row offers Remove from queue, the
  * playing one too unless it is the only song (U3, J2, D14); both offer Undo.
  */
 export function UpNext() {
   const sec = upNextSections.value;
   const shuffle = shuffleOn.value;
   const ctx = playContext.value;
-  const total = sec.list.length + sec.autoplay.length;
+  const total = sec.queued.length + sec.list.length + sec.autoplay.length;
   const guardUntil = useRef(0);
   const guarded = () => performance.now() < guardUntil.current;
   const root = useRef<HTMLElement>(null);
@@ -192,7 +193,7 @@ export function UpNext() {
 
   /**
    * A heading's rows. Played ones too, whose last ↓ moves it past the playing track (`past`: the
-   * row it then follows), to play next: to hear it again.
+   * row it then follows, the last queued one if any), to play next after them: to hear it again.
    */
   const rows = (kind: Kind, items: UpItem[], past?: UpItem) =>
     items.map((it, k) => {
@@ -212,7 +213,7 @@ export function UpNext() {
             aria-disabled={offClass(it.track) ? true : undefined}
             {...longPress(it.track, it)}
             onClick={(e) => afterPress(e.currentTarget, () => player.skipTo(it.index, it.track.id))}
-            aria-label={`Play ${it.track.title}${{ played: ', played', list: '', autoplay: ', autoplay' }[kind]}`}
+            aria-label={`Play ${it.track.title}${{ played: ', played', queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
           >
             <RowBody track={it.track} />
           </button>
@@ -267,7 +268,7 @@ export function UpNext() {
       );
     });
 
-  const titles = { list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
+  const titles = { queued: 'Queued by you', list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const played = previousTracks.value;
@@ -313,7 +314,7 @@ export function UpNext() {
           </li>
         )}
         {/* peek: the index only matters with the rows, which change with it (not every tick). */}
-        {open && rows('played', played, shuffle || !current ? undefined : { track: current, index: player.state.peek().index })}
+        {open && rows('played', played, shuffle || !current ? undefined : { track: current, index: sec.queued.at(-1)?.index ?? player.state.peek().index })}
         {current && (
           <>
             <li class="upnext-label" data-testid="upnext-current-label" aria-hidden="true">
@@ -344,7 +345,7 @@ export function UpNext() {
         {glowing ? `${g?.to == null ? 'Back at' : 'Moved to'} ${glowing.place} of ${glowing.of}` : ''}
       </p>
       {total === 0 && repeat !== 'all' && (
-        <div class="dim small upnext-empty">{`${settings.value.autoplay ? 'Nothing queued.' : 'Autoplay is off.'} ⋯ → Play next plays a track next.`}</div>
+        <div class="dim small upnext-empty">{`${settings.value.autoplay ? 'Nothing queued.' : 'Autoplay is off.'} ⋯ → Add to queue plays a track next.`}</div>
       )}
     </section>
   );

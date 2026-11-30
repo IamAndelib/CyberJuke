@@ -22,6 +22,9 @@ internal object StateEvents {
      */
     fun bufferedAheadMs(bufferedMs: Long, positionMs: Long): Long =
         if (bufferedMs <= 0L) 0L else (bufferedMs - positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
+
+    /** An Up next item's letter in `upNextKinds`, from its extras: a = autoplay, q = queued by you (QB6), l = a list song. */
+    fun kindLetter(auto: Boolean, queued: Boolean): Char = if (auto) 'a' else if (queued) 'q' else 'l'
 }
 
 /**

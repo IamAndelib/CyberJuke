@@ -127,18 +127,16 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await expect(page.getByTestId('toast-action')).toHaveCount(0);
 });
 
-test('with nothing playing, Play next and Add to queue say "Playing" when they start the song (Q3); offline, unsaved, only why it was refused', async ({ page, backend }) => {
+test('with nothing playing, Add to queue says "Playing" when it starts the song (Q3); offline, unsaved, only why it was refused', async ({ page, backend }) => {
   await start(page);
   await setOffline(page, backend, true);
   await recordToasts(page);
-  for (const item of ['menu-play-next', 'menu-add-queue']) {
-    // The toast still showing is marked: the check below is this refusal's own toast (one replaces it).
-    await page.getByTestId('toast').evaluateAll((els) => els.forEach((el) => el.setAttribute('data-before', '')));
-    await page.getByTestId('track-more').first().click();
-    await page.getByTestId(item).click();
-    await expect(page.locator('[data-testid="toast"]:not([data-before])')).toHaveText(TAP);
-  }
-  expect(await toastsSeen(page)).toEqual([TAP]); // no "Playing" in between
+  // A toast still showing is marked: the check below is the refusal's own toast.
+  await page.getByTestId('toast').evaluateAll((els) => els.forEach((el) => el.setAttribute('data-before', '')));
+  await page.getByTestId('track-more').first().click();
+  await page.getByTestId('menu-add-queue').click();
+  await expect(page.locator('[data-testid="toast"]:not([data-before])')).toHaveText(TAP);
+  expect(await toastsSeen(page)).toEqual([TAP]); // no "Playing" before it
   expect(await queues(page)).toEqual([]);
   // Online, the same tap starts it and says so.
   await setOffline(page, backend, false);
@@ -148,23 +146,21 @@ test('with nothing playing, Play next and Add to queue say "Playing" when they s
   await expect(page.getByTestId('mini-player')).toBeVisible();
 });
 
-test('offline with a song playing, Play next of an unsaved song is refused and changes nothing; Add to queue still adds it', async ({ page, backend }) => {
+test('offline with a song playing, Add to queue of an unsaved song is refused and changes nothing (D3, QB8)', async ({ page, backend }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
   const title = await page.getByTestId('mini-title').textContent();
   await setOffline(page, backend, true);
   await recordToasts(page);
-  const adds = async () => (await playerCalls(page)).filter((c) => c[0] === 'playNext' || c[0] === 'addToQueue').map((c) => c[0]);
+  const adds = async () => (await playerCalls(page)).filter((c) => c[0] === 'addToQueue');
   await page.getByTestId('track-more').nth(1).click();
-  await page.getByTestId('menu-play-next').click();
+  await page.getByTestId('menu-add-queue').click();
   await expect(page.getByTestId('toast')).toHaveText(TAP);
+  // Only why: no "Added to queue" before it.
   expect(await toastsSeen(page)).toEqual([TAP]);
   expect(await adds()).toEqual([]);
   await expect(page.getByTestId('mini-title')).toHaveText(title!);
-  await page.getByTestId('track-more').nth(1).click();
-  await page.getByTestId('menu-add-queue').click();
-  await expect.poll(adds).toEqual(['addToQueue']);
 });
 
 test('offline, Up next tells a screen reader which songs can\u2019t play, and the paused current song dims like its row', async ({ page, backend }) => {

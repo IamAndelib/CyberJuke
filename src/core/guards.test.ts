@@ -59,9 +59,8 @@ describe('parseNativeState', () => {
     expect(st?.seedId).toBeNull();
   });
 
-  it('a q kind from an older native reads as l', () => {
-    // 1.4.0's native marked the songs you queued q; the queue has list and autoplay songs only now.
-    expect(parseNativeState({ index: 0, queueIds: ['a', 'b', 'c'], upNextIds: ['b', 'c'], upNextKinds: 'qa' })?.upNextKinds).toBe('la');
+  it('a q kind is a song queued by you (QB6), as 1.4.0 sent it', () => {
+    expect(parseNativeState({ index: 0, queueIds: ['a', 'b', 'c', 'd'], upNextIds: ['b', 'c', 'd'], upNextKinds: 'qal' })?.upNextKinds).toBe('qal');
   });
 
   it('keeps each up-next index only when it is in range and holds that id', () => {

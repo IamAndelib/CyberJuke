@@ -10,10 +10,7 @@ import java.util.concurrent.CopyOnWriteArraySet
  * to its ExoPlayer (a MediaController can't set them).
  */
 internal object QueueCommands {
-    /** Play next (Q1): [ARG_TRACKS]. */
-    const val ACTION_PLAY_NEXT = "io.github.iamandelib.cyberjuke.PLAY_NEXT"
-
-    /** Add to queue (Q2): [ARG_TRACKS]. */
+    /** Add to queue (QB1, QB2): [ARG_TRACKS], at the bottom of Queued by you. */
     const val ACTION_ADD_TO_QUEUE = "io.github.iamandelib.cyberjuke.ADD_TO_QUEUE"
 
     /** A new list replacing the queue (S1): [ARG_TRACKS], [ARG_START], [ARG_POSITION], [ARG_LABEL], [ARG_MODE], [ARG_SHUFFLE]. */
@@ -80,7 +77,6 @@ internal object QueueCommands {
     /** Over a bridge size cap (K6, [BridgeLimits]). */
     const val TOO_LARGE = "TOO_LARGE"
 
-    val PLAY_NEXT = SessionCommand(ACTION_PLAY_NEXT, Bundle.EMPTY)
     val ADD_TO_QUEUE = SessionCommand(ACTION_ADD_TO_QUEUE, Bundle.EMPTY)
     val SET_LIST = SessionCommand(ACTION_SET_LIST, Bundle.EMPTY)
     val ADD_AUTOPLAY = SessionCommand(ACTION_ADD_AUTOPLAY, Bundle.EMPTY)
@@ -92,7 +88,7 @@ internal object QueueCommands {
     val RESTORE = SessionCommand(ACTION_RESTORE, Bundle.EMPTY)
     val SET_CROSSFADE = SessionCommand(ACTION_SET_CROSSFADE, Bundle.EMPTY)
     val SET_GAPLESS = SessionCommand(ACTION_SET_GAPLESS, Bundle.EMPTY)
-    val ALL = listOf(PLAY_NEXT, ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS)
+    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS)
 
     /** Played autoplay items kept behind the current one, or played items of any kind on an endless queue (older ones are trimmed). */
     const val KEEP_PLAYED_AUTO = 50
@@ -105,6 +101,9 @@ internal object QueueCommands {
 
     /** MediaMetadata extra (Boolean) marking an item added by autoplay. */
     const val EXTRA_AUTOPLAY = "cyberjukeAutoplay"
+
+    /** MediaMetadata extra (Boolean) marking an item queued by the user (QB1). */
+    const val EXTRA_QUEUED = "cyberjukeQueued"
 
     /** Track ids of Global (YouTube Music) tracks: `ytm:<ytId>`, as on the web side. */
     const val GLOBAL_PREFIX = "ytm:"

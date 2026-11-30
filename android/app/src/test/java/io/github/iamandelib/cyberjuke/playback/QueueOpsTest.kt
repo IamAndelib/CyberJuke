@@ -78,6 +78,35 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aPreviousOverThreeQueuedSongsReplacesTheRangeAfterThePlayingSong() {
+        // QB3 after the player's own Previous: more than two moves, so the range after the new song goes in one replace.
+        val r = rig(listOf("a", "b", "c", "d"), start = 2)
+        r.queue.addToQueue(listOf("x", "y", "z")) // a b c x y z d
+        val b = r.player.uids[1]
+        r.player.moves = 0
+        r.player.replaces = 0
+        r.player.prev(0L)
+        assertEquals(listOf("a", "b", "x", "y", "z", "c", "d"), r.player.ids)
+        assertEquals(b, r.player.uids[r.player.current])
+        assertEquals(0, r.player.moves)
+        assertEquals(1, r.player.replaces)
+        r.assertInStep()
+    }
+
+    @Test
+    fun offlineASongsEndOntoAnUnsavedQueuedSongSeeksOnAndLeavesItQueued() {
+        // The skip comes before the queue hears of x: x never played, so it stays queued (QB4), right after y.
+        val r = rig(listOf("a", "b"))
+        r.queue.addToQueue(listOf("x", "y")) // a x y b
+        r.unsaved = setOf("x", "b")
+        r.player.nextAuto()
+        assertEquals("y", r.playing)
+        assertEquals(listOf("a", "y", "x", "b"), r.player.ids)
+        assertEquals(MusicQueue.Kind.QUEUED, r.player.kinds[2])
+        r.assertInStep()
+    }
+
+    @Test
     fun aMoveOfOneSongIsOneMove() {
         // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
         val r = rig((0 until 10).map { "t$it" }, start = 2)
@@ -113,6 +142,20 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aMoveTheQueuedSongsPutBackIsNoChange() {
+        // QB5: ↑ on the first list song after the queued ones, ↓ on the last of them; the run puts each back.
+        val r = rig(listOf("a", "b", "c"))
+        r.queue.addToQueue(listOf("x", "y")) // a x y b c
+        r.changes = 0
+        r.hostCalls = 0
+        r.queue.move(3, 2)
+        r.queue.move(2, 3)
+        assertEquals(0, r.changes)
+        assertEquals(0, r.hostCalls)
+        assertEquals(listOf("a", "x", "y", "b", "c"), r.player.ids)
+    }
+
+    @Test
     fun anEditThatChangesNothingMakesNoHostCall() {
         val r = rig((0 until 10).map { "t$it" }, start = 2)
         r.hostCalls = 0
@@ -128,7 +171,7 @@ class QueueOpsTest {
         // The debug builds' CI tone: the plugin's controller sets the player's list directly.
         val r = rig(listOf("a", "b"))
         r.changes = 0
-        r.player.setItems(listOf("tone"), 0, 0L, listOf(false))
+        r.player.setItems(listOf("tone"), 0, 0L, listOf(MusicQueue.Kind.LIST))
         assertEquals(listOf("tone"), r.queue.entries.map { it.item })
         assertEquals(1, r.changes)
         r.queue.addToQueue(listOf("x"))
@@ -137,12 +180,33 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aListSetAroundTheQueueKeepsNoQueuedSongs() {
+        // The player holds only that list: queued songs the model kept would put the two out of step.
+        val r = rig(listOf("a", "b"))
+        r.queue.addToQueue(listOf("x"))
+        r.player.setItems(listOf("tone", "y"), 0, 0L, List(2) { MusicQueue.Kind.LIST })
+        assertEquals(listOf("tone", "y"), r.queue.entries.map { it.item })
+        r.assertInStep()
+    }
+
+    @Test
+    fun anItemAddedAroundTheQueueLeavesNoStaleKindTags() {
+        // A controller with full access (Android Auto) adds an item: the queue becomes the player's list, all list
+        // songs, so x's queued tag goes too.
+        val r = rig(listOf("a", "b"))
+        r.queue.addToQueue(listOf("x")) // a x b
+        r.player.insert(3, listOf("y"), MusicQueue.Kind.LIST)
+        assertEquals(listOf("a", "x", "b", "y"), r.queue.entries.map { it.item })
+        r.assertInStep()
+    }
+
+    @Test
     fun aListOfTheSameLengthSetAroundTheQueueBecomesTheQueue() {
         // As the CI tone, over a queue of as many songs: the count alone doesn't tell.
         val r = rig(listOf("a", "b"))
-        r.player.setItems(listOf("tone", "x"), 0, 0L, listOf(false, false))
+        r.player.setItems(listOf("tone", "x"), 0, 0L, listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.LIST))
         assertEquals(listOf("tone", "x"), r.queue.entries.map { it.item })
-        r.queue.playNext(listOf("y"))
+        r.queue.addToQueue(listOf("y"))
         assertEquals(listOf("tone", "y", "x"), r.player.ids)
         r.assertInStep()
     }
@@ -177,7 +241,7 @@ class QueueOpsTest {
         r.player.setShuffleMode(true)
         r.restoring = false
         // Play order c, a, b with c playing; the list order a, b, c.
-        r.queue.restoreSession(listOf("c", "a", "b"), listOf(false, false, false), start = 0, positionMs = 61_000L, shuffled = true, original = intArrayOf(1, 2, 0))
+        r.queue.restoreSession(listOf("c", "a", "b"), List(3) { MusicQueue.Kind.LIST }, start = 0, positionMs = 61_000L, shuffled = true, original = intArrayOf(1, 2, 0))
         assertEquals(listOf("c", "a", "b"), r.player.ids)
         assertArrayEquals(intArrayOf(1, 2, 0), r.queue.originalIndices())
         r.assertInStep("restored")

@@ -62,7 +62,7 @@ History is `entries[0 until current]`; there is no separate heard set.
 
 **Start** (Metrolist `playQueue`, `setQueue`, `shuffleQueue`)
 - S1. A list starts as `entries = original = list` and `current = tapped index`.
-  - **Starting anything replaces the whole queue**, including songs you added.
+  - **Starting anything replaces the whole queue**, but the songs in Queued by you stay next (QB3, D20).
   - A new queue starts with shuffle off (Metrolist's default `persistentShuffleAcrossQueues = false`), unless it was started with a Shuffle button. Then it starts on a random song with shuffle on (SH1).
 - S2. **Endless queues** use context mode `radio`, and the Autoplay setting doesn't apply to them. Their songs are list songs.
   - These are: a song tapped on Home (Latest, Most saved, a genre's feed) or in Search (Jukebox or Global), a Signal Radio station, and Home's Shuffle.
@@ -70,7 +70,7 @@ History is `entries[0 until current]`; there is no separate heard set.
   - Everything else is mode `list`: album, playlist, genre page, artist, Liked, Recently played, Local, Here search.
 
 **Shuffle** (Metrolist `toggleShuffle`, **legacy**, its default)
-- SH1. **On:** the playing song moves to the top and stays playing. Every other list song is shuffled after it, the played ones included. Autoplay songs follow, in their order. Played songs are mixed back in, so there is no history right after.
+- SH1. **On:** the playing song moves to the top and stays playing, with the queued songs right after it, unshuffled (QB3). Every other list song is shuffled after it, the played ones included. Autoplay songs follow, in their order. Played songs are mixed back in, so there is no history right after.
 - SH2. **Off:** `entries = original`, and `current` becomes the playing song's place in it. Up next is the list's songs after it; the songs before it count as played.
 - SH3. **New songs while shuffled:**
   - Autoplay songs and a radio's or station's next songs are appended at the end, unshuffled (Metrolist `addToQueue(recs)`).
@@ -86,12 +86,27 @@ History is `entries[0 until current]`; there is no separate heard set.
   - In `original` it goes before the first autoplay song too, shuffled or not. Maintainer's decision (2026-11-29, D2), replacing Metrolist's quirk of appending it to the end of `original` while shuffled: after shuffle off, a song added while shuffled still comes before the suggestions.
   - An upcoming autoplay song added is moved to the first autoplay place and becomes a list song, in `original` too.
 - Q3. With nothing playing, either one starts a list of those songs.
+- Q1 and Q2 no longer apply: D19–D21 replaced them with Queued by you (QB1–QB8 below). Q3 stands for Add to queue.
+
+**Queued by you** (maintainer's decisions, 2026-11-30, D19–D21; Spotify's queue, as CyberJuke 1.4.0 had it)
+
+The maintainer: "for songs i added to queue, it should be seperated and always played after whatever's currently playing and then go on as it was." Each entry is now a **list**, **queued** or **autoplay** song. The queued songs are always one run right after the playing song, in `entries` and in `original`.
+- QB1. **Add to queue** puts the songs at the bottom of Queued by you: after the playing song and the songs queued before them, so queued songs play first in, first out. Several songs (an album's ⋯ → Add to queue) keep their order.
+- QB2. **A song already ahead is moved, not copied** (D21): the first upcoming copy of it, whether a list, queued or autoplay song, leaves its place and goes to the bottom of Queued by you. A song only among the played ones, or not in the queue, is added as a new entry.
+- QB3. **Queued songs stay next whatever plays.** After a tap on any other row (J1), Next, Previous, a new list (S1, D20), shuffle on or off (they are never shuffled), Autoplay off, a repeat change or removing the playing song, they are still right after the playing song, in their order. A tap on a queued row plays it; the queued songs before it stay next too.
+  - D22 (2026-11-30): a new list started on a song that is also queued plays it once: its queued copies leave Queued by you.
+- QB4. **A queued song that starts playing is no longer queued.** It becomes a list song where it played; once played it is history like any other, and under repeat all it loops with the rest.
+- QB5. **Editing.** ✕ (and hold → Remove from queue) removes a queued song, and Undo puts it back in Queued by you at its place, if the queue hasn't changed list since. ↑ ↓ move a queued song within Queued by you only.
+- QB6. **Up next** shows a **Queued by you** heading over them, first after the playing song, then "Next from: …" and Autoplay, as in 1.4.0.
+- QB7. **Remembering.** The saved session keeps which songs are queued.
+- QB8. **Play next is gone** (D19): from the ⋯ menus, the bridge, the queue models and the shared spec. Add to queue is the one way to queue a song. D2 and D3 no longer apply; offline, Add to queue of a song that isn't saved is refused as Play next was (the D3 rule moves to it).
 
 **Jumping and editing** (Metrolist `skipTo`, `removeAt`, `restore`, `move`)
 - J1. **A tap on a row plays it**, and every row stays where it is.
   - After a jump ahead, the songs jumped over are history.
   - After a jump back, everything after the new song is upcoming again.
-  - A tap on an upcoming autoplay song first moves it to `current + 1`.
+  - A tap on an upcoming autoplay song first moves it to `current + 1`, after the queued songs (QB3).
+  - Queued songs stay next after any jump (QB3).
 - J2. **✕ removes from both lists.**
   - Removing the playing song plays the next one.
   - The removal remembers the song's places in `entries` and `original`. **Undo puts it back at those places**, and if the playing song hasn't changed since, the same song is playing again (Metrolist `restore`).

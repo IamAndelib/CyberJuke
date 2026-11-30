@@ -662,3 +662,10 @@ Superseded by the design's D18 (2026-11-30): built in #171, then taken back out;
 - [ ] **Step 1: Run `/release-review 1.5.0`.** That covers the whole-app review with the four reviewer agents, verified findings, `npm run e2e` twice, CI green, and the `## [1.5.0]` CHANGELOG section in a PR.
 - [ ] **Step 2: Phone check.** The maintainer tries a Preview on a phone with `docs/TESTING.md`. Optionally they also run the 10 YouTube Music phone tests; a rule those contradict gets its own fix PR first.
 - [ ] **Step 3: Publish.** The maintainer runs **Actions → Release** with `1.5.0`. Then run `/release-review after v1.5.0`.
+
+## Task 5: Queued by you (D19–D21, 2026-11-30)
+
+Rules QB1–QB8 in the design. One PR (`claude/queued-by-you`), three tasks in order:
+- **5.1 The queue models and the shared spec.** `queued` per entry in `src/player/queue.ts` and `playback/MusicQueue.kt`. Add to queue at the bottom of the queued run, moving an upcoming copy (QB1, QB2). The run stays after the playing song through skipTo, next, prev, setList, shuffle, removal and restore (QB3). It clears when a queued entry becomes current (QB4). `playNext` goes from both models (QB8). `QueueOrder`/`NativeQueue` and `LastSession` carry the flag (QB7, read old sessions). `tests/spec/queue-rules.json` goes to v6: the Q1/Q2 cases go, QB cases come in, and both sides run them.
+- **5.2 The bridge and Up next.** The state's Up next items say `queued` (`StateEncoder`, `native.ts`, `nativePlayer`, `webPlayer`). `UpNextKind` gets `queued`, and Up next shows "Queued by you" first (QB6); ↑ ↓ stay within it. Play next goes from the menus, `PlayerUI`, `JukePlayerPlugin`, `safePlayer`, icons, and the offline guard: D3 moves to Add to queue (QB8). e2e covers QB1–QB6.
+- **5.3 Docs.** CHANGELOG 1.5.0, `changelogs/1005000.txt`, README, TESTING, and the Metrolist adaptation headers.

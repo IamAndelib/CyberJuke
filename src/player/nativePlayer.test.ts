@@ -26,7 +26,6 @@ const fake = vi.hoisted(() => {
       moveItem: cmd(),
       restore: cmd(),
       removeIds: cmd(),
-      playNext: cmd(),
       addToQueue: cmd(),
       addAutoplay: cmd(),
       play: cmd(),
@@ -83,26 +82,22 @@ beforeEach(() => {
   toasts.value = [];
 });
 
-describe('NativePlayer: Play next and Add to queue', () => {
-  it('each goes to its own bridge command; with nothing playing, either starts a list of those songs (Q3)', async () => {
+describe('NativePlayer: Add to queue', () => {
+  it('goes to its bridge command; with nothing playing, it starts a list of those songs (Q3)', async () => {
     const p = new NativePlayer();
     emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '' }));
-    await p.playNext([tr('B')]);
     await p.addToQueue([tr('C')]);
-    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
     expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
     const empty = new NativePlayer();
     emit('state', state({ isPlaying: false, index: -1, trackId: null, seedId: null, queueIds: [], upNextIds: [], upNextKinds: '' }));
-    await empty.playNext([tr('D'), tr('E')]);
+    await empty.addToQueue([tr('D'), tr('E')]);
     expect(fake.plugin.setQueue).toHaveBeenCalledWith(expect.objectContaining({ tracks: [toNative(tr('D')), toNative(tr('E'))], startIndex: 0 }));
-    expect(fake.plugin.playNext).toHaveBeenCalledTimes(1);
+    expect(fake.plugin.addToQueue).toHaveBeenCalledTimes(1);
   });
 
-  it("before native's first state, each goes to native, which knows whether its queue (a restored session) is empty", async () => {
+  it("before native's first state, it goes to native, which knows whether its queue (a restored session) is empty", async () => {
     const p = new NativePlayer();
-    await p.playNext([tr('B')]);
     await p.addToQueue([tr('C')]);
-    expect(fake.plugin.playNext).toHaveBeenCalledWith({ tracks: [toNative(tr('B'))] });
     expect(fake.plugin.addToQueue).toHaveBeenCalledWith({ tracks: [toNative(tr('C'))] });
     expect(fake.plugin.setQueue).not.toHaveBeenCalled();
   });
@@ -156,6 +151,16 @@ describe('NativePlayer: Up next rows (K1)', () => {
     fake.plugin.removeItem.mockImplementationOnce(() => new Promise<void>(() => {}));
     void p2.remove(0, 'A');
     expect(p2.state.peek().previous.map((u) => [u.track.id, u.index])).toEqual([['B', 0]]);
+  });
+
+  it('each row says its kind by the letter native sends: q queued by you (QB6), a autoplay, l a list song', () => {
+    const p = new NativePlayer();
+    emit('state', state({ queueIds: ['A', 'B', 'C', 'D'], upNextIds: ['B', 'C', 'D'], upNextKinds: 'qla', upNextIndex: [1, 2, 3] }));
+    expect(p.state.peek().upNext.map((u) => [u.track.id, u.queued ?? false, u.auto ?? false])).toEqual([
+      ['B', true, false],
+      ['C', false, false],
+      ['D', false, true],
+    ]);
   });
 
   it('without indices (an older native), looks after the current track first, then from the top', () => {

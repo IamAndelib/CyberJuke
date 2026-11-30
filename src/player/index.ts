@@ -140,7 +140,7 @@ export const playContext = computed<PlayContext | null>(() => state.value.contex
 
 let lastSections = sectionsOf([]);
 
-/** Up next as its sections (C2, sectionsOf): the list's songs, autoplay's. The same object until a row changes (never on a position tick). */
+/** Up next as its sections (C2, sectionsOf): the songs queued by you, the list's, autoplay's. The same object until a row changes (never on a position tick). */
 export const upNextSections = computed<UpNextSections>(() => {
   const next = sectionsOf(state.value.upNext);
   return sameSections(lastSections, next) ? lastSections : (lastSections = next);
@@ -169,7 +169,7 @@ exposeForTests('__cyberjukeQueue', () => {
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
   const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return { context: s.context, current: t(s.current), seed: t(s.seed), previous: items(s.previous), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
+  return { context: s.context, current: t(s.current), seed: t(s.seed), previous: items(s.previous), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
 });
 
 interface PositionSample {

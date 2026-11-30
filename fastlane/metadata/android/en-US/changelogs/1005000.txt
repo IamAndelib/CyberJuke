@@ -1,4 +1,4 @@
-- Play next in a song's ⋯ menu; Add to queue now adds after your list, before the suggestions
+- A song you add to the queue that's already in Up next moves up instead of playing twice
 - Shuffle, Repeat and Autoplay work as in most music apps; a song tapped on Home or in Search, a station and Shuffle keep going
 - Hold any song in Up next, the playing one too, to remove it
 - Undo after deleting a playlist

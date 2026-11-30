@@ -3,7 +3,7 @@ import type { Player } from './types';
 /**
  * Tracks removed from Up next this session, which autoplay doesn't pick again (Spotify, YouTube
  * Music); Undo puts one back. Wraps the player under the offline guard, so every new queue goes
- * through this playList, one that Play next starts (Q3) too.
+ * through this playList, one that Add to queue starts (Q3) too.
  */
 export function withRemoved(p: Player): { player: Player; removed: ReadonlySet<string> } {
   const removed = new Set<string>();

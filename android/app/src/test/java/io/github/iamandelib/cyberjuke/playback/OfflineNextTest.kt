@@ -12,6 +12,16 @@ class OfflineNextTest {
     private fun wrapping(n: Int): (Int) -> Int = { i -> (i + 1) % n }
 
     @Test
+    fun onlyASongsEndOfflineOntoASongThatCantPlaySeeksOn() {
+        val next = { 4 }
+        assertEquals(4, OfflineNext.skipOnArrival(auto = true, online = false, playable = false, next))
+        assertNull(OfflineNext.skipOnArrival(auto = false, online = false, playable = false, next))
+        assertNull(OfflineNext.skipOnArrival(auto = true, online = true, playable = false, next))
+        assertNull(OfflineNext.skipOnArrival(auto = true, online = false, playable = true, next))
+        assertNull(OfflineNext.skipOnArrival(auto = true, online = false, playable = false) { null })
+    }
+
+    @Test
     fun skipsTheSongsNotSaved() {
         assertEquals(3, OfflineNext.target(0, 5, inOrder(5)) { it == 3 })
     }
