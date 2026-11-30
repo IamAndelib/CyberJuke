@@ -308,6 +308,8 @@ export function openAlbumPage(album: AlbumRef): void {
 
 /** The tab Settings was opened from: leaving it goes back there, to the page that was showing. */
 let settingsFrom: Tab = 'home';
+/** What had focus when Settings opened (its button, Local's [Folders]): leaving gives it focus back. */
+let settingsOpener: HTMLElement | null = null;
 
 /**
  * Settings, its own screen (Home's top bar button, Local's [Folders], a toast's Settings):
@@ -315,13 +317,20 @@ let settingsFrom: Tab = 'home';
  */
 export function openSettings(): void {
   closeOverlays();
-  if (tab.value !== 'settings') settingsFrom = tab.value;
+  if (tab.value !== 'settings') {
+    settingsFrom = tab.value;
+    settingsOpener = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   tab.value = 'settings';
 }
 
 /** Leave Settings for where it was opened from (its Back arrow, Back, Escape). */
 export function closeSettings(): void {
   tab.value = settingsFrom;
+  // Once that tab shows again (TalkBack, a keyboard); not if it has gone (a message's button).
+  const opener = settingsOpener;
+  settingsOpener = null;
+  if (opener) requestAnimationFrame(() => opener.isConnected && opener.focus({ preventScroll: true }));
 }
 
 /** "See all" grid of one shelf, over the artist page. */

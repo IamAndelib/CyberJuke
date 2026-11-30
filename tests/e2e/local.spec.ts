@@ -156,11 +156,13 @@ test.describe('a folder with no music', () => {
     await page.getByTestId('settings-back').click();
     await expect(page.getByTestId('screen-local')).toBeVisible();
     await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('local-none-folders')).toBeFocused();
     await page.waitForTimeout(350); // past the double-tap guard
     await page.getByTestId('local-none-folders').click();
     await expect(page.getByTestId('screen-settings')).toBeVisible();
     await androidBack(page);
     await expect(page.getByTestId('screen-local')).toBeVisible();
+    await expect(page.getByTestId('local-none-folders')).toBeFocused();
   });
 });
 

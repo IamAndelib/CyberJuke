@@ -31,7 +31,7 @@
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.
 - A song you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the song, as a tap on the page does, instead of starting a radio. Found from Library, it plays the first of your lists that holds it (Liked, then a playlist, then Local); found from Radio, its station, starting with that song.
-- Back from Settings takes you to where you opened it, such as Library → Local after **[Folders]**, instead of always to Home.
+- Back from Settings takes you to where you opened it, such as Library → Local after **[Folders]**, instead of always to Home, with TalkBack back on the button that opened it.
 - **Local** is always in Library, so you can find your phone's music before turning it on in Settings: its **Add folder** turns it on.
 - Search in Library finds the songs in your playlists and your local songs too, not only Liked and Recently played.
 - While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
