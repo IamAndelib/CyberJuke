@@ -1037,6 +1037,25 @@ test("a drag cut short (the dragged song starts playing while held at the bottom
   await expect(list.first()).toHaveAttribute('data-track-id', second);
 });
 
+test('held at the edge, the list scrolls only while the dragged row can still go that way (A)', async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 20);
+  for (const i of [3, 4]) await queueRow(page, i);
+  await openNowPlaying(page);
+  // Two songs under Queued by you: the first goes down one place at most.
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  const t = (await queued.locator('.row-title').allTextContents()).map((x) => x.trim());
+  await queued.first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const top0 = await page.locator('.np-scroll').evaluate((el) => el.scrollTop);
+  const cdp = await holdHandle(page, queued.first(), page.viewportSize()!.height - 15);
+  await page.waitForTimeout(1200);
+  expect(await page.locator('.np-scroll').evaluate((el) => el.scrollTop)).toBe(top0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(queued.locator('.row-title')).toHaveText([t[1], t[0]]);
+});
+
 test("a second finger on another handle during a drag does nothing: only the first finger drags (A)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();

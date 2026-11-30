@@ -58,6 +58,8 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
   let to = from;
   let dragging = false;
   let frame = 0;
+  /** How far the row is from its place now, within its run. */
+  let dy = 0;
   try {
     handle.setPointerCapture(e.pointerId);
   } catch {
@@ -71,12 +73,13 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
       r.style.transform = shift ? `translateY(${shift}px)` : '';
     });
   const layout = () => {
-    const dy = Math.min(max, Math.max(min, y - y0 + (scroller?.scrollTop ?? 0) - top0));
+    dy = Math.min(max, Math.max(min, y - y0 + (scroller?.scrollTop ?? 0) - top0));
     to = dropPlace(mids, from, mids[from] + dy);
     place(run, dy);
   };
   const settle = () => run.forEach((r) => (r.style.transform = ''));
-  // Near an edge the list scrolls, a frame at a time, until the finger moves away or lets go.
+  // Near an edge the list scrolls, a frame at a time, until the finger moves away or lets go, or the row
+  // can go no further that way (the end of its run).
   const scroll = () => {
     frame = 0;
     if (!li.isConnected) return cancel();
@@ -84,7 +87,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
     const box = scroller.getBoundingClientRect();
     const top = box.top + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
     const into = y < top + EDGE_PX ? y - (top + EDGE_PX) : y > box.bottom - EDGE_PX ? y - (box.bottom - EDGE_PX) : 0;
-    if (!into) return;
+    if (!(into > 0 && dy < max) && !(into < 0 && dy > min)) return;
     scroller.scrollTop += Math.max(-MAX_SPEED_PX, Math.min(MAX_SPEED_PX, (into / EDGE_PX) * MAX_SPEED_PX));
     layout();
     frame = requestAnimationFrame(scroll);
