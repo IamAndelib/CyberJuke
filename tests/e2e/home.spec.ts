@@ -10,7 +10,7 @@ test('tracks load on Home', async ({ page }) => {
   expect(await rows.count()).toBeGreaterThanOrEqual(5);
   const titles = await page.getByTestId('track-title').allTextContents();
   expect(titles.every((t) => t.trim().length > 0)).toBe(true);
-  await expect(rows.first()).toContainText('by @');
+  await expect(rows.first()).toContainText('posted by @');
   await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
   // Home has no Play all (genre pages and Library keep theirs).
   await expect(page.getByTestId('home-play-all')).toHaveCount(0);

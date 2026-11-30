@@ -187,7 +187,7 @@ test.describe('without the artist page', () => {
     const more = page.getByTestId('artist-more');
     const albums = page.getByTestId('artist-albums');
     await expect(jukebox.getByTestId('track-row').first()).toBeVisible();
-    await expect(jukebox.getByTestId('track-row').first()).toContainText('by @');
+    await expect(jukebox.getByTestId('track-row').first()).toContainText('posted by @');
     await expect(more).toContainText(`More by ${artist}`);
     await expect(more.getByTestId('track-row').first()).toBeVisible();
     await expect(albums.getByTestId('album-card').first()).toBeVisible();

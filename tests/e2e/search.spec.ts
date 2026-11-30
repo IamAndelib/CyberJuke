@@ -418,8 +418,8 @@ test('clearing the field shows the empty-query view at once, never results for t
 
 test('Jukebox search finds music, not the people who posted it', async ({ page }) => {
   await start(page);
-  // A poster's name, read off a row ("by @name").
-  const by = (await page.getByTestId('track-row').first().locator('.by').textContent())!.replace(/^by @/, '').trim();
+  // A poster's name, read off a row ("posted by @name").
+  const by = (await page.getByTestId('track-row').first().locator('.by').textContent())!.replace(/^posted by @/, '').trim();
   await openSearch(page);
   await page.getByTestId('search-input').fill(by);
   await expect(page.getByTestId('search-empty')).toBeVisible();
