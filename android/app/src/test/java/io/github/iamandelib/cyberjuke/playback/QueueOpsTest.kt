@@ -94,6 +94,19 @@ class QueueOpsTest {
     }
 
     @Test
+    fun offlineASongsEndOntoAnUnsavedQueuedSongSeeksOnAndLeavesItQueued() {
+        // The skip comes before the queue hears of x: x never played, so it stays queued (QB4), right after y.
+        val r = rig(listOf("a", "b"))
+        r.queue.addToQueue(listOf("x", "y")) // a x y b
+        r.unsaved = setOf("x", "b")
+        r.player.nextAuto()
+        assertEquals("y", r.playing)
+        assertEquals(listOf("a", "y", "x", "b"), r.player.ids)
+        assertEquals(MusicQueue.Kind.QUEUED, r.player.kinds[2])
+        r.assertInStep()
+    }
+
+    @Test
     fun aMoveOfOneSongIsOneMove() {
         // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
         val r = rig((0 until 10).map { "t$it" }, start = 2)

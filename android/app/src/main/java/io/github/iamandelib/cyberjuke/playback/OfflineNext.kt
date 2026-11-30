@@ -22,6 +22,14 @@ internal object OfflineNext {
         }
         return null
     }
+
+    /**
+     * A transition by a song's end ([auto]) offline ([online] false) onto a song that can't play there ([playable]
+     * false): the item to seek on to ([next]), else null. The caller then skips this transition's work, the queue's
+     * too, and the seek's own transition does it: a queued song skipped stays queued (QB4).
+     */
+    fun skipOnArrival(auto: Boolean, online: Boolean, playable: Boolean, next: () -> Int?): Int? =
+        if (auto && !online && !playable) next() else null
 }
 
 /**

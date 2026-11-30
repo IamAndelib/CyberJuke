@@ -238,7 +238,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
     internal class FakePlayer : QueueHost<String> {
         /** PlaybackService's player listener, as far as the queue goes. */
         interface Listener {
-            fun onTransition()
+            /** [auto]: a song's end (MEDIA_ITEM_TRANSITION_REASON_AUTO). */
+            fun onTransition(auto: Boolean = false)
             fun onTimeline()
             fun onShuffle(enabled: Boolean)
             fun onRepeat(mode: Int)
@@ -442,7 +443,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 return
             }
             current = n
-            emit(transition)
+            emit({ it.onTransition(auto = true) })
         }
 
         /** Player.seekToPrevious with ExoPlayer.Builder.setMaxSeekToPreviousPositionMs (P1); else a restart. */
@@ -463,6 +464,9 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
 
         /** PlaybackService's crossfade?.settle(). */
         var settle: () -> Unit = {}
+
+        /** Offline: the songs not saved on the phone (PlaybackService's AudioCache); null online. */
+        var unsaved: Set<String>? = null
 
         /** PlaybackService.restoring: the shuffle flag of a session put back. */
         var restoring = false
@@ -499,7 +503,16 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         )
 
         private val listener = object : FakePlayer.Listener {
-            override fun onTransition() {
+            override fun onTransition(auto: Boolean) {
+                // Offline, a song's end onto one not saved seeks on first (PlaybackService.onMediaItemTransition).
+                val off = unsaved
+                val ids = player.ids
+                OfflineNext.skipOnArrival(auto, off == null, off == null || ids.getOrNull(player.current) !in off) {
+                    (player.current + 1 until ids.size).firstOrNull { ids[it] !in off.orEmpty() }
+                }?.let {
+                    player.seekTo(it)
+                    return
+                }
                 queue.onTransition()
                 if (player.repeat != Player.REPEAT_MODE_ALL) queue.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, all = false)
             }
