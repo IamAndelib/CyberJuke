@@ -163,9 +163,21 @@ internal class NativeQueue<T>(
      */
     fun onTransition() {
         if (busy) return
-        val wrapped = model.wraps(host.currentIndex)
+        val wrapped = passedWrap || model.wraps(host.currentIndex)
+        passedWrap = false
         model.currentIndex = host.currentIndex
         edit(Unit) { model.keepQueuedNext(wrapped) }
+    }
+
+    /** Repeat all's wrap the player went through on its way to the item the next [onTransition] tells of ([passing]). */
+    private var passedWrap = false
+
+    /**
+     * The player goes on forward through [index] without the queue hearing of it there: offline it seeks on to the next
+     * saved song (OfflineNext). A wrap on the way still starts Played over at the next [onTransition].
+     */
+    fun passing(index: Int) {
+        if (!busy && model.wraps(index)) passedWrap = true
     }
 
     /**

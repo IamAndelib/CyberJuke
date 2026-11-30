@@ -514,6 +514,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 OfflineNext.skipOnArrival(auto, off == null, off == null || ids.getOrNull(player.current) !in off) {
                     (player.current + 1 until ids.size).firstOrNull { ids[it] !in off.orEmpty() }
                 }?.let {
+                    queue.passing(player.current)
                     player.seekTo(it)
                     return
                 }
@@ -546,6 +547,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             player.listener = null
             next.listener = listener
             player = next
+            queue.passing(0)
             listener.onTransition()
         }
 

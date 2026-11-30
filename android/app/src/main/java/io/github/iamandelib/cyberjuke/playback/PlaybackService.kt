@@ -739,7 +739,10 @@ class PlaybackService : MediaSessionService() {
         private fun takeNext() = crossfade?.takeNext(repeatOne = repeatMode == Player.REPEAT_MODE_ONE) == true
 
         private fun nextSaved(): Boolean {
-            seekToDefaultPosition(offlineNext() ?: return false)
+            val to = offlineNext() ?: return false
+            // From the last song under repeat all, Next goes through the first: the wrap (QB4).
+            queue.passing(0)
+            seekToDefaultPosition(to)
             return true
         }
     }
@@ -808,7 +811,9 @@ class PlaybackService : MediaSessionService() {
         updateLoadAhead()
         // The new player moved to its track with nobody listening: a track change's bookkeeping
         // (the queue, autoplay, the saved session, prefetch, Auto quality) runs now, as for a
-        // jump: its start isn't a rebuffer, nor a track's own end to judge.
+        // jump: its start isn't a rebuffer, nor a track's own end to judge. From the last song under repeat all it went
+        // through the first (offline, on to the next saved one): the wrap (QB4).
+        queue.passing(0)
         listener.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
     }
 
@@ -1042,6 +1047,8 @@ class PlaybackService : MediaSessionService() {
             val playable = JukeUris.audioIdOf(mediaItem) in AudioCache.savedLiked || JukeUris.isLocal(mediaItem)
             if (p != null) {
                 OfflineNext.skipOnArrival(auto, AudioCache.online, playable) { p.offlineNext() }?.let {
+                    // Repeat all's wrap onto a song that isn't saved still counts (QB4).
+                    queue.passing(p.currentMediaItemIndex)
                     p.seekToDefaultPosition(it)
                     return
                 }
