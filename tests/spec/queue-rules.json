@@ -135,6 +135,15 @@
       ]
     },
     {
+      "name": "QB2: one Add to queue with a song twice queues both: a song added by the same call is never moved (D21)",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y", "X"] },
+        { "op": "expect", "entries": ["a", "X", "Y", "X", "b"], "queuedIds": ["X", "Y", "X"] }
+      ]
+    },
+    {
       "name": "Q3: with nothing playing, Add to queue starts a list of those songs",
       "list": [],
       "start": 0,

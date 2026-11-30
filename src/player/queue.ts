@@ -145,15 +145,18 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * QB1, QB2: at the bottom of the queued songs, in their order. The first upcoming copy of a song moves there,
-   * any other song is added; with nothing playing they start a list (Q3).
+   * any other song is added; with nothing playing they start a list (Q3). A copy this call queued is never moved
+   * again (D21): the same song twice in one call is queued twice.
    */
   addToQueue(items: T[]): void {
     if (!this.current) {
       this.setList(items, 0);
       return;
     }
+    const ahead = this.entries.slice(this.i + 1);
     for (const item of items) {
-      const e = this.entries.find((x, j) => j > this.i && x.item.id === item.id) ?? this.entry(item, 'queued');
+      const k = ahead.findIndex((x) => x.item.id === item.id);
+      const e = k >= 0 ? ahead.splice(k, 1)[0] : this.entry(item, 'queued');
       e.kind = 'queued';
       // To the end of both lists: keepQueuedNext then puts it last of the queued ones.
       const last = (xs: Entry<T>[]) => [...xs.filter((x) => x !== e), e];
