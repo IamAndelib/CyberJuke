@@ -18,45 +18,51 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override fun moveItem(from: Int, to: Int) = p.moveMediaItem(from, to)
 
-    override fun insert(at: Int, items: List<MediaItem>, kind: MusicQueue.Kind) = p.addMediaItems(at, items.map { tagged(it, kind) })
+    override fun insert(at: Int, items: List<MediaItem>, tag: MusicQueue.Tag) = p.addMediaItems(at, items.map { tagged(it, tag) })
 
-    override fun setItems(items: List<MediaItem>, start: Int, positionMs: Long, kinds: List<MusicQueue.Kind>) {
+    override fun setItems(items: List<MediaItem>, start: Int, positionMs: Long, tags: List<MusicQueue.Tag>) {
         if (items.isEmpty()) {
             p.clearMediaItems()
             return
         }
-        p.setMediaItems(items.mapIndexed { k, item -> tagged(item, kinds[k]) }, start, positionMs.coerceAtLeast(0L))
+        p.setMediaItems(items.mapIndexed { k, item -> tagged(item, tags[k]) }, start, positionMs.coerceAtLeast(0L))
     }
 
     override fun removeAt(index: Int) = p.removeMediaItem(index)
 
-    override fun replaceRange(from: Int, to: Int, items: List<MediaItem>, kinds: List<MusicQueue.Kind>) =
-        p.replaceMediaItems(from, to, items.mapIndexed { k, item -> tagged(item, kinds[k]) })
+    override fun replaceRange(from: Int, to: Int, items: List<MediaItem>, tags: List<MusicQueue.Tag>) =
+        p.replaceMediaItems(from, to, items.mapIndexed { k, item -> tagged(item, tags[k]) })
 
     override fun replaceAt(index: Int, item: MediaItem) = p.replaceMediaItem(index, item)
 
-    override fun kindAt(index: Int): MusicQueue.Kind {
+    override fun tagAt(index: Int): MusicQueue.Tag {
         val extras = p.getMediaItemAt(index).mediaMetadata.extras
-        return when {
+        val kind = when {
             extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> MusicQueue.Kind.AUTO
             extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true -> MusicQueue.Kind.QUEUED
             extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true -> MusicQueue.Kind.ONCE
             else -> MusicQueue.Kind.LIST
         }
+        return MusicQueue.Tag(kind, extras?.getBoolean(QueueCommands.EXTRA_HEARD, false) == true)
     }
 
     // Only the metadata changes: Media3 updates the item in place, the playing one too (same window, no transition).
-    override fun setKindAt(index: Int, kind: MusicQueue.Kind) = p.replaceMediaItem(index, tagged(p.getMediaItemAt(index), kind))
+    override fun setTagAt(index: Int, tag: MusicQueue.Tag) = p.replaceMediaItem(index, tagged(p.getMediaItemAt(index), tag))
 
     override fun seekTo(index: Int) = p.seekTo(index, 0L)
 
-    /** [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set for [kind]. */
-    private fun tagged(item: MediaItem, kind: MusicQueue.Kind): MediaItem {
+    /**
+     * [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set
+     * for [tag]'s kind, and [QueueCommands.EXTRA_HEARD] for whether it was heard (D25).
+     */
+    private fun tagged(item: MediaItem, tag: MusicQueue.Tag): MediaItem {
         val extras = item.mediaMetadata.extras
+        val kind = tag.kind
         val tags = mapOf(
             QueueCommands.EXTRA_AUTOPLAY to (kind == MusicQueue.Kind.AUTO),
             QueueCommands.EXTRA_QUEUED to (kind == MusicQueue.Kind.QUEUED),
             QueueCommands.EXTRA_ONCE to (kind == MusicQueue.Kind.ONCE),
+            QueueCommands.EXTRA_HEARD to tag.heard,
         )
         if (tags.all { (key, on) -> (extras?.getBoolean(key, false) == true) == on }) return item
         val edited = Bundle(extras ?: Bundle.EMPTY).apply {

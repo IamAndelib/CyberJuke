@@ -57,6 +57,8 @@ internal data class LastSession(
         val queued: Boolean = false,
         /** A queued song that played (MusicQueue.Kind.ONCE, QB4): it plays once. Files before it have none. */
         val once: Boolean = false,
+        /** It has been the playing song (MusicQueue.Entry.heard, D25). Files before it count the songs before the current one. */
+        val heard: Boolean = false,
         /** A members-only post: the page drops it when signed out. */
         val membersOnly: Boolean = false,
         /** The album it was opened from (MediaMetadata.albumTitle): Crossfade's same-album rule needs it back. */
@@ -75,6 +77,9 @@ internal data class LastSession(
             once -> MusicQueue.Kind.ONCE
             else -> MusicQueue.Kind.LIST
         }
+
+        /** Its tag on the player. */
+        val tag: MusicQueue.Tag get() = MusicQueue.Tag(kind, heard)
 
         /** The NativeTrack JSON that [JukeTracks.toMediaItem] takes. */
         fun toNativeTrack(): JSONObject = JSONObject().apply {
@@ -100,11 +105,14 @@ internal data class LastSession(
                 if (e.auto) put("auto", true)
                 if (e.queued) put("queued", true)
                 if (e.once) put("once", true)
+                if (e.heard) put("heard", true)
             },
         )
         return JSONObject().apply {
             put("v", VERSION)
             put("tracks", tracks)
+            // The tracks say which were heard (D25): a file without it predates that.
+            put("heard", true)
             put("index", index)
             put("positionMs", positionMs)
             put("durationMs", durationMs)
@@ -263,6 +271,7 @@ internal data class LastSession(
                     auto = mode != "radio" && (if (v1) t.optString("k") == "a" else t.optBoolean("auto", false)),
                     queued = if (v1) t.optString("k") == "q" else t.optBoolean("queued", false),
                     once = !v1 && t.optBoolean("once", false),
+                    heard = t.optBoolean("heard", false),
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),
                     artists = MusicText.creditsOf(t.optJSONArray("artists")),
@@ -288,7 +297,9 @@ internal data class LastSession(
                 savedAtMs = o.optLong("savedAtMs", 0L),
                 offset = o.optInt("offset", 0).coerceAtLeast(0),
             ).withPositionPref(positionPref)
-            if (v1) s.inPlayOrder(order) else s
+            val inOrder = if (v1) s.inPlayOrder(order) else s
+            // A file from before D25: the songs before the current one count as heard, so Played isn't emptied.
+            if (o.optBoolean("heard", false)) inOrder else inOrder.copy(entries = inOrder.entries.mapIndexed { i, e -> e.copy(heard = i < inOrder.index) })
         } catch (e: Exception) { // not JSON, or a field of the wrong type
             null
         }

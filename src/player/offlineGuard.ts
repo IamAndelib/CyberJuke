@@ -65,15 +65,16 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
   /** Online, or `t` saved: run it; else refused. */
   const onto = (t: Track | null | undefined, run: () => Promise<void>) => (o.online() || isSaved(t, o.saved()) ? run() : refused(why(t)));
   /**
-   * The song Previous lands on: in its first seconds the one before in play order, going round to
-   * the last with Repeat all; else this one from its start. As the player's Previous does (P1;
+   * The song Previous lands on: in its first seconds the nearest one heard (D25), from the first
+   * going round to the last with Repeat all; else this one from its start. As the player's Previous does (P1;
    * Repeat one counts as off).
    */
   const behind = () => {
     const s = p.state.peek();
     if (livePosition(s) >= RESTART_MS) return s.current;
-    const before = s.index > 0 ? s.queue[s.index - 1] : undefined;
-    return before ?? (s.repeat === 'all' ? s.queue.at(-1) : undefined) ?? s.current;
+    // D25: the nearest song heard (Played's last row), else the song again; from the first, repeat all goes round.
+    if (s.index > 0) return s.previous.at(-1)?.track ?? s.current;
+    return (s.repeat === 'all' ? s.queue.at(-1) : undefined) ?? s.current;
   };
   /** Online, or the current track plays offline: run it; else refused as its row would be. */
   const resume = (run: () => Promise<void>) => {

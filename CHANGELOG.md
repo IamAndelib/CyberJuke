@@ -18,6 +18,7 @@
 - Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the songs you queued still play next.
 - A song you queue plays once: with **Repeat all** it doesn't come back on the next run. **Previous** still goes back to it, going back past it keeps it under **Played**, and ↓ on it under **Played** queues it again.
 - **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
+- **Played** in Up next shows only the songs you've heard: an album started at its 5th song shows nothing there at first, and the songs a tap skips over don't show. **Previous** goes back to the last song you heard, and with none it restarts the song, from the notification and Bluetooth too.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").

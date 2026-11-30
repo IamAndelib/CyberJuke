@@ -334,15 +334,21 @@ describe('offlineGuard', () => {
     expect(back.inner.prev).toHaveBeenCalledTimes(1);
   });
 
-  it('offline, Previous checks the song before in the list even when it was never heard (a list started midway)', async () => {
+  it('offline, Previous checks the song it lands on: the nearest heard, else this one again (D25), or round to the last', async () => {
     const [a, b, c] = ['a', 'b', 'c'].map(t);
-    // Started on b: nothing heard before it, yet the player's Previous goes to a.
+    // Started on b: nothing heard before it, so Previous restarts b.
     const state: Partial<PlayerState> = { queue: [a, b, c], index: 1, current: b, previous: [], upNext: [{ track: c, index: 2 }], positionMs: 500 };
     const midway = setup(state, [b.ytId]);
     midway.offline();
     await midway.p.prev();
-    expect(midway.inner.prev).not.toHaveBeenCalled();
-    expect(midway.refused).toHaveBeenCalledWith('offline');
+    expect(midway.inner.prev).toHaveBeenCalledTimes(1);
+    // A tap from a over b to c: b was never heard, so Previous goes to a.
+    const tapped = { ...state, index: 2, current: c, previous: [{ track: a, index: 0 }], upNext: [] };
+    const overB = setup(tapped, [b.ytId, c.ytId]);
+    overB.offline();
+    await overB.p.prev();
+    expect(overB.inner.prev).not.toHaveBeenCalled();
+    expect(overB.refused).toHaveBeenCalledWith('offline');
     // Repeat all at the first song: Previous goes round to the last one.
     const first = { ...state, index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }], repeat: 'all' as const };
     const round = setup(first, [a.ytId]);

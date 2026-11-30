@@ -23,15 +23,21 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      */
     enum class Kind { LIST, QUEUED, ONCE, AUTO }
 
-    internal data class Entry<T>(val key: Long, val item: T, val kind: Kind) {
+    /** [heard] (D25): it has been the playing song. Played shows only these. */
+    internal data class Entry<T>(val key: Long, val item: T, val kind: Kind, val heard: Boolean = false) {
         val auto: Boolean get() = kind == Kind.AUTO
         val queued: Boolean get() = kind == Kind.QUEUED
+        val tag: Tag get() = Tag(kind, heard)
     }
+
+    /** What the player's item is tagged with: its kind, and whether it was heard (D25). */
+    internal data class Tag(val kind: Kind, val heard: Boolean = false)
 
     /** Metrolist's QueueRemoval, for the one entry ✕ removes. */
     private class Removal<T>(
         val item: T,
         val kind: Kind,
+        val heard: Boolean,
         var index: Int,
         var originalIndex: Int,
         var previousCurrentIndex: Int,
@@ -61,7 +67,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     private val current get() = entries.getOrNull(currentIndex)
 
-    private fun entry(item: T, kind: Kind) = Entry(nextKey++, item, kind)
+    private fun entry(item: T, kind: Kind, heard: Boolean = false) = Entry(nextKey++, item, kind, heard)
 
     private fun List<Entry<T>>.at(e: Entry<T>?) = if (e == null) -1 else indexOf(e)
 
@@ -84,7 +90,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         original = entries
         isShuffled = false
         currentIndex = at
-        if (shuffled) toggleShuffle()
+        // D25: a new list has nothing heard but the start song, now playing.
+        if (shuffled) toggleShuffle() else keepQueuedNext()
     }
 
     /**
@@ -133,8 +140,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      */
     fun keepQueuedNext(wrapped: Boolean = false, kept: Set<Long>? = null) {
         var cur = current ?: return
-        if (cur.queued) {
-            cur = cur.copy(kind = Kind.ONCE)
+        if (cur.queued || !cur.heard) {
+            cur = cur.copy(kind = if (cur.queued) Kind.ONCE else cur.kind, heard = true)
             retag(cur)
         }
         // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
@@ -157,6 +164,12 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     private fun queuedRun(): Set<Long> =
         if (current?.kind != Kind.ONCE) emptySet()
         else entries.drop(currentIndex + 1).takeWhile { it.queued || it.kind == Kind.ONCE }.mapTo(LinkedHashSet()) { it.key }
+
+    /**
+     * Where Previous goes (P1, D25): the nearest song heard before the current one; with none, from the first song under
+     * repeat all the last (Media3's previousMediaItemIndex); else -1, a restart.
+     */
+    fun previousIndex(): Int = QueueOrder.previous(currentIndex, entries.size, repeatAll, 0L, 0L) { entries[it].heard }
 
     /**
      * Whether the player moving to [index] is repeat all's wrap, from the last entry to the first: a song's end, Next
@@ -294,7 +307,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun removeAt(index: Int): Long {
         val e = entries.getOrNull(index) ?: return 0L
         val requeue = if (index == currentIndex) entries.getOrNull(index + 1)?.takeIf { it.queued }?.key else null
-        val r = Removal(e.item, e.kind, index, original.at(e), currentIndex, -1, isShuffled, requeue)
+        val r = Removal(e.item, e.kind, e.heard, index, original.at(e), currentIndex, -1, isShuffled, requeue)
         dropEntries(listOf(e))
         r.currentIndexAfterRemoval = currentIndex
         val token = nextToken++
@@ -312,7 +325,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun restore(token: Long, autoplay: Boolean = true): Boolean {
         val r = removals.remove(token) ?: return false
         if (r.kind == Kind.AUTO && (!autoplay || repeatAll)) return false
-        val e = entry(r.item, r.kind)
+        val e = entry(r.item, r.kind, r.heard)
         val before = currentIndex
         val cur = current
         val canonical = merged(original, r.originalIndex, e)

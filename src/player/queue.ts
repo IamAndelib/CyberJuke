@@ -29,12 +29,15 @@ type Kind = 'list' | 'queued' | 'once' | 'auto';
 interface Entry<T> {
   item: T;
   kind: Kind;
+  /** D25: it has been the playing song. Played shows only these. */
+  heard: boolean;
 }
 
 /** Metrolist's QueueRemoval, for the one entry ✕ removes. */
 interface Removal<T> {
   item: T;
   kind: Kind;
+  heard: boolean;
   index: number;
   originalIndex: number;
   previousCurrentIndex: number;
@@ -111,15 +114,18 @@ export class MusicQueue<T extends { id: string }> {
   upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
     return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind !== 'list' && e.kind !== 'auto' && { queued: true }) }));
   }
-  /** Played: the indices before the current one, every played queued song (at the top, D24) and the last `max` others. */
+  /**
+   * Played: the indices before the current one of the songs heard (D25), every played queued song (at the top, D24)
+   * and the last `max` others.
+   */
   previousIndices(max = UP_NEXT_MAX): number[] {
-    const played = Array.from({ length: Math.max(0, this.i) }, (_, k) => k);
+    const played = Array.from({ length: Math.max(0, this.i) }, (_, k) => k).filter((k) => this.entries[k].heard);
     const once = (k: number) => this.entries[k].kind === 'once';
     return [...played.filter(once), ...played.filter((k) => !once(k)).slice(-max)].sort((a, b) => a - b);
   }
 
-  private entry(item: T, kind: Kind): Entry<T> {
-    return { item, kind };
+  private entry(item: T, kind: Kind, heard = false): Entry<T> {
+    return { item, kind, heard };
   }
 
   /**
@@ -133,7 +139,9 @@ export class MusicQueue<T extends { id: string }> {
     this.removals.clear();
     this.original = this.entries = this.i < 0 ? list : [...list.slice(0, this.i + 1), ...queued, ...list.slice(this.i + 1)];
     this.shuf = false;
+    // D25: a new list has nothing heard but the start song, now playing.
     if (opts?.shuffled) this.toggleShuffle();
+    else this.keepQueuedNext();
     return this.current;
   }
 
@@ -181,6 +189,7 @@ export class MusicQueue<T extends { id: string }> {
   private keepQueuedNext(wrapped = false, kept?: Entry<T>[]): void {
     const current = this.entries[this.i];
     if (!current) return;
+    current.heard = true;
     if (current.kind === 'queued') current.kind = 'once';
     // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
     // through as they played; any other ahead goes to the top of Played.
@@ -218,14 +227,22 @@ export class MusicQueue<T extends { id: string }> {
     return this.current;
   }
 
-  /** ExoPlaybackPlayer.skipToPrevious with its repeat all wrap (shouldWrapToLastItem, shouldRestartCurrentItem). */
+  /**
+   * ExoPlaybackPlayer.skipToPrevious with its repeat all wrap (shouldWrapToLastItem, shouldRestartCurrentItem), onto
+   * the nearest song heard (D25): with none, it restarts the song.
+   */
   prev(positionMs: number): 'restart' | 'moved' {
-    const last = this.entries.length - 1;
-    if (this.rep === 'all' && this.i === 0 && last > 0 && positionMs < RESTART_MS) this.i = last;
-    else if (positionMs >= RESTART_MS || this.i <= 0) return 'restart';
-    else this.i--;
+    const to = this.previousIndex();
+    if (positionMs >= RESTART_MS || to < 0) return 'restart';
+    this.i = to;
     this.keepQueuedNext();
     return 'moved';
+  }
+
+  /** Where Previous goes: the nearest song heard before the current one (D25), else under repeat all from the first song the last, else -1. */
+  private previousIndex(): number {
+    for (let k = this.i - 1; k >= 0; k--) if (this.entries[k].heard) return k;
+    return this.rep === 'all' && this.i === 0 && this.entries.length > 1 ? this.entries.length - 1 : -1;
   }
 
   /**
@@ -319,7 +336,7 @@ export class MusicQueue<T extends { id: string }> {
     if (!e) return 0;
     const next = index === this.i ? this.entries[index + 1] : undefined;
     const requeue = next?.kind === 'queued' ? next : undefined;
-    const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue };
+    const r = { item: e.item, kind: e.kind, heard: e.heard, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue };
     this.drop([e]);
     const token = this.nextToken++;
     this.removals.set(token, { ...r, currentIndexAfterRemoval: this.i });
@@ -338,7 +355,7 @@ export class MusicQueue<T extends { id: string }> {
     if (!r) return false;
     this.removals.delete(token);
     if (r.kind === 'auto' && (!autoplay || this.rep === 'all')) return false;
-    const e = this.entry(r.item, r.kind);
+    const e = this.entry(r.item, r.kind, r.heard);
     const before = this.i;
     const current = this.entries[before];
     const canonical = merged(this.original, r.originalIndex, e);
