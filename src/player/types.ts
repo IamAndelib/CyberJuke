@@ -122,6 +122,8 @@ export interface PlayerState {
   repeat: RepeatMode;
   /** The next tracks in play order (at most UP_NEXT_MAX). */
   upNext: UpNextItem[];
+  /** Where repeat all's wrap goes, in `queue` (QB4: past the played queued songs at the top). */
+  wrapIndex: number;
   /** The context of the current list (same object until it changes); null before the first. */
   context: PlayContext | null;
   /** The track autoplay follows: the started track, or the autoplay track tapped. */
@@ -154,6 +156,7 @@ export const EMPTY_STATE: PlayerState = {
   shuffle: false,
   repeat: 'off',
   upNext: [],
+  wrapIndex: 0,
   context: null,
   seed: null,
   currentAuto: false,

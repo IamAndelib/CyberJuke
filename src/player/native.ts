@@ -38,6 +38,11 @@ export interface NativeState {
    * queueIdsUnchanged). Up next rows are addressed by these, never by id.
    */
   upNextIndex: number[];
+  /**
+   * Where repeat all's wrap goes: the first index that isn't a played queued song but the playing one
+   * (QB4: the wrap leaves those out). Absent from older natives: 0.
+   */
+  wrapIndex?: number;
   /** The context the current list was started with (C2), null before the first. */
   context: { label: string; mode: 'radio' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */

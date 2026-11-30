@@ -79,6 +79,7 @@ internal object StateEncoder {
         state.put("upNextIds", JSArray(upNext))
         state.put("upNextKinds", kinds.toString())
         state.put("upNextIndex", upNextIndex)
+        state.put("wrapIndex", StateEvents.wrapIndex(index, count) { c.getMediaItemAt(it).mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true })
         val ctx = QueueInfo.context
         if (ctx != null && count > 0) {
             val o = JSObject()

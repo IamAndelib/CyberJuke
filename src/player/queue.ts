@@ -94,6 +94,13 @@ export class MusicQueue<T extends { id: string }> {
   get ahead(): number {
     return this.entries.length - 1 - this.i;
   }
+  /**
+   * Where repeat all's wrap goes: the first entry that isn't a played queued song but the current one
+   * (QB4: those at the top go while the last song plays, keepQueuedNext). -1 when empty.
+   */
+  get wrapIndex(): number {
+    return this.entries.findIndex((e, k) => e.kind !== 'once' || k === this.i);
+  }
   /** Autoplay entries after the current one. */
   get autoAhead(): number {
     return this.entries.slice(this.i + 1).filter((e) => e.kind === 'auto').length;

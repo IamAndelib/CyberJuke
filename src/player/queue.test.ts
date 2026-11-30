@@ -23,6 +23,20 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toHaveLength(KEEP_PLAYED + 1);
   });
 
+  it('repeat all wraps past the played queued songs at the top, but not past the playing one (wrapIndex, QB4)', () => {
+    const q = new MusicQueue<{ id: string }>(() => 0.5);
+    q.setList(range(4, 'l'), 0);
+    q.addToQueue([t('X')]);
+    q.next();
+    expect(q.current?.id).toBe('X');
+    q.setShuffle(true);
+    expect(q.index).toBe(0);
+    expect(q.wrapIndex).toBe(0);
+    q.next();
+    expect(q.wrapIndex).toBe(1);
+    expect(q.items[q.wrapIndex]).toBe(q.current);
+  });
+
   it('keeps the last 20 Undo tokens', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(30, 'l'), 0);
