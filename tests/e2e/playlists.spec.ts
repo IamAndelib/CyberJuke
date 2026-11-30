@@ -313,7 +313,9 @@ test.describe('adding songs', () => {
     const fiftieth = (await rows.nth(49).locator('.row-title').textContent())!.trim();
     await rows.nth(49).click();
     await expect(page.getByTestId('np-title')).toHaveText(fiftieth);
+    const sixtieth = (await rows.nth(9).locator('.row-title').textContent())!.trim();
     await rows.nth(9).click();
+    await expect(page.getByTestId('np-title')).toHaveText(sixtieth);
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[]; current: { id: string } } }).__cyberjukeQueue());
     expect(q.queue).toHaveLength(200);
     await page.getByTestId('upnext-save').click();
