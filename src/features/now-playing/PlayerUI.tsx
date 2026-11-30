@@ -885,9 +885,10 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
-  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): Remove
-  // from queue too, for that row as the queue has it now, the playing one's too (J2) unless it is the
-  // only song (D14: the queue isn't emptied this way). Gone from there (a held row started playing,
+  // Held on a row of Now Playing's Up next, or Now Playing's own ⋯ for the playing song (U3): a Remove
+  // too, for that row as the queue has it now, the playing one's too (J2) unless it is the only song
+  // (D14: the queue isn't emptied this way). It says "Remove from queue" for a row under Queued by you,
+  // else "Remove from Up next". Gone from there (a held row started playing,
   // the playing one ended, or the queue moved), the menu closes rather than act on another song.
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const sec = upNextSections.value;
@@ -900,8 +901,8 @@ export function TrackMenu() {
         ? held
         : undefined
       : rest.find((u) => u.index === held.index && u.track.id === held.track.id);
-  // A song waiting under Queued by you, by its id (every menu but the playing song's): only Remove
-  // from queue, never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
+  // A song waiting under Queued by you, by its id (every menu but the playing song's): only a Remove
+  // (from queue, or from Up next for a held list row of the same song), never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
   // It removes the row held, else the first waiting copy.
   const waiting = held?.playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
   const removable = row && (waiting || rest.length > 0 || currentIndex.value > 0) ? row : waiting;

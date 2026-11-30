@@ -920,7 +920,7 @@ test('a long press on a queue row opens its menu, as in every list, and plays no
   await expect(page.getByTestId('np-title')).toHaveText(playing);
 });
 
-test('held on any Up next row, a song offers Remove from queue too; elsewhere one not queued only Add to queue, never Play next (QB8); Undo puts it back', async ({ page }) => {
+test('held on any Up next row, a song offers a Remove too (from Up next, or from queue under Queued by you); elsewhere one not queued only Add to queue, never Play next (QB8); Undo puts it back', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await queueRow(page, 2);
@@ -942,7 +942,7 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
     await expect(menu).toBeVisible();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
-  // A suggestion in the queue (U3): Remove from queue, with Add to queue still there (it moves it, QB2).
+  // A suggestion in Up next (U3): Remove from Up next, with Add to queue still there (it moves it, QB2).
   await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first());
   await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
   await expect(menu).not.toContainText('Play next');
@@ -1036,7 +1036,7 @@ test('a song waiting under Queued by you shows Up next\u2019s "+" on its row in 
   await expect(home).not.toHaveClass(/\bqueued\b/);
 });
 
-test('a list row whose song also waits under Queued by you offers only Remove from queue, and it removes that row', async ({ page }) => {
+test('a list row whose song also waits under Queued by you offers only Remove from Up next, and it removes that row', async ({ page }) => {
   // A Home song plays; a genre song is queued, then the genre starts: it waits under Queued by you, and is in the list too (D20).
   await start(page);
   await visible(page, 'track-play').first().click();
@@ -1061,6 +1061,7 @@ test('a list row whose song also waits under Queued by you offers only Remove fr
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
   await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
   await menu.getByTestId('menu-remove-queue').click();
   await expect(listRow).toHaveCount(0);
   await expect(queuedRow).toHaveCount(1);
@@ -1087,7 +1088,7 @@ const focusInNowPlaying = (page: Page) =>
     return a != null && a.closest('.np') != null && a.closest('.sheet') == null;
   });
 
-test("Now Playing's ⋯ offers Remove from queue for the song playing: the next song plays, and Undo plays it again where it was (U3, J2)", async ({ page }) => {
+test("Now Playing's ⋯ offers Remove from Up next for the song playing: the next song plays, and Undo plays it again where it was (U3, J2)", async ({ page }) => {
   await start(page);
   const q = await playGenre(page);
   await openNowPlaying(page);
@@ -1113,7 +1114,7 @@ test("Now Playing's ⋯ offers Remove from queue for the song playing: the next 
   expect((await queueState(page)).queue).toEqual(q.queue);
 });
 
-test("the only song in the queue: Now Playing's ⋯ offers no Remove from queue, so the queue is never emptied that way (D14)", async ({ page }) => {
+test("the only song in the queue: Now Playing's ⋯ offers no Remove from Up next, so the queue is never emptied that way (D14)", async ({ page }) => {
   await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
   await start(page);
   // Add to queue with nothing playing starts a list of that song alone (Q3), with no suggestions after it.
@@ -1127,7 +1128,7 @@ test("the only song in the queue: Now Playing's ⋯ offers no Remove from queue,
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
 });
 
-test("Now Playing's ⋯ on the last song of a list offers Remove from queue: the songs before it count (D14)", async ({ page }) => {
+test("Now Playing's ⋯ on the last song of a list offers Remove from Up next: the songs before it count (D14)", async ({ page }) => {
   // Autoplay off: nothing follows the album's last song.
   await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
   const titles = await playAlbum(page);
@@ -1138,7 +1139,7 @@ test("Now Playing's ⋯ on the last song of a list offers Remove from queue: the
   await expect(page.getByTestId('track-menu').getByTestId('menu-remove-queue')).toBeVisible();
 });
 
-test('after ⋯ → Add to queue or Remove from queue on an Up next row, focus goes to the row after it, as ✕ does, not to a button', async ({ page }) => {
+test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus goes to the row after it, as ✕ does, not to a button', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await openNowPlaying(page);
@@ -1164,7 +1165,7 @@ test('after ⋯ → Add to queue or Remove from queue on an Up next row, focus g
   await cdp.detach();
 });
 
-test("with no row left, ✕ or the menu's Remove from queue puts focus on the song's title, which does nothing on a double tap", async ({ page }) => {
+test("with no row left, ✕ or the menu's Remove from Up next puts focus on the song's title, which does nothing on a double tap", async ({ page }) => {
   // Autoplay off: the album alone, at its second-to-last song, one row in Up next.
   await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
   const titles = await playAlbum(page);

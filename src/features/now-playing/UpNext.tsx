@@ -181,7 +181,7 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
  * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
  * its heading (a queued one within Queued by you, QB5; shuffled, only those). ✕ removes a row, and held, a row offers
- * Remove from queue (U3, J2); both offer Undo.
+ * Remove from queue (Queued by you) or Remove from Up next (any other row) (U3, J2); both offer Undo.
  */
 export function UpNext() {
   const sec = upNextSections.value;
