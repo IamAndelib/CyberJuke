@@ -127,7 +127,7 @@ function LayoutButton() {
 export function Library() {
   useSearchContext({ label: 'Library', tracks: () => libraryTracks.value });
   return (
-    <Screen testid="screen-library" title="Library" subtitle="On this phone" scrollKey="library" right={<LayoutButton />}>
+    <Screen testid="screen-library" title="Library" subtitle="Your music" scrollKey="library" right={<LayoutButton />}>
       <ul class={libListClass()} aria-label="Library">
         <LibItem art={<ListTile icon="heart" />} title="Liked" sub={<Count of={likedShown} />} onOpen={() => openLibraryPage('liked')} testid="lib-liked" />
         <LibItem art={<ListTile icon="clock" />} title="Recently played" sub={<Count of={recentShown} />} onOpen={() => openLibraryPage('recent')} testid="lib-recent" />

@@ -24,6 +24,7 @@
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - After ↑ or ↓ in Up next, or **Undo** in Up next, Liked or a playlist, the song glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
 - **Save queue as playlist** saves the whole queue, in play order, not only the 100 or so songs Up next shows.
+- Library's subtitle reads "Your music": it holds your playlists and Jukebox songs, not only what's on the phone.
 - A song's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist.
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).

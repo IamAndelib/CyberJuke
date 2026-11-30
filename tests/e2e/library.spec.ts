@@ -182,6 +182,7 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   });
   await page.goto('/');
   await page.getByTestId('tab-library').click();
+  await expect(page.getByTestId('screen-library').locator('.topbar-sub')).toHaveText('Your music');
   // Each row: its icon in an outlined tile, its name and count, a chevron.
   await expect(page.getByTestId('lib-liked')).toContainText('Liked');
   await expect(page.getByTestId('lib-liked')).toContainText('1 song');
