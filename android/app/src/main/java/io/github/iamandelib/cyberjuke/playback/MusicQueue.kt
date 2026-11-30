@@ -138,9 +138,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         }
         // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
         // through as they played; any other ahead goes to the top of Played.
-        val ahead = entries.drop(currentIndex + 1)
-        val run = if (cur.kind == Kind.ONCE) ahead.takeWhile { it.queued || it.kind == Kind.ONCE }.mapTo(HashSet()) { it.key } else emptySet()
-        tuck(cur, ahead.filter { it.kind == Kind.ONCE && it.key !in run })
+        val run = queuedRun()
+        tuck(cur, entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE && it.key !in run })
         val gone = when {
             wrapped -> entries.filter { it.kind == Kind.ONCE && it.key != cur.key }
             repeatAll && currentIndex == entries.lastIndex -> entries.takeWhile { it.kind == Kind.ONCE && it.key != cur.key }
@@ -152,6 +151,11 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
         currentIndex = entries.at(cur)
     }
+
+    /** D24: with a played queued song current, the keys of the queued and played queued songs in the run right after it. */
+    private fun queuedRun(): Set<Long> =
+        if (current?.kind != Kind.ONCE) emptySet()
+        else entries.drop(currentIndex + 1).takeWhile { it.queued || it.kind == Kind.ONCE }.mapTo(LinkedHashSet()) { it.key }
 
     /**
      * Whether the player moving to [index] is repeat all's wrap, from the last entry to the first: a song's end, Next
@@ -227,12 +231,13 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             keepQueuedNext()
             return
         }
-        fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind }
-        // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones stay played, before the playing
-        // song (with nothing playing, nothing has played).
+        // SH1, QB3: the queued songs stay next, unshuffled, with the run after a played queued song (D24); QB4: the other
+        // played queued ones stay played, before the playing song (with nothing playing, nothing has played).
+        val run = queuedRun()
+        fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind && it.key !in run }
         val prefix = if (cur == null) emptyList() else upcoming(Kind.ONCE) + cur
         isShuffled = true
-        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
+        entries = prefix + entries.filter { it.key in run } + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
         currentIndex = prefix.lastIndex
         keepQueuedNext()
     }

@@ -1075,6 +1075,23 @@
         { "op": "prev", "positionMs": 0 },
         { "op": "expect", "current": "s55", "index": 55, "history": ["X", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18", "s19", "s20", "s21", "s22", "s23", "s24", "s25", "s26", "s27", "s28", "s29", "s30", "s31", "s32", "s33", "s34", "s35", "s36", "s37", "s38", "s39", "s40", "s41", "s42", "s43", "s44", "s45", "s46", "s47", "s48", "s49", "s50", "s51", "s52", "s53", "s54"], "upNext": ["s56", "s57", "s58", "s59", "s60"] }
       ]
+    },
+    {
+      "name": "QB3, QB4, SH1: back on a played queued song, shuffle on and off keep the run after it in Queued by you, in its order",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "addToQueue", "ids": ["Q"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Q", "b", "c"], "queuedIds": ["Q"] },
+        { "op": "setShuffle", "on": true },
+        { "op": "expect", "current": "X", "index": 0, "upNextStartsWith": ["Y", "Q"], "upNextSet": ["Y", "Q", "a", "b", "c"], "queuedIds": ["Q"] },
+        { "op": "setShuffle", "on": false },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Q", "b", "c"], "queuedIds": ["Q"], "original": ["a", "X", "Y", "Q", "b", "c"] }
+      ]
     }
   ]
 }

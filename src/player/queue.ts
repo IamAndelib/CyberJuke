@@ -183,16 +183,22 @@ export class MusicQueue<T extends { id: string }> {
     if (current.kind === 'queued') current.kind = 'once';
     // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
     // through as they played; any other ahead goes to the top of Played.
-    const ahead = this.entries.slice(this.i + 1);
-    const end = ahead.findIndex((e) => e.kind !== 'queued' && e.kind !== 'once');
-    const run = current.kind === 'once' ? ahead.slice(0, end < 0 ? ahead.length : end) : [];
-    this.tuck(ahead.filter((e) => e.kind === 'once' && !run.includes(e)));
+    const run = this.queuedRun();
+    this.tuck(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once' && !run.includes(e)));
     const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
     if (this.drop(wrapped ? this.entries.filter((e) => e.kind === 'once' && e !== current) : this.entries.slice(0, top))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued' || run.includes(e));
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
     this.i = this.entries.indexOf(current);
+  }
+
+  /** D24: with a played queued song current, the queued and played queued songs in the run right after it. */
+  private queuedRun(): Entry<T>[] {
+    if (this.entries[this.i]?.kind !== 'once') return [];
+    const ahead = this.entries.slice(this.i + 1);
+    const end = ahead.findIndex((e) => e.kind !== 'queued' && e.kind !== 'once');
+    return end < 0 ? ahead : ahead.slice(0, end);
   }
 
   /**
@@ -250,12 +256,13 @@ export class MusicQueue<T extends { id: string }> {
       this.keepQueuedNext();
       return;
     }
-    const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
-    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones stay played, before the playing
-    // song (with nothing playing, nothing has played).
+    // SH1, QB3: the queued songs stay next, unshuffled, with the run after a played queued song (D24); QB4: the other
+    // played queued ones stay played, before the playing song (with nothing playing, nothing has played).
+    const run = this.queuedRun();
+    const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind && !run.includes(e));
     const prefix = current ? [...upcoming('once'), current] : [];
     this.shuf = true;
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
+    this.entries = [...prefix, ...run, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
     this.i = prefix.length - 1;
     this.keepQueuedNext();
   }
