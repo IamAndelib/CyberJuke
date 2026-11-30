@@ -348,10 +348,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * Our addition, for endless queues: keeps at most [keep] played autoplay entries, or played
-     * entries of any kind when [all]. Returns how many went.
+     * entries of any kind when [all], but the played queued ones, which Played always shows (QB4). Returns how many went.
      */
     fun trimHistory(keep: Int, all: Boolean): Int {
-        val played = entries.take(currentIndex.coerceAtLeast(0)).filter { all || it.auto }
+        val played = entries.take(currentIndex.coerceAtLeast(0)).filter { if (all) it.kind != Kind.ONCE else it.auto }
         return dropEntries(played.take((played.size - keep).coerceAtLeast(0)))
     }
 

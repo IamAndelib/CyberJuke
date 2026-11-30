@@ -1,6 +1,7 @@
 package io.github.iamandelib.cyberjuke.playback
 
 import androidx.media3.common.Player
+import io.github.iamandelib.cyberjuke.bridge.StateEvents
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -174,7 +175,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
         if (s.has("index")) assertEquals("index in $where", s.getInt("index"), i)
         if (s.has("entries")) assertEquals("entries in $where", strings(s.getJSONArray("entries")), ids)
-        if (s.has("history")) assertEquals("history in $where", strings(s.getJSONArray("history")), ids.subList((i - UP_NEXT_MAX).coerceAtLeast(0), i.coerceAtLeast(0)))
+        if (s.has("history")) {
+            val played = StateEvents.previous(i, UP_NEXT_MAX) { kinds[it] == MusicQueue.Kind.ONCE }
+            assertEquals("history in $where", strings(s.getJSONArray("history")), played.map { ids[it] })
+        }
         if (s.has("upNext")) assertEquals("upNext in $where", strings(s.getJSONArray("upNext")), upNext)
         if (s.has("upNextStartsWith")) {
             val want = strings(s.getJSONArray("upNextStartsWith"))

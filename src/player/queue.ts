@@ -111,10 +111,11 @@ export class MusicQueue<T extends { id: string }> {
   upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
     return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind !== 'list' && e.kind !== 'auto' && { queued: true }) }));
   }
-  /** History: the indices before the current one, the last `max`. */
+  /** Played: the indices before the current one, every played queued song (at the top, D24) and the last `max` others. */
   previousIndices(max = UP_NEXT_MAX): number[] {
-    const from = Math.max(0, this.i - max);
-    return Array.from({ length: Math.max(0, this.i - from) }, (_, k) => from + k);
+    const played = Array.from({ length: Math.max(0, this.i) }, (_, k) => k);
+    const once = (k: number) => this.entries[k].kind === 'once';
+    return [...played.filter(once), ...played.filter((k) => !once(k)).slice(-max)].sort((a, b) => a - b);
   }
 
   private entry(item: T, kind: Kind): Entry<T> {
@@ -364,9 +365,12 @@ export class MusicQueue<T extends { id: string }> {
     return this.entries[this.i] !== current;
   }
 
-  /** Our addition, for endless queues: keeps at most KEEP_PLAYED played autoplay entries, or played entries of any kind when `all`. */
+  /**
+   * Our addition, for endless queues: keeps at most KEEP_PLAYED played autoplay entries, or played entries of any kind
+   * when `all`, but the played queued ones, which Played always shows (QB4).
+   */
   trimHistory(all: boolean): void {
-    const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => all || e.kind === 'auto');
+    const played = this.entries.slice(0, Math.max(0, this.i)).filter((e) => (all ? e.kind !== 'once' : e.kind === 'auto'));
     this.drop(played.slice(0, Math.max(0, played.length - KEEP_PLAYED)));
   }
 
