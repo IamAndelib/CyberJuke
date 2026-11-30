@@ -9,8 +9,8 @@
     "Q3": "With nothing playing, Add to queue starts a list of those songs.",
     "QB1": "Add to queue puts the songs at the bottom of the queued songs, in their order, so they play first in, first out.",
     "QB2": "The first upcoming copy of an added song (list, queued or autoplay) is moved there and becomes a queued song; a song only among the played ones, the playing one, or not in the queue is added as a new entry.",
-    "QB3": "The queued songs are always one run right after the current one, in entries and in original: after a tap, Next (a repeat all wrap too), Previous, a new list, shuffle on or off (never shuffled), Autoplay off, a repeat change and a removal.",
-    "QB4": "A queued song plays once (D23, D24): when it becomes current it is no longer queued, but it never joins the list. It stays among the played songs, so Previous and a tap go back to it. While a list or autoplay song is current, no played queued song is after it, in entries or in original: one that would be (a tap on an earlier song, Previous past it, shuffle off, an Undo) moves right before the current one, the played queued songs in their order. While a played queued song is current (Previous back onto it), the played queued songs after it stay there, so Next goes forward through them as they played. Shuffle on keeps them before the playing song. Repeat all's wrap from the last entry to the first (the song's end or Next) removes every played queued song, and under repeat all those at the top go while the last song plays. ↓ that moves one past the current one queues it again, at the bottom of the queued songs.",
+    "QB3": "The queued songs are always one run right after the current one, in entries and in original: after a tap, Next (a repeat all wrap too), Previous, a new list, shuffle on or off (never shuffled), Autoplay off, a repeat change and a removal. With a played queued song current, its run of played queued songs (QB4) is part of it, in their order.",
+    "QB4": "A queued song plays once (D23, D24): when it becomes current it is no longer queued, but it never joins the list. It stays among the played songs, so Previous and a tap go back to it. A played queued song is never after the current one, in entries, and in original from shuffle off, but in one case: while a played queued song is current (Previous back onto it), those in the run right after it, among the queued songs, stay there, so Next goes forward through them as they played. Any other that would be after it (Previous past it, a tap on an earlier song, shuffle off, an Undo) moves to the top of the played songs, the latest first, so Previous reaches it only at the very top. Shuffle on keeps them before the playing song. Repeat all's wrap from the last entry to the first (the song's end, Next, or offline on to the next saved song) removes every played queued song, and under repeat all those at the top go while the last song plays. ↓ that moves one from the played songs past the current one queues it again, at the bottom of the queued songs.",
     "QB5": "✕ on a queued song and Undo put it back among the queued songs at its place.",
     "J1": "A tap on a row plays it and every row stays where it is, except that a tapped upcoming autoplay song first moves to right after the current one, and the queued songs stay right after the new current one (QB3).",
     "J2": "✕ removes an entry from both lists (removing the playing song plays the next), and Undo puts it back at its places, playing the same song again if the current one hasn't changed since, unless a new queue has started. An autoplay song doesn't come back under repeat all, and its places follow the songs removed meanwhile, and the played queued songs moved back (QB4).",
@@ -397,6 +397,47 @@
         { "op": "expect", "current": "X", "index": 0, "upNext": ["Y", "p", "a", "b", "c"], "queuedIds": [] },
         { "op": "prev", "positionMs": 0 },
         { "op": "expect", "current": "X", "index": 0, "entries": ["X", "Y", "p", "a", "b", "c"] }
+      ]
+    },
+    {
+      "name": "QB4, D24: a tap on a played queued song keeps only the played queued songs right after it ahead; another goes to the top of Played",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "addToQueue", "ids": ["Y"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "expect", "current": "c", "entries": ["a", "X", "b", "Y", "c"] },
+        { "op": "skipTo", "id": "X" },
+        { "op": "expect", "current": "X", "entries": ["Y", "a", "X", "b", "c"], "history": ["Y", "a"], "upNext": ["b", "c"], "queuedIds": [], "original": ["Y", "a", "X", "b", "c"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "expect", "current": "c", "history": ["Y", "a", "X", "b"] }
+      ]
+    },
+    {
+      "name": "QB5, D24: back on a played queued song, ↑ ↓ move a queued song past the played queued one after it, which stays played",
+      "list": ["a", "b"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "addToQueue", "ids": ["Q"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Q", "b"], "upNext": ["Y", "Q", "b"], "queuedIds": ["Q"] },
+        { "op": "move", "from": 3, "to": 2 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Q", "Y", "b"], "queuedIds": ["Q"] },
+        { "op": "move", "from": 2, "to": 3 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Q", "b"], "queuedIds": ["Q"], "original": ["a", "X", "Y", "Q", "b"] },
+        { "op": "move", "from": 2, "to": 3 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Q", "Y", "b"], "queuedIds": ["Q"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "expect", "current": "Y", "history": ["a", "X", "Q"], "upNext": ["b"], "queuedIds": [] }
       ]
     },
     {

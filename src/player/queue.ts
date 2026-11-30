@@ -54,7 +54,7 @@ const merged = <E>(retained: E[], index: number, entry: E): E[] => {
 const queuedAfter = <T>(list: Entry<T>[], current: Entry<T>, queued: Entry<T>[]): Entry<T>[] => {
   const at = list.indexOf(current) + 1;
   if (queued.every((e, k) => list[at + k] === e)) return list;
-  const rest = list.filter((e) => e.kind !== 'queued');
+  const rest = list.filter((e) => !queued.includes(e));
   const from = rest.indexOf(current) + 1;
   return [...rest.slice(0, from), ...queued, ...rest.slice(from)];
 };
@@ -172,19 +172,23 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
-   * (it plays once) is never after a list or autoplay song but stays among the played ones, at their top (D24), and
-   * the queued ones are right after it, in their order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the
-   * last song plays its next is the first: the player loads it ahead, so the played queued ones at the top go then.
+   * (it plays once) stays among the played ones, at their top (D24), and the queued ones are right after it, in their
+   * order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the last song plays its next is
+   * the first: the player loads it ahead, so the played queued ones at the top go then.
    */
   private keepQueuedNext(wrapped = false): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
-    // D24: Previous back onto a played queued song keeps those after it, to go forward through them as they played.
-    if (current.kind !== 'once') this.tuck(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once'));
+    // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
+    // through as they played; any other ahead goes to the top of Played.
+    const ahead = this.entries.slice(this.i + 1);
+    const end = ahead.findIndex((e) => e.kind !== 'queued' && e.kind !== 'once');
+    const run = current.kind === 'once' ? ahead.slice(0, end < 0 ? ahead.length : end) : [];
+    this.tuck(ahead.filter((e) => e.kind === 'once' && !run.includes(e)));
     const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
     if (this.drop(wrapped ? this.entries.filter((e) => e.kind === 'once' && e !== current) : this.entries.slice(0, top))) return;
-    const queued = this.entries.filter((e) => e.kind === 'queued');
+    const queued = this.entries.filter((e) => e.kind === 'queued' || run.includes(e));
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
     this.i = this.entries.indexOf(current);
@@ -272,14 +276,15 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
-   * after the current one. A played queued song moved past it is queued again, to hear it again (QB4). Returns whether
-   * the queue changed: a move they put back is none.
+   * after the current one. A played queued song moved from the played ones past it is queued again, to hear it again
+   * (QB4). Returns whether the queue changed: a move they put back is none.
    */
   move(from: number, to: number): boolean {
     const [entries, original] = [this.entries, this.original];
     const e = this.entries[from];
+    const played = from < this.i;
     this.reorder(from, to);
-    if (e?.kind === 'once' && this.entries.indexOf(e) > this.i) e.kind = 'queued';
+    if (e?.kind === 'once' && played && this.entries.indexOf(e) > this.i) e.kind = 'queued';
     this.keepQueuedNext();
     if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
     return this.entries !== entries;

@@ -125,10 +125,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
-     * (it plays once) is never after a list or autoplay song but stays among the played ones, at their top (D24), and
-     * the queued ones are right after it, in their order, in both lists. Repeat all's wrap starts Played over
-     * ([wrapped], see [wraps]), and while the last song plays its next is the first: the player loads it ahead, so the
-     * played queued ones at the top go then. The adapter calls it when the player moved on by itself.
+     * (it plays once) stays among the played ones, at their top (D24), and the queued ones are right after it, in their
+     * order, in both lists. Repeat all's wrap starts Played over ([wrapped], see [wraps]), and while the last song plays
+     * its next is the first: the player loads it ahead, so the played queued ones at the top go then. The adapter calls
+     * it when the player moved on by itself.
      */
     fun keepQueuedNext(wrapped: Boolean = false) {
         var cur = current ?: return
@@ -136,15 +136,18 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
-        // D24: Previous back onto a played queued song keeps those after it, to go forward through them as they played.
-        if (cur.kind != Kind.ONCE) tuck(cur, entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE })
+        // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
+        // through as they played; any other ahead goes to the top of Played.
+        val ahead = entries.drop(currentIndex + 1)
+        val run = if (cur.kind == Kind.ONCE) ahead.takeWhile { it.queued || it.kind == Kind.ONCE }.mapTo(HashSet()) { it.key } else emptySet()
+        tuck(cur, ahead.filter { it.kind == Kind.ONCE && it.key !in run })
         val gone = when {
             wrapped -> entries.filter { it.kind == Kind.ONCE && it.key != cur.key }
             repeatAll && currentIndex == entries.lastIndex -> entries.takeWhile { it.kind == Kind.ONCE && it.key != cur.key }
             else -> emptyList()
         }
         if (dropEntries(gone) > 0) return
-        val queued = entries.filter { it.queued }
+        val queued = entries.filter { it.queued || it.key in run }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
         currentIndex = entries.at(cur)
@@ -189,7 +192,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     private fun List<Entry<T>>.queuedAfter(cur: Entry<T>, queued: List<Entry<T>>): List<Entry<T>> {
         val next = at(cur) + 1
         if (queued.indices.all { getOrNull(next + it) == queued[it] }) return this
-        val rest = filterNot { it.queued }
+        val keys = queued.mapTo(HashSet()) { it.key }
+        val rest = filterNot { it.key in keys }
         return rest.toMutableList().apply { addAll(rest.at(cur) + 1, queued) }
     }
 
@@ -251,14 +255,15 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after
-     * the current one. A played queued song moved past it is queued again, to hear it again (QB4). A move they put back
-     * keeps the lists as they were, so the adapter sees no change.
+     * the current one. A played queued song moved from the played ones past it is queued again, to hear it again (QB4).
+     * A move they put back keeps the lists as they were, so the adapter sees no change.
      */
     fun move(from: Int, to: Int) {
         val (before, listed) = entries to original
         val e = entries.getOrNull(from)
+        val played = from < currentIndex
         reorder(from, to)
-        if (e?.kind == Kind.ONCE && entries.at(e) > currentIndex) retag(e.copy(kind = Kind.QUEUED))
+        if (e?.kind == Kind.ONCE && played && entries.at(e) > currentIndex) retag(e.copy(kind = Kind.QUEUED))
         keepQueuedNext()
         if (entries == before) {
             entries = before
