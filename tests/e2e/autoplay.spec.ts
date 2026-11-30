@@ -789,14 +789,19 @@ test('↑ ↓ move a queued song within Queued by you only; ✕ and Undo keep it
   await expect(queued.first().getByTestId('upnext-down')).toBeEnabled();
   await expect(queued.last().getByTestId('upnext-down')).toBeDisabled();
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first().getByTestId('upnext-up')).toBeDisabled();
+  // Focus follows the moved row to its new place, on the same button.
   await queued.first().getByTestId('upnext-down').click();
   await expect(titles).toHaveText([t[1], t[0], t[2]]);
+  await expect(queued.nth(1).getByTestId('upnext-down')).toBeFocused();
   await queued.last().getByTestId('upnext-up').click();
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
+  await expect(queued.nth(1).getByTestId('upnext-up')).toBeFocused();
   // ✕ on the middle one, then Undo: back in the run, at its place.
   await page.waitForTimeout(350); // past the double-tap guard
   await queued.nth(1).getByTestId('upnext-remove').click();
   await expect(titles).toHaveText([t[1], t[0]]);
+  // Focus goes to the queued song that followed it, on its ✕.
+  await expect(queued.nth(1).getByTestId('upnext-remove')).toBeFocused();
   await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
   // Shuffled: still next, in their order, with ✕ and no arrows.
