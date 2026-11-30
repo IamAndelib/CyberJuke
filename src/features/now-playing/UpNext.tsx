@@ -31,9 +31,9 @@ const REMOVE_GUARD_MS = 300;
 
 /** A row's button had focus when it moved or went: where focus goes once Up next shows it. */
 interface Refocus {
-  /** The row: its track and section, at this place in the list (or anywhere: null). */
+  /** The row: its track and section (any: null), at this place in the list (or anywhere: null). */
   id: string;
-  kind: Kind;
+  kind: Kind | null;
   index: number | null;
   /** Its button: this one, else (disabled at the end of the section) the other arrow, else Remove. */
   button: RowButton;
@@ -51,7 +51,8 @@ const rowAt = (id: string, index: number) => `li[data-section][data-track-id="${
 function focusRow(root: HTMLElement, r: Refocus): boolean {
   if (r.gone && root.querySelector(rowAt(...r.gone))) return false;
   const index = r.index == null ? '' : `[data-index="${r.index}"]`;
-  const row = root.querySelector(`li[data-section="${r.kind}"][data-track-id="${CSS.escape(r.id)}"]${index}`);
+  const section = r.kind == null ? '' : `[data-section="${r.kind}"]`;
+  const row = root.querySelector(`li${section}[data-track-id="${CSS.escape(r.id)}"]${index}`);
   if (!row) return false;
   const pick: RowButton[] = [r.button, r.button === 'up' ? 'down' : 'up', 'remove'];
   for (const b of pick) {
@@ -183,7 +184,7 @@ export function UpNext() {
     return true;
   };
   // The row moves or goes, and a tap on it plays it: each shows its press first (afterPress).
-  const move = (b: HTMLElement, it: UpItem, kind: Kind, to: UpItem, button: RowButton) =>
+  const move = (b: HTMLElement, it: UpItem, kind: Kind | null, to: UpItem, button: RowButton) =>
     afterPress(b, () => {
       if (guarded()) return;
       keepFocus(b, { id: it.track.id, kind, index: to.index, button });
@@ -235,7 +236,8 @@ export function UpNext() {
                   class="icon-btn"
                   aria-label={`Move ${it.track.title} down`}
                   disabled={!down}
-                  onClick={(e) => down && move(e.currentTarget, it, down === past ? 'list' : kind, down, 'down')}
+                  // Past the playing track a played song lands in the list, a played queued one in Queued by you (QB4).
+                  onClick={(e) => down && move(e.currentTarget, it, down === past ? null : kind, down, 'down')}
                   data-role="down"
                   data-testid="upnext-down"
                 >
