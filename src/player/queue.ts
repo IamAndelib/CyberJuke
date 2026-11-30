@@ -19,8 +19,11 @@ export const KEEP_PLAYED = 50;
 export const RESTART_MS = 5000;
 const UNDO_MAX = 20;
 
-/** A list song, a song queued by you (QB1) or an autoplay song: Metrolist's generated sources (AUTO_MIX, RECOMMENDED). */
-type Kind = 'list' | 'queued' | 'auto';
+/**
+ * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once) or an autoplay song:
+ * Metrolist's generated sources (AUTO_MIX, RECOMMENDED).
+ */
+type Kind = 'list' | 'queued' | 'once' | 'auto';
 
 /** An entry is known by identity: the same song can be in the queue twice. */
 interface Entry<T> {
@@ -167,13 +170,14 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are
-   * right after it, in their order, in both lists.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
+   * never after it (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both lists.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
-    if (current.kind === 'queued') current.kind = 'list';
+    if (current.kind === 'queued') current.kind = 'once';
+    if (this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once'))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -231,14 +235,16 @@ export class MusicQueue<T extends { id: string }> {
       this.entries = this.original;
       this.shuf = false;
       this.i = this.entries.indexOf(current);
+      this.keepQueuedNext();
       return;
     }
     const prefix = current ? [current] : [];
     const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
     this.shuf = true;
-    // SH1, QB3: the queued songs stay next, unshuffled.
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
+    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto'), ...upcoming('once')];
     this.i = prefix.length - 1;
+    this.keepQueuedNext();
   }
 
   /** R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). */

@@ -111,7 +111,7 @@ function run(c: Case, seed: number) {
 }
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
-  it('is version 6', () => expect(rules.version).toBe(6));
+  it('is version 7', () => expect(rules.version).toBe(7));
   it('runs each seed with its own order: the model shuffles with the random numbers it is given', () => {
     const order = (seed: number) => {
       const q = new MusicQueue<{ id: string }>(seeded(seed));

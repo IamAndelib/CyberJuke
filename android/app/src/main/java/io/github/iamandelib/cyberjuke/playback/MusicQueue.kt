@@ -17,8 +17,11 @@ import kotlin.random.Random
  */
 internal class MusicQueue<T>(private val idOf: (T) -> String, private val random: Random = Random.Default) {
 
-    /** A list song, a song queued by you (QB1) or an autoplay song: Metrolist's generated queue sources (AUTO_MIX, RECOMMENDED). */
-    enum class Kind { LIST, QUEUED, AUTO }
+    /**
+     * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once) or an autoplay song:
+     * Metrolist's generated queue sources (AUTO_MIX, RECOMMENDED).
+     */
+    enum class Kind { LIST, QUEUED, ONCE, AUTO }
 
     internal data class Entry<T>(val key: Long, val item: T, val kind: Kind) {
         val auto: Boolean get() = kind == Kind.AUTO
@@ -121,15 +124,17 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are right
-     * after it, in their order, in both lists. The adapter calls it when the player moved on by itself.
+     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
+     * never after it (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in
+     * both lists. The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext() {
         var cur = current ?: return
         if (cur.queued) {
-            cur = cur.copy(kind = Kind.LIST)
+            cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
+        if (dropEntries(entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE }) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
@@ -171,14 +176,16 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             entries = original
             isShuffled = false
             currentIndex = entries.at(cur)
+            keepQueuedNext()
             return
         }
         val prefix = listOfNotNull(cur)
         fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind }
         isShuffled = true
-        // SH1, QB3: the queued songs stay next, unshuffled.
-        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
+        // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
+        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO) + upcoming(Kind.ONCE)
         currentIndex = prefix.lastIndex
+        keepQueuedNext()
     }
 
     /**

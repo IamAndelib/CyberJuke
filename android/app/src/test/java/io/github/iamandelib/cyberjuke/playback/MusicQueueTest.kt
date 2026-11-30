@@ -197,13 +197,13 @@ class MusicQueueTest {
     }
 
     @Test
-    fun restoreStatePutsTheQueuedSongsRightAfterTheCurrentOneAndAQueuedCurrentOneIsAListSong() {
+    fun restoreStatePutsTheQueuedSongsRightAfterTheCurrentOneAndAQueuedCurrentOnePlaysOnce() {
         val q = queue()
         fun e(k: Long, id: String, kind: MusicQueue.Kind) = MusicQueue.Entry(k, id, kind)
         q.restoreState(listOf(e(0, "a", MusicQueue.Kind.LIST), e(1, "x", MusicQueue.Kind.QUEUED), e(2, "b", MusicQueue.Kind.QUEUED), e(3, "c", MusicQueue.Kind.LIST)), current = 2, shuffled = false, originalKeys = null)
         assertEquals(listOf("a", "b", "x", "c"), ids(q))
         assertEquals("b", current(q))
-        assertEquals(listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.LIST, MusicQueue.Kind.QUEUED, MusicQueue.Kind.LIST), q.entries.map { it.kind })
+        assertEquals(listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.ONCE, MusicQueue.Kind.QUEUED, MusicQueue.Kind.LIST), q.entries.map { it.kind })
     }
 
     @Test
