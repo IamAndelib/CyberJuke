@@ -1035,6 +1035,17 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // Offline, a song ending moves on to the next saved one, past those that aren't (OfflineNext). That
+            // seek's own transition does the rest, the queue's too: a queued song skipped stays queued (QB4).
+            val p = player
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && p != null && !AudioCache.online &&
+                JukeUris.audioIdOf(mediaItem) !in AudioCache.savedLiked && !JukeUris.isLocal(mediaItem)
+            ) {
+                p.offlineNext()?.let {
+                    p.seekToDefaultPosition(it)
+                    return
+                }
+            }
             queue.onTransition()
             // Not in repeat all's loop: it would lose its songs lap after lap.
             // An endless queue keeps at most that many played songs of any kind.
@@ -1063,13 +1074,6 @@ class PlaybackService : MediaSessionService() {
             // Moved on gaplessly, already playing: no READY comes for this one.
             if (player?.playbackState == Player.STATE_READY) lastReadyId = mediaItem?.mediaId
             failureSpot.clear()
-            // Offline, a song ending moves on to the next saved one, past those that aren't (OfflineNext).
-            val p = player
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && p != null && !AudioCache.online &&
-                JukeUris.audioIdOf(mediaItem) !in AudioCache.savedLiked && !JukeUris.isLocal(mediaItem)
-            ) {
-                p.offlineNext()?.let { p.seekToDefaultPosition(it) }
-            }
             StreamResolver.releaseFormats()
             governQuality(mediaItem)
             schedulePrefetch()
