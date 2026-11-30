@@ -1,5 +1,5 @@
 import { AUTH_USER, AUTH_USER_B, BANNED_POST, expect, MEMBERS_POSTS, test } from '../fixtures';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary } from '../helpers';
 
 /** Optional "Sign in with Cyberspace": members-only posts, errors, token refresh, sign-out. */
@@ -344,6 +344,45 @@ test.describe('a token Firestore rejects', () => {
     expect(backend.calls.refresh).toBe(1);
     expect(backend.tokens[0]).toBe('Bearer fake-id-1');
     expect(backend.tokens).toContain('Bearer fake-id-2');
+  });
+});
+
+test.describe('a login the server no longer takes', () => {
+  test.use({ backendOptions: { rejectFirstToken: true } });
+  const REFRESH = /^https:\/\/securetoken\.googleapis\.com\//;
+
+  /** Signed in, then the first token and its refresh are refused: the login has expired (or was revoked). */
+  async function expire(page: Page) {
+    await start(page);
+    await page.route(REFRESH, (route: Route) => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'TOKEN_EXPIRED' } }) }));
+    await signIn(page);
+    await expect(page.getByTestId('signed-in')).toBeVisible();
+    await page.getByTestId('tab-home').click();
+    await expect(page.getByTestId('toast')).toContainText('Your Cyberspace login expired');
+    await openSettings(page);
+    await expect(page.getByTestId('login-expired')).toHaveText('Your Cyberspace login expired. Sign in again to see members-only tracks. [Dismiss]');
+  }
+
+  test('Settings → Account says so, also after leaving Settings, until signing in again', async ({ page }) => {
+    await expire(page);
+    const line = page.getByTestId('login-expired');
+    await page.getByTestId('settings-back').click();
+    await expect(page.getByTestId('screen-settings')).toHaveCount(0);
+    await openSettings(page);
+    await expect(line).toBeVisible();
+    await page.unroute(REFRESH);
+    await signIn(page);
+    await expect(page.getByTestId('signed-in')).toBeVisible();
+    await expect(line).toHaveCount(0);
+  });
+
+  test('Settings → Account says so until Dismiss', async ({ page }) => {
+    await expire(page);
+    const dismiss = page.getByTestId('login-expired-dismiss');
+    expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await dismiss.click();
+    await expect(page.getByTestId('login-expired')).toHaveCount(0);
+    await expect(page.getByTestId('signin-open')).toBeFocused();
   });
 });
 

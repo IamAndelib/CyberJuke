@@ -7,6 +7,7 @@
  * signed in, genre pages read the catalog (exact genre match), since the members query
  * has no genre filter.
  */
+import { signal } from '@preact/signals';
 import { auth } from '../data/auth';
 import { source } from '../data';
 import { FirestoreError } from '../data/firestore';
@@ -41,6 +42,13 @@ async function resetForSignIn(): Promise<void> {
   feeds.deletePrefix(...JUKEBOX_FEED_PREFIXES);
   freshness.reset();
   await catalog.reset();
+}
+
+/** The login expired (the server refused it): Settings → Account says so until a sign-in or Dismiss. */
+export const loginExpired = signal(false);
+
+export function dismissLoginExpired(): void {
+  loginExpired.value = false;
 }
 
 let started = false;
@@ -81,6 +89,7 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
       if (signedInAs) afterRead(() => returnMembersOnly(signedInAs));
     }
     void resetForSignIn();
+    loginExpired.value = reason === 'expired';
     if (reason === 'expired') {
       const text = 'Your Cyberspace login expired. Sign in again in Settings.';
       // Its button opens Settings (top right of Home; the app hands in how).

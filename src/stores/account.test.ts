@@ -73,6 +73,23 @@ describe('startAccount', () => {
     expect(openSettings).toHaveBeenCalledOnce();
   });
 
+  it('an expired login is kept for Settings → Account until a sign-in or Dismiss', async () => {
+    const { startAccount, loginExpired, dismissLoginExpired } = await import('./account');
+    startAccount(Promise.resolve());
+    expect(loginExpired.value).toBe(false);
+    fakeAuth.emit(false, 'expired');
+    expect(loginExpired.value).toBe(true);
+    fakeAuth.emit(true, 'signIn');
+    expect(loginExpired.value).toBe(false);
+    fakeAuth.emit(false, 'expired');
+    dismissLoginExpired();
+    expect(loginExpired.value).toBe(false);
+    // A plain sign-out isn't an expiry.
+    fakeAuth.emit(true, 'signIn');
+    fakeAuth.emit(false, 'signOut');
+    expect(loginExpired.value).toBe(false);
+  });
+
   it('signed out at startup: members-only tracks are dropped once the lists are read', async () => {
     fakeAuth.uid = null;
     const { startAccount } = await import('./account');

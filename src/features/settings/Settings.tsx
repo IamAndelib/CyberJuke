@@ -20,6 +20,7 @@ import { player } from '../../player';
 import { clearListeningCache } from '../../player/listeningCache';
 import { block, netStatusText } from '../../stores/block';
 import { AuthError, SIGN_UP_URL, auth, authErrorText } from '../../data/auth';
+import { dismissLoginExpired, loginExpired } from '../../stores/account';
 import { RELEASES_URL, REPO_URL } from '../../data/model';
 import { toast } from '../../stores/toast';
 import { app, checkFailed, checkForUpdates, checking, installUnknown, lastCheck, updateAvailable } from '../../stores/updates';
@@ -447,11 +448,30 @@ function SignInButton() {
   );
 }
 
+/** Signed out because the login expired: said here until a sign-in or Dismiss (the toast is easy to miss). */
+function LoginExpired() {
+  if (!loginExpired.value) return null;
+  const dismiss = () => {
+    dismissLoginExpired();
+    // Focus stays in the card, on what to do next.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="signin-open"], #signin-email')?.focus());
+  };
+  return (
+    <p class="setting-desc login-expired" role="status" data-testid="login-expired">
+      Your Cyberspace login expired. Sign in again to see members-only tracks.{' '}
+      <button class="link-btn" onClick={dismiss} data-testid="login-expired-dismiss">
+        [Dismiss]
+      </button>
+    </p>
+  );
+}
+
 function Account() {
   const st = auth.state.value;
   return (
     <section class="card" data-testid="account">
       <h2 class="card-title">Account</h2>
+      <LoginExpired />
       {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : signInOpen.value ? <SignInForm /> : <SignInButton />}
     </section>
   );

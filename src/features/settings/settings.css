@@ -253,6 +253,10 @@
   line-height: 1.4;
   color: var(--color-accent);
 }
+.login-expired {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
 .signin-open,
 .signin-submit {
   width: 100%;

@@ -50,6 +50,7 @@
 - **Settings → Network → IPv4** explains itself plainly: "If tracks often fail to play, try Always."
 - Signed out, **Settings → Account** shows one button, **Sign in to Cyberspace (optional)**, instead of the whole form; it opens the email and password fields in place.
 - A message with a button, such as **Undo** or **Settings**, stays while you scroll or tap elsewhere, so you can look for what changed and still undo it. It goes when its time is up, when another message comes, or when you use its button. Messages without a button still go as soon as you touch the screen.
+- When your Cyberspace login expires, **Settings → Account** says so ("Your Cyberspace login expired. Sign in again to see members-only tracks.") until you sign in again or tap **[Dismiss]**, so it isn't missed with the message.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
