@@ -577,10 +577,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             if (to >= 0) p.seekTo(to)
         }
 
-        /** Offline, the next saved song after the playing one (Player.offlineNext); null online or with none. */
+        /** Offline, the next saved song after the playing one, past played queued ones (Player.offlineNext); null online or with none. */
         fun offlineNext(): Int? {
             val off = unsaved ?: return null
-            return OfflineNext.target(player.current, player.count, player::nextOf) { player.ids[it] !in off }
+            return OfflineNext.target(player.current, player.count, player::nextOf) { player.ids[it] !in off && player.kinds[it] != MusicQueue.Kind.ONCE }
         }
 
         /** PlaybackService.SessionPlayer.nextSaved: offline, Next goes on to the next saved song. */

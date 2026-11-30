@@ -35,7 +35,8 @@ internal object OfflineNext {
 /**
  * Offline, the item a move forward from [from] goes to: the next liked song saved whole
  * ([AudioCache.savedLiked]), in play order, where Repeat one is as off (as Next). Null online,
- * or when no saved song is ahead: then the move is the player's own.
+ * or when no saved song is ahead: then the move is the player's own. A queued song that played
+ * ([QueueCommands.EXTRA_ONCE]) is passed over: through repeat all's wrap it would play again (QB4).
  */
 internal fun Player.offlineNext(from: Int = currentMediaItemIndex): Int? {
     val t = currentTimeline
@@ -46,7 +47,7 @@ internal fun Player.offlineNext(from: Int = currentMediaItemIndex): Int? {
         from,
         mediaItemCount,
         { t.getNextWindowIndex(it, mode, shuffleModeEnabled) },
-        { savedAt(it, saved) },
+        { savedAt(it, saved) && getMediaItemAt(it).mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) != true },
     )
 }
 

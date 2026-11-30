@@ -140,6 +140,21 @@ class QueueOpsTest {
     }
 
     @Test
+    fun offlineNextThroughTheRepeatAllWrapSkipsASavedPlayedQueuedSong() {
+        // a x b c, x queued and played, saved; a isn't: Next from c goes past a and x to b, so x doesn't play again (QB4).
+        val r = rig(listOf("a", "b", "c"))
+        r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
+        r.queue.addToQueue(listOf("x")) // a x b c
+        repeat(3) { r.player.next() }
+        assertEquals("c", r.playing)
+        r.unsaved = setOf("a")
+        assertTrue(r.nextSaved())
+        assertEquals("b", r.playing)
+        assertEquals(listOf("a", "x", "b", "c"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
     fun removingThePlayingSongWhenItIsTheLastPlaysTheOneBefore() {
         // J2, nothing after it (Autoplay off): Media3 ends on the first item when the playing last one goes; the one before plays.
         val r = rig(listOf("a", "b"), start = 1)
