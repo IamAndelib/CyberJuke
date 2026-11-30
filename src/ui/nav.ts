@@ -133,6 +133,9 @@ export const addToPlaylistFor = signal<Track | null>(null);
 /** The playlist whose ⋯ sheet (Edit songs, Rename, Delete) is open. */
 export const playlistMenuFor = signal<string | null>(null);
 
+/** The playlist whose songs are being edited (↑ ↓ ✕), if any: Back ends that before leaving its page. */
+export const playlistEditing = signal<string | null>(null);
+
 /**
  * The media notification was tapped: Now Playing, over whatever was open (menus and sheets
  * close). At a cold start the player's state comes a moment after the page, so it opens once
@@ -453,7 +456,7 @@ export const canGoBack = computed(
 );
 
 /**
- * Close the topmost thing: a sheet, then lyrics, then Now Playing, then the page on top
+ * Close the topmost thing: a sheet, then lyrics, then Now Playing, then a playlist's editing, then the page on top
  * of the current tab, then Settings (to where it was opened). With `switchTab` (Android back), a tab's
  * root other than Home goes back to Home. Returns false when there is nothing left to close.
  */
@@ -485,6 +488,11 @@ export function goBack(switchTab = true): boolean {
   if (nowPlayingOpen.value) {
     if (lyricsOpen.value) lyricsOpen.value = false;
     else nowPlayingOpen.value = false;
+    return true;
+  }
+  const top = topEntry.value?.page;
+  if (top?.kind === 'userPlaylist' && top.id === playlistEditing.value) {
+    playlistEditing.value = null;
     return true;
   }
   if (popPage()) return true;

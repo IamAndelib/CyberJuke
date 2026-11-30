@@ -1,4 +1,3 @@
-import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import { deletePlaylist, moveInPlaylist, playlistShown, renamePlaylist, restorePlaylist } from '../../stores/playlists';
@@ -12,13 +11,10 @@ import { Mosaic } from '../../ui/components/Mosaic';
 import { Screen } from '../../ui/components/Screen';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { Icon } from '../../ui/icons';
-import { askConfirm, askName, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
 import { list } from '../../ui/playAll';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { plural } from '../../core/text';
-
-/** The playlist whose songs are being edited (↑ ↓ ✕), if any. */
-const editing = signal<string | null>(null);
 
 /** A song's row while editing: its art and names, then ↑ ↓ ✕ (Up next's buttons). */
 function EditRow({ id, track, first, last }: { id: string; track: Track; first: boolean; last: boolean }) {

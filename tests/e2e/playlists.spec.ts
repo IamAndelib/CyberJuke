@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -176,6 +176,19 @@ test.describe('a playlist', () => {
     await expect(page.locator('[data-testid="pl-edit-row"].moved')).toHaveCount(1);
     await expect(rows.nth(1)).toHaveClass(/\bmoved\b/);
     await expect(page.locator('[data-testid="pl-edit-row"].moved')).toHaveCount(0, { timeout: 3000 });
+  });
+
+  test('Android back while editing ends the editing first, then leaves the playlist', async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-edit').click();
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(3);
+    await androidBack(page);
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
+    await expect(page.getByTestId('pl-more')).toBeVisible();
+    await expect(page.getByTestId('screen-playlist')).toBeVisible();
+    await androidBack(page);
+    await expect(page.getByTestId('screen-library')).toBeVisible();
   });
 
   test('Here searches the playlist; an empty one says how to add songs', async ({ page }) => {
