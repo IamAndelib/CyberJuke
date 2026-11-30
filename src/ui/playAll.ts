@@ -19,6 +19,16 @@ export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<
 }
 
 /**
+ * A found song (row `i` of `rows`, Here search's hits) plays `all`, the list it was found in,
+ * from that song. One that has just left that list plays the hits from it, never the list from
+ * its first song.
+ */
+export function playWithin(all: Track[], rows: Track[], i: number, ctx: PlayContext): Promise<void> {
+  const at = all.findIndex((t) => t.id === rows[i]?.id);
+  return at < 0 ? playFrom(rows, i, ctx) : playFrom(all, at, ctx);
+}
+
+/**
  * P3, the Play and Shuffle buttons (and a station's round, Home's Shuffle): the whole list. Play plays in order (a new queue starts unshuffled, S1);
  * Shuffle starts shuffled from a random track (SH1), in the same one call. Offline only the
  * list's saved songs play; with none, neither changes anything.

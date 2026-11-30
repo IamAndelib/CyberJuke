@@ -6,7 +6,7 @@ import { mark } from '../../core/marks';
 import type { Paged } from '../usePaged';
 import { useChunks } from '../useChunks';
 import { Icon } from '../icons';
-import { playAll, playFrom } from '../playAll';
+import { playAll, playFrom, playWithin } from '../playAll';
 import type { PlayContext } from '../../player';
 import { SkeletonRows, TrackRow } from './TrackRow';
 import { OfflineState } from './OfflineGate';
@@ -36,11 +36,8 @@ function useRowPlayer(tracks: Track[], ctx: PlayContext, how: RowPlay = {}): (i:
   return useCallback((i: number) => {
     const { tracks: rows, ctx: c, how: h } = latest.current;
     if (h.play) h.play(rows[i]);
-    else if (h.within) {
-      const all = h.within();
-      const id = rows[i]?.id;
-      void playFrom(all, Math.max(0, all.findIndex((t) => t.id === id)), c);
-    } else void playFrom(h.queue ? h.queue() : rows, i, c);
+    else if (h.within) void playWithin(h.within(), rows, i, c);
+    else void playFrom(h.queue ? h.queue() : rows, i, c);
   }, []);
 }
 
