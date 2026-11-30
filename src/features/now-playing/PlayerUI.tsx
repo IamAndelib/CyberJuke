@@ -836,13 +836,18 @@ export function TrackMenu() {
         ? held
         : undefined
       : rest.find((u) => u.index === held.index && u.track.id === held.track.id);
+  // A song waiting under Queued by you, by its id (every menu but the playing song's): only Remove
+  // from queue, never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
+  // It removes the row held, else the first waiting copy.
+  const waiting = held?.playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
+  const removable = row && (waiting || rest.length > 0 || currentIndex.value > 0) ? row : waiting;
+  // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu
+  // closes rather than turn Remove into Add under a finger, as a held row's menu does.
+  const opened = useRef<{ t: Track | null; waiting: boolean }>({ t: null, waiting: false });
+  if (opened.current.t !== open) opened.current = { t: open, waiting: !!waiting };
   useEffect(() => {
-    if (open && held && !row) close();
+    if (open && ((held && !row) || (opened.current.waiting && !waiting))) close();
   });
-  // A song waiting under Queued by you (the row held there, or from anywhere else its first copy):
-  // Remove from queue in place of Add to queue, which would leave it where it is (QB2).
-  const waiting = held ? sec.queued.find((u) => u === row) : sec.queued.find((u) => u.track.id === t?.id);
-  const removable = waiting ?? (row && (rest.length > 0 || currentIndex.value > 0) ? row : undefined);
   const add = () => {
     if (t) queueTrack(t);
     close();

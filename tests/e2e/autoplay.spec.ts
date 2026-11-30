@@ -963,6 +963,50 @@ test("Home's ⋯ on a song waiting under Queued by you offers Remove from queue 
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
 });
 
+test('a list row whose song also waits under Queued by you offers only Remove from queue, and it removes that row', async ({ page }) => {
+  // A Home song plays; a genre song is queued, then the genre starts: it waits under Queued by you, and is in the list too (D20).
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await page.getByTestId('tab-genres').click();
+  await page.getByTestId('genre-tile').nth(5).click();
+  await expect(visible(page, 'track-row').nth(5)).toBeVisible();
+  await queueRow(page, 5);
+  const id = (await queueState(page)).queued[0].id;
+  await visible(page, 'genre-play-all').click();
+  await openNowPlaying(page);
+  const listRow = page.locator(`[data-testid="upnext-row"][data-section="list"][data-track-id="${id}"]`);
+  const queuedRow = page.locator(`[data-testid="upnext-row"][data-section="queued"][data-track-id="${id}"]`);
+  await expect(listRow).toHaveCount(1);
+  await expect(queuedRow).toHaveCount(1);
+  await listRow.scrollIntoViewIfNeeded();
+  const b = (await listRow.locator('.row-main').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
+  await menu.getByTestId('menu-remove-queue').click();
+  await expect(listRow).toHaveCount(0);
+  await expect(queuedRow).toHaveCount(1);
+});
+
+test("a ⋯ menu opened for a song waiting under Queued by you closes when that song starts playing, rather than turn into Add to queue", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await queueRow(page, 3);
+  const menu = page.getByTestId('track-menu');
+  await visible(page, 'track-more').nth(3).click();
+  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
+  // The playing song ends: the queued one plays, and leaves Queued by you.
+  await fakeYt(page, 'end');
+  await expect.poll(async () => (await queueState(page)).queued).toEqual([]);
+  await expect(menu).toBeHidden();
+});
+
 /** Focus is on Now Playing (TalkBack keeps its place), not on a menu or back at the top of the page. */
 const focusInNowPlaying = (page: Page) =>
   page.evaluate(() => {
