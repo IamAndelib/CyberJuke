@@ -128,9 +128,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      * (it plays once) stays among the played ones, at their top (D24), and the queued ones are right after it, in their
      * order, in both lists. Repeat all's wrap starts Played over ([wrapped], see [wraps]), and while the last song plays
      * its next is the first: the player loads it ahead, so the played queued ones at the top go then. The adapter calls
-     * it when the player moved on by itself.
+     * it when the player moved on by itself. [kept] is the run to keep after the current one, if it was taken before a
+     * move (J3).
      */
-    fun keepQueuedNext(wrapped: Boolean = false) {
+    fun keepQueuedNext(wrapped: Boolean = false, kept: Set<Long>? = null) {
         var cur = current ?: return
         if (cur.queued) {
             cur = cur.copy(kind = Kind.ONCE)
@@ -138,7 +139,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         }
         // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
         // through as they played; any other ahead goes to the top of Played.
-        val run = queuedRun()
+        val run = kept ?: queuedRun()
         tuck(cur, entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE && it.key !in run })
         val gone = when {
             wrapped -> entries.filter { it.kind == Kind.ONCE && it.key != cur.key }
@@ -268,9 +269,11 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         val (before, listed) = entries to original
         val e = entries.getOrNull(from)
         val played = from < currentIndex
+        // Taken before the move, so a song moved into the run lands after it (J3), not cutting it short (D24).
+        val run = queuedRun()
         reorder(from, to)
         if (e?.kind == Kind.ONCE && played && entries.at(e) > currentIndex) retag(e.copy(kind = Kind.QUEUED))
-        keepQueuedNext()
+        keepQueuedNext(kept = run)
         if (entries == before) {
             entries = before
             original = listed

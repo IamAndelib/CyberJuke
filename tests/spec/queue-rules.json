@@ -1112,6 +1112,28 @@
         { "op": "undo" },
         { "op": "expect", "current": "a", "entries": ["X", "Y", "Z", "a", "Q", "b"], "history": ["X", "Y", "Z"], "queuedIds": ["Q"], "original": ["X", "Y", "Z", "a", "Q", "b"] }
       ]
+    },
+    {
+      "name": "QB4, J3: back on a played queued song, a list song moved into the run after it lands right after the run",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y", "Z"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "addToQueue", "ids": ["Q"] },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "prev", "positionMs": 0 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Z", "Q", "b", "c"], "queuedIds": ["Q"] },
+        { "op": "move", "from": 6, "to": 3 },
+        { "op": "expect", "current": "X", "entries": ["a", "X", "Y", "Z", "Q", "c", "b"], "queuedIds": ["Q"], "original": ["a", "X", "Y", "Z", "Q", "c", "b"] },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "next" },
+        { "op": "expect", "current": "c", "history": ["a", "X", "Y", "Z", "Q"], "upNext": ["b"] }
+      ]
     }
   ]
 }

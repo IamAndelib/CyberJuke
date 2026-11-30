@@ -175,15 +175,16 @@ export class MusicQueue<T extends { id: string }> {
    * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played
    * (it plays once) stays among the played ones, at their top (D24), and the queued ones are right after it, in their
    * order, in both lists. Repeat all's wrap starts Played over (`wrapped`), and while the last song plays its next is
-   * the first: the player loads it ahead, so the played queued ones at the top go then.
+   * the first: the player loads it ahead, so the played queued ones at the top go then. `kept` is the run to keep
+   * after the current one, if it was taken before a move (J3).
    */
-  private keepQueuedNext(wrapped = false): void {
+  private keepQueuedNext(wrapped = false, kept?: Entry<T>[]): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
     // D24: back on a played queued song, the played queued ones in the run right after it stay, to go forward
     // through as they played; any other ahead goes to the top of Played.
-    const run = this.queuedRun();
+    const run = kept ?? this.queuedRun();
     this.tuck(this.entries.slice(this.i + 1).filter((e) => e.kind === 'once' && !run.includes(e)));
     const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
     if (this.drop(wrapped ? this.entries.filter((e) => e.kind === 'once' && e !== current) : this.entries.slice(0, top))) return;
@@ -291,9 +292,11 @@ export class MusicQueue<T extends { id: string }> {
     const [entries, original] = [this.entries, this.original];
     const e = this.entries[from];
     const played = from < this.i;
+    // Taken before the move, so a song moved into the run lands after it (J3), not cutting it short (D24).
+    const run = this.queuedRun();
     this.reorder(from, to);
     if (e?.kind === 'once' && played && this.entries.indexOf(e) > this.i) e.kind = 'queued';
-    this.keepQueuedNext();
+    this.keepQueuedNext(false, run);
     if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
     return this.entries !== entries;
   }
