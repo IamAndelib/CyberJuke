@@ -399,6 +399,96 @@ test('a long title scrolls in the mini player and Now Playing; short ones and re
   expect(await mini.locator('.marquee').evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
 });
 
+/** Now Playing scrolled to the bottom of Up next, or back to the top. */
+const scrollNp = (page: Page, to: 'bottom' | 'top') => page.locator('.np-scroll').evaluate((el, end) => el.scrollTo(0, end === 'bottom' ? el.scrollHeight : 0), to);
+
+/** Plays the first Home row with a title too long for the players (loading pages until one shows); returns the row. */
+async function playLong(page: Page): Promise<Locator> {
+  const long = page.getByTestId('track-row').filter({ hasText: '(Official Video)' }).first();
+  await expect
+    .poll(async () => {
+      if (await long.count()) return true;
+      await scrollTo(page, 'screen-home', 1e6);
+      return false;
+    })
+    .toBe(true);
+  await long.getByTestId('track-play').click();
+  return long;
+}
+
+test('Now Playing\u2019s header stays pinned; with the title scrolled under it, it reads "<title> · <artist>", and back up "Playing from …"', async ({ page }) => {
+  await start(page);
+  const row = page.getByTestId('track-row').first();
+  const title = (await row.getByTestId('track-title').textContent())!.trim();
+  const artist = (await row.locator('.row-artist').textContent())!.trim();
+  await row.getByTestId('track-play').click();
+  await openNowPlaying(page);
+  const from = page.getByTestId('np-from');
+  await expect(from).toHaveText(/^Playing from /);
+  const playingFrom = (await from.textContent())!.trim();
+  await expect(page.getByTestId('upnext-row').nth(10)).toBeVisible();
+  await scrollNp(page, 'bottom');
+  await expect(page.getByTestId('np-title')).not.toBeInViewport();
+  // Pinned at the top, under the status bar's inset, above the rows.
+  const head = page.locator('.np-head');
+  await expect(head).toBeInViewport({ ratio: 1 });
+  expect((await head.boundingBox())!.y).toBeLessThan(60);
+  expect(await page.evaluate(() => {
+    const h = document.querySelector('.np-head')!.getBoundingClientRect();
+    return document.elementFromPoint(h.x + h.width / 2, h.y + h.height / 2)?.closest('.np-head') != null;
+  })).toBe(true);
+  await expect(from).toHaveText(`${title} · ${artist}`);
+  await expect(page.getByTestId('np-close')).toBeInViewport();
+  await scrollNp(page, 'top');
+  await expect(from).toHaveText(playingFrom);
+});
+
+test('the pinned header\u2019s "<title> · <artist>" scrolls like a ticker only when it doesn\u2019t fit', async ({ page }) => {
+  // A small phone: a long video title and its artist don't fit the header.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await start(page);
+  const long = await playLong(page);
+  const longLine = `${(await long.getByTestId('track-title').textContent())!.trim()} · ${(await long.locator('.row-artist').textContent())!.trim()}`;
+  await openNowPlaying(page);
+  const from = page.getByTestId('np-from');
+  await expect(page.getByTestId('upnext-row').nth(10)).toBeVisible();
+  await scrollNp(page, 'bottom');
+  await expect(from).toHaveText(longLine);
+  await expect(from.locator('.marquee')).toHaveClass(/\brun\b/);
+  // Screen readers get the text once: the loop's copy isn't in the DOM's text.
+  await expect(from.locator('.marquee-text')).toHaveText((await from.locator('.marquee-text').getAttribute('data-text'))!);
+  await scrollNp(page, 'top');
+  await page.getByTestId('np-close').click();
+
+  // A short title and artist fit: no ticker.
+  const titles = await page.getByTestId('track-title').allTextContents();
+  const i = titles.reduce((best, t, j) => (t.trim().length < titles[best].trim().length ? j : best), 0);
+  await page.getByTestId('track-play').nth(i).click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('upnext-row').nth(10)).toBeVisible();
+  await scrollNp(page, 'bottom');
+  await expect(from).toHaveText(new RegExp(`^${titles[i].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `));
+  await nextFrame(page);
+  await expect(from.locator('.marquee')).not.toHaveClass(/\brun\b/);
+});
+
+test('with reduced motion, the pinned header\u2019s long "<title> · <artist>" holds still on one line, cut with "…"', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page);
+  const long = await playLong(page);
+  const longLine = `${(await long.getByTestId('track-title').textContent())!.trim()} · ${(await long.locator('.row-artist').textContent())!.trim()}`;
+  await openNowPlaying(page);
+  const from = page.getByTestId('np-from');
+  await expect(page.getByTestId('upnext-row').nth(10)).toBeVisible();
+  await scrollNp(page, 'bottom');
+  await expect(from).toHaveText(longLine);
+  await nextFrame(page);
+  await expect(from.locator('.marquee')).not.toHaveClass(/\brun\b/);
+  expect(await from.locator('.marquee-text').evaluate((el) => el.getAnimations().length)).toBe(0);
+  expect(await from.locator('.marquee').evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace])).toEqual(['ellipsis', 'nowrap']);
+});
+
 test('swipe up on the mini player opens Now Playing; sideways does nothing', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();

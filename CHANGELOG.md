@@ -9,6 +9,7 @@
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its songs.
 - A song waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
+- Now Playing's header (✕, "Now playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the song's title has scrolled under it, the header names the song ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 
 ### Changed

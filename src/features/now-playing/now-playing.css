@@ -59,10 +59,10 @@
   content: attr(data-text);
   padding-left: var(--marquee-gap);
 }
-/* Animations off, the marquee stays still: Now Playing's title, artist and source wrap to two
-   lines instead of hiding the rest behind "…". The mini player stays one line. */
+/* Animations off, the marquee stays still: Now Playing's title and artist wrap to two lines
+   instead of hiding the rest behind "…". The mini player and the pinned header's line stay one line. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.np-title, .np-artist, .np-from) .marquee {
+  :is(.np-title, .np-artist) .marquee {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -188,10 +188,31 @@
   bottom: calc(18px + var(--safe-bottom));
 }
 .np-head {
+  /* Pinned while the sheet scrolls, over the rows. */
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 8px 6px;
+  background: var(--color-bg);
+}
+/* Pinned over the rows: the top bar's line under it, drawn as a shadow so the header's height never changes. */
+.np-head.over {
+  box-shadow: 0 var(--border-w) 0 var(--color-border);
+}
+/* Above the pinned header, the status bar's inset: rows scrolling up pass under it, not through it. */
+.np::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--color-bg);
+  z-index: 3;
+  pointer-events: none;
 }
 .np-head-title {
   flex: 1;
@@ -209,6 +230,8 @@
 .np-from {
   font-size: 12px;
   color: var(--color-fg-dim);
+  /* A line even when empty: the header never changes height as its line changes. */
+  min-height: 1lh;
 }
 /* Offline: the offline line (ui/ui.css) as a bar across the top, like the app's own
    (app/shell.css .offline-banner), which the sheet covers. */

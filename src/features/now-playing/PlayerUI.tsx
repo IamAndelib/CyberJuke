@@ -736,12 +736,39 @@ function NpControls() {
  * Under "Now playing": where the music comes from (P8), "Playing from Home · Latest", or just
  * "Autoplay" for a suggestion (U3). No count of songs: inserts and suggestions make "3 of 50" meaningless.
  */
+/**
+ * The pinned header's subtitle: where the music comes from, or once the song's title has scrolled
+ * under the header, the song ("<Title> · <Artist>"), so the header always says what plays. It
+ * changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
+ */
 function NpFrom() {
   const ctx = playContext.value;
   const auto = currentAuto.value;
-  const from = auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
+  const t = currentTrack.value;
+  const el = useRef<HTMLSpanElement>(null);
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    const root = el.current?.closest<HTMLElement>('.np-scroll');
+    const head = el.current?.closest<HTMLElement>('.np-head');
+    const title = root?.querySelector('.np-title');
+    if (!root || !head || !title) return;
+    // Hidden once it is above the header's bottom edge (the view starts under the status bar's inset).
+    const top = (parseFloat(getComputedStyle(root).paddingTop) || 0) + head.offsetHeight;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hidden = !entries[entries.length - 1].isIntersecting;
+        setUnder(hidden);
+        // Over the rows now: a line under the header, as the app's top bar has.
+        head.classList.toggle('over', hidden);
+      },
+      { root, rootMargin: `${-top}px 0px 100000px 0px` },
+    );
+    io.observe(title);
+    return () => io.disconnect();
+  }, []);
+  const from = under && t ? `${t.title} · ${t.artist}` : auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
   return (
-    <span class="np-from" data-testid="np-from">
+    <span class="np-from" ref={el} data-testid="np-from">
       <Marquee text={from} />
     </span>
   );
