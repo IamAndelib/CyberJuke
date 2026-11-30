@@ -210,8 +210,8 @@ export const TrackRow = memo(function TrackRow({
             {local && !inLocal && <span class="tag" data-testid="local-tag">On phone</span>}
             {album && <span class="by">{album}</span>}
             {track.membersOnly && <MembersTag />}
-            {track.genre && !hideGenre && <span class="tag">{track.genre}</span>}
-            {track.by && <span class="by">posted by @{track.by}</span>}
+            {track.genre && !hideGenre && <span class="tag genre">{track.genre}</span>}
+            {track.by && <span class="by poster">posted by @{track.by}</span>}
           </div>
         </div>
       </button>

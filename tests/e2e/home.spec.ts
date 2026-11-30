@@ -281,3 +281,17 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await page.getByTestId('chip-all').click();
   await expect(hero).toContainText('Shuffle the Jukebox');
 });
+
+for (const width of [360, 412]) {
+  test(`at ${width} px a row's "posted by @name" shows whole: the genre tag gives way first`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await start(page);
+    const cut = await page.getByTestId('screen-home').locator('.row-meta .poster').evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+    );
+    const posters = await page.getByTestId('screen-home').locator('.row-meta .poster').count();
+    expect(posters).toBeGreaterThan(5);
+    expect(cut).toEqual([]);
+  });
+}
+

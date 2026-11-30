@@ -26,7 +26,7 @@
 - **Save queue as playlist** saves the whole queue, in play order, not only the 100 or so songs Up next shows.
 - Library's subtitle reads "Your music": it holds your playlists and Jukebox songs, not only what's on the phone.
 - Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
-- A song's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist.
+- A song's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist. On a narrow phone the genre tag is shortened first, so the name shows whole.
 - A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit songs**, a pencil for **Rename** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.

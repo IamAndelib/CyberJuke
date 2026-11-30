@@ -288,6 +288,11 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+/* Short of room, the genre tag gives way and the poster's name stays whole (cut only past a full line). */
+.row-meta .poster {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 .row-more {
   color: var(--color-fg-dim);
 }
