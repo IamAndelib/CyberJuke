@@ -708,6 +708,36 @@ test('the queue shows the whole list: what played folds under [+] Played, the pl
   await expect(page.getByTestId('upnext-played-fold')).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('a suggestion added with Add to queue or Play next joins the list (Q1, Q2)', async ({ page }) => {
+  await playAlbum(page);
+  const q = await withAutoplay(page, 5);
+  const menu = page.getByTestId('track-menu');
+  const cdp = await page.context().newCDPSession(page);
+  const hold = async (row: Locator) => {
+    await row.scrollIntoViewIfNeeded();
+    const b = (await row.locator('.row-main').boundingBox())!;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+    await expect(menu).toBeVisible();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const row = (id: string) => page.locator(`[data-testid="up-next"] ol > li[data-track-id="${id}"]`);
+  const rows = page.getByTestId('upnext-row');
+  // Add to queue: the list's last song now, right before the first suggestion.
+  await hold(row(q.autoplay[1].id));
+  await menu.getByTestId('menu-add-queue').click();
+  await expect(menu).toBeHidden();
+  await expect(row(q.autoplay[1].id)).toHaveAttribute('data-section', 'list');
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').last()).toHaveAttribute('data-track-id', q.autoplay[1].id);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first()).toHaveAttribute('data-track-id', q.autoplay[0].id);
+  // Play next: right after the playing song, a list song too.
+  await hold(row(q.autoplay[2].id));
+  await menu.getByTestId('menu-play-next').click();
+  await expect(menu).toBeHidden();
+  await expect(rows.first()).toHaveAttribute('data-track-id', q.autoplay[2].id);
+  await expect(rows.first()).toHaveAttribute('data-section', 'list');
+  await cdp.detach();
+});
+
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
   const titles = await playAlbum(page);
   const title = page.getByTestId('np-title');
