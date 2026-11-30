@@ -355,6 +355,11 @@ export interface SearchContext {
   /** Releases whose titles Here also matches, shown as a cover row above the tracks. */
   albums?: Source<AlbumRef[]>;
   /**
+   * A scope made of several lists (Library, Signal Radio): a found song plays from the list it
+   * comes from, as a tap there does. Without it, a found song plays `tracks` from that song.
+   */
+  play?: (track: Track) => void;
+  /**
    * Genres or artists to find by name (the Genres and Artists tabs): Here then lists
    * these instead of tracks, and a tap opens the genre or artist page.
    */
@@ -434,6 +439,7 @@ export function useSearchContext(ctx: SearchContext | null): void {
       loading: () => (latest.current?.loading ? read(latest.current.loading) : false),
       albums: () => (latest.current?.albums ? read(latest.current.albums) : []),
       ...(latest.current?.places ? { places: () => (latest.current?.places ? read(latest.current.places) : []) } : {}),
+      ...(latest.current?.play ? { play: (t: Track) => latest.current?.play?.(t) } : {}),
     };
     contexts.value = { ...contexts.value, [key]: mine };
     return () => {

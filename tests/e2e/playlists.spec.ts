@@ -225,6 +225,30 @@ test.describe('Search in Library', () => {
   });
 });
 
+test.describe('a song found with Search in Library', () => {
+  test('plays the first list that holds it, from that song: Liked, else a playlist', async ({ page }) => {
+    await seedStorage(page, { ...seeded([NIGHT, EMPTY]), 'CapacitorStorage.liked': [tr(2), tr(1)] });
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    // Song 1 is liked (and in Night drive): Liked plays, from it.
+    await page.getByTestId('search-input').fill('Song 1');
+    await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 1', { exact: true }).click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-title')).toHaveText('Song 1');
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Liked');
+    await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText([]);
+    await page.keyboard.press('Escape');
+    // Song 3 is only in Night drive: the playlist plays, from it. (A click first: it waits until Search takes input again.)
+    await page.getByTestId('search-input').click();
+    await page.getByTestId('search-input').fill('Song 3');
+    await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 3', { exact: true }).click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-title')).toHaveText('Song 3');
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Night drive');
+  });
+});
+
 test.describe('adding songs', () => {
   test('with no playlists, ≡+ opens New playlist with the song; you stay in Now Playing, and Undo takes the song out but keeps the playlist', async ({ page }) => {
     await start(page);

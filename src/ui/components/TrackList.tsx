@@ -15,22 +15,32 @@ import { online } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 
 
+/** What a row tap plays, besides the rows themselves (useRowPlayer). */
+interface RowPlay {
+  /** P2: a feed's whole list, of which the shown rows are the start, so row i is item i. */
+  queue?: () => Track[];
+  /** The one list the rows were found in (Here search's hits): it plays from the tapped song. */
+  within?: () => Track[];
+  /** Plays the tapped song its own way (Here in a scope of several lists: the list it comes from). */
+  play?: (track: Track) => void;
+}
+
 /**
- * What a row tap plays: `queue()` when given (P2: a feed's whole list, of which the
- * shown rows are the start, so row i is item i); `within()`, the list the rows were found in
- * (Here search's hits), from the tapped song; else the rows themselves. One function
- * for the list's lifetime (it reads the latest props), so the rows' memo holds.
+ * What a row tap plays: `play`, `within` or `queue` (RowPlay) when given, else the rows
+ * themselves. One function for the list's lifetime (it reads the latest props), so the rows'
+ * memo holds.
  */
-function useRowPlayer(tracks: Track[], ctx: PlayContext, queue?: () => Track[], within?: () => Track[]): (i: number) => void {
-  const latest = useRef({ tracks, ctx, queue, within });
-  latest.current = { tracks, ctx, queue, within };
+function useRowPlayer(tracks: Track[], ctx: PlayContext, how: RowPlay = {}): (i: number) => void {
+  const latest = useRef({ tracks, ctx, how });
+  latest.current = { tracks, ctx, how };
   return useCallback((i: number) => {
-    const l = latest.current;
-    if (l.within) {
-      const all = l.within();
-      const id = l.tracks[i]?.id;
-      void playFrom(all, Math.max(0, all.findIndex((t) => t.id === id)), l.ctx);
-    } else void playFrom(l.queue ? l.queue() : l.tracks, i, l.ctx);
+    const { tracks: rows, ctx: c, how: h } = latest.current;
+    if (h.play) h.play(rows[i]);
+    else if (h.within) {
+      const all = h.within();
+      const id = rows[i]?.id;
+      void playFrom(all, Math.max(0, all.findIndex((t) => t.id === id)), c);
+    } else void playFrom(h.queue ? h.queue() : rows, i, c);
   }, []);
 }
 
@@ -43,6 +53,7 @@ export function Tracks({
   ctx,
   queue,
   within,
+  play: playTrack,
   hideGenre,
   hideAlbum,
   showSaves,
@@ -55,8 +66,8 @@ export function Tracks({
   glow?: string;
   ctx: PlayContext;
   queue?: () => Track[];
-  /** The whole list the rows were found in: a tap plays it from the tapped song. */
-  within?: () => Track[];
+  within?: RowPlay['within'];
+  play?: RowPlay['play'];
   hideGenre?: boolean;
   hideAlbum?: boolean;
   showSaves?: boolean;
@@ -65,7 +76,7 @@ export function Tracks({
   chunkKey?: string | null;
 }) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey);
-  const play = useRowPlayer(tracks, ctx, queue, within);
+  const play = useRowPlayer(tracks, ctx, { queue, within, play: playTrack });
   return (
     <>
       <ul class="list" data-testid="track-list">
@@ -155,7 +166,7 @@ export function PagedTracks({
   const sentinel = useRef<HTMLDivElement>(null);
   const { tracks, status, error, hasMore, loadingMore, loadMore } = paged;
   const chunks = useChunks(tracks.length, chunkKey);
-  const play = useRowPlayer(tracks, ctx, queue);
+  const play = useRowPlayer(tracks, ctx, { queue });
   const hasRows = status !== 'loading' && tracks.length > 0;
 
   // Test builds: when the first list's rows are on screen (startup timing).

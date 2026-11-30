@@ -1,7 +1,7 @@
 import { computed } from '@preact/signals';
 import { online } from '../../core/network';
 import { canStartPlayback, currentPlaysOffline, isPlaying, player, playContext } from '../../player';
-import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
+import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
 import { Icon } from '../../ui/icons';
 import { Screen } from '../../ui/components/Screen';
@@ -35,6 +35,16 @@ function tuneIn(s: Station): void {
   // Offline, as its dimmed row says, refused ("No carrier"), even with a song of it saved.
   if (!canStartPlayback()) return;
   void playAll(stationQueue(s), { shuffle: false, ctx: radio(stationLabel(s)) });
+}
+
+/**
+ * A station song found with Here: its station, as tuning in plays it (a round, then the next
+ * ones), the round starting with that song.
+ */
+function playStationTrack(t: Track): void {
+  const s = stationOfTrackId(t.id);
+  if (!s || !canStartPlayback()) return;
+  void playAll([t, ...stationQueue(s, t.ytId).filter((x) => x.id !== t.id)], { shuffle: false, ctx: radio(stationLabel(s)) });
 }
 
 function showInfo(s: Station): void {
@@ -88,7 +98,7 @@ function StationRow({ s, on }: { s: Station; on: boolean }) {
 
 /** The Radio tab: Signal Radio's stations, by band and frequency. */
 export function Radio() {
-  useSearchContext({ label: 'Signal Radio', tracks: allTracks });
+  useSearchContext({ label: 'Signal Radio', tracks: allTracks, play: playStationTrack });
   const on = onAir.value;
   return (
     <Screen testid="screen-radio" title="Signal Radio" subtitle="by hyphen8d" scrollKey="radio">

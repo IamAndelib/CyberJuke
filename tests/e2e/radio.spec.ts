@@ -261,6 +261,16 @@ test('Here on the Radio tab searches every station track, and plays the one foun
   await expect(found).toHaveText(['Vinterväldet']);
   await found.first().click();
   await expect(page.getByTestId('mini-title')).toHaveText('Vinterväldet');
+  // It plays its station, as tuning in does, from that song: a round of the station's tracks, on air on the Radio tab.
+  const s = STATIONS.find((x) => x.tracks.some((t) => t.title === 'Vinterväldet'))! as StationData & { callsign: string };
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText(`Playing from Signal Radio · ${s.callsign}`);
+  const q = await queueState(page);
+  expect(q.context).toEqual({ label: `Signal Radio · ${s.callsign}`, mode: 'radio' });
+  expect(new Set([q.current!.title, ...q.list.map((t) => t.title)])).toEqual(new Set(titlesOf(s.id)));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
 });
 
 for (const [width, theme] of [[320, 'dark'], [360, 'dark'], [320, 'c64'], [320, 'brutalist'], [320, 'vt320']] as const) {

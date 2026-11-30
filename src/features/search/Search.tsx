@@ -193,7 +193,7 @@ function HereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
  * Here: the tracks of the place Search was opened from, filtered like Jukebox. The
  * list may still be growing (`ctx.loading`); matching releases (`ctx.albums`) show
  * as a cover row above the tracks. A tap plays the place's whole list from that song,
- * as a tap on its page does.
+ * as a tap on its page does (in a scope of several lists, the list the song comes from).
  */
 function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
   const tracks = read(ctx.tracks);
@@ -251,7 +251,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
             </span>
           </div>
           {loading && <HereLoading />}
-          <Tracks tracks={hits} ctx={list(ctx.label)} within={() => read(ctx.tracks)} />
+          <Tracks tracks={hits} ctx={list(ctx.label)} {...(ctx.play ? { play: ctx.play } : { within: () => read(ctx.tracks) })} />
         </>
       )}
       {!hits.length && loading && <HereLoading />}

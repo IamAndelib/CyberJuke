@@ -113,6 +113,22 @@ const libraryTracks = computed(() => {
   return [...likedShown.value, ...recentShown.value, ...playlistsShown.value.flatMap((p) => p.tracks), ...localTracks.value].filter((t) => !seen.has(t.id) && (seen.add(t.id), true));
 });
 
+/**
+ * A song found with Search in Library plays the first list that holds it (Liked, a playlist, Local,
+ * else Recently played), from that song, as a tap on that list's page does.
+ */
+function playFromItsList(t: Track): void {
+  const has = (l: Track[]) => l.some((x) => x.id === t.id);
+  const lists: [Track[], PlayContext][] = [
+    [likedOrdered.value, LIKED_CTX],
+    ...playlistsShown.value.map((p): [Track[], PlayContext] => [p.tracks, list(p.name)]),
+    [orderedLocal.value, LOCAL_CTX],
+    [recentShown.value, RECENT_CTX],
+  ];
+  const [tracks, ctx] = lists.find(([l]) => has(l)) ?? [[t], list('Library')];
+  void playFrom(tracks, tracks.findIndex((x) => x.id === t.id), ctx);
+}
+
 /** Top right: switches Library between rows and a grid of tiles (remembered). */
 function LayoutButton() {
   const grid = libraryLayout.value === 'grid';
@@ -125,7 +141,7 @@ function LayoutButton() {
 
 /** The Library tab: its lists, then the playlists, each opening its own page. */
 export function Library() {
-  useSearchContext({ label: 'Library', tracks: () => libraryTracks.value });
+  useSearchContext({ label: 'Library', tracks: () => libraryTracks.value, play: playFromItsList });
   return (
     <Screen testid="screen-library" title="Library" subtitle="Your music" scrollKey="library" right={<LayoutButton />}>
       <ul class={libListClass()} aria-label="Library">
