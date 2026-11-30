@@ -386,7 +386,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             uids.removeAt(index)
             val playing = index == current
             if (index < current) current--
-            if (current >= ids.size) current = if (ids.isEmpty()) -1 else 0
+            if (current >= ids.size) {
+                current = if (ids.isEmpty()) -1 else 0
+                // No item after the playing one: Media3 ends, on the first (removeMediaItemsInternal), unless repeat all wraps.
+                if (playing && repeat != Player.REPEAT_MODE_ALL) ended = true
+            }
             if (playing) timelineChanged(transition) else timelineChanged()
         }
 

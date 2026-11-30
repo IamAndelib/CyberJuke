@@ -140,6 +140,17 @@ class QueueOpsTest {
     }
 
     @Test
+    fun removingThePlayingSongWhenItIsTheLastPlaysTheOneBefore() {
+        // J2, nothing after it (Autoplay off): Media3 ends on the first item when the playing last one goes; the one before plays.
+        val r = rig(listOf("a", "b"), start = 1)
+        r.queue.remove(1)
+        assertEquals(listOf("a"), r.player.ids)
+        assertEquals("a", r.playing)
+        assertFalse(r.player.ended)
+        r.assertInStep()
+    }
+
+    @Test
     fun offlinePreviousFromAControllerGoesToTheNearestSavedSongBeforeElseRestarts() {
         // A list started at c; b isn't saved: Previous goes to a, as Next goes to the next saved song.
         val r = rig(listOf("a", "b", "c", "d"), start = 2)

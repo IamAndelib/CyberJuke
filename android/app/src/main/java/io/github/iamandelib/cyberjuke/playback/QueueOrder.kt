@@ -315,7 +315,10 @@ internal class NativeQueue<T>(
         val after = model.entries
         if (after !== before) mirrorItems(before, after, playing)
         val now = after.getOrNull(model.currentIndex) ?: return
-        if (now.key != playing && host.currentIndex != model.currentIndex) host.seekTo(model.currentIndex)
+        // The playing item removed as the last one: Media3 ends, on the first (removeMediaItemsInternal), unless repeat all
+        // wraps; the one before plays (J2), so it is sought even when it is the first.
+        val endedOnFirst = !model.repeatAll && before.lastOrNull()?.key == playing && after.none { it.key == playing }
+        if (now.key != playing && (host.currentIndex != model.currentIndex || endedOnFirst)) host.seekTo(model.currentIndex)
     }
 
     /** Removals from the end, the reorder of what stayed ([reorder]), then inserts in runs and the kinds' tags. */
