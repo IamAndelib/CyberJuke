@@ -40,6 +40,7 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
         return when {
             extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> MusicQueue.Kind.AUTO
             extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true -> MusicQueue.Kind.QUEUED
+            extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true -> MusicQueue.Kind.ONCE
             else -> MusicQueue.Kind.LIST
         }
     }
@@ -49,10 +50,14 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override fun seekTo(index: Int) = p.seekTo(index, 0L)
 
-    /** [item] with its [QueueCommands.EXTRA_AUTOPLAY] and [QueueCommands.EXTRA_QUEUED] extras set for [kind]. */
+    /** [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set for [kind]. */
     private fun tagged(item: MediaItem, kind: MusicQueue.Kind): MediaItem {
         val extras = item.mediaMetadata.extras
-        val tags = mapOf(QueueCommands.EXTRA_AUTOPLAY to (kind == MusicQueue.Kind.AUTO), QueueCommands.EXTRA_QUEUED to (kind == MusicQueue.Kind.QUEUED))
+        val tags = mapOf(
+            QueueCommands.EXTRA_AUTOPLAY to (kind == MusicQueue.Kind.AUTO),
+            QueueCommands.EXTRA_QUEUED to (kind == MusicQueue.Kind.QUEUED),
+            QueueCommands.EXTRA_ONCE to (kind == MusicQueue.Kind.ONCE),
+        )
         if (tags.all { (key, on) -> (extras?.getBoolean(key, false) == true) == on }) return item
         val edited = Bundle(extras ?: Bundle.EMPTY).apply {
             for ((key, on) in tags) if (on) putBoolean(key, true) else remove(key)

@@ -19,8 +19,11 @@ export const KEEP_PLAYED = 50;
 export const RESTART_MS = 5000;
 const UNDO_MAX = 20;
 
-/** A list song, a song queued by you (QB1) or an autoplay song: Metrolist's generated sources (AUTO_MIX, RECOMMENDED). */
-type Kind = 'list' | 'queued' | 'auto';
+/**
+ * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once) or an autoplay song:
+ * Metrolist's generated sources (AUTO_MIX, RECOMMENDED).
+ */
+type Kind = 'list' | 'queued' | 'once' | 'auto';
 
 /** An entry is known by identity: the same song can be in the queue twice. */
 interface Entry<T> {
@@ -167,13 +170,16 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are
-   * right after it, in their order, in both lists.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
+   * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
+   * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
-    if (current.kind === 'queued') current.kind = 'list';
+    if (current.kind === 'queued') current.kind = 'once';
+    const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
+    if (this.drop([...this.entries.slice(0, top), ...this.entries.slice(this.i + 1)].filter((e) => e.kind === 'once'))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -231,20 +237,26 @@ export class MusicQueue<T extends { id: string }> {
       this.entries = this.original;
       this.shuf = false;
       this.i = this.entries.indexOf(current);
+      this.keepQueuedNext();
       return;
     }
     const prefix = current ? [current] : [];
     const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
     this.shuf = true;
-    // SH1, QB3: the queued songs stay next, unshuffled.
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
+    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto'), ...upcoming('once')];
     this.i = prefix.length - 1;
+    this.keepQueuedNext();
   }
 
-  /** R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). */
+  /**
+   * R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat);
+   * at the last song, the played queued songs at the top go too (QB4).
+   */
   setRepeat(mode: RepeatMode): void {
     this.rep = mode;
     if (mode === 'all') this.drop(this.entries.filter((e, j) => j !== this.i && e.kind === 'auto'));
+    this.keepQueuedNext();
   }
 
   /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
@@ -254,11 +266,14 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
-   * after the current one. Returns whether the queue changed: a move they put back is none.
+   * after the current one. A played queued song moved past it is queued again, to hear it again (QB4). Returns whether
+   * the queue changed: a move they put back is none.
    */
   move(from: number, to: number): boolean {
     const [entries, original] = [this.entries, this.original];
+    const e = this.entries[from];
     this.reorder(from, to);
+    if (e?.kind === 'once' && this.entries.indexOf(e) > this.i) e.kind = 'queued';
     this.keepQueuedNext();
     if (this.entries.every((e, k) => e === entries[k])) [this.entries, this.original] = [entries, original];
     return this.entries !== entries;

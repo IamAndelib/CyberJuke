@@ -16,6 +16,7 @@
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
 - Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the songs you queued still play next.
+- A song you queue plays once: with **Repeat all** it doesn't come back on the next run. **Previous** still goes back to it, and ↓ on it under **Played** queues it again.
 - **Previous** goes back a song only in a song's first 5 seconds (before, 3); after that it restarts the song.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": the queue changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a song back exactly where it was, as what it was: one of your list's songs stays in your list, even with Autoplay off, and a suggestion stays a suggestion.

@@ -357,6 +357,26 @@ class LastSessionTest {
     }
 
     @Test
+    fun aPlayedQueuedSongComesBackPlayedOnceAndAFileWithoutItStillRestores() {
+        // QB4, QB7: under repeat all t2 plays, and t1 was queued and played.
+        val o = JSONObject(LastSession.of((0 until 4).map { entry(it) }, 2, 61_000L, 0L, false, null, 2, null, null)!!.encode())
+        o.getJSONArray("tracks").getJSONObject(1).put("once", true)
+        val back = LastSession.decode(o.toString())!!
+        val tracks = JSONObject(back.encode()).getJSONArray("tracks")
+        assertEquals(listOf(false, true, false, false), (0 until 4).map { tracks.getJSONObject(it).optBoolean("once", false) })
+        // Back on the player it still plays once: the wrap leaves it out.
+        val r = restore(back)
+        assertEquals(MusicQueue.Kind.ONCE, r.player.kinds[1])
+        r.player.next()
+        r.player.next()
+        assertEquals("t0", r.playing)
+        assertEquals(listOf("t0", "t2", "t3"), r.player.ids)
+        // A file saved before it has no "once": the song is a list song, as then.
+        o.getJSONArray("tracks").getJSONObject(1).remove("once")
+        assertEquals(List(4) { MusicQueue.Kind.LIST }, LastSession.decode(o.toString())!!.entries.map { it.kind })
+    }
+
+    @Test
     fun aLocalSongComesBackByItsIdOnly() {
         val local = entry(1).copy(id = "loc:0123456789abcdef", ytId = "", artworkUrl = null, local = true)
         val s = LastSession.of(listOf(entry(0), local), 1, 5_000L, 0L, false, null, 0, null, null)!!

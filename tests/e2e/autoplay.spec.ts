@@ -832,6 +832,31 @@ test("the last played song's ↓ puts it after the songs you queued, and focus s
   await expect(list.first().getByTestId('upnext-down')).toBeFocused();
 });
 
+test("the last played song's ↓, a song you queued, queues it again after the others, and focus stays on it (QB4)", async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await queueRow(page, 4);
+  await openNowPlaying(page);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  const t = (await queued.first().locator('.row-title').textContent())!.trim();
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).toHaveText(t);
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).not.toHaveText(t);
+  await page.getByTestId('np-close').click();
+  await queueRow(page, 5);
+  await openNowPlaying(page);
+  await page.getByTestId('upnext-played-fold').click();
+  const played = page.getByTestId('upnext-played');
+  await expect(played.last().locator('.row-title')).toHaveText(t);
+  // From the keyboard (or TalkBack): focus follows the row into Queued by you, on ↑ (its ↓ is off there, last).
+  await played.last().getByTestId('upnext-down').focus();
+  await page.keyboard.press('Enter');
+  await expect(queued).toHaveCount(2);
+  await expect(queued.last().locator('.row-title')).toHaveText(t);
+  await expect(queued.last().getByTestId('upnext-up')).toBeFocused();
+});
+
 test('Previous twice, then shuffle on: the playing song goes to the top, every other album song is mixed in after it (SH1)', async ({ page }) => {
   const titles = await playAlbum(page);
   const title = page.getByTestId('np-title');

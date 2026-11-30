@@ -17,8 +17,11 @@ import kotlin.random.Random
  */
 internal class MusicQueue<T>(private val idOf: (T) -> String, private val random: Random = Random.Default) {
 
-    /** A list song, a song queued by you (QB1) or an autoplay song: Metrolist's generated queue sources (AUTO_MIX, RECOMMENDED). */
-    enum class Kind { LIST, QUEUED, AUTO }
+    /**
+     * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once) or an autoplay song:
+     * Metrolist's generated queue sources (AUTO_MIX, RECOMMENDED).
+     */
+    enum class Kind { LIST, QUEUED, ONCE, AUTO }
 
     internal data class Entry<T>(val key: Long, val item: T, val kind: Kind) {
         val auto: Boolean get() = kind == Kind.AUTO
@@ -121,15 +124,19 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are right
-     * after it, in their order, in both lists. The adapter calls it when the player moved on by itself.
+     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
+     * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
+     * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
+     * The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext() {
         var cur = current ?: return
         if (cur.queued) {
-            cur = cur.copy(kind = Kind.LIST)
+            cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
+        val top = if (repeatAll && currentIndex == entries.lastIndex) entries.takeWhile { it.kind == Kind.ONCE && it.key != cur.key } else emptyList()
+        if (dropEntries(top + entries.drop(currentIndex + 1).filter { it.kind == Kind.ONCE }) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
@@ -171,25 +178,29 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             entries = original
             isShuffled = false
             currentIndex = entries.at(cur)
+            keepQueuedNext()
             return
         }
         val prefix = listOfNotNull(cur)
         fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind }
         isShuffled = true
-        // SH1, QB3: the queued songs stay next, unshuffled.
-        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
+        // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
+        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO) + upcoming(Kind.ONCE)
         currentIndex = prefix.lastIndex
+        keepQueuedNext()
     }
 
     /**
      * R2. Repeat all removes every autoplay entry but the current one
-     * (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). Returns how many went.
+     * (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat); at the last song, the played queued songs at the
+     * top go too (QB4). Returns how many autoplay entries went.
      */
     fun setRepeat(all: Boolean): Int {
         repeatAll = all
-        if (!all) return 0
         val cur = current
-        return dropEntries(entries.filter { it.auto && it != cur })
+        val dropped = if (all) dropEntries(entries.filter { it.auto && it != cur }) else 0
+        keepQueuedNext()
+        return dropped
     }
 
     /** Our addition: Autoplay turned off removes the upcoming autoplay entries. Returns how many went. */
@@ -197,11 +208,14 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after
-     * the current one. A move they put back keeps the lists as they were, so the adapter sees no change.
+     * the current one. A played queued song moved past it is queued again, to hear it again (QB4). A move they put back
+     * keeps the lists as they were, so the adapter sees no change.
      */
     fun move(from: Int, to: Int) {
         val (before, listed) = entries to original
+        val e = entries.getOrNull(from)
         reorder(from, to)
+        if (e?.kind == Kind.ONCE && entries.at(e) > currentIndex) retag(e.copy(kind = Kind.QUEUED))
         keepQueuedNext()
         if (entries == before) {
             entries = before

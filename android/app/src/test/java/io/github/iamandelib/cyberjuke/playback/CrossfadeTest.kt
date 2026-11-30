@@ -711,7 +711,7 @@ class CrossfadeTest {
     }
 
     @Test
-    fun theHandOverToAQueuedSongMakesItAListSongAndKeepsTheRestQueuedNext() {
+    fun theHandOverToAQueuedSongPlaysItOnceAndKeepsTheRestQueuedNext() {
         // QB4 on the second player: a fade from a into x, queued with y, in [a, x, y, b].
         val r = QueueRulesTest.Rig(1L)
         r.setList(listOf("a", "b"), 0)
@@ -722,7 +722,7 @@ class CrossfadeTest {
         c.settle()
         assertTrue(r.player === incoming)
         assertEquals("x", r.player.ids[r.player.current])
-        assertEquals(listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.LIST, MusicQueue.Kind.QUEUED, MusicQueue.Kind.LIST), r.player.kinds)
+        assertEquals(listOf(MusicQueue.Kind.LIST, MusicQueue.Kind.ONCE, MusicQueue.Kind.QUEUED, MusicQueue.Kind.LIST), r.player.kinds)
         r.assertInStep()
     }
 
