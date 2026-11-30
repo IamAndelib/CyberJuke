@@ -866,14 +866,14 @@ test('a long press on a queue row opens its menu, as in every list, and plays no
   await expect(page.getByTestId('np-title')).toHaveText(playing);
 });
 
-test('held on any Up next row, a song offers Remove from queue too; elsewhere only Add to queue, never Play next (QB8); Undo puts it back', async ({ page }) => {
+test('held on any Up next row, a song offers Remove from queue too; elsewhere one not queued only Add to queue, never Play next (QB8); Undo puts it back', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await queueRow(page, 2);
   const addedTitle = (await visible(page, 'track-title').nth(2).textContent())!.trim();
   const menu = page.getByTestId('track-menu');
-  // On its page the same song's menu only adds (a row there is no place in the queue).
-  await visible(page, 'track-more').nth(2).click();
+  // On its page another song's menu only adds (a row there is no place in the queue).
+  await visible(page, 'track-more').nth(3).click();
   await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
@@ -909,6 +909,44 @@ test('held on any Up next row, a song offers Remove from queue too; elsewhere on
   await expect(rows).toHaveCount(1);
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
   await cdp.detach();
+});
+
+test('held under Queued by you, a song offers Remove from queue and no Add to queue: it is queued already', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await queueRow(page, 2);
+  await openNowPlaying(page);
+  const row = page.locator('[data-testid="upnext-row"][data-section="queued"]').first();
+  await row.scrollIntoViewIfNeeded();
+  const b = (await row.locator('.row-main').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(menu.getByTestId('menu-remove-queue')).toBeVisible();
+  await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
+});
+
+test("Home's ⋯ on a song waiting under Queued by you offers Remove from queue in place of Add to queue, with Undo", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await queueRow(page, 3);
+  const id = (await queueState(page)).queued[0].id;
+  const menu = page.getByTestId('track-menu');
+  await visible(page, 'track-more').nth(3).click();
+  await expect(menu.getByTestId('menu-add-queue')).toHaveCount(0);
+  await menu.getByTestId('menu-remove-queue').click();
+  await expect(menu).toBeHidden();
+  await expect.poll(async () => (await queueState(page)).queued.map((t) => t.id)).toEqual([]);
+  await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
+  await expect.poll(async () => (await queueState(page)).queued.map((t) => t.id)).toEqual([id]);
+  // A song that isn't queued still offers Add to queue, and no Remove.
+  await visible(page, 'track-more').nth(4).click();
+  await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
+  await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
 });
 
 /** Focus is on Now Playing (TalkBack keeps its place), not on a menu or back at the top of the page. */

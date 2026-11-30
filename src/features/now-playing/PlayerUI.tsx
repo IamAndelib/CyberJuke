@@ -826,8 +826,9 @@ export function TrackMenu() {
   // only song (D14: the queue isn't emptied this way). Gone from there (a held row started playing,
   // the playing one ended, or the queue moved), the menu closes rather than act on another song.
   const held = menuRow.value?.track === t ? menuRow.value : null;
+  const sec = upNextSections.value;
   // What is next, and whether any song is before the playing one.
-  const rest = held ? [...upNextSections.value.queued, ...upNextSections.value.list, ...upNextSections.value.autoplay] : [];
+  const rest = held ? [...sec.queued, ...sec.list, ...sec.autoplay] : [];
   const row = !held
     ? undefined
     : held.playing
@@ -838,6 +839,10 @@ export function TrackMenu() {
   useEffect(() => {
     if (open && held && !row) close();
   });
+  // A song waiting under Queued by you (the row held there, or from anywhere else its first copy):
+  // Remove from queue in place of Add to queue, which would leave it where it is (QB2).
+  const waiting = held ? sec.queued.find((u) => u === row) : sec.queued.find((u) => u.track.id === t?.id);
+  const removable = waiting ?? (row && (rest.length > 0 || currentIndex.value > 0) ? row : undefined);
   const add = () => {
     if (t) queueTrack(t);
     close();
@@ -855,14 +860,16 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
-            <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
-              <Icon name="addQueue" size={20} /> Add to queue
-            </button>
-            {row && (rest.length > 0 || currentIndex.value > 0) && (
+            {!waiting && (
+              <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
+                <Icon name="addQueue" size={20} /> Add to queue
+              </button>
+            )}
+            {removable && (
               <button
                 class="sheet-item"
                 onClick={() => {
-                  removeWithUndo(row);
+                  removeWithUndo(removable);
                   close();
                 }}
                 data-testid="menu-remove-queue"

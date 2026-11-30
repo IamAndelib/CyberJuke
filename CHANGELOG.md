@@ -12,6 +12,7 @@
 ### Changed
 - A tap further down Up next plays that song, and the songs you queued stay next.
 - **Add to queue** on a song already ahead in Up next, a suggestion too, moves it under Queued by you instead of adding it a second time.
+- A song already waiting under Queued by you offers **Remove from queue** in its menu instead of **Add to queue**, which did nothing: held in Up next, and from its ⋯ anywhere else (Home, Search, an album…).
 - Shuffle now works the way most music apps do: turning it on puts the song playing first, then the songs you queued, and mixes the rest; turning it off goes back to the list's order at that song.
 - **Repeat all** is for lists such as an album or a playlist, as most music apps have it: on a song you tap on Home or in Search, a station or Home's **Shuffle**, Repeat goes between off and one, also from the notification, and starting one with Repeat all on turns it off.
 - A song you tap on Home or in Search, a station and Home's **Shuffle** keep going whatever the Autoplay setting, and the songs they line up are part of the queue rather than suggestions. Home's **Shuffle** starts with 25 songs, and more follow. **Autoplay** now only adds suggestions after a list such as an album or a playlist, and they show in Up next from the list's first song.
