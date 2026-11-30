@@ -1,7 +1,7 @@
 /*
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
  * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): generic items, each a list, queued or autoplay song, legacy shuffle only, Undo by token, no StateFlow or serialization, and a Queued
- * by you run as CyberJuke 1.4.0 had it (its keepQueuedNext, src/player/queue.ts at v1.4.0) in place of Play next and Metrolist's Add to queue.
+ * by you run as CyberJuke 1.4.0 had it (its keepQueuedNext, src/player/queue.ts at v1.4.0) in place of Metrolist's playNext and addToQueue.
  * A tapped upcoming autoplay song's move follows androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt and repeat all's
  * autoplay rule androidApp/src/main/kotlin/com/metrolist/android/playback/AndroidPlaybackPolicies.kt, at the same commit.
  */
