@@ -410,7 +410,7 @@ test('Now Playing: a button back to the player shows once its buttons scroll off
   await expect(btn).toBeHidden();
 });
 
-test('Now Playing: from the keyboard, the button back to the player leaves focus on Play/Pause, not on the hidden button', async ({ page }) => {
+test('Now Playing: from the keyboard, the button back to the player leaves focus on the song\'s title, not on the hidden button nor Play/Pause', async ({ page }) => {
   const { toBottom, scrollTop, btn } = await longQueue(page);
   await toBottom();
   await expect(btn).toBeVisible();
@@ -418,7 +418,7 @@ test('Now Playing: from the keyboard, the button back to the player leaves focus
   await page.keyboard.press('Enter');
   await expect.poll(scrollTop).toBeLessThan(2);
   await expect(btn).toBeHidden();
-  await expect(page.getByTestId('np-toggle')).toBeFocused();
+  await expect(page.getByTestId('np-title')).toBeFocused();
 });
 
 test('Now Playing: the button back to the player is stopped by a touch on the list', async ({ page }) => {

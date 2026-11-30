@@ -349,7 +349,7 @@ export function UpNext() {
  * Back-to-top's button (ui/useJumpButton), the last child of the sheet's scroller `.np-scroll`, as
  * on a screen. "Above the view" is an IntersectionObserver whose view reaches 100000px below the
  * scroller: the buttons are "not intersecting" exactly when they are above, and a fling from below
- * to above crosses that edge. Focus on the arrow (the keyboard, TalkBack) goes to Play/Pause, as
+ * to above crosses that edge. Focus on the arrow (the keyboard, TalkBack) goes to the song's title, as
  * the arrow hides.
  */
 export function ToPlaying() {
@@ -358,7 +358,7 @@ export function ToPlaying() {
   const scroller = () => dock.current?.closest<HTMLElement>('.np-scroll') ?? null;
   const jump = useJumpButton(scroller, {
     before: () => {
-      if (dock.current?.contains(document.activeElement)) scroller()?.querySelector<HTMLElement>('[data-testid="np-toggle"]')?.focus({ preventScroll: true });
+      if (dock.current?.contains(document.activeElement)) focusTitle();
     },
   });
   useEffect(() => {
