@@ -578,10 +578,15 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             player.setShuffleMode(shuffled)
         }
 
-        /** PlaybackService.SessionPlayer's Previous (Player.previousTarget, D25): the nearest song heard, else a restart (nothing to do here). */
+        /**
+         * PlaybackService.SessionPlayer's Previous (Player.previousTarget, D25): the nearest song heard (offline, saved), else
+         * a restart (nothing to do here).
+         */
         fun prev(positionMs: Long) {
             val p = player
-            val to = QueueOrder.previous(p.current, p.count, p.repeat == Player.REPEAT_MODE_ALL, positionMs, QueueCommands.MAX_SEEK_TO_PREVIOUS_MS) { p.tags[it].heard }
+            val off = unsaved
+            val playable = { i: Int -> off == null || p.ids[i] !in off }
+            val to = QueueOrder.previous(p.current, p.count, p.repeat == Player.REPEAT_MODE_ALL, positionMs, QueueCommands.MAX_SEEK_TO_PREVIOUS_MS, playable) { p.tags[it].heard }
             if (to >= 0) p.seekTo(to)
         }
 

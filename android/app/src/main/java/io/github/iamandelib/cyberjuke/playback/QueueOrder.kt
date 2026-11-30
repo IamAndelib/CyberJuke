@@ -42,21 +42,34 @@ internal object QueueOrder {
     /**
      * Where Previous goes from [current] (P1, D25): the nearest item [heard] before it, else under [repeatAll] from the
      * first of [count] the last (Media3's previousMediaItemIndex); -1 restarts the song, as from past [maxMs] in
-     * (Media3's maxSeekToPreviousPosition).
+     * (Media3's maxSeekToPreviousPosition). Only a [playable] item (offline, a saved one) is gone to.
      */
-    fun previous(current: Int, count: Int, repeatAll: Boolean, positionMs: Long, maxMs: Long, heard: (Int) -> Boolean): Int {
+    fun previous(
+        current: Int,
+        count: Int,
+        repeatAll: Boolean,
+        positionMs: Long,
+        maxMs: Long,
+        playable: (Int) -> Boolean = { true },
+        heard: (Int) -> Boolean,
+    ): Int {
         if (current !in 0 until count || positionMs > maxMs) return -1
-        return (current - 1 downTo 0).firstOrNull(heard) ?: if (repeatAll && current == 0 && count > 1) count - 1 else -1
+        val to = (current - 1 downTo 0).firstOrNull { heard(it) && playable(it) } ?: if (repeatAll && current == 0 && count > 1) count - 1 else -1
+        return if (to >= 0 && playable(to)) to else -1
     }
 }
 
 /**
- * Where this player's Previous goes from [positionMs] in ([QueueOrder.previous] over its items' heard tags, D25); -1
- * restarts the song. The service's Previous for every controller, and the page's, which seeks there itself so a
- * MediaController doesn't first show the item before (its seekToPrevious predicts Media3's own).
+ * Where this player's Previous goes from [positionMs] in ([QueueOrder.previous] over its items' heard tags, D25), to a
+ * [playable] item; -1 restarts the song. The service's Previous for every controller, and the page's, which seeks there
+ * itself so a MediaController doesn't first show the item before (its seekToPrevious predicts Media3's own).
  */
-internal fun Player.previousTarget(positionMs: Long = currentPosition, maxMs: Long = maxSeekToPreviousPosition): Int =
-    QueueOrder.previous(currentMediaItemIndex, mediaItemCount, repeatMode == Player.REPEAT_MODE_ALL, positionMs, maxMs) {
+internal fun Player.previousTarget(
+    positionMs: Long = currentPosition,
+    maxMs: Long = maxSeekToPreviousPosition,
+    playable: (Int) -> Boolean = { true },
+): Int =
+    QueueOrder.previous(currentMediaItemIndex, mediaItemCount, repeatMode == Player.REPEAT_MODE_ALL, positionMs, maxMs, playable) {
         getMediaItemAt(it).mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_HEARD, false) == true
     }
 

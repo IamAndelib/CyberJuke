@@ -734,9 +734,12 @@ class PlaybackService : MediaSessionService() {
             if (!takeNext() && !nextSaved()) super.seekToNextMediaItem()
         }
 
-        override fun seekToPrevious() = previous(previousTarget())
+        // Offline, to the nearest song heard that is saved, as Next goes to the next saved one (nextSaved).
+        override fun seekToPrevious() = previous(previousTarget(playable = ::playsHere))
 
-        override fun seekToPreviousMediaItem() = previous(previousTarget(positionMs = 0L))
+        override fun seekToPreviousMediaItem() = previous(previousTarget(positionMs = 0L, playable = ::playsHere))
+
+        private fun playsHere(index: Int) = AudioCache.online || savedAt(index)
 
         private fun previous(to: Int) = if (to >= 0) seekToDefaultPosition(to) else seekTo(0L)
 

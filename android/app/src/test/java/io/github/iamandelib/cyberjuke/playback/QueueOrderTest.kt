@@ -92,5 +92,9 @@ class QueueOrderTest {
         assertEquals(-1, previous(0, emptySet()))
         assertEquals(-1, QueueOrder.previous(0, 1, true, 0L, max) { true })
         assertEquals(-1, QueueOrder.previous(-1, 0, false, 0L, max) { true })
+        // Offline: past a heard song that isn't saved to one that is; the last under repeat all only if saved.
+        assertEquals(3, QueueOrder.previous(5, 9, false, 0L, max, playable = { it != 4 }) { it in setOf(3, 4) })
+        assertEquals(-1, QueueOrder.previous(5, 9, false, 0L, max, playable = { it != 4 }) { it == 4 })
+        assertEquals(-1, QueueOrder.previous(0, 9, true, 0L, max, playable = { it != 8 }) { false })
     }
 }

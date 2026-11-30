@@ -172,6 +172,24 @@ class QueueOpsTest {
     }
 
     @Test
+    fun offlinePreviousFromAControllerGoesToTheNearestSongHeardThatIsSavedElseRestarts() {
+        // a, b, c heard; b isn't saved: Previous from c goes to a, as Next goes to the next saved song.
+        val r = rig(listOf("a", "b", "c", "d"))
+        r.player.next()
+        r.player.next()
+        r.unsaved = setOf("b")
+        r.prev(0L)
+        assertEquals("a", r.playing)
+        // Neither saved: a restart, c plays on.
+        r.player.next()
+        r.player.next()
+        r.unsaved = setOf("a", "b")
+        r.prev(0L)
+        assertEquals("c", r.playing)
+        r.assertInStep()
+    }
+
+    @Test
     fun aMoveOfOneSongIsOneMove() {
         // ↑ ↓ keep what the player has loaded: one moveItem, nothing replaced.
         val r = rig((0 until 10).map { "t$it" }, start = 2)
