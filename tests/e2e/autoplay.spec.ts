@@ -963,11 +963,12 @@ test('held, the only song in the queue offers no Remove from queue: the queue is
   await expect(menu.getByTestId('menu-remove-queue')).toHaveCount(0);
 });
 
-test('after ⋯ → Play next or Remove from queue on an Up next row, focus stays in Now Playing', async ({ page }) => {
+test('after ⋯ → Play next or Remove from queue on an Up next row, focus goes to the playing row, not Close player', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await openNowPlaying(page);
   const menu = page.getByTestId('track-menu');
+  const onPlaying = () => page.evaluate(() => document.activeElement === document.querySelector('[data-testid="upnext-current"] .row-main'));
   const cdp = await page.context().newCDPSession(page);
   for (const action of ['menu-play-next', 'menu-remove-queue']) {
     const row = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(3);
@@ -980,7 +981,8 @@ test('after ⋯ → Play next or Remove from queue on an Up next row, focus stay
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await menu.getByTestId(action).click();
     await expect(menu).toBeHidden();
-    await expect.poll(() => focusInNowPlaying(page), { message: action }).toBe(true);
+    // The row it was on has gone: focus goes to the playing row, so a double tap can't close Now Playing.
+    await expect.poll(onPlaying, { message: action }).toBe(true);
   }
   await cdp.detach();
 });

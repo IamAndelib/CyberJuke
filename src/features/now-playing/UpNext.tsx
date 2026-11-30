@@ -320,8 +320,9 @@ export function UpNext() {
               Now playing
             </li>
             <li class={'row is-current' + (!online.value && !currentPlaysOffline.value ? ' off' : '')} data-testid="upnext-current" data-track-id={current.id} data-section="current">
-              {/* tabIndex -1: where focus goes after "Back to the song playing" (ToPlaying). */}
-              <div class="row-main" aria-current="true" tabIndex={-1} {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
+              {/* tabIndex -1: where focus goes after "Back to the song playing" (ToPlaying), and after a
+                  menu action removed the row that had it (data-refocus, useModal). */}
+              <div class="row-main" aria-current="true" tabIndex={-1} data-refocus {...longPress(current, { track: current, index: currentIndex.value, playing: true })}>
                 <RowBody track={current} playing={isPlaying.value} />
                 {/* A screen reader hears it plays, as other rows say ", played". */}
                 <span class="sr-only">, playing</span>
