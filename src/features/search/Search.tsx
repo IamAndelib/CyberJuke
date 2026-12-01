@@ -41,12 +41,12 @@ import { whenIdle } from '../../core/idle';
 
 const DEBOUNCE_MS = 120;
 const GLOBAL_DEBOUNCE_MS = 400;
-/** Fewer Jukebox results than this shows the "Search globally" line. */
+/** Fewer Jukebox results than this shows the "Search Global" line. */
 const BRIDGE_BELOW = 5;
 
 /** Jukebox results start a radio from the tapped track (C2); Here plays the place's list. */
-const SEARCH_CTX = radio('Search');
-const GLOBAL_CTX = radio('Global');
+const SEARCH_CTX = radio('Jukebox search');
+const GLOBAL_CTX = radio('Global search');
 const globalFilter = signal<MusicFilter>('songs');
 /** Rebuilt only when the catalog (or the NSFW filter) changes. */
 const index = computed(() => buildIndex(catalog.tracks.value));
@@ -82,7 +82,7 @@ function Bridge({ q, to = 'global' }: { q: string; to?: 'jukebox' | 'global' }) 
   return (
     <div class="bridge">
       <button class="link-btn bridge-btn" onClick={(e) => afterPress(e.currentTarget, () => (searchMode.value = to))} data-testid={to === 'global' ? 'search-bridge' : 'here-bridge'}>
-        {to === 'global' ? 'Search globally' : 'Search the whole Jukebox'} for “{q.trim()}” →
+        {to === 'global' ? 'Search Global' : 'Search the whole Jukebox'} for “{q.trim()}” →
       </button>
     </div>
   );
@@ -479,7 +479,7 @@ export function Search() {
   // Here only exists with a context.
   const mode: SearchMode = searchMode.value === 'here' && !ctx ? 'jukebox' : searchMode.value;
   const debounced = useDebounced(q, mode === 'global' ? GLOBAL_DEBOUNCE_MS : DEBOUNCE_MS, mode);
-  const label = mode === 'global' ? 'Search globally' : placeholder(mode, ctx);
+  const label = mode === 'global' ? 'Search Global' : placeholder(mode, ctx);
 
   useEffect(() => {
     const el = input.current;

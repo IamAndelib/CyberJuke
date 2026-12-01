@@ -16,7 +16,7 @@ function shareUrl(t: Pick<Track, 'ytId' | 'postUrl'>): string {
 }
 
 export function sharePayload(t: Pick<Track, 'ytId' | 'postUrl' | 'title' | 'artist'>): { title: string; text: string; url: string } {
-  const label = t.artist ? `${t.title} — ${t.artist}` : t.title;
+  const label = t.artist ? `${t.title} · ${t.artist}` : t.title;
   return { title: label, text: label, url: shareUrl(t) };
 }
 

@@ -158,7 +158,7 @@
   color: var(--color-fg-dim);
 }
 
-/* Saves count in Most saved rows. */
+/* Saves count in Top picks rows. */
 .saves {
   flex: none;
   display: inline-flex;

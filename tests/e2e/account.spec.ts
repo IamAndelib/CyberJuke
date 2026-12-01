@@ -2,7 +2,7 @@ import { AUTH_USER, AUTH_USER_B, BANNED_POST, expect, MEMBERS_POSTS, test } from
 import type { Page, Route } from '@playwright/test';
 import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary } from '../helpers';
 
-/** Optional "Sign in with Cyberspace": members-only posts, errors, token refresh, sign-out. */
+/** Optional "Sign in to Cyberspace": members-only posts, errors, token refresh, sign-out. */
 
 /** Signed out, Account shows one button; it opens the form in place. */
 async function openSignIn(page: Page) {
@@ -37,7 +37,7 @@ test('signed out: the Account card offers sign-in; nothing is members-only', asy
   await open.click();
   // Opened in place, ready to type.
   await expect(open).toHaveCount(0);
-  await expect(card).toContainText('Sign in with Cyberspace');
+  await expect(card).toContainText('Sign in to Cyberspace');
   await expect(page.getByTestId('signin-email')).toBeFocused();
   await expect(page.getByTestId('signin-note')).toHaveText('Your password goes only to Cyberspace.');
   await expect(card.getByRole('link', { name: 'Create one on cyberspace.online' })).toBeVisible();

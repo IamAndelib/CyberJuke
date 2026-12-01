@@ -187,7 +187,7 @@
 .np-scroll > .upnext {
   padding-bottom: calc(18px + 48px + 24px + var(--safe-bottom));
 }
-/* Back to the player: back-to-top's button (ui/ui.css) at the bottom edge of the sheet, where a toast goes (Toasts.tsx). */
+/* Back to the top of Now Playing: back-to-top's button (ui/ui.css) at the bottom edge of the sheet, where a toast goes (Toasts.tsx). */
 .np .totop {
   bottom: calc(18px + var(--safe-bottom));
 }
@@ -657,7 +657,7 @@ button.lyr-line {
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--color-fg-dim);
-  /* "Next from: <list>": a name with no space in it breaks rather than leave the screen. */
+  /* "Next from <list>": a name with no space in it breaks rather than leave the screen. */
   overflow-wrap: anywhere;
 }
 .upnext-label::before {

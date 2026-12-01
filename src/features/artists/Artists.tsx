@@ -73,7 +73,7 @@ export function ArtistGrid() {
       <OfflineGate fill seen={seen}>
         <FavArtists />
         {status === 'error' && !list.length ? (
-          <ErrorState offline={!!catalog.error.value?.offline} message="Couldn't load artists." onRetry={() => void catalog.refresh()} />
+          <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load artists" onRetry={() => void catalog.refresh()} />
         ) : !list.length ? (
           <TileSkeleton testid="artist-skeleton" />
         ) : (

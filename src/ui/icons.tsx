@@ -146,7 +146,7 @@ const B = {
     '.#..#..#..#.',
     '.###....###.',
   ],
-  /** Saves on Cyberspace (bookmarks), as in "Most saved". */
+  /** Saves on Cyberspace (bookmarks), as in "Top picks". */
   bookmark: [
     '............',
     '..########..',

@@ -19,7 +19,7 @@ import { useModal, useSheetContent } from '../../ui/useModal';
 import { plural } from '../../core/text';
 
 /** A song's row while editing: its art and names, then ↑ ↓ ✕ (Up next's buttons). */
-function EditRow({ id, track, first, last }: { id: string; track: Track; first: boolean; last: boolean }) {
+function EditRow({ id, name, track, first, last }: { id: string; name: string; track: Track; first: boolean; last: boolean }) {
   const g = glow.value;
   return (
     <li class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.id === track.id ? ' moved' : '')} data-testid="pl-edit-row" data-track-id={track.id}>
@@ -41,7 +41,7 @@ function EditRow({ id, track, first, last }: { id: string; track: Track; first: 
         <button class="icon-btn" disabled={last} onClick={() => moveInPlaylist(id, track.id, 1)} aria-label={`Move ${track.title} down`} data-testid="pl-down">
           <Icon name="down" size={20} />
         </button>
-        <button class="icon-btn" onClick={() => removeFromPlaylistWithUndo(id, track.id)} aria-label={`Remove ${track.title}`} data-testid="pl-remove">
+        <button class="icon-btn" onClick={() => removeFromPlaylistWithUndo(id, track.id)} aria-label={`Remove ${track.title} from ${name}`} data-testid="pl-remove">
           <Icon name="close" size={20} />
         </button>
       </div>
@@ -115,7 +115,7 @@ export function PlaylistPage({ id }: { id: string }) {
       ) : isEditing ? (
         <ul class="list" data-testid="pl-edit-list">
           {tracks.map((t, i) => (
-            <EditRow key={t.id} id={id} track={t} first={i === 0} last={i === tracks.length - 1} />
+            <EditRow key={t.id} id={id} name={p.name} track={t} first={i === 0} last={i === tracks.length - 1} />
           ))}
         </ul>
       ) : (
@@ -173,7 +173,7 @@ export function PlaylistMenu() {
               }}
               data-testid="pl-rename"
             >
-              <Icon name="pencil" size={20} /> Rename
+              <Icon name="pencil" size={20} /> Rename playlist
             </button>
             <button
               class="sheet-item"

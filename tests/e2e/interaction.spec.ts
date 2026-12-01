@@ -210,7 +210,7 @@ test('favouriting a genre tile: a plain toast, Favourites follows at once; remov
   await star.click();
   // Adding: a confirmation, nothing to undo (tapping the star again does that).
   const toast = page.getByTestId('toast').last();
-  await expect(toast).toHaveText(`${genre} added to Favourites`);
+  await expect(toast).toHaveText(`Added ${genre} to Favourites`);
   await expect(toast.getByTestId('toast-action')).toHaveCount(0);
   // It moves up into ★ Favourites at once, starred; no copy stays in the grid.
   const favs = page.getByTestId('fav-genres');
@@ -225,13 +225,13 @@ test('favouriting a genre tile: a plain toast, Favourites follows at once; remov
   await expect(favs.getByTestId('genre-tile')).toHaveText([genre, other]);
   // One message at a time: the newer one replaces the last.
   await expect(page.getByTestId('toast')).toHaveCount(1);
-  await expect(page.getByTestId('toast')).toHaveText(`${other} added to Favourites`);
+  await expect(page.getByTestId('toast')).toHaveText(`Added ${other} to Favourites`);
   await favs.getByTestId('genre-fav').first().click();
   await expect(favs.getByTestId('genre-tile')).toHaveText([other]);
   // Back in the grid, unstarred.
   await expect(star).toHaveAttribute('aria-pressed', 'false');
   const removed = page.getByTestId('toast').last();
-  await expect(removed).toContainText(`${genre} removed from Favourites`);
+  await expect(removed).toContainText(`Removed ${genre} from Favourites`);
   const undo = removed.getByTestId('toast-action');
   expect((await box(undo)).height).toBeGreaterThanOrEqual(48);
   expect(await removed.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
@@ -249,7 +249,7 @@ async function removedToast(page: Page, nth: number) {
   await page.getByTestId('fav-genres').locator(`[data-testid="genre-cell"][data-genre="${genre}"]`).getByTestId('genre-fav').click();
   await expect(star).toHaveAttribute('aria-pressed', 'false');
   const toast = page.getByTestId('toast').last();
-  await expect(toast).toContainText('removed from Favourites');
+  await expect(toast).toContainText(/^Removed .+ from Favourites/);
   return { toast, star };
 }
 
@@ -400,7 +400,7 @@ test('Clear history asks first, away from Play; Undo brings the plays back (M3, 
   // Clear has gone with the plays: focus stays on the page, not lost to the document.
   await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="screen-recent"]'))).toBe(true);
   const toast = page.getByTestId('toast').last();
-  await expect(toast).toContainText('Listening history cleared');
+  await expect(toast).toContainText('Recently played cleared');
   await toast.getByTestId('toast-action').click();
   await expect(page.getByTestId('recent-list').getByTestId('track-row')).toHaveCount(2);
 });
@@ -505,7 +505,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   const toggle = page.getByTestId('autoplay-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
-  await expect(settings).toContainText("When a list ends, similar tracks keep playing. Off: a track you tap plays alone, and lists stop at their end. Stations and Home's Shuffle always keep going.");
+  await expect(settings).toContainText("When a list ends, similar tracks keep playing. Off: a track you tap on Home or in Search plays alone, and lists stop at their end. Stations and Shuffle the Jukebox always keep going.");
   for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }
@@ -648,7 +648,7 @@ test('an Undo message never sits on the search button', async ({ page }) => {
   await grid.locator(`[data-testid="genre-cell"][data-genre="${genre}"]`).getByTestId('genre-fav').click();
   await page.getByTestId('fav-genres').getByTestId('genre-fav').first().click();
   const toast = page.getByTestId('toast');
-  await expect(toast).toContainText('removed from Favourites');
+  await expect(toast).toContainText(/^Removed .+ from Favourites/);
   const t = await box(toast);
   const f = await box(page.getByTestId('search-fab'));
   expect(t.y + t.height <= f.y || f.x + f.width <= t.x || t.x + t.width <= f.x).toBe(true);
@@ -690,7 +690,7 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
         spare: t.getBoundingClientRect().width - extra - Math.max(...rects.map((r) => r.width)),
       };
     });
-  const long = 'Signal lost. "A Rather Long Track Title (Extended Club Mix)" picks up when you\'re back.';
+  const long = 'Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you\'re back.';
 
   await page.evaluate((text) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(text, 10_000), long);
   await expect(toast).toHaveText(long);
@@ -725,7 +725,7 @@ test('a long unbroken word wraps inside a message and inside an Up next heading'
   await expect(toast).toBeVisible();
   expect(await inside(toast)).toBe(true);
 
-  // An artist named so: Up next says "Next from: <name>".
+  // An artist named so: Up next says "Next from <name>".
   await openSearch(page);
   await page.getByTestId('mode-global').click();
   await page.getByTestId('search-input').fill(word);
@@ -770,8 +770,8 @@ test('Android back closes the topmost thing; native gets back only while there i
   await expect(page.getByTestId('screen-home')).toBeVisible();
 });
 
-for (const { name, open, sheet } of [
-  { name: 'the track menu', open: (page: Page) => page.getByTestId('track-more').first().click(), sheet: 'track-menu' },
+for (const { name, open, sheet, word } of [
+  { name: 'the track menu', open: (page: Page) => page.getByTestId('track-more').first().click(), sheet: 'track-menu', word: '[Cancel]' },
   {
     name: 'a question (a station’s info)',
     open: async (page: Page) => {
@@ -779,13 +779,15 @@ for (const { name, open, sheet } of [
       await page.getByTestId('station-info').first().click();
     },
     sheet: 'confirm-sheet',
+    // Information, with nothing to cancel.
+    word: '[Close]',
   },
 ]) {
-  test(`${name}: only the word [Cancel] cancels and shows the press, not the strip it sits in`, async ({ page }) => {
+  test(`${name}: only the word ${word} closes and shows the press, not the strip it sits in`, async ({ page }) => {
     await start(page);
     await open(page);
     const s = page.getByTestId(sheet);
-    const cancel = s.getByRole('button', { name: '[Cancel]' });
+    const cancel = s.getByRole('button', { name: word });
     await expect(cancel).toBeVisible();
     const c = (await cancel.boundingBox())!;
     const b = (await s.boundingBox())!;

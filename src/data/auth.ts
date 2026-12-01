@@ -1,5 +1,5 @@
 /**
- * Optional "Sign in with Cyberspace": Cyberspace's own Firebase Auth login (email and
+ * Optional "Sign in to Cyberspace": Cyberspace's own Firebase Auth login (email and
  * password), so members see members-only Jukebox posts like they do on the site.
  *
  * - The password goes only to Google's identitytoolkit endpoint that the site's own
@@ -110,7 +110,7 @@ export function authErrorText(code: AuthErrorCode): string {
     case 'NETWORK':
       return "Couldn't reach Cyberspace. Check your connection and try again.";
     case 'SESSION_EXPIRED':
-      return 'Your Cyberspace login has expired. Sign in again.';
+      return 'Your Cyberspace login expired. Sign in again.';
     default:
       return "Couldn't sign in right now. Try again later.";
   }

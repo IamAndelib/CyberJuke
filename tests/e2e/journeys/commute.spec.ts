@@ -42,7 +42,7 @@ test('a commute: a handover changes nothing; a tunnel pauses the music, which pi
   await expect(home.getByTestId('offline')).toBeVisible();
   // Native gives up on the stream: the signal is lost, and it picks up by itself; then it waits.
   await trackError(page, { kind: 'network', resumes: true });
-  await expect(page.getByTestId('toast')).toHaveText(`Signal lost. "${title}" picks up when you're back.`);
+  await expect(page.getByTestId('toast')).toHaveText(`Signal lost. “${title}” picks up when you're back.`);
   await waitingForNetwork(page, true);
   await runFor(page, 1100);
   await expect(page.getByTestId('mini-waiting')).toHaveText('Waiting for carrier…');
@@ -61,5 +61,5 @@ test('a commute: a handover changes nothing; a tunnel pauses the music, which pi
   await expect(page.getByTestId('mini-title')).toHaveText(title);
   expect((await playerCalls(page)).filter((c) => c[0] === 'setQueue')).toHaveLength(1);
   // The one message of the whole trip.
-  expect(await toastsSeen(page)).toEqual([`Signal lost. "${title}" picks up when you're back.`]);
+  expect(await toastsSeen(page)).toEqual([`Signal lost. “${title}” picks up when you're back.`]);
 });

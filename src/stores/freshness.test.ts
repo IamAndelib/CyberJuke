@@ -67,7 +67,7 @@ describe('freshness timer per setting', () => {
     });
   }
 
-  it('"Only when I refresh" never checks by itself, not even on resume', async () => {
+  it('"Only when you refresh" never checks by itself, not even on resume', async () => {
     const h = harness({ every: null });
     h.f.start();
     await h.advance(24 * 60 * MIN);

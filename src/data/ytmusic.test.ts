@@ -39,7 +39,7 @@ describe('musicItemToTrack', () => {
   it('cleans " - Topic", falls back for missing artist/title, and reads the id from the url', () => {
     const t = m.musicItemToTrack({ kind: 'song', title: ' ', subtitle: 'Band - Topic', url: 'https://music.youtube.com/watch?v=ABCDEFGHIJK' })!;
     expect(t.ytId).toBe('ABCDEFGHIJK');
-    expect(t.title).toBe('Untitled');
+    expect(t.title).toBe('Unknown track');
     expect(t.artist).toBe('Band');
     expect(m.musicItemToTrack(song('abcdefghijk', { subtitle: '' }), 'Fallback')!.artist).toBe('Fallback');
   });
@@ -84,7 +84,7 @@ describe('errors', () => {
 
   it('never names the provider in UI text', () => {
     for (const code of ['BOT_CHECK', 'NETWORK', 'UNAVAILABLE'] as const) expect(m.musicErrorText({ code })).not.toMatch(/youtube/i);
-    expect(m.musicErrorText({ code: 'BOT_CHECK' })).toBe("Global search isn't available on this network right now, try again later");
+    expect(m.musicErrorText({ code: 'BOT_CHECK' })).toBe("Global search isn't available on this network right now. Try again later.");
   });
 });
 

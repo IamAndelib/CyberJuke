@@ -91,7 +91,7 @@ function fromNative(t: NativeTrack): Track | null {
 }
 
 function placeholder(id: string): Track {
-  return makeTrack({ id, ytId: '', title: 'Unknown track', artist: '' });
+  return makeTrack({ id, ytId: '', title: UNTITLED, artist: '' });
 }
 
 export class NativePlayer implements Player {

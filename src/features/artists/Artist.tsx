@@ -190,7 +190,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
 function NotFound({ name }: { name: string }) {
   return (
     <div class="nf" role="status" data-testid="artist-404">
-      <p class="sr-only">{`No artist named "${name}" on the Jukebox or on Global.`}</p>
+      <p class="sr-only">{`No artist named “${name}” on the Jukebox or on Global.`}</p>
       <div class="nf-big" aria-hidden="true">
         404
       </div>

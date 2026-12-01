@@ -21,13 +21,10 @@ import { useTickValue } from '../../ui/useTick';
 
 const MANUAL_PAUSE_MS = 4000;
 
-/** The source credit line ("Lyrics: LRCLIB", "Source: LyricFind"). Never names the video host. */
+/** The source credit line ("Lyrics: LRCLIB", "Lyrics: LyricFind"). Never names the video host. */
 function creditFor(source: string | undefined): string {
-  const src = (source ?? '').trim();
-  if (!src || /youtube/i.test(src)) return 'Source: LyricFind';
-  if (/^source\s*:/i.test(src)) return src;
-  if (/lyricfind/i.test(src)) return `Source: ${src}`;
-  return `Lyrics: ${src}`;
+  const src = (source ?? '').trim().replace(/^source\s*:\s*/i, '');
+  return `Lyrics: ${!src || /youtube/i.test(src) ? 'LyricFind' : src}`;
 }
 
 type Load = { id: string; outcome: LyricsOutcome | null };

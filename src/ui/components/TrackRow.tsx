@@ -3,6 +3,7 @@ import { memo } from 'preact/compat';
 import { useId } from 'preact/hooks';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
+import { plural } from '../../core/text';
 import { currentId, currentPlaysOffline, isPlaying, playContext, player, queuedIds, type UpItem } from '../../player';
 import { listKey } from '../playAll';
 import { glow } from '../../stores/glow';
@@ -130,7 +131,7 @@ function Bars() {
 /** A members-only post (seen only when signed in with Cyberspace). */
 export function MembersTag({ class: cls }: { class?: string }) {
   return (
-    <span class={'mtag' + (cls ? ' ' + cls : '')} title="Members-only post" aria-label="Members-only post" data-testid="members-tag">
+    <span class={'mtag' + (cls ? ' ' + cls : '')} title="Members-only track" aria-label="Members-only track" data-testid="members-tag">
       [members]
     </span>
   );
@@ -163,9 +164,9 @@ export const TrackRow = memo(function TrackRow({
   hideGenre?: boolean;
   /** On its album's own page: a local song's album isn't repeated on its row. */
   hideAlbum?: boolean;
-  /** A row of Library → Local itself: its songs need no "On phone" tag there. */
+  /** A row of Library → Local itself: its songs need no "On this phone" tag there. */
   inLocal?: boolean;
-  /** Show the post's save count (Most saved). */
+  /** Show the post's save count (Top picks). */
   showSaves?: boolean;
   /** Liked: a song not saved to play offline yet is faded online too (it still plays), unless it's the current one. */
   dimUnsaved?: boolean;
@@ -215,12 +216,12 @@ export const TrackRow = memo(function TrackRow({
           <div class="row-artist">{track.artist}</div>
           <div class="row-meta" id={metaId}>
             {showSaves && (
-              <span class="saves" data-testid="track-saves" data-saves={track.saves ?? 0} aria-label={`${track.saves ?? 0} saves`}>
+              <span class="saves" data-testid="track-saves" data-saves={track.saves ?? 0} aria-label={plural(track.saves ?? 0, 'save')}>
                 <Icon name="bookmark" size={12} />
                 {track.saves ?? 0}
               </span>
             )}
-            {local && !inLocal && <span class="tag" data-testid="local-tag">On phone</span>}
+            {local && !inLocal && <span class="tag" data-testid="local-tag">On this phone</span>}
             {album && <span class="by">{album}</span>}
             {track.membersOnly && <MembersTag />}
             {track.genre && !hideGenre && <span class="tag genre">{track.genre}</span>}

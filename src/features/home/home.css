@@ -1,4 +1,4 @@
-/* Home: the brand, the shuffle hero, Latest | Most saved, the new-tracks pill. */
+/* Home: the brand, the shuffle hero, Latest | Top picks, the new-tracks pill. */
 
 /* ---- Top bar and the shuffle hero -------------------------------------------------- */
 
@@ -129,7 +129,7 @@
   }
 }
 
-/* ---- Home: LATEST | MOST SAVED, then (Most saved) this month  all time ------------ */
+/* ---- Home: LATEST | TOP PICKS, then (Top picks) this month  all time ------------ */
 
 .home-rail {
   margin: 6px 0 0;

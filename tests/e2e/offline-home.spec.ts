@@ -49,7 +49,7 @@ test('opened offline, Home shuffles the saved liked songs and lists the Jukebox 
 
   const hero = page.getByTestId('shuffle-all');
   await expect(hero).toContainText('Shuffle liked tracks');
-  await expect(hero).toContainText('Saved on the phone · plays offline');
+  await expect(hero).toContainText('Saved on this phone · plays offline');
   await hero.click();
   const last = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => c[1] as { n: number; context: { label: string } }).at(-1);
   await expect.poll(async () => (await last())?.n).toBe(2);
@@ -84,5 +84,5 @@ test('offline, Search finds the saved Jukebox, with no way to Global', async ({ 
   const search = page.getByTestId('search');
   await expect(search.getByTestId('track-row').first()).toBeVisible();
   await expect(search.getByTestId('offline')).toHaveCount(0);
-  await expect(search.getByText('Search globally')).toHaveCount(0);
+  await expect(search.getByText('Search Global')).toHaveCount(0);
 });

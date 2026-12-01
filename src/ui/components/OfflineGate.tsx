@@ -58,7 +58,7 @@ export function OfflineState({
       </div>
       <div class="state-title">{OFFLINE.title}</div>
       <div class="state-body">{body}</div>
-      <button class="btn" onClick={redial} aria-busy={busy} data-testid="retry">
+      <button class="btn" onClick={redial} aria-busy={busy} aria-label={OFFLINE.redialLabel} data-testid="retry">
         {busy ? <span class="spinner" aria-hidden="true" /> : <Icon name="refresh" size={18} />} {OFFLINE.redial}
       </button>
       {offlinePlays.value && (

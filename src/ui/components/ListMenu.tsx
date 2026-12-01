@@ -62,7 +62,7 @@ export function ListMenu() {
   return (
     <div class={'sheet-wrap' + (req ? ' open' : '')} aria-hidden={!req} inert={!req}>
       <div class="scrim" onClick={close} />
-      <div class="sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={r ? `${r.title} options` : 'Options'} data-testid="list-menu">
+      <div class="sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={r?.kind === 'playlist' ? 'Playlist options' : 'Album options'} data-testid="list-menu">
         {r && (
           <>
             <div class="sheet-head">

@@ -148,7 +148,7 @@ function when(at: number, now: number): string {
 
 /**
  * The Settings diagnostics line (for bug reports): "Connection: IPv4 (switched by Auto) ·
- * last limit 14:02, bot check (music)". Null when there is nothing to show (the web player).
+ * last limit 14:02, bot check (Global)". Null when there is nothing to show (the web player).
  */
 export function netStatusText(
   s: Pick<NetStatus, 'family' | 'autoIpv4' | 'lastLimit'> | null,
@@ -159,12 +159,12 @@ export function netStatusText(
   const family = s.autoIpv4 ? 'IPv4 (switched by Auto)' : (s.family ?? 'not used yet');
   const l = s.lastLimit;
   const limit = l
-    ? `last limit ${when(l.at, now)}, ${REASON_TEXT[l.reason] ?? 'limit'}${l.surface === 'music' ? ' (music)' : ''}`
+    ? `last limit ${when(l.at, now)}, ${REASON_TEXT[l.reason] ?? 'limit'}${l.surface === 'music' ? ' (Global)' : ''}`
     : 'no limits so far';
   return `Connection: ${family} · ${limit}`;
 }
 
-export const BROKEN_TEXT = 'YouTube changed something. Update CyberJuke when a new version is out.';
+export const BROKEN_TEXT = 'YouTube changed something. Update CyberJuke when a new version is available.';
 
 /** The app's block state. */
 export const block = createBlockStore();

@@ -222,7 +222,7 @@ describe('tracksFromDocument edge cases', () => {
 
   it('falls back to placeholder title/artist', () => {
     const [t] = tracksFromDocument(withAttachments([att('https://youtu.be/ccccccccccc', { title: ' ', artist: '' })]));
-    expect(t.title).toBe('Untitled');
+    expect(t.title).toBe('Unknown track');
     expect(t.artist).toBe('Unknown artist');
   });
 });

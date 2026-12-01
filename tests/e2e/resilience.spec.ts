@@ -77,7 +77,7 @@ test('"YouTube changed something" links to the releases and can be dismissed', a
   await start(page);
   await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
   const banner = page.getByTestId('broken-banner');
-  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is out.');
+  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is available.');
   await page.getByTestId('broken-releases').click();
   expect(await opened(page)).toEqual(['https://github.com/IamAndelib/CyberJuke/releases']);
   await page.getByTestId('broken-dismiss').click();
@@ -158,7 +158,8 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
   await expect(genres.getByTestId('offline')).toHaveClass(/\bappear\b/);
   await expect(genres.getByTestId('genre-tile')).toHaveCount(0);
   await expectCentred(page, 'screen-genres');
-  // Redial while still offline: still no carrier.
+  // Redial while still offline: still no carrier. A screen reader hears what it does.
+  await expect(genres.getByTestId('retry')).toHaveAccessibleName('Redial, try again');
   await genres.getByTestId('retry').click();
   await expect(genres.getByTestId('retry')).toHaveAttribute('aria-busy', 'false');
   await expect(genres.getByTestId('offline')).toBeVisible();

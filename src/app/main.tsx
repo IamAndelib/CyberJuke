@@ -130,7 +130,7 @@ function afterFirstPage(first: Promise<unknown>, fn: () => void): void {
 }
 
 /**
- * Show the saved catalog (genre chips, Most saved, the Shuffle pool) once the first
+ * Show the saved catalog (genre chips, Top picks, the Shuffle pool) once the first
  * screen has painted: a file read, no request. Its network refresh waits for Home's
  * first page (`firstPage`, see afterFirstPage), then follows the app back to the
  * foreground or back online. The store's own rules decide whether that means a request

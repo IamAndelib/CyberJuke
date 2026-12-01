@@ -289,7 +289,7 @@ export function parseLocalSongs(x: unknown): LocalSong[] {
     if (!isObj(t) || !isStr(t.id) || !LOCAL_ID_RE.test(t.id) || !isStr(t.folder) || !t.folder) continue;
     out.push({
       id: t.id,
-      title: (isStr(t.title) && tidy(t.title)) || 'Untitled',
+      title: (isStr(t.title) && tidy(t.title)) || 'Unknown track',
       artist: (isStr(t.artist) && tidy(t.artist)) || 'Unknown artist',
       album: isStr(t.album) ? tidy(t.album) : '',
       albumArtist: isStr(t.albumArtist) ? tidy(t.albumArtist) : '',

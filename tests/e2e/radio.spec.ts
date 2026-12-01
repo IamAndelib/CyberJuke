@@ -111,7 +111,7 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   // No post to open, no genre page for a callsign.
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
-  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from: Signal Radio · CIPHER');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from Signal Radio · CIPHER');
   await page.getByTestId('np-close').click();
 
   // The info button: the station's description and size, and Tune in.
@@ -123,6 +123,8 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   // Information, not a warning: a plain dialog, with Tune in focused first.
   await expect(sheet).toHaveAttribute('role', 'dialog');
   await expect(page.getByTestId('confirm-ok')).toBeFocused();
+  // Nothing to cancel: it closes.
+  await expect(page.getByTestId('confirm-cancel')).toHaveText('[Close]');
   await page.getByTestId('confirm-ok').click();
   // Another station: its own tracks, and the mark moves.
   await expect(page.locator('[data-testid="station"][data-station="the-crypt"]')).toHaveAttribute('aria-current', 'true');

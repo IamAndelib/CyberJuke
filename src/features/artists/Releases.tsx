@@ -8,6 +8,7 @@ import { GlobalError, ReleaseGrid, releasesLoader } from '../../ui/components/Mu
 import { EmptyState } from '../../ui/components/TrackList';
 import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
+import { plural } from '../../core/text';
 import { useFeed } from '../../ui/usePaged';
 
 function GridSkeleton() {
@@ -37,7 +38,7 @@ export function ReleasesPage({ release }: { release: ReleasesRef }) {
     <Screen
       testid="screen-releases"
       title={title}
-      subtitle={snap.status === 'ready' && n ? `${artist} · ${n}` : artist}
+      subtitle={snap.status === 'ready' && n ? `${artist} · ${snap.hasMore ? `${n}+ releases` : plural(n, 'release')}` : artist}
       scrollKey={`releases:${token}:${kind}`}
       left={
         <BackButton testid="releases-back" label={`Back to ${artist}`} />

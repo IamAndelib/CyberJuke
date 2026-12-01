@@ -268,7 +268,7 @@ test('⋯ → Add to queue puts songs under "Queued by you", right after the pla
   await expect(queued.locator('.row-title')).toHaveText([titles[5], titles[6]]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
   // A screen reader hears it is queued, as an autoplay row says ", autoplay".
-  await expect(queued.first().locator('.row-main')).toHaveAttribute('aria-label', `Play ${titles[5]}, queued`);
+  await expect(queued.first().locator('.row-main')).toHaveAttribute('aria-label', new RegExp(`^Play ${titles[5]} by .+, queued$`));
   expect((await playerCalls(page)).filter((c) => c[0] === 'addToQueue')).toHaveLength(2);
 
   // With shuffle on they stay next, in their order: they are never shuffled (SH1, QB3).
@@ -515,7 +515,7 @@ test('lyrics replace the art: synced lines follow the position, a tap seeks, oth
   await setLyricsMode(page, 'japanese');
   await page.getByTestId('np-next').click();
   await expect(panel).toContainText('夜の街に光が揺れる');
-  await expect(page.getByTestId('lyrics-credit')).toHaveText('Source: LyricFind');
+  await expect(page.getByTestId('lyrics-credit')).toHaveText('Lyrics: LyricFind');
 
   await setLyricsMode(page, 'spanish');
   await page.getByTestId('np-next').click();

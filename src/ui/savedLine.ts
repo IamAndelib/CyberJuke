@@ -4,7 +4,7 @@ import type { Connection } from '../core/network';
 
 /**
  * Liked's line (under its count): how many of its songs play offline, and what happens to the rest as things
- * stand: saving now (online, on Wi-Fi or with Download using mobile data on), on Wi-Fi (on mobile data without
+ * stand: saving now (online, on Wi-Fi or with Save liked tracks on mobile data on), on Wi-Fi (on mobile data without
  * it), or once online. The player saves only the newest BRIDGE_MAX_ITEMS likes.
  */
 export function savedLineText(s: { n: number; done: number; online: boolean; connection: Connection; mobileData: boolean }): string {

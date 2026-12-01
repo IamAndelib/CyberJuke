@@ -31,7 +31,7 @@ test('slow answers show a skeleton, then the rows; one that never comes offers R
   await runFor(page, 15_100);
   const error = home.getByTestId('error');
   await expect(error).toContainText("Couldn't load the Jukebox");
-  await expect(error).toContainText("Cyberspace didn't answer in time");
+  await expect(error).toContainText("Cyberspace isn't answering right now");
   await expect(home.getByTestId('offline')).toHaveCount(0);
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   expect(requestsFor(backend, genre2)).toBe(1);

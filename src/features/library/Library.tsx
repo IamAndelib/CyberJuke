@@ -49,7 +49,7 @@ export function openLibrary(): void {
 /** M3: clearing history asks first, and can still be undone from the toast. It counts what the tab counts. */
 function confirmClear(): void {
   askConfirm({
-    title: 'Clear listening history?',
+    title: 'Clear Recently played?',
     body: 'Everything under Recently played goes.',
     confirm: `Clear ${plural(recentShown.peek().length, 'track')}`,
     run: clearHistoryWithUndo,
@@ -346,7 +346,7 @@ function HistoryDays() {
           <section key={d.key} class="day-group" data-testid="history-day" data-day={d.key}>
             <h3 class="day-head" data-testid="history-day-label">
               <span>{d.label}</span>
-              <span class="day-count">{d.tracks.length}</span>
+              <span class="day-count">{plural(d.tracks.length, 'track')}</span>
             </h3>
             <ul class="list" data-testid="track-list">
               {d.tracks.slice(0, shown - start).map((t, i) => (
@@ -548,7 +548,7 @@ function Unreachable() {
       {unreachableFolders.value.map((f) => (
         <div key={f.id} class="local-gone" role="status" data-testid="local-gone">
           <span>
-            Can't reach "{f.name}".{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
+            Can't reach “{f.name}”.{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
           </span>
           <button class="link-btn" onClick={() => void addFolder(f.id)} data-testid="local-gone-again">
             [Choose it again]
@@ -619,7 +619,7 @@ export function LocalPage() {
             [Add folder]
           </button>{' '}
           <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, openSettings)} data-testid="local-none-folders">
-            [Folders]
+            [Local music settings]
           </button>
         </div>
       </EmptyState>
@@ -651,7 +651,7 @@ export function LocalPage() {
 function GonePage({ testid }: { testid: string }) {
   return (
     <Screen testid={testid} title="Local" subtitle="On this phone" left={<BackButton testid="local-back" />}>
-      <EmptyState title="Not on the phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
+      <EmptyState title="Not on this phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
     </Screen>
   );
 }

@@ -111,7 +111,7 @@ describe('block store', () => {
     expect(blockedText(15 * 60_000, 0)).toBe(
       'YouTube is limiting requests from your network. Trying again in 15 min.',
     );
-    expect(BROKEN_TEXT).toBe('YouTube changed something. Update CyberJuke when a new version is out.');
+    expect(BROKEN_TEXT).toBe('YouTube changed something. Update CyberJuke when a new version is available.');
   });
 });
 
@@ -129,7 +129,7 @@ describe('net status line', () => {
       netStatusText({ family: 'IPv4', autoIpv4: true, lastLimit: { at, reason: 'BOT_CHECK', surface: 'playback' } }, at + 60_000),
     ).toBe(`Connection: IPv4 (switched by Auto) · last limit ${time}, bot check`);
     expect(netStatusText({ family: 'IPv4', autoIpv4: false, lastLimit: { at, reason: 'RATE_LIMIT', surface: 'music' } }, at)).toBe(
-      `Connection: IPv4 · last limit ${time}, rate limit (music)`,
+      `Connection: IPv4 · last limit ${time}, rate limit (Global)`,
     );
   });
 
