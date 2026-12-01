@@ -277,7 +277,7 @@ export function MusicRow({ item }: { item: MusicItem }) {
           <div class="row-artist">{sub}</div>
         </div>
         <span class="row-go" aria-hidden="true">
-          <Icon name="back" size={20} class="flip" />
+          <Icon name="chevron" size={16} />
         </span>
       </button>
     </li>

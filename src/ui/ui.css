@@ -798,9 +798,6 @@
   width: 40px;
   color: var(--color-fg-dim);
 }
-.icon.flip {
-  transform: scaleX(-1);
-}
 .section-note {
   margin: 0;
   padding: 6px var(--gutter) 10px;

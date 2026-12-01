@@ -271,6 +271,5 @@
 }
 .place-go {
   flex: none;
-  font-family: var(--font-display);
   color: var(--color-fg-dim);
 }

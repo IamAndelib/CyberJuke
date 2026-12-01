@@ -131,6 +131,11 @@ test('Search opens on Jukebox; Global shows every filter; the bridge appears for
   }
   // Counts read right, one track too.
   await expect(page.getByTestId('music-row').nth(0)).toContainText('42 tracks');
+  // Each opens a page: the chevron at 16 px, as Library's rows and Here's places have.
+  const go = page.getByTestId('music-row').first().locator('.row-go svg');
+  await expect(go).toHaveAttribute('data-icon', 'chevron');
+  await expect(go).toHaveAttribute('width', '16');
+  await expect(go).not.toHaveClass(/\bflip\b/);
   await expect(page.getByTestId('music-row').nth(1)).toContainText(/· 1 track$/);
   await page.getByTestId('music-open').first().click();
   await expect(page.getByTestId('screen-album').getByTestId('track-row').first()).toBeVisible();
@@ -481,6 +486,10 @@ test('Here on the Genres tab finds genres by name, typos included; a tap opens t
   // A typo still finds it.
   await page.getByTestId('search-input').fill('synthwav');
   await expect(places.first()).toHaveAttribute('data-place', 'synthwave');
+  // Its arrow is the one every row that opens a page has: the chevron, 16 px.
+  await expect(places.first().locator('svg.place-go')).toHaveAttribute('data-icon', 'chevron');
+  await expect(places.first().locator('svg.place-go')).toHaveAttribute('width', '16');
+  await expect(places.first()).not.toContainText('>');
   await places.first().click();
   await expect(page.getByTestId('screen-genre').locator('.topbar-title')).toHaveText(/synthwave/i);
   // Back returns to Search, query kept.

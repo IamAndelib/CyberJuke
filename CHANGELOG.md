@@ -81,6 +81,7 @@
 - Each day in **Recently played** is headed like every other section ("// TODAY", its count on the right), instead of a heading of its own with a rule under it.
 - An empty screen's main next step is always a button you can't miss (**Browse the Jukebox**, **Add folder**, **New playlist**, Top picks' **Show all time**), and anything else it offers is a **[link]**: Local's "No music in these folders" has **Add folder** as a button, with **[Local music settings]** under it.
 - Local's **Tracks | Albums | Artists** is the same slim row as the kinds in Global search (songs | albums | artists | playlists), instead of a boxed switch of its own: one look for choosing what kind of thing a list shows.
+- Every row that opens a page ends in the same small arrow (›): Global search's albums, playlists and artists, and Search's genres and artists, as Library's lists do.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

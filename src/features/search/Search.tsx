@@ -132,9 +132,7 @@ function PlaceRow({ place }: { place: Place }) {
             {plural(place.count, 'track')}
           </span>
         )}
-        <span class="place-go" aria-hidden="true">
-          &gt;
-        </span>
+        <Icon name="chevron" size={16} class="place-go" />
       </button>
     </li>
   );
