@@ -373,15 +373,15 @@ export function UpNext() {
           <span aria-hidden="true">↻ </span>Then from the top: {wrapsTo.value.title}
         </div>
       )}
-      {/* While more is on its way; with nothing to come, no line. */}
-      {total === 0 && repeat !== 'all' && settings.value.autoplay && loading && (
+      {/* While more is on its way (a station or Home's Shuffle with Autoplay off too); with nothing to come, no line. */}
+      {total === 0 && loading && (
         <div class="dim small upnext-empty" data-testid="upnext-loading">
           <span class="loading-text">
             <span class="spinner" aria-hidden="true" /> Loading…
           </span>
         </div>
       )}
-      {total === 0 && repeat !== 'all' && !settings.value.autoplay && (
+      {total === 0 && repeat !== 'all' && !settings.value.autoplay && !loading && (
         <div class="dim small upnext-empty">
           Autoplay is off.{' '}
           {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}

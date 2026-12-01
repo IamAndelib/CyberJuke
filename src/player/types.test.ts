@@ -46,6 +46,7 @@ describe('moreCanCome (an empty Up next says "Loading…" only then)', () => {
     expect(moreCanCome({ ...ok, ctx: SONG })).toBe(true);
     expect(moreCanCome({ ...ok, seed: global })).toBe(true);
     expect(moreCanCome({ ...ok, autoplay: false })).toBe(false);
+    // A station or Home's Shuffle still loading says "Loading…", not "Autoplay is off".
     expect(moreCanCome({ ...ok, autoplay: false, ctx: STATION })).toBe(true);
   });
 
