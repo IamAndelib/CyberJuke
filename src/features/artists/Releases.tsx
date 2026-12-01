@@ -41,9 +41,7 @@ export function ReleasesPage({ release }: { release: ReleasesRef }) {
       title={title}
       subtitle={snap.status === 'ready' && n ? `${artist} · ${snap.hasMore ? `${n}+ releases` : plural(n, 'release')}` : artist}
       scrollKey={`releases:${token}:${kind}`}
-      left={
-        <BackButton testid="releases-back" label={`Back to ${artist}`} />
-      }
+      left={<BackButton testid="releases-back" />}
     >
       <OfflineGate body={loadThis('list')}>
         {snap.status === 'loading' ? (

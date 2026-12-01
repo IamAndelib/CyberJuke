@@ -801,7 +801,13 @@ function NpHead({ track }: { track: Track }) {
         <span class="np-kicker">Now Playing</span>
         <NpFrom track={under ? track : null} />
       </div>
-      <button class="icon-btn" onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
+      <button
+        class="icon-btn"
+        onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })}
+        aria-label={`More options for ${track.title}`}
+        aria-haspopup="dialog"
+        data-testid="np-more"
+      >
         <Icon name="more" />
       </button>
     </header>

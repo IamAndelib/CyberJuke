@@ -578,6 +578,12 @@ test.describe('a See all that comes back empty', () => {
   });
 });
 
+test('a See all page\'s back arrow is "Back", as every page\'s', async ({ page }) => {
+  await openFirstArtist(page);
+  await page.getByTestId('artist-albums').getByTestId('see-all').click();
+  await expect(page.getByTestId('releases-back')).toHaveAttribute('aria-label', 'Back');
+});
+
 test('at 360 px a section heading wraps rather than being cut, and its count stays on one line', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await openFirstArtist(page);

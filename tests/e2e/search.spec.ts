@@ -65,6 +65,8 @@ test('search header: lean, same height in both modes, underline on the rule, 44p
   await page.goto('/');
   await openSearch(page);
   const header = page.getByTestId('search').locator('header.search-bar');
+  // Its arrow goes back, as every page's does, and is named so.
+  await expect(page.getByTestId('search-close')).toHaveAttribute('aria-label', 'Back');
   const jukebox = (await header.boundingBox())!;
   expect(jukebox.height).toBeLessThanOrEqual(96);
   expect(await page.locator('.search-field').evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');

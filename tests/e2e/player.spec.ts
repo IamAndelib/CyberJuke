@@ -645,6 +645,7 @@ test('the Now Playing genre tag takes a tap a little above or below it (44px tar
 
 test('Now Playing\'s toggles keep one name and say their state with aria-pressed; Repeat, with three states, says its state in its name', async ({ page }) => {
   await start(page);
+  const title = (await page.getByTestId('track-title').first().textContent())!.trim();
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const shuffle = page.getByTestId('np-shuffle');
@@ -665,6 +666,10 @@ test('Now Playing\'s toggles keep one name and say their state with aria-pressed
   await repeat.click();
   await expect(repeat).toHaveAttribute('aria-label', 'Repeat one');
   await expect(repeat).not.toHaveAttribute('aria-pressed');
+  // Its ⋯, as every ⋯: names what it's for and that it opens a dialog.
+  const more = page.getByTestId('np-more');
+  await expect(more).toHaveAttribute('aria-label', `More options for ${title}`);
+  await expect(more).toHaveAttribute('aria-haspopup', 'dialog');
 });
 
 test('Up next from the keyboard: a row focused just under the pinned header is scrolled clear of it, by Tab and after a move', async ({ page }) => {

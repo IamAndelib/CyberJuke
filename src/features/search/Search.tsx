@@ -519,7 +519,7 @@ export function Search() {
     <header class="topbar search-bar">
       <div class="search-row">
         <div class="topbar-left">
-          <BackButton testid="search-close" label="Close search" />
+          <BackButton testid="search-close" />
         </div>
         <label class="search-field">
           <span class="search-prompt" aria-hidden="true">
