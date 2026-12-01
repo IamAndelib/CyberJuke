@@ -21,11 +21,11 @@
 
 ## Review Focus
 
-1. Offline: Scan, the card and ‹ › change nothing and show "No carrier"; no half-started station. → Task 4 and Task 5 e2e.
-2. A double tap on Scan starts only one station (busy guard, as Home's hero). → Task 4 e2e.
-3. A filter hiding the on-air station's band: the card still shows it; Scan picks within the viewed band. → Task 2 unit + Task 4 e2e.
-4. A station track played from Liked shows Now Playing's card without ‹ ›, and the Radio card says "Feeling lucky?". → Task 5 e2e.
-5. Paused station: the card text plays it; ‹ › still shown and work. → Task 4 and Task 5 e2e.
+1. Offline: Scan, the card and ‹ › change nothing and show "No carrier"; no half-started station. → Task 3 and Task 4 e2e.
+2. A double tap on Scan starts only one station (busy guard, as Home's hero). → Task 3 e2e.
+3. A filter hiding the on-air station's band: the card still shows it; Scan picks within the viewed band. → Task 1 unit + Task 3 e2e.
+4. A station track played from Liked shows Now Playing's card without ‹ ›, and the Radio card says "Feeling lucky?". → Task 3 and Task 4 e2e.
+5. Paused station: the card text plays it; ‹ › still shown and work. → Task 3 and Task 4 e2e.
 
 ---
 
