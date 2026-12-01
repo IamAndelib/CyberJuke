@@ -903,7 +903,7 @@ export function TrackMenu() {
   const up = moves?.items[moves.at - 1];
   const down = moves?.items[moves.at + 1];
   const move = (to: UpItem) => {
-    if (row && moves) moveRow(row, to, moves.kind, 'main');
+    if (row && moves) moveRow(row, to, moves.kind, held?.fromGrip ? 'grip' : 'main');
     close();
   };
   // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu

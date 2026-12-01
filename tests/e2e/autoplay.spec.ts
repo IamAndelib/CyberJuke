@@ -961,6 +961,8 @@ test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a 
   const id = (await list.nth(1).getAttribute('data-track-id'))!;
   const title = (await list.nth(1).locator('.row-title').textContent())!.trim();
   await expect(list.nth(1).getByTestId('upnext-drag')).toHaveAccessibleName(`Move ${title}`);
+  // It opens the menu sheet (a dialog), and says so.
+  await expect(list.nth(1).getByTestId('upnext-drag')).toHaveAttribute('aria-haspopup', 'dialog');
   // ↓: one place down, focus staying on its handle; the page doesn't scroll.
   await list.nth(1).getByTestId('upnext-drag').focus();
   const top = await page.locator('.np-scroll').evaluate((el) => el.scrollTop);
@@ -985,8 +987,8 @@ test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a 
   await expect(menu).toBeHidden();
   await expect(list.nth(2)).toHaveAttribute('data-track-id', id);
   await expect(page.getByTestId('upnext-moved')).toHaveText(/^Moved to 3 of \d+$/);
-  // Focus goes to the moved row, at its new place.
-  await expect(list.nth(2).locator('.row-main')).toBeFocused();
+  // Focus goes back to the handle that opened the menu, at its row's new place.
+  await expect(list.nth(2).getByTestId('upnext-drag')).toBeFocused();
   // The first row's menu has no Move up.
   await list.first().getByTestId('upnext-drag').click();
   await expect(menu.getByTestId('menu-move-down')).toBeVisible();

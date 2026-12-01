@@ -276,9 +276,10 @@ export function UpNext() {
               <button
                 class="icon-btn upnext-grip"
                 aria-label={`Move ${it.track.title}`}
+                aria-haspopup="dialog"
                 onPointerDown={(e) => dragRow(e, (to) => dropAt(it, items[to], kind))}
                 onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
-                onClick={() => openMenu(it.track, it)}
+                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
                 data-role="grip"
                 data-testid="upnext-drag"
               >
