@@ -1,6 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { setGestureExclusion } from '../gestureExclusion';
+import { haptic } from '../haptics';
 
 /** The thumb fades this long after scrolling stops. */
 const SCROLLBAR_HIDE_MS = 1200;
@@ -22,7 +23,8 @@ const MIN_THUMB = 48;
  * press that moves DRAG_START_PX drags. While a draggable thumb shows, its rect is kept
  * out of Android's back gesture. With `az`, the letter of the `.az-head` section at
  * the top of the list shows in a centred box only while the thumb is dragged (never on
- * ordinary scrolling), fading LETTER_HIDE_MS after the drag ends; with `az: 'beside'`, a small
+ * ordinary scrolling), fading LETTER_HIDE_MS after the drag ends, and the phone ticks each time
+ * the letter changes under the finger; with `az: 'beside'`, a small
  * one rides beside the thumb instead, clear of the list, and names the section level with it
  * (the rows it sits next to), not the one at the top (Library → Local's songs).
  *
@@ -133,6 +135,8 @@ export function FastScroller({
     if (azRef.current) {
       const l = currentLetter(el, beside ? mid : z.head + 8, z.scroll);
       if (l !== s.letter) {
+        // Dragged onto another letter: a light tick, as a picker's wheel gives.
+        if (s.dragging && s.letter) haptic('tick');
         s.letter = l;
         if (popup.current) popup.current.firstElementChild!.textContent = l;
       }

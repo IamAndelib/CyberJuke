@@ -56,7 +56,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 - **"Posted by @user"** opens the original post on Cyberspace, so you can see what the poster wrote and reply.
 - **Undo** for unlike, unfavourite, removing from Up next, adding a song to a playlist or taking one out, deleting a playlist, removing a local folder, and clearing history or recent searches. Any message at the bottom can be swiped away, left or right; one with **Undo** stays while you scroll, until its time is up.
 - **NSFW** posts are hidden unless you turn them on.
-- **Made for thumbs**: scroll memory everywhere, back-to-top, an A–Z fast scroller, pull to refresh, long-press for a track's menu, swipe Now Playing down to close, and, while paused, swipe the mini player sideways to close the player.
+- **Made for thumbs**: scroll memory everywhere, back-to-top, an A–Z fast scroller, pull to refresh, long-press for a track's menu, swipe Now Playing down to close, and, while paused, swipe the mini player sideways to close the player. Holding a track, picking up a song in Up next and scrubbing A–Z give a light touch cue, following your phone's Touch feedback setting.
 
 ## Themes
 
