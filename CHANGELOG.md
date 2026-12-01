@@ -87,6 +87,7 @@
 - With TalkBack, Now Playing's **Shuffle** and **[lyrics]** and the ★ on genres and artists keep one name ("Shuffle", "Lyrics", "Favourite Synthwave") and say whether they're on, as ♥ does, instead of changing what they're called. **Repeat**, with three settings, says which: "Repeat off", "Repeat all", "Repeat one".
 - With TalkBack, every back arrow is called "Back" (Search's was "Close search", an artist's **[Show all]** page's "Back to <artist>"), and Now Playing's ⋯ says what it's for ("More options for <title>") and that it opens a menu, as every other ⋯ does.
 - Messages at the bottom, the offline state (**[ NO CARRIER ]**) and Home's new-tracks button appear at once, with no slide or fade, as everything else in the app does.
+- Offline, **Play** and **Shuffle** on a list, and Home's **Shuffle**, are dimmed like the tracks when nothing under them is saved to play offline (TalkBack says "disabled"); a tap still says why.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

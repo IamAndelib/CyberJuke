@@ -59,8 +59,10 @@ const LIKED_CTX = listCtx('Liked');
 function ShuffleHero() {
   const [busy, setBusy] = useState(false);
   const genre = homeGenre.value;
-  // Offline with liked songs saved, the hero shuffles them: Home always leads to music.
+  // Offline with liked songs saved, the hero shuffles them: Home always leads to music. With none,
+  // nothing plays: it looks off, and a tap still says why (canStartPlayback).
   const liked = !online.value && savedLiked.value.length > 0;
+  const off = !online.value && !liked;
   const go = async () => {
     // The liked songs are saved: no connection needed (canStartPlayback would refuse it).
     if (busy || (!liked && !canStartPlayback())) return;
@@ -76,7 +78,7 @@ function ShuffleHero() {
   };
   return (
     <div class="dos">
-      <button class="hero dos-frame" onClick={go} data-testid="shuffle-all" aria-busy={busy}>
+      <button class={'hero dos-frame' + (off ? ' off' : '')} onClick={go} data-testid="shuffle-all" aria-busy={busy} aria-disabled={off || undefined}>
         <span class="hero-text">
           <span class="hero-kicker">{liked ? OFFLINE.heroKicker : 'Feeling lucky?'}</span>
           <span class="hero-title">{liked ? OFFLINE.heroLiked : genre ? `Shuffle ${genre}` : 'Shuffle the Jukebox'}</span>
