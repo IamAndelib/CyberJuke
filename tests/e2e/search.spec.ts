@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures';
-import { musicCalls, openNowPlaying, openSearch, openSettings, scrollTo, start, waitForTracks, openLibrary } from '../helpers';
+import type { Page } from '@playwright/test';
+import { musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
@@ -174,9 +175,23 @@ test('Global search runs from the first letter, debounced; no "at least 2 letter
   expect(after).toEqual([['search', 'qrst', 'songs']]);
 });
 
-test('a Global track shows "From Global"; no visible text names YouTube or says "song"', async ({ page }) => {
+/** Words the app no longer uses (docs/STYLE.md); shown or only spoken, none may come back. */
+const RETIRED = [/Most saved/i, /Recent tracks cache/i, /Search globally/i, /Nothing queued\./i, /Saved as /i, /Jukebox shuffle/i];
+
+/** Everything on the page a person reads or a screen reader says: its text, and its labels, placeholders and titles. */
+const wordsOn = (page: Page) =>
+  page.evaluate(() => {
+    const said = [...document.body.querySelectorAll('*')].flatMap((el) => ['aria-label', 'placeholder', 'title', 'aria-valuetext'].map((a) => el.getAttribute(a) ?? ''));
+    return [document.body.innerText, ...said.filter(Boolean)].join('\n');
+  });
+
+const noRetired = (seen: string[]) => {
+  for (const text of seen) for (const word of RETIRED) expect(text).not.toMatch(word);
+};
+
+test('a Global track shows "From Global"; no visible text names YouTube or says "song", or uses a retired term', async ({ page }) => {
   const seen: string[] = [];
-  const grab = async () => seen.push(await page.evaluate(() => document.body.innerText));
+  const grab = async () => seen.push(await wordsOn(page));
   await start(page);
   await grab();
   await openSearch(page);
@@ -219,6 +234,67 @@ test('a Global track shows "From Global"; no visible text names YouTube or says 
   for (const text of seen) expect(text).not.toMatch(/youtube/i);
   // One word for each thing: tracks, not songs (no title here has the word).
   for (const text of seen) expect(text).not.toMatch(/\bsongs?\b/i);
+  noRetired(seen);
+});
+
+test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, Created, Audio cache, Nothing up next', async ({ page, backend }) => {
+  const liked = { id: 'l1', ytId: 'abcdefghij1', title: 'Track l1', artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
+  const seen: string[] = [];
+  const grab = async () => seen.push(await wordsOn(page));
+  await start(page);
+  await grab();
+  await page.getByTestId('sort-saved').click();
+  await expect(page.getByTestId('saved-list').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('saved-list').getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText('Playing from Home · Top picks');
+  await grab();
+  await page.getByTestId('np-close').click();
+  await page.getByTestId('sort-latest').click();
+
+  // Home's Shuffle: Now Playing and Up next name it; saving Up next says what it made.
+  await page.getByTestId('shuffle-all').click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText('Playing from Shuffle the Jukebox');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from Shuffle the Jukebox');
+  await grab();
+  await page.getByTestId('upnext-save').click();
+  await page.getByTestId('name-input').fill('Mix');
+  await page.getByTestId('name-ok').click();
+  await expect(page.getByTestId('toast').last()).toHaveText('Created Mix');
+  await grab();
+  await page.getByTestId('np-close').click();
+
+  // Search, both modes, with few results: the line to the other.
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('qzxv nebulon');
+  await expect(page.getByTestId('search-bridge')).toBeVisible();
+  await grab();
+  await page.getByTestId('search-bridge').click();
+  await expect(page.getByTestId('search-input')).toHaveAttribute('aria-label', 'Search Global');
+  await grab();
+  await page.getByTestId('search-close').click();
+
+  // Settings, every card open, and the Audio cache's confirm.
+  await openSettings(page);
+  await page.locator('details').evaluateAll((els) => els.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+  await grab();
+  await page.getByTestId('cache-clear').click();
+  await expect(page.getByTestId('confirm-sheet')).toContainText('Clear the Audio cache?');
+  await grab();
+  await page.getByTestId('confirm-cancel').click();
+
+  // Offline, the one saved liked track plays alone: Up next has nothing next.
+  await openLibrary(page, 'liked');
+  await saved(page, [liked.ytId]);
+  await setOffline(page, backend, true);
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveText('Nothing up next. ⋯ → Add to queue plays a track next.');
+  await grab();
+  noRetired(seen);
 });
 
 test.describe('Global behind a bot check', () => {
