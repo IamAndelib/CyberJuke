@@ -285,6 +285,32 @@ test.describe('a playlist', () => {
     await expect.poll(async () => (await queue(page)).queued.map((t) => t.title)).toEqual(['Song 2']);
   });
 
+  test('a drag under way ends where it started when the tracks change under it (an Undo), and the lift moves nothing', async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-edit').click();
+    const rows = page.getByTestId('pl-edit-row');
+    await rows.nth(2).getByTestId('pl-remove').click();
+    await expect(titles(page)).toHaveText(['Song 1', 'Song 2']);
+    const h = (await rows.first().boundingBox())!.height;
+    const b = (await rows.first().getByTestId('pl-drag').boundingBox())!;
+    const x = b.x + b.width / 2;
+    const y = b.y + b.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await expect(page.locator('.row.dragging')).toHaveCount(1);
+    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (1.6 * h * i) / 6, id: 1 }] });
+    // The finger is still down: Undo puts Song 3 back (its button pressed by the page, not the finger).
+    await page.getByTestId('toast').last().getByTestId('toast-action').evaluate((el) => (el as HTMLElement).click());
+    await expect(titles(page)).toHaveText(['Song 1', 'Song 2', 'Song 3']);
+    await expect(page.locator('.row.dragging')).toHaveCount(0);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 2.2 * h, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect(titles(page)).toHaveText(['Song 1', 'Song 2', 'Song 3']);
+    expect(await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).style.transform))).toEqual(['', '', '']);
+  });
+
   test('Undo after ✕ in Edit songs: the song comes back in its place and glows for a moment', async ({ page }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
