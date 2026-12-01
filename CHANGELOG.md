@@ -89,6 +89,7 @@
 - Messages at the bottom, the offline state (**[ NO CARRIER ]**) and Home's new-tracks button appear at once, with no slide or fade, as everything else in the app does.
 - Offline, **Play** and **Shuffle** on a list, and Home's **Shuffle**, are dimmed like the tracks when nothing under them is saved to play offline (TalkBack says "disabled"); a tap still says why.
 - Messages stay one of three lengths: short notes such as "Signed in as …" and "Signed out of Cyberspace" briefly, most a little longer, and those with a button, or a lot to read, 6 seconds.
+- Settings' buttons follow one rule: the main action of a card spans it (**Sign in**, **Buy me a coffee**), and any other is as wide as its label, at the left (**Clear cache**, **Add folder**, **Sign in to Cyberspace (optional)**).
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

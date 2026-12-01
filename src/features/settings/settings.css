@@ -180,6 +180,11 @@
   align-items: stretch;
   gap: 10px;
 }
+/* One width rule for a button on a line of its own in a card: a primary action fills the card
+   (Sign in, Buy me a coffee); any other keeps its own width, at the left (Clear cache, Add folder). */
+.setting.stack > .btn:not(.primary) {
+  align-self: flex-start;
+}
 .seg-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -215,10 +220,6 @@
 .seg-grid button:focus-visible {
   outline-color: currentColor;
   outline-offset: -5px;
-}
-/* Under the sizes, at its own width (not a fourth size). */
-.cache-clear {
-  align-self: flex-start;
 }
 
 /* ---- Settings → Account ----------------------------------------------------------- */
@@ -262,7 +263,9 @@
   margin: 0 0 12px;
   line-height: 1.45;
 }
-.signin-open,
+.signin-open {
+  margin: 2px 0 12px;
+}
 .signin-submit {
   width: 100%;
   margin: 2px 0 12px;

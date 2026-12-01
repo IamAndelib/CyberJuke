@@ -230,7 +230,7 @@ function ListeningCacheSetting() {
           </button>
         ))}
       </div>
-      <button class="btn cache-clear" onClick={clear} data-testid="cache-clear">
+      <button class="btn" onClick={clear} data-testid="cache-clear">
         Clear cache
       </button>
     </div>
