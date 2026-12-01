@@ -10,7 +10,7 @@
  * move with the finger and nothing else animates.
  */
 
-import type { HapticKind } from '../../ui/haptics';
+import type { HapticKind } from './haptics';
 
 /**
  * A finger or a pen picks the row up once held this long on the handle within HOLD_SLOP_PX of where it

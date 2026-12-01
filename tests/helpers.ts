@@ -1,7 +1,7 @@
 /** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
-import { HOLD_MS } from '../src/features/now-playing/rowDrag';
+import { HOLD_MS } from '../src/ui/rowDrag';
 
 export { FAKE_TRACK_MS };
 

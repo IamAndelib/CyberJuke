@@ -17,7 +17,7 @@ import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
 import { longPress } from '../../ui/components/TrackRow';
 import { openMenu } from '../../ui/nav';
-import { dragRow, holdStill } from './rowDrag';
+import { dragRow, holdStill } from '../../ui/rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
