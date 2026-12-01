@@ -559,3 +559,14 @@ test.describe('with local music on', () => {
     expect(await fit('signin-submit')).toEqual({ stretched: true, atLeft: true });
   });
 });
+
+test('a switch says On and Off in sentence case, as Crossfade’s Off does', async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  const toggle = page.getByTestId('nsfw-toggle');
+  await expect(toggle.locator('.toggle-opt.off')).toHaveText('Off');
+  await expect(toggle.locator('.toggle-opt.on')).toHaveText('On');
+  await expect(page.getByTestId('crossfade-0')).toHaveText('Off');
+  // The words as written: no CSS turns them to capitals.
+  expect(await toggle.evaluate((el) => getComputedStyle(el.querySelector('.toggle-opt')!).textTransform)).toBe('none');
+});

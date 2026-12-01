@@ -828,7 +828,7 @@
   color: var(--color-accent);
 }
 
-/* ---- ON/OFF switch (ui/components/Toggle) ---------------------------------------- */
+/* ---- Off/On switch (ui/components/Toggle) ---------------------------------------- */
 
 .toggle {
   flex: none;
