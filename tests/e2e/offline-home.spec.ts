@@ -100,8 +100,22 @@ test('offline, Play and Shuffle with nothing under them that plays look off (ari
   await setOffline(page, backend, true);
   for (const b of [play, screen.getByTestId('genre-shuffle')]) {
     await expect(b).toHaveAttribute('aria-disabled', 'true');
+    // Why, heard without a tap: the offline bar's words.
+    await expect(b).toHaveAccessibleDescription(/no carrier/);
     await expect(b).toHaveClass(/\boff\b/);
-    expect(Number(await b.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+    // One dim look for what can't be used now: as a disabled button's, and an offline row's (once its fade is over).
+    const dim = await b.evaluate((el) => {
+      const off = document.createElement('button');
+      off.className = 'btn';
+      off.disabled = true;
+      document.body.append(off);
+      const disabled = getComputedStyle(off).opacity;
+      off.remove();
+      return { own: getComputedStyle(el).opacity, disabled };
+    });
+    expect(Number(dim.own)).toBeLessThan(1);
+    expect(dim.disabled).toBe(dim.own);
+    await expect.poll(() => screen.locator('.row.off .row-main').first().evaluate((el) => getComputedStyle(el).opacity)).toBe(dim.own);
   }
   // Tapped anyway (Playwright clicks what's aria-disabled only with force): it says why.
   await play.click({ force: true });
@@ -118,6 +132,7 @@ test("offline with no liked tracks saved, Home's Shuffle looks off (aria-disable
   await setOffline(page, backend, true);
   await expect(hero).toHaveAttribute('aria-disabled', 'true');
   await expect(hero).toHaveClass(/\boff\b/);
+  await expect(hero).toHaveAccessibleDescription(/no carrier/);
   await hero.click({ force: true });
   await expect(page.getByTestId('toast').last()).toHaveText('No carrier. Connect to play.');
   await setOffline(page, backend, false);

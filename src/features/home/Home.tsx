@@ -13,6 +13,7 @@ import { updateAvailable } from '../../stores/updates';
 import { Icon } from '../../ui/icons';
 import { CatalogError, EmptyState, PagedTracks, Tracks } from '../../ui/components/TrackList';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
+import { OFFLINE_REASON_ID } from '../../ui/components/OfflineLine';
 import { online } from '../../core/network';
 import { savedLiked } from '../../stores/savedOffline';
 import { SkeletonRows } from '../../ui/components/TrackRow';
@@ -78,7 +79,7 @@ function ShuffleHero() {
   };
   return (
     <div class="dos">
-      <button class={'hero dos-frame' + (off ? ' off' : '')} onClick={go} data-testid="shuffle-all" aria-busy={busy} aria-disabled={off || undefined}>
+      <button class={'hero dos-frame' + (off ? ' off' : '')} onClick={go} data-testid="shuffle-all" aria-busy={busy} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined}>
         <span class="hero-text">
           <span class="hero-kicker">{liked ? OFFLINE.heroKicker : 'Feeling lucky?'}</span>
           <span class="hero-title">{liked ? OFFLINE.heroLiked : genre ? `Shuffle ${genre}` : 'Shuffle the Jukebox'}</span>

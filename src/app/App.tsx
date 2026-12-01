@@ -3,7 +3,7 @@ import { memo } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
 import { playerShown } from '../ui/playerShown';
 import { BlockBanner } from '../ui/components/BlockBanner';
-import { OfflineLine } from '../ui/components/OfflineLine';
+import { OFFLINE_REASON_ID, OfflineLine } from '../ui/components/OfflineLine';
 import { Icon, type IconName } from '../ui/icons';
 import {
   PageKey,
@@ -286,7 +286,7 @@ export function App() {
 
   return (
     <div ref={app} class={'app' + (hasPlayer ? ' has-player' : '') + (showFab ? ' has-fab' : '')}>
-      <OfflineLine class="offline-banner" testid="offline-banner" announceBack />
+      <OfflineLine class="offline-banner" testid="offline-banner" announceBack id={OFFLINE_REASON_ID} />
       <main class="main">
         {TAB_ITEMS.filter((t) => visited.current.has(t.id)).map((t) => (
           <TabPane key={t.id} t={t.id} active={t.id === cur} />
