@@ -15,6 +15,7 @@ import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import io.github.iamandelib.cyberjuke.bridge.ArtWebViewClient;
+import io.github.iamandelib.cyberjuke.bridge.HapticsPlugin;
 import io.github.iamandelib.cyberjuke.bridge.JukePlayerPlugin;
 import io.github.iamandelib.cyberjuke.bridge.MusicPlugin;
 import io.github.iamandelib.cyberjuke.bridge.LocalPlugin;
@@ -61,6 +62,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MusicPlugin.class);
         registerPlugin(SecureStorePlugin.class);
         registerPlugin(LocalPlugin.class);
+        registerPlugin(HapticsPlugin.class);
         Intent launch = getIntent();
         // Recreated from its saved state in a new process (Android stopped the app; the launcher
         // or Recents brought it back): the intent is the one that first opened it, not a new tap.
