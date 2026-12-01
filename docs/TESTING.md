@@ -176,7 +176,7 @@ The player follows the rules in the [design](superpowers/specs/2026-11-22-youtub
 - [ ] Liked: **Newest** (as before) or **A–Z** under letters. Local: tracks **Newest** or **A–Z**, albums and artists **Most tracks** or **A–Z**. Each one stays as chosen after a restart, and every list ends with "— end of tape —".
 
 ## Account (if you use Cyberspace sign-in)
-- [ ] Signed out, Account shows one button, **Sign in to Cyberspace (optional)**; it opens the email and password form in place.
+- [ ] Signed out, Account shows **[+] Sign in to Cyberspace (optional)**; it opens the email and password form in place, ready to type, and a second tap (**[-]**) folds it away. TalkBack says whether it's expanded or collapsed.
 - [ ] Sign in: tracks marked **[members]** appear.
 - [ ] Close the app completely and reopen it: you're still signed in.
 - [ ] Sign out: the [members] tracks disappear everywhere, including Liked and the queue.

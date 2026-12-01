@@ -279,7 +279,7 @@ function CrossfadeSetting() {
 const signInEmail = signal('');
 const signInBusy = signal(false);
 const signInError = signal<string | null>(null);
-/** Signed out, Account shows one button until it's tapped; then the form, until signed in. */
+/** Signed out, Account shows "[+] Sign in to Cyberspace (optional)"; tapped, the form below it, until tapped again or signed in. */
 const signInOpen = signal(false);
 
 /** Settings → Account, signed out: "Sign in to Cyberspace". The password is never kept. */
@@ -317,8 +317,7 @@ function SignInForm() {
     }
   };
   return (
-    <form class="signin" onSubmit={submit} noValidate data-testid="signin-form">
-      <div class="setting-name">Sign in to Cyberspace</div>
+    <form id="signin-form" class="signin" onSubmit={submit} noValidate data-testid="signin-form">
       <p class="setting-desc signin-lead">
         Also shows members-only shared tracks, marked <span class="mtag">[members]</span>.
       </p>
@@ -436,16 +435,20 @@ function SignedIn({ name }: { name: string }) {
 
 let focusEmail = false;
 
-/** Signed out and not asked for yet: one button, as signing in is optional. */
-function SignInButton() {
-  const open = () => {
-    focusEmail = true;
-    signInOpen.value = true;
+/** Signed out: signing in is optional, so its form folds away under a [+]/[-] disclosure, as How it works does. */
+function SignIn() {
+  const open = signInOpen.value;
+  const toggle = () => {
+    focusEmail = !open;
+    signInOpen.value = !open;
   };
   return (
-    <button class="btn signin-open" onClick={open} data-testid="signin-open">
-      Sign in to Cyberspace (optional)
-    </button>
+    <>
+      <button class="disclosure signin-open" aria-expanded={open} aria-controls={open ? 'signin-form' : undefined} onClick={toggle} data-testid="signin-open">
+        Sign in to Cyberspace (optional)
+      </button>
+      {open && <SignInForm />}
+    </>
   );
 }
 
@@ -473,7 +476,7 @@ function Account() {
     <section class="card" data-testid="account">
       <h2 class="card-title">Account</h2>
       <LoginExpired />
-      {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : signInOpen.value ? <SignInForm /> : <SignInButton />}
+      {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : <SignIn />}
     </section>
   );
 }

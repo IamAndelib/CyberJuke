@@ -4,11 +4,11 @@ import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone
 
 /** Optional "Sign in to Cyberspace": members-only posts, errors, token refresh, sign-out. */
 
-/** Signed out, Account shows one button; it opens the form in place. */
+/** Signed out, Account shows "[+] Sign in to Cyberspace (optional)"; it opens the form in place (left open if it is). */
 async function openSignIn(page: Page) {
   await openSettings(page);
   const open = page.getByTestId('signin-open');
-  if (await open.isVisible()) await open.click();
+  if ((await open.getAttribute('aria-expanded')) === 'false') await open.click();
 }
 
 async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.password) {
@@ -24,6 +24,32 @@ const KEPT = 'cyberjuke.file:data/cyberjuke/members-kept.json';
 const homeRow = (page: Page, title: string) =>
   page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
 
+test('Sign in to Cyberspace opens and closes in place, [+] and [-] as How it works', async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  const open = page.getByTestId('signin-open');
+  const form = page.getByTestId('signin-form');
+  const mark = () => open.evaluate((el) => getComputedStyle(el, '::before').content);
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  expect(await mark()).toBe('"[+]"');
+  await open.click();
+  await expect(form).toBeVisible();
+  await expect(open).toHaveAttribute('aria-expanded', 'true');
+  await expect(open).toHaveAttribute('aria-controls', 'signin-form');
+  expect(await mark()).toBe('"[-]"');
+  await expect(page.getByTestId('signin-email')).toBeFocused();
+  // Closed again: the form goes, the button stays where it was, focused.
+  await open.click();
+  await expect(form).toHaveCount(0);
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(open).toBeFocused();
+  expect(await mark()).toBe('"[+]"');
+  // And opens again, ready to type.
+  await open.click();
+  await expect(form).toBeVisible();
+  await expect(page.getByTestId('signin-email')).toBeFocused();
+});
+
 test('signed out: the Account card offers sign-in; nothing is members-only', async ({ page, backend }) => {
   await start(page);
   await expect(page.getByTestId('members-tag')).toHaveCount(0);
@@ -36,8 +62,7 @@ test('signed out: the Account card offers sign-in; nothing is members-only', asy
   expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await open.click();
   // Opened in place, ready to type.
-  await expect(open).toHaveCount(0);
-  await expect(card).toContainText('Sign in to Cyberspace');
+  await expect(page.getByTestId('signin-form')).toBeVisible();
   await expect(page.getByTestId('signin-email')).toBeFocused();
   await expect(page.getByTestId('signin-note')).toHaveText('Your password goes only to Cyberspace.');
   await expect(card.getByRole('link', { name: 'Create one on cyberspace.online' })).toBeVisible();

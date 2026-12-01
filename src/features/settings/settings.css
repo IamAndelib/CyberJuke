@@ -146,7 +146,9 @@
   border-top: 1px dashed var(--color-border);
   padding: 4px 0;
 }
-.prose summary {
+/* A fold: How it works and Credits (details), and Sign in to Cyberspace (a button with aria-expanded). */
+.prose summary,
+.disclosure {
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -158,13 +160,15 @@
 .prose summary::-webkit-details-marker {
   display: none;
 }
-.prose summary::before {
+.prose summary::before,
+.disclosure::before {
   content: '[+]';
   font-family: var(--font-display);
   margin-right: 8px;
   color: var(--color-fg-dim);
 }
-.prose details[open] summary::before {
+.prose details[open] summary::before,
+.disclosure[aria-expanded='true']::before {
   content: '[-]';
 }
 .prose code {
