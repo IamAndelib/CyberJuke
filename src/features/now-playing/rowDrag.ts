@@ -36,13 +36,15 @@ function runOf(li: HTMLElement): HTMLElement[] {
  * From a pointerdown on a row's handle: drags the row within its run, and calls `drop` with its new
  * place in the run when let go somewhere else. A drag swallows the click it would end in. One finger
  * drags (the first); a drag cut short (the pointer cancelled or its capture lost, or the row gone from
- * Up next, as when its song starts playing) ends where it started.
+ * Up next, as when its song starts playing) ends where it started. Returns a cancel for the caller (Up next
+ * changing under it), which does nothing once the drag is over.
  */
-export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
-  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void {
+  const none = () => {};
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return none;
   const handle = e.currentTarget as HTMLElement;
   const li = handle.closest('li');
-  if (!li) return;
+  if (!li) return none;
   const run = runOf(li);
   const from = run.indexOf(li);
   const scroller = li.closest<HTMLElement>('.np-scroll');
@@ -57,6 +59,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
   let y = y0;
   let to = from;
   let dragging = false;
+  let over = false;
   let frame = 0;
   /** How far the row is from its place now, within its run. */
   let dy = 0;
@@ -64,7 +67,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
     handle.setPointerCapture(e.pointerId);
   } catch {
     // Not a live pointer (one an accessibility service made up): no drag.
-    return;
+    return none;
   }
 
   const place = (rows: HTMLElement[], dy: number) =>
@@ -112,6 +115,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
   };
   /** The drag is over: no more scrolling or listening. Returns whether it was a drag rather than a tap. */
   const stop = () => {
+    over = true;
     listen(false);
     cancelAnimationFrame(frame);
     frame = 0;
@@ -135,4 +139,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): void {
     } else settle();
   };
   listen(true);
+  return () => {
+    if (!over) cancel();
+  };
 }

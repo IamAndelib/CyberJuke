@@ -1071,6 +1071,31 @@ test('held at the edge, the list scrolls only while the dragged row can still go
   await expect(queued.locator('.row-title')).toHaveText([t[1], t[0]]);
 });
 
+test("Up next changing under a drag (the first row starts playing) ends it: the dragged song stays in Up next, unmoved (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const dragged = (await list.nth(2).getAttribute('data-track-id'))!;
+  const first = (await list.nth(0).getAttribute('data-track-id'))!;
+  await list.nth(2).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const h = (await list.nth(2).boundingBox())!.height;
+  // Up two and a half rows, to the top of Up next, and held there.
+  const b = (await list.nth(2).getByTestId('upnext-drag').boundingBox())!;
+  const cdp = await holdHandle(page, list.nth(2), b.y + b.height / 2 - 2.5 * h);
+  await fakeYt(page, 'end');
+  await expect.poll(async () => (await queueState(page)).current?.id).toBe(first);
+  await page.waitForTimeout(300);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expectStable(async () => (await queueState(page)).list.map((t) => t.id), 600);
+  const q = await queueState(page);
+  expect(q.list.map((t) => t.id).slice(0, 2)).toEqual([expect.any(String), dragged]);
+  expect(q.queue.indexOf(dragged)).toBeGreaterThan(q.queue.indexOf(first));
+  await expect(page.locator('[data-testid="upnext-row"][style*="translate"]')).toHaveCount(0);
+});
+
 test("a second finger on another handle during a drag does nothing: only the first finger drags (A)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();

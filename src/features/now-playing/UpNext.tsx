@@ -1,6 +1,6 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind, type UpNextSections } from '../../player';
+import { currentId, currentIndex, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind, type UpNextSections } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings, updateSettings } from '../../stores/library';
@@ -236,10 +236,15 @@ export function UpNext() {
     removeWithUndo(it);
     return true;
   };
-  /** A drag let go at `to`'s place: moved there unless Up next changed under it (either row is elsewhere now). */
+  // A drag under way ends where it started once Up next changes under it (a song started, rows came or went).
+  const cancelDrag = useRef<() => void>(() => {});
+  const playing = currentIndex.value;
+  useLayoutEffect(() => cancelDrag.current(), [sec, playing]);
+  /** A drag let go at `to`'s place: moved there only if both rows are still in one run of Up next, after the song playing. */
   const dropAt = (it: UpItem, to: UpItem, kind: Kind) => {
-    const q = player.state.peek().queue;
-    if (q[it.index]?.id === it.track.id && q[to.index]?.id === to.track.id) moveRow(it, to, kind, null);
+    const same = (a: UpItem) => (b: UpItem) => a.index === b.index && a.track.id === b.track.id;
+    const run = upNextSections.peek().runs.find((r) => r.items.some(same(it)));
+    if (run?.items.some(same(to)) && to.index > player.state.peek().index) moveRow(it, to, kind, null);
   };
   /** ↑ ↓ on a focused handle: one place up or down its run, focus staying on the handle. */
   const onGripKey = (e: KeyboardEvent, it: UpItem, kind: Kind, items: UpItem[], k: number) => {
@@ -280,7 +285,7 @@ export function UpNext() {
                 class="icon-btn upnext-grip"
                 aria-label={`Move ${it.track.title}`}
                 aria-haspopup="dialog"
-                onPointerDown={(e) => dragRow(e, (to) => dropAt(it, items[to], kind))}
+                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
                 onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
                 onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
                 data-role="grip"
