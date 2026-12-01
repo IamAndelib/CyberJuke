@@ -9,15 +9,27 @@
  *    order, then with Autoplay on similar ones.
  */
 import type { Track } from '../data/model';
-import { playableNow, player, type PlayContext } from '../player';
+import { livePosition, playableNow, player, type PlayContext } from '../player';
 
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
-export const list = (label: string): PlayContext => ({ label, mode: 'list' });
+/** A list; `key` (a playlist's or album's id) tells it apart from another of the same name. */
+export const list = (label: string, key?: string): PlayContext => (key ? { label, mode: 'list', key } : { label, mode: 'list' });
 
-/** A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28). */
+/**
+ * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28).
+ * The song playing (tapped in another list) goes on where it is, now in this list.
+ */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
-  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }) : player.playList(tracks, i, ctx);
+  const s = player.state.peek();
+  const at = tracks[i] && tracks[i].id === s.current?.id ? { positionMs: livePosition(s) } : undefined;
+  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }, at) : player.playList(tracks, i, ctx, at);
 }
+
+/**
+ * A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?): its key, else
+ * its mode and name. A song tapped in a feed plays as `song` (D28) from that feed's `radio` rows: the same list.
+ */
+export const listKey = (ctx: PlayContext | null): string => (ctx ? (ctx.key ?? `${ctx.mode === 'song' ? 'radio' : ctx.mode}:${ctx.label}`) : '');
 
 /**
  * A found song (row `i` of `rows`, Here search's hits) plays `all`, the list it was found in,

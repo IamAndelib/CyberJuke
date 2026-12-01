@@ -11,8 +11,12 @@
 - A song waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
 - Now Playing's header (✕, "Now playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the song's title has scrolled under it, the header names the song ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
+- An album's page and a playlist's page have ⋯ by the title with **Add to queue**, which puts all its tracks under Queued by you, in order ("Added 12 tracks to queue"), and **Add to playlist**, which adds them all to another playlist or a new one, with **Undo**. On a playlist these come before Edit tracks, Rename and Delete playlist. A Global album or playlist that is longer than what has loaded loads the rest first. Offline, Add to queue adds the saved tracks only. Like a song's **Add to queue**, it has no Undo: remove a song from Up next to take it out.
+- **Liked** says how many of its tracks play offline, under its count, and what happens to the rest as things stand: "38 of 40 tracks saved to play offline · saving the rest now", "…· the rest save on Wi-Fi" (on mobile data with **Download using mobile data** off), "…· the rest save when you're online" (offline), or "All 40 tracks saved to play offline". With more than 2,000 liked tracks it says that only the 2,000 newest save. The tracks not saved yet are faded there, also online, so you can see what won't play without a connection; they still play when you tap them.
+- While paused, swipe the mini player sideways to close the player: the music stops for good, the notification goes, and the app no longer reopens on that song. **Undo** on the message ("Player closed") brings it back as it was. Paused, Now Playing's ⋯ has **Close player** too, also for TalkBack. While a song plays, a sideways swipe does nothing, and swiping up still opens Now Playing.
 
 ### Changed
+- Tapping the song that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other song there does, and the song goes on from where it was instead of starting over. In the list it's playing from, and in any list while offline, the tap still opens Now Playing, or resumes it when paused.
 - A tap further down Up next plays that song, and the songs you queued stay next.
 - **Add to queue** on a song already ahead in Up next, a suggestion too, moves it under Queued by you instead of adding it a second time.
 - A song waiting under Queued by you offers **Remove from queue** in its menu instead of **Add to queue**: held in Up next, also where it is further down the list, and from its ⋯ anywhere else (Home, Search, an album…).
@@ -51,6 +55,11 @@
 - Up next's heading says **Repeat one** ("Up next · Repeat one") instead of "Repeat track", as the Repeat button and the notification do.
 - With Shuffle on, the songs under Queued by you keep their handle in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
+- Section headings start with "//", like Up next's labels ("// ALBUMS", "// ACCOUNT"), instead of ">".
+- **Settings → Network → IPv4** explains itself plainly: "If tracks often fail to play, try Always."
+- Signed out, **Settings → Account** shows one button, **Sign in to Cyberspace (optional)**, instead of the whole form; it opens the email and password fields in place.
+- A message with a button, such as **Undo** or **Settings**, stays while you scroll or tap elsewhere, and a little longer (6 seconds), so you can look for what changed and still undo it. It goes when its time is up, when another message comes, or when you use its button. Messages without a button still go as soon as you touch the screen.
+- When your Cyberspace login expires, **Settings → Account** says so ("Your Cyberspace login expired. Sign in again to see members-only tracks.") until you sign in again or tap **[Dismiss]**, also after the app restarts, so it isn't missed with the message.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
@@ -61,7 +70,6 @@
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the song it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 songs like any other Shuffle. Before, signed in, it could line up every members-only song of that genre.
 - Offline, **Next** finds a saved song even when it is further on than the 50 songs Up next shows, instead of refusing.
-- On a genre or Most saved, pulling down to refresh while the new tracks button shows takes you to Latest from every genre, where the new songs are, as tapping the button does. Before, it refreshed that genre and nothing new appeared.
 - **Add to queue** tapped the moment the app reopens adds the song to what it reopened with. Before, it could replace all of that with just that song.
 - Offline, **Add to queue** on a song that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 

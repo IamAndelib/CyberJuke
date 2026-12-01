@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { reducedMotion } from '../../core/motion';
 import { nowPlayingOpen } from '../nav';
-import { hasCurrent } from '../../player';
+import { playerShown } from '../playerShown';
 import { block } from '../../stores/block';
-import { dismissAllToasts, dismissToast, holdToast, releaseToast, runToastAction, toasts } from '../../stores/toast';
+import { dismissPlainToasts, dismissToast, holdToast, releaseToast, runToastAction, toasts } from '../../stores/toast';
 
 /** A drag shorter than this, or more vertical than sideways, isn't a swipe. */
 const SWIPE_SLOP_PX = 8;
@@ -47,7 +47,7 @@ export function Toasts() {
   const list = toasts.value;
   // Placed again when what's under a toast changes while it shows: Now Playing opens or
   // closes (Back closes it untouched), the mini player or a banner appears.
-  const under = [nowPlayingOpen.value, hasCurrent.value, block.banner.value, block.brokenBanner.value];
+  const under = [nowPlayingOpen.value, playerShown.value, block.banner.value, block.brokenBanner.value];
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!list.length || !box.current) return;
@@ -55,14 +55,15 @@ export function Toasts() {
     box.current.style.bottom = bottom ?? '';
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `under` lists what moves the bottom edge
   }, [list, ...under]);
-  // A toast goes as soon as the user does something else: a finger (or click) anywhere but on
-  // a toast, or a wheel scroll. Only the user's own input counts; the app's own scrolling
-  // (lyrics following the song, back-to-top) doesn't.
+  // A toast without a button goes as soon as the user does something else: a finger (or click)
+  // anywhere but on a toast, or a wheel scroll. One with a button (Undo) stays through that, to
+  // its time, a new toast or its button. Only the user's own input counts; the app's own
+  // scrolling (lyrics following the song, back-to-top) doesn't.
   useEffect(() => {
     const away = (e: Event) => {
       if (!toasts.peek().length) return;
       if (e.target instanceof Element && e.target.closest('.toast')) return;
-      dismissAllToasts();
+      dismissPlainToasts();
     };
     window.addEventListener('pointerdown', away, { capture: true, passive: true });
     window.addEventListener('wheel', away, { capture: true, passive: true });

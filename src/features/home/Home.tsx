@@ -8,7 +8,6 @@ import { OFFLINE } from '../../core/offlineText';
 import { catalog, mostSaved, type SavedRange } from '../../stores/catalog';
 import { catalogGenre, chipGenres } from '../../stores/genres';
 import { favoriteGenres, showNsfw } from '../../stores/library';
-import { freshness, refreshLatest } from '../../stores/newTracks';
 import { toast } from '../../stores/toast';
 import { updateAvailable } from '../../stores/updates';
 import { Icon } from '../../ui/icons';
@@ -237,14 +236,8 @@ export function Home() {
       subtitle="The Cyberspace Jukebox"
       right={<SettingsButton />}
       scrollKey={`home:${sort}:${sort === 'saved' ? savedRange.value : ''}:${g ?? ''}`}
-      onRefresh={async () => {
-        // New posts waiting (the pill): a pull goes where they are, Latest from every genre, as the pill does.
-        if (freshness.pending.peek() && (sort === 'saved' || g != null)) {
-          toLatest();
-          await refreshLatest();
-        } else if (sort === 'saved') await refreshCatalog();
-        else await paged.refresh();
-      }}
+      // A pull refreshes the list on screen; the pill is the way to the new posts (Latest from every genre).
+      onRefresh={() => (sort === 'saved' ? refreshCatalog() : paged.refresh())}
     >
       <NewTracksPill toLatest={toLatest} />
       <ShuffleHero />

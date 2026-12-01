@@ -29,7 +29,8 @@ function hash(s: string): number {
  * back to search), noAlbum (an album or playlist can't be read), shelves (only these kinds), evictToken (the first artistReleases
  * call rejects UNAVAILABLE, like an evicted token), topSongPages (the songs playlist
  * gets that many pages: after the first, more() gives 10 "<Name> Rarity <k>" songs a
- * page, the last page ending with "Moonlit Rarity").
+ * page, the last page ending with "Moonlit Rarity"), albumPages (every album gets that
+ * many pages, 8 "Bonus <k>" songs each after the first).
  *
  * linkedArtist: songs credited to exactly that name carry it in `artists`, with its channel
  * (as native search gives it).
@@ -152,6 +153,15 @@ const FAKE_MUSIC = `
     more({ next }) {
       calls.push(['more', next]);
       const [, filter, query, n] = next.split('|');
+      if (filter === 'album') {
+        // An album's later pages (albumPages): 8 "Bonus <k>" songs each.
+        const url = query;
+        const items = [];
+        for (let i = 0; i < 8; i++) items.push(song('Bonus ' + ((Number(n) - 1) * 8 + i + 1), opts.albumArtist || 'Album Artist', url + '|p' + n + '|' + i));
+        const res = { items };
+        if (Number(n) + 1 < opts.albumPages) res.next = 'tok|album|' + url + '|' + (Number(n) + 1);
+        return wait(res);
+      }
       if (filter === 'top') {
         const pages = opts.topSongPages || 1;
         const items = [];
@@ -186,7 +196,7 @@ const FAKE_MUSIC = `
       const title = ALBUMS[hash(url) % ALBUMS.length];
       const items = [];
       for (let i = 0; i < 8; i++) items.push(song(SONGS[(hash(url) + i) % SONGS.length], opts.albumArtist || 'Album Artist', url + i));
-      return wait({ title, subtitle: '', thumbnailUrl: thumb(url), items });
+      return wait({ title, subtitle: '', thumbnailUrl: thumb(url), items, ...((opts.albumPages || 1) > 1 && { next: 'tok|album|' + url + '|1' }) });
     },
     artist({ name }) {
       calls.push(['artist', name]);
@@ -273,6 +283,8 @@ export interface MusicStubOptions {
   evictToken?: boolean;
   /** Pages of the artist's songs playlist (default 1); later pages hold "Rarity" songs, the last "Moonlit Rarity". */
   topSongPages?: number;
+  /** Pages of every album or playlist (default 1): after the first 8 songs, 8 "Bonus <k>" songs a page. */
+  albumPages?: number;
   /** Those later pages wait until the test calls `window.__cyberjukeReleaseSongPages()`. */
   holdSongPages?: boolean;
   /** Songs credited to exactly this name carry it in `artists`, with its channel (as native search gives it). */

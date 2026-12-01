@@ -95,12 +95,11 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     // Playing (or waiting for the network to resume), it pauses: always.
     toggle: () => (wantsPlay(p.state.peek()) ? p.toggle() : resume(() => p.toggle())),
     playList,
-    // With nothing loaded, a list (Q3); else, offline, only the saved songs, or refused as a list is (D3).
+    // Offline only the saved songs, or refused as a list is (D3); with nothing loaded, they start a list (Q3).
     addToQueue: (tracks) => {
-      if (isEmpty(p.state.peek())) return playList(tracks, 0);
-      if (o.online()) return p.addToQueue(tracks);
-      const some = savedTracks(tracks, o.saved());
-      return some.length ? p.addToQueue(some) : refused(why(tracks[0]));
+      const some = o.online() ? tracks : savedTracks(tracks, o.saved());
+      if (!o.online() && !some.length) return refused(why(tracks[0]));
+      return isEmpty(p.state.peek()) ? playList(some, 0) : p.addToQueue(some);
     },
     next: () => {
       const s = p.state.peek();

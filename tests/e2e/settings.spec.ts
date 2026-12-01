@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { cssVar, opened, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
+import { cssVar, opened, openNowPlaying, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
 
 /** Settings: themes, NSFW, the new-tracks interval, the IPv4 setting and the card order. */
 
@@ -145,7 +145,10 @@ test('IPv4: Auto by default, sent to the player at start and on change, and kept
   await expect.poll(prefs).toEqual([{ ipv4: 'auto' }]);
   await openSettings(page);
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('screen-settings')).toContainText('Auto switches when IPv6 gets blocked.');
+  // Plain words: what to do and when, no IPv6 jargon.
+  const network = page.getByTestId('screen-settings').locator('section.card').filter({ has: page.locator('.card-title', { hasText: /^Network$/ }) });
+  await expect(network.locator('.setting-desc').first()).toHaveText('If tracks often fail to play, try Always.');
+  await expect(network).not.toContainText('IPv6');
   await page.getByTestId('ipv4-always').click();
   await expect(page.getByTestId('ipv4-always')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'false');
@@ -301,6 +304,7 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   await expect(card('Network').locator('.setting-name')).toHaveText(['IPv4']);
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
+  await account.getByTestId('signin-open').click();
   await expect(account.locator('.signin-lead')).toHaveText('Optional. Signed in, the Jukebox also shows members-only shared tracks, marked [members].');
   await expect(settings).not.toContainText('members-only posts');
   // About is one line, with How it works and Credits folded away until opened.
@@ -494,6 +498,10 @@ test('a focused switch segment shows its ring inside, where the frame does not c
   await seg.focus();
   expect(await seg.evaluate((el) => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineOffset) < 0)).toBe(true);
   // The field's border is the dim text colour (readable), not the faint border colour.
+  await page.getByTestId('signin-open').click();
+  // Unfocused: the form opens with focus in the email field, once it has, take it away.
+  await expect(page.getByTestId('signin-email')).toBeFocused();
+  await page.getByTestId('signin-email').blur();
   const [border, dim] = await page.locator('.field-input').first().evaluate((el) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--color-fg-dim)';
@@ -503,4 +511,23 @@ test('a focused switch segment shows its ring inside, where the frame does not c
     return [getComputedStyle(el).borderTopColor, dim];
   });
   expect(border).toBe(dim);
+});
+
+test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page }) => {
+  await start(page);
+  const before = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el, '::before').content);
+  await page.getByTestId('tab-library').click();
+  await expect(page.locator('.section-title').first()).toBeVisible();
+  // Shown, but with empty alt text: a screen reader says "Playlists", not "slash slash Playlists".
+  expect(await before('.section-title')).toBe('"// " / ""');
+  await expect(page.locator('.section-title').first()).toHaveAccessibleName('Playlists');
+  await openSettings(page);
+  expect(await before('.card-title')).toBe('"// " / ""');
+  await expect(page.locator('.card-title').first()).toHaveAccessibleName('Account');
+  // Up next's labels the same way.
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.locator('.upnext-label').first()).toBeVisible();
+  expect(await before('.upnext-label')).toBe('"// " / ""');
 });

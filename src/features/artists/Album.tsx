@@ -1,6 +1,6 @@
 import type { Track } from '../../data/model';
 import { music, musicTracks } from '../../data/ytmusic';
-import { openArtistPage, useSearchContext, type AlbumRef } from '../../ui/nav';
+import { listMenuFor, openArtistPage, useSearchContext, type AlbumRef } from '../../ui/nav';
 import { afterPress } from '../../ui/press';
 import { PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { SkeletonRows } from '../../ui/components/TrackRow';
@@ -9,8 +9,11 @@ import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
 import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS } from '../../ui/components/Music';
 import { useFeed } from '../../ui/usePaged';
+import { loadAll } from '../../stores/feed';
+import { BRIDGE_MAX_ITEMS } from '../../player/native';
 import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
+import { Icon } from '../../ui/icons';
 
 interface AlbumMeta {
   title: string;
@@ -18,7 +21,7 @@ interface AlbumMeta {
   thumbnailUrl?: string;
 }
 
-/** Album or playlist from Global: cover, title, artist, Play/Shuffle and the track list. */
+/** Album or playlist from Global: cover, title, artist, Play/Shuffle and the track list; ⋯ adds it to the queue or a playlist. */
 export function AlbumPage({ album }: { album: AlbumRef }) {
   // An album's tracks carry its name (not a playlist's: a mix of albums), the same on every
   // page of it, so the player knows they belong together (Gapless playback and Crossfade).
@@ -45,8 +48,8 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
   const kindWord = album.kind === 'album' ? 'album' : 'playlist';
   const kindLabel = album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist');
   const tracks = snap.items;
-  useSearchContext({ label: meta.title, tracks: () => tracks });
-  const ctx = list(meta.title);
+  useSearchContext({ label: meta.title, key: `album:${album.url}`, tracks: () => tracks });
+  const ctx = list(meta.title, `album:${album.url}`);
 
   return (
     <Screen
@@ -57,6 +60,25 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
       scrollKey={`album:${album.url}`}
       left={
         <BackButton testid="album-back" />
+      }
+      right={
+        <button
+          class="icon-btn"
+          disabled={!tracks.length}
+          onClick={() =>
+            (listMenuFor.value = {
+              title: meta.title,
+              tracks,
+              cover: meta.thumbnailUrl,
+              ...(snap.hasMore && { all: () => loadAll(feed, BRIDGE_MAX_ITEMS).then((r) => ({ tracks: r.items, complete: r.complete })) }),
+            })
+          }
+          aria-label={`More options for ${meta.title}`}
+          aria-haspopup="dialog"
+          data-testid="album-more"
+        >
+          <Icon name="more" />
+        </button>
       }
     >
       <div class="album-head">

@@ -22,8 +22,8 @@ interface Toast {
   action?: ToastAction;
 }
 
-/** How long a toast with an action stays: long enough to reach for Undo. */
-const ACTION_TOAST_MS = 4000;
+/** How long a toast with an action stays: long enough to scroll, check what changed and reach for Undo. */
+const ACTION_TOAST_MS = 6000;
 
 export const toasts = signal<Toast[]>([]);
 let nextId = 1;
@@ -68,7 +68,7 @@ export function dropToastActions(match: (a: ToastAction) => boolean): void {
 
 /**
  * Show a short message at the bottom of the screen. With an `action` (e.g. Undo) the
- * toast takes taps and stays about 4 s, unless `ms` says otherwise. One at a time: a new
+ * toast takes taps and stays about 6 s, unless `ms` says otherwise. One at a time: a new
  * toast replaces the one showing (its Undo goes with it). Returns its id.
  */
 export function toast(text: string, ms?: number, action?: ToastAction): number {
@@ -98,9 +98,12 @@ function startTimer(id: number, ms: number): void {
   );
 }
 
-/** The user has moved on (touched or scrolled elsewhere): no toast lingers. */
-export function dismissAllToasts(): void {
-  for (const t of toasts.peek()) dismissToast(t.id);
+/**
+ * The user has moved on (touched or scrolled elsewhere): a message goes. One with a button
+ * (Undo, Settings) stays its time, so it can still be reached after scrolling to check.
+ */
+export function dismissPlainToasts(): void {
+  for (const t of toasts.peek()) if (!t.action) dismissToast(t.id);
 }
 
 /** A finger is dragging the toast: it doesn't time out meanwhile. */

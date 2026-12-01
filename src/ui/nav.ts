@@ -127,11 +127,30 @@ export function askName(req: NameRequest): void {
   nameRequest.value = req;
 }
 
-/** The song Add to playlist's sheet is for. */
-export const addToPlaylistFor = signal<Track | null>(null);
+/** What Add to playlist's sheet adds: a song, or a whole album or playlist (`from`: that playlist, not offered). */
+export interface AddRequest {
+  tracks: Track[];
+  /** Under the sheet's title: "Title · Artist", or "Name · 12 tracks". */
+  label: string;
+  from?: string;
+}
 
-/** The playlist whose ⋯ sheet (Edit songs, Rename, Delete) is open. */
+/** What Add to playlist's sheet is for. */
+export const addToPlaylistFor = signal<AddRequest | null>(null);
+
+/** The playlist whose ⋯ sheet (Add to queue, Add to playlist, Edit songs, Rename, Delete) is open. */
 export const playlistMenuFor = signal<string | null>(null);
+
+/** An album's ⋯ sheet (Add to queue, Add to playlist): its name, cover and tracks. */
+export interface ListMenuRequest {
+  title: string;
+  tracks: Track[];
+  cover?: string;
+  /** With pages still to load: all of them, loaded first (`complete` false when a page failed). */
+  all?: () => Promise<{ tracks: Track[]; complete: boolean }>;
+}
+
+export const listMenuFor = signal<ListMenuRequest | null>(null);
 
 /** The playlist whose songs are being edited (↑ ↓ ✕), if any: Back ends that before leaving its page. */
 export const playlistEditing = signal<string | null>(null);
@@ -233,6 +252,7 @@ function closeOverlays(): void {
   confirmRequest.value = null;
   nameRequest.value = null;
   playlistMenuFor.value = null;
+  listMenuFor.value = null;
   addToPlaylistFor.value = null;
   nowPlayingOpen.value = false;
 }
@@ -375,6 +395,8 @@ export function read<T>(src: Source<T>): T {
 export interface SearchContext {
   /** Shown as "Search in <label>". */
   label: string;
+  /** The page's list key (PlayContext.key): a hit plays as that list. */
+  key?: string;
   tracks: Source<Track[]>;
   /** Called when Search shows Here: start loading the rest (e.g. an artist's song list). */
   load?: () => void;
@@ -486,7 +508,7 @@ export function useSearchContext(ctx: SearchContext | null): void {
  * than Home, it goes to Home). Native hands back to the page only while this is true.
  */
 export const canGoBack = computed(
-  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || addToPlaylistFor.value != null || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home',
+  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || listMenuFor.value != null || addToPlaylistFor.value != null || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home',
 );
 
 /**
@@ -505,6 +527,10 @@ export function goBack(switchTab = true): boolean {
   }
   if (playlistMenuFor.value) {
     playlistMenuFor.value = null;
+    return true;
+  }
+  if (listMenuFor.value) {
+    listMenuFor.value = null;
     return true;
   }
   if (addToPlaylistFor.value) {

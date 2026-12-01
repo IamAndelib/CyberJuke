@@ -7,6 +7,7 @@
  * signed in, genre pages read the catalog (exact genre match), since the members query
  * has no genre filter.
  */
+import { signal } from '@preact/signals';
 import { auth } from '../data/auth';
 import { source } from '../data';
 import { FirestoreError } from '../data/firestore';
@@ -14,6 +15,7 @@ import type { Track } from '../data/model';
 import { feeds, JUKEBOX_FEED_PREFIXES } from './feed';
 import { lyrics } from '../data/lyrics';
 import { whenIdle } from '../core/idle';
+import { kv } from '../core/storage';
 import { catalog } from './catalog';
 import { dropMembersOnly, returnMembersOnly } from './library';
 import { freshness } from './newTracks';
@@ -43,6 +45,22 @@ async function resetForSignIn(): Promise<void> {
   await catalog.reset();
 }
 
+/**
+ * The login expired (the server refused it): Settings → Account says so until a sign-in or Dismiss, after a
+ * restart too (a flag in Preferences; it says nothing about the account).
+ */
+export const loginExpired = signal(false);
+const K_EXPIRED = 'account.loginExpired';
+
+function setLoginExpired(on: boolean): void {
+  loginExpired.value = on;
+  (on ? kv.set(K_EXPIRED, '1') : kv.remove(K_EXPIRED)).catch(() => {});
+}
+
+export function dismissLoginExpired(): void {
+  setLoginExpired(false);
+}
+
 let started = false;
 
 /**
@@ -55,6 +73,13 @@ let started = false;
 export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), openSettings?: () => void): void {
   if (started) return;
   started = true;
+  // Said before this start: still so, unless signed in (or told otherwise) since.
+  const seen = loginExpired.peek();
+  kv.get(K_EXPIRED)
+    .then((v) => {
+      if (v === '1' && loginExpired.peek() === seen && !auth.signedIn()) loginExpired.value = true;
+    })
+    .catch(() => {});
   const afterRead = (fn: () => unknown) => void libraryRead.then(fn, fn);
   /** Who is signed in: at a sign-out, whose members-only likes are kept for later. */
   let uid = auth.state.value.user?.uid ?? null;
@@ -81,6 +106,7 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
       if (signedInAs) afterRead(() => returnMembersOnly(signedInAs));
     }
     void resetForSignIn();
+    setLoginExpired(reason === 'expired');
     if (reason === 'expired') {
       const text = 'Your Cyberspace login expired. Sign in again in Settings.';
       // Its button opens Settings (top right of Home; the app hands in how).

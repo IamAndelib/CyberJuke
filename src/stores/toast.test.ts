@@ -79,3 +79,23 @@ describe('what an Undo holds back', () => {
     vi.useRealTimers();
   });
 });
+
+describe('how long a toast stays', () => {
+  it('one with a button stays 6 s, long enough to scroll and check before Undo; a plain one 3.2 s', () => {
+    vi.useFakeTimers();
+    try {
+      toast('Removed from Liked', undefined, { label: 'Undo', run: () => {} });
+      vi.advanceTimersByTime(5900);
+      expect(toasts.peek()).toHaveLength(1);
+      vi.advanceTimersByTime(200);
+      expect(toasts.peek()).toHaveLength(0);
+      toast('Added to Liked');
+      vi.advanceTimersByTime(3100);
+      expect(toasts.peek()).toHaveLength(1);
+      vi.advanceTimersByTime(200);
+      expect(toasts.peek()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

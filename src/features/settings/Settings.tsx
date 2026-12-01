@@ -15,11 +15,12 @@ import {
   type ThemeId,
 } from '../../stores/library';
 import { signal } from '@preact/signals';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { player } from '../../player';
 import { clearListeningCache } from '../../player/listeningCache';
 import { block, netStatusText } from '../../stores/block';
 import { AuthError, SIGN_UP_URL, auth, authErrorText } from '../../data/auth';
+import { dismissLoginExpired, loginExpired } from '../../stores/account';
 import { RELEASES_URL, REPO_URL } from '../../data/model';
 import { toast } from '../../stores/toast';
 import { app, checkFailed, checkForUpdates, checking, installUnknown, lastCheck, updateAvailable } from '../../stores/updates';
@@ -278,6 +279,8 @@ function CrossfadeSetting() {
 const signInEmail = signal('');
 const signInBusy = signal(false);
 const signInError = signal<string | null>(null);
+/** Signed out, Account shows one button until it's tapped; then the form, until signed in. */
+const signInOpen = signal(false);
 
 /** Settings → Account, signed out: "Sign in with Cyberspace". The password is never kept. */
 function SignInForm() {
@@ -286,6 +289,12 @@ function SignInForm() {
   const error = signInError.value;
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
+  const emailField = useRef<HTMLInputElement>(null);
+  // Opened by its button: ready to type (not when Settings reopens on it).
+  useEffect(() => {
+    if (focusEmail) emailField.current?.focus();
+    focusEmail = false;
+  }, []);
   const submit = async (e: Event) => {
     e.preventDefault();
     if (signInBusy.peek()) return;
@@ -294,6 +303,7 @@ function SignInForm() {
     try {
       const user = await auth.signIn(email, password);
       setPassword('');
+      signInOpen.value = false;
       toast(
         user.saved
           ? `Signed in as ${user.name}`
@@ -326,6 +336,7 @@ function SignInForm() {
           autocapitalize="off"
           spellcheck={false}
           value={email}
+          ref={emailField}
           onInput={(e) => (signInEmail.value = (e.currentTarget as HTMLInputElement).value)}
           disabled={busy}
           data-testid="signin-email"
@@ -422,12 +433,46 @@ function SignedIn({ name }: { name: string }) {
   );
 }
 
+let focusEmail = false;
+
+/** Signed out and not asked for yet: one button, as signing in is optional. */
+function SignInButton() {
+  const open = () => {
+    focusEmail = true;
+    signInOpen.value = true;
+  };
+  return (
+    <button class="btn signin-open" onClick={open} data-testid="signin-open">
+      Sign in to Cyberspace (optional)
+    </button>
+  );
+}
+
+/** Signed out because the login expired: said here until a sign-in or Dismiss (the toast is easy to miss). */
+function LoginExpired() {
+  if (!loginExpired.value) return null;
+  const dismiss = () => {
+    dismissLoginExpired();
+    // Focus stays in the card, on what to do next.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="signin-open"], #signin-email')?.focus());
+  };
+  return (
+    <p class="setting-desc login-expired" role="status" data-testid="login-expired">
+      Your Cyberspace login expired. Sign in again to see members-only tracks.{' '}
+      <button class="link-btn" onClick={dismiss} data-testid="login-expired-dismiss">
+        [Dismiss]
+      </button>
+    </p>
+  );
+}
+
 function Account() {
   const st = auth.state.value;
   return (
     <section class="card" data-testid="account">
       <h2 class="card-title">Account</h2>
-      {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : <SignInForm />}
+      <LoginExpired />
+      {st.status === 'signedIn' && st.user ? <SignedIn name={st.user.name} /> : signInOpen.value ? <SignInForm /> : <SignInButton />}
     </section>
   );
 }
@@ -628,7 +673,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Autoplay</div>
             <div class="setting-desc" id="autoplay-desc">
-              When a list ends, similar tracks keep playing. A track you tap on Home or in Search, a station and Home's Shuffle always keep going.
+              When a list ends, similar tracks keep playing. Off: a track you tap plays alone, and lists stop at their end. Stations and Home's Shuffle always keep going.
             </div>
           </div>
           <Toggle on={s.autoplay} onChange={(v) => updateSettings({ autoplay: v })} label="Autoplay" describedBy="autoplay-desc" testid="autoplay-toggle" />
@@ -680,7 +725,7 @@ export function Settings() {
         <div class="setting stack">
           <div class="setting-text">
             <div class="setting-name">IPv4</div>
-            <div class="setting-desc">Auto switches when IPv6 gets blocked.</div>
+            <div class="setting-desc">If tracks often fail to play, try Always.</div>
           </div>
           <div class="seg-grid three" role="radiogroup" aria-label="IPv4" onKeyDown={arrowChoice(IPV4_MODES, s.ipv4, (m) => updateSettings({ ipv4: m }))}>
             {IPV4_MODES.map((m) => (

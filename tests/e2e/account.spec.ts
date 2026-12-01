@@ -1,11 +1,18 @@
 import { AUTH_USER, AUTH_USER_B, BANNED_POST, expect, MEMBERS_POSTS, test } from '../fixtures';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary } from '../helpers';
 
 /** Optional "Sign in with Cyberspace": members-only posts, errors, token refresh, sign-out. */
 
-async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.password) {
+/** Signed out, Account shows one button; it opens the form in place. */
+async function openSignIn(page: Page) {
   await openSettings(page);
+  const open = page.getByTestId('signin-open');
+  if (await open.isVisible()) await open.click();
+}
+
+async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.password) {
+  await openSignIn(page);
   await page.getByTestId('signin-email').fill(email);
   await page.getByTestId('signin-password').fill(password);
   await page.getByTestId('signin-submit').click();
@@ -22,7 +29,16 @@ test('signed out: the Account card offers sign-in; nothing is members-only', asy
   await expect(page.getByTestId('members-tag')).toHaveCount(0);
   await openSettings(page);
   const card = page.getByTestId('account');
+  // Collapsed: one button, no form, until it's wanted.
+  await expect(page.getByTestId('signin-form')).toHaveCount(0);
+  const open = card.getByTestId('signin-open');
+  await expect(open).toHaveText('Sign in to Cyberspace (optional)');
+  expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await open.click();
+  // Opened in place, ready to type.
+  await expect(open).toHaveCount(0);
   await expect(card).toContainText('Sign in with Cyberspace');
+  await expect(page.getByTestId('signin-email')).toBeFocused();
   await expect(page.getByTestId('signin-note')).toHaveText('Your password goes only to Cyberspace.');
   await expect(card.getByRole('link', { name: 'Create one on cyberspace.online' })).toBeVisible();
   for (const id of ['signin-email', 'signin-password', 'signin-submit', 'signin-reveal']) {
@@ -106,7 +122,7 @@ test('signing in shows [members] posts in Latest, search and Now Playing; signin
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText('Members-only tracks will be hidden');
   await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('signin-form')).toBeVisible();
+  await expect(page.getByTestId('signin-open')).toBeVisible();
   // The members-only track that was playing left the queue too (K5).
   await expect.poll(async () => (await playerCalls(page)).some((c) => c[0] === 'removeIds' && JSON.stringify(c[1]).includes(MEMBERS_POSTS[0].id))).toBe(true);
   await expect(page.getByTestId('mini-player')).not.toContainText(MEMBERS_POSTS[0].title);
@@ -225,7 +241,7 @@ test('members-only likes and plays come back for the account that had them, and 
     await openSettings(page);
     await page.getByTestId('signout').click();
     await page.getByTestId('confirm-ok').click();
-    await expect(page.getByTestId('signin-form')).toBeVisible();
+    await expect(page.getByTestId('signin-open')).toBeVisible();
   };
   const signInAs = async (u: { email: string; password: string; username: string }) => {
     await signIn(page, u.email, u.password);
@@ -301,7 +317,7 @@ test('signed out at startup: members-only tracks restored from a backup are drop
 
 test('sign-in errors: wrong password, too many attempts, no network', async ({ page }) => {
   await page.goto('/');
-  await openSettings(page);
+  await openSignIn(page);
   const err = page.getByTestId('signin-error');
   await page.getByTestId('signin-submit').click();
   await expect(err).toHaveText('! Enter your email and password.');
@@ -331,6 +347,54 @@ test.describe('a token Firestore rejects', () => {
   });
 });
 
+test.describe('a login the server no longer takes', () => {
+  test.use({ backendOptions: { rejectFirstToken: true } });
+  const REFRESH = /^https:\/\/securetoken\.googleapis\.com\//;
+
+  /** Signed in, then the first token and its refresh are refused: the login has expired (or was revoked). */
+  async function expire(page: Page) {
+    await start(page);
+    await page.route(REFRESH, (route: Route) => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'TOKEN_EXPIRED' } }) }));
+    await signIn(page);
+    await expect(page.getByTestId('signed-in')).toBeVisible();
+    await page.getByTestId('tab-home').click();
+    await expect(page.getByTestId('toast')).toContainText('Your Cyberspace login expired');
+    await openSettings(page);
+    await expect(page.getByTestId('login-expired')).toHaveText('Your Cyberspace login expired. Sign in again to see members-only tracks. [Dismiss]');
+  }
+
+  test('Settings → Account says so, also after leaving Settings, until signing in again', async ({ page }) => {
+    await expire(page);
+    const line = page.getByTestId('login-expired');
+    await page.getByTestId('settings-back').click();
+    await expect(page.getByTestId('screen-settings')).toHaveCount(0);
+    await openSettings(page);
+    await expect(line).toBeVisible();
+    await page.unroute(REFRESH);
+    await signIn(page);
+    await expect(page.getByTestId('signed-in')).toBeVisible();
+    await expect(line).toHaveCount(0);
+  });
+
+  test('Settings → Account says so, also after a restart, until Dismiss', async ({ page }) => {
+    await expire(page);
+    // Kept: the app closed and opened again still says it.
+    await page.reload();
+    await openSettings(page);
+    await expect(page.getByTestId('login-expired')).toBeVisible();
+    const dismiss = page.getByTestId('login-expired-dismiss');
+    expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await dismiss.click();
+    await expect(page.getByTestId('login-expired')).toHaveCount(0);
+    await expect(page.getByTestId('signin-open')).toBeFocused();
+    // Dismissed for good.
+    await page.reload();
+    await openSettings(page);
+    await expect(page.getByTestId('signin-open')).toBeVisible();
+    await expect(page.getByTestId('login-expired')).toHaveCount(0);
+  });
+});
+
 test('a sign-in still out when Settings is closed: reopened, it shows it going, starts no second one, then its error', async ({ page, backend }) => {
   await start(page);
   // The answer comes late: only once Settings has been reopened and checked.
@@ -340,7 +404,7 @@ test('a sign-in still out when Settings is closed: reopened, it shows it going, 
     await answered;
     await route.fallback();
   });
-  await openSettings(page);
+  await openSignIn(page);
   await page.getByTestId('signin-email').fill(AUTH_USER.email);
   await page.getByTestId('signin-password').fill('wrong password');
   await page.getByTestId('signin-submit').click();

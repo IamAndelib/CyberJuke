@@ -23,7 +23,7 @@ import {
 } from './library';
 import { glowRow } from './glow';
 import { toast } from './toast';
-import { PLAYLISTS_MAX, PLAYLIST_MAX_SONGS, addToPlaylist, createPlaylist, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
+import { PLAYLISTS_MAX, PLAYLIST_MAX_SONGS, addAllToPlaylist, createPlaylist, playlistHas, playlists, removeAllFromPlaylist, removeFromPlaylist, restoreToPlaylist } from './playlists';
 
 const UNDO = 'Undo';
 
@@ -81,27 +81,39 @@ export function clearHistoryWithUndo(): void {
 
 const playlistName = (id: string) => playlists.peek().find((p) => p.id === id)?.name ?? 'the playlist';
 
-/** Adds [track] to playlist [id]: "Added to Night drive", and Undo takes it out again. */
-export function addToPlaylistWithUndo(id: string, track: Track): void {
-  const name = playlistName(id);
-  const r = addToPlaylist(id, track);
-  if (r === 'already') toast(`Already in ${name}`, BRIEF_MS);
-  else if (r === 'full') toast(`${name} is full: ${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks at most`);
-  else if (r === 'added') toast(`Added to ${name}`, undefined, { label: UNDO, run: () => void removeFromPlaylist(id, track.id), ...(track.membersOnly && { membersOnly: true }) });
+/** Undo of adding [added] to playlist [id]: they come out again. */
+function undoAdd(id: string, added: readonly Track[]) {
+  return { label: UNDO, run: () => removeAllFromPlaylist(id, added.map((t) => t.id)), ...(added.some((t) => t.membersOnly) && { membersOnly: true }) };
 }
 
 /**
- * A new playlist made from [track] (Add to playlist's New playlist): "Added to Road trip", and
- * Undo takes the song out but keeps the playlist. Returns its id, or null when none was made.
+ * Adds [tracks] (a song, or a whole album or playlist) to playlist [id], in order, those not in it yet: "Added to
+ * Night drive", and Undo takes them out again. When none could be added, says why (already in it, or full).
  */
-export function createWithSongWithUndo(name: string, track: Track): string | null {
-  const r = createPlaylist(name, [track]);
+export function addToPlaylistWithUndo(id: string, tracks: readonly Track[]): void {
+  const name = playlistName(id);
+  if (!playlists.peek().some((p) => p.id === id)) return;
+  const added = addAllToPlaylist(id, tracks);
+  const full = `${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks at most`;
+  // Some still not in it: the limit cut it short. How many went in, and why.
+  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${tracks.length} to ${name} · it's full (${full})`, undefined, undoAdd(id, added));
+  else if (added.length) toast(`Added to ${name}`, undefined, undoAdd(id, added));
+  else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`, BRIEF_MS);
+  else toast(`${name} is full: ${full}`);
+}
+
+/**
+ * A new playlist made from [tracks] (Add to playlist's New playlist): "Added to Road trip", and
+ * Undo takes the songs out but keeps the playlist. Returns its id, or null when none was made.
+ */
+export function createWithSongsWithUndo(name: string, tracks: readonly Track[]): string | null {
+  const r = createPlaylist(name, tracks);
   if (r.result === 'full') {
     toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
     return null;
   }
   if (r.result !== 'created') return null;
-  toast(`Added to ${playlistName(r.id)}`, undefined, { label: UNDO, run: () => void removeFromPlaylist(r.id, track.id), ...(track.membersOnly && { membersOnly: true }) });
+  toast(`Added to ${playlistName(r.id)}`, undefined, undoAdd(r.id, tracks));
   return r.id;
 }
 

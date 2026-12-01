@@ -252,6 +252,8 @@ test('account: sign-in, an error, signed in, members-only rows (dark)', async ({
   await openSettings(page);
   await scrollToTestId(page, 'screen-settings', 'account');
   await shot(page, 'account-signin');
+  await page.getByTestId('signin-open').click();
+  await shot(page, 'account-signin-form');
   await page.getByTestId('signin-email').fill(AUTH_USER.email);
   await page.getByTestId('signin-password').fill('wrong');
   await page.getByTestId('signin-submit').click();

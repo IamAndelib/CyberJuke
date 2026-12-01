@@ -251,6 +251,24 @@ export function fillFeed<T, C, M>(feed: Feed<T, C, M>, max: number): void {
   step();
 }
 
+/**
+ * fillFeed, then the items once it has stopped: all of them (`complete`), or as far as it got
+ * (a page failed, or the cap).
+ */
+export function loadAll<T, C, M>(feed: Feed<T, C, M>, max: number): Promise<{ items: T[]; complete: boolean }> {
+  return new Promise((resolve) => {
+    const check = () => {
+      const s = feed.snapshot;
+      if (isFilling(s, max)) return;
+      un();
+      resolve({ items: s.items, complete: s.status === 'ready' && !s.hasMore });
+    };
+    const un = feed.subscribe(check);
+    fillFeed(feed, max);
+    check();
+  });
+}
+
 /** Most feeds kept; the least recently used ones beyond this are dropped. */
 const FEED_CACHE_MAX = 40;
 

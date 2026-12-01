@@ -1184,16 +1184,23 @@ class PlaybackService : MediaSessionService() {
      * autoplay following the first.
      */
     private fun addToQueue(p: ExoPlayer, items: List<MediaItem>) {
-        if (p.mediaItemCount == 0) return setList(p, items, 0, 0L, "", "list", shuffle = false)
+        if (p.mediaItemCount == 0) {
+            setList(p, items, 0, 0L, "", "list", shuffle = false)
+            return
+        }
         val at = queue.addToQueue(items)
         Log.i(TAG, "addToQueue: ${items.size} item(s) at $at")
     }
 
     // ---- lists and autoplay (S1, AP1, AP4) ---------------------------------------------------
 
-    /** A new list replacing the queue, shuffled from [start] by a Shuffle button; autoplay starts over from the started track. */
-    private fun setList(p: ExoPlayer, items: List<MediaItem>, start: Int, positionMs: Long, label: String, mode: String, shuffle: Boolean) {
-        queue.setList(items, start, positionMs, shuffle)
+    /**
+     * A new list replacing the queue, shuffled from [start] by a Shuffle button; autoplay starts over from the started track.
+     * With [keep] (the playing song tapped in another list), that song's item stays playing (NativeQueue.setList): returns
+     * whether it did.
+     */
+    private fun setList(p: ExoPlayer, items: List<MediaItem>, start: Int, positionMs: Long, label: String, mode: String, shuffle: Boolean, keep: Boolean = false): Boolean {
+        val kept = queue.setList(items, start, positionMs, shuffle, keep)
         // The flag after the list: the queue is shuffled already, so the change reorders nothing.
         p.shuffleModeEnabled = shuffle
         // A new list starts the failure count over (the old list's failures say nothing here).
@@ -1204,7 +1211,8 @@ class PlaybackService : MediaSessionService() {
         p.repeatMode = ModeButtons.allowedRepeat(p.repeatMode, endless)
         val seed = items.getOrNull(start.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
         reseed(seed)
-        Log.i(TAG, "setList: ${items.size} item(s), mode=$mode, shuffle=$shuffle")
+        Log.i(TAG, "setList: ${items.size} item(s), mode=$mode, shuffle=$shuffle, kept=$kept")
+        return kept
     }
 
     /** Autoplay follows [seed] from now on: a Global seed gets its radio from here. */
@@ -1898,15 +1906,21 @@ class PlaybackService : MediaSessionService() {
             try {
                 when (action) {
                     QueueCommands.ACTION_ADD_TO_QUEUE -> addToQueue(p, tracks() ?: return bad)
-                    QueueCommands.ACTION_SET_LIST -> setList(
-                        p,
-                        tracks() ?: return bad,
-                        args.getInt(QueueCommands.ARG_START, 0),
-                        args.getLong(QueueCommands.ARG_POSITION, 0L),
-                        BridgeLimits.checkString(args.getString(QueueCommands.ARG_LABEL), "label") ?: "",
-                        Stations.mode(args.getString(QueueCommands.ARG_MODE)),
-                        args.getBoolean(QueueCommands.ARG_SHUFFLE, false),
-                    )
+                    QueueCommands.ACTION_SET_LIST -> {
+                        // A position only comes with the playing song tapped in another list: keep it playing.
+                        val kept = setList(
+                            p,
+                            tracks() ?: return bad,
+                            args.getInt(QueueCommands.ARG_START, 0),
+                            args.getLong(QueueCommands.ARG_POSITION, 0L),
+                            BridgeLimits.checkString(args.getString(QueueCommands.ARG_LABEL), "label") ?: "",
+                            Stations.mode(args.getString(QueueCommands.ARG_MODE)),
+                            args.getBoolean(QueueCommands.ARG_SHUFFLE, false),
+                            keep = args.containsKey(QueueCommands.ARG_POSITION),
+                        )
+                        val result = Bundle().apply { putBoolean(QueueCommands.RESULT_KEPT, kept) }
+                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, result))
+                    }
                     QueueCommands.ACTION_ADD_AUTOPLAY -> addAutoplay(
                         tracks() ?: return bad,
                         BridgeLimits.checkString(args.getString(QueueCommands.ARG_SEED), "seedId"),

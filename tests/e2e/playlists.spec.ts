@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, openLibrary, openNowPlaying, seedStorage, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -25,6 +25,7 @@ const EMPTY = { id: 'pe', name: 'Road trip', created: 1, updated: 1, tracks: [] 
 
 const titles = (page: Page) => page.getByTestId('screen-playlist').getByTestId('track-title');
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), FILE);
+const queue = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue());
 
 async function openPlaylist(page: Page, name: string) {
   await page.getByTestId('tab-library').click();
@@ -165,6 +166,50 @@ test.describe('a playlist', () => {
     await expect(titles(page)).toHaveCount(3);
   });
 
+  test('⋯ adds the whole playlist to the queue, in order, or to another playlist (not to itself), before Edit, Rename and Delete', async ({ page }) => {
+    // Something plays, so Add to queue queues rather than starts.
+    await page.getByTestId('tab-home').click();
+    await page.getByTestId('track-play').first().click();
+    await expect(page.getByTestId('mini-player')).toBeVisible();
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-more').click();
+    const menu = page.getByTestId('pl-menu');
+    await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/, /Edit tracks$/, /Rename$/, /Delete playlist$/]);
+    await page.getByTestId('list-add-queue').click();
+    await expect(page.getByTestId('toast')).toHaveText('Added 3 tracks to queue');
+    await expect.poll(async () => (await queue(page)).queued.map((t) => t.title)).toEqual(['Song 1', 'Song 2', 'Song 3']);
+
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('list-add-playlist').click();
+    const sheet = page.getByTestId('add-to-playlist');
+    await expect(sheet).toContainText('Night drive · 3 tracks');
+    // Not into itself.
+    const itself = sheet.getByTestId('pl-pick').filter({ hasText: 'Night drive' });
+    await expect(itself).toBeDisabled();
+    await expect(itself).toContainText('This playlist');
+    await sheet.getByTestId('pl-pick').filter({ hasText: 'Road trip' }).click();
+    const toast = page.getByTestId('toast');
+    await expect(toast).toContainText('Added to Road trip');
+    const tracksOf = async (id: string) => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === id)?.tracks.map((t: { title: string }) => t.title);
+    await expect.poll(() => tracksOf('pe')).toEqual(['Song 1', 'Song 2', 'Song 3']);
+    // Undo takes them out again.
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => tracksOf('pe')).toEqual([]);
+  });
+
+  test('offline, ⋯ → Add to queue adds the saved tracks only, and says how many', async ({ page, backend }) => {
+    await page.getByTestId('tab-home').click();
+    await page.getByTestId('track-play').first().click();
+    await expect(page.getByTestId('mini-player')).toBeVisible();
+    await openPlaylist(page, 'Night drive');
+    await savedAudio(page, ['abcdefghij2']);
+    await setOffline(page, backend, true);
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('list-add-queue').click();
+    await expect(page.getByTestId('toast')).toHaveText('Added 1 track to queue');
+    await expect.poll(async () => (await queue(page)).queued.map((t) => t.title)).toEqual(['Song 2']);
+  });
+
   test('Undo after ✕ in Edit songs: the song comes back in its place and glows for a moment', async ({ page }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
@@ -218,6 +263,23 @@ test.describe('a playlist', () => {
 test.describe('Search in Library', () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, seeded([NIGHT, EMPTY]));
+  });
+
+  test('the playing song found there opens Now Playing: it neither restarts nor starts its list again', async ({ page }) => {
+    await page.goto('/');
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-list').getByTestId('track-play').nth(1).click();
+    await expect(page.getByTestId('mini-title')).toHaveText('Song 2');
+    const setQueues = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+    const before = await setQueues();
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    await page.getByTestId('search-input').fill('Song 2');
+    await page.waitForTimeout(550);
+    await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 2', { exact: true }).click();
+    await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+    expect(await setQueues()).toBe(before);
   });
 
   test('finds the songs in your playlists too', async ({ page }) => {
@@ -420,4 +482,26 @@ test.describe('adding songs', () => {
       expect(b.bottom).toBeLessThanOrEqual(artist.bottom);
     }
   });
+});
+
+test('two playlists of the same name are two lists: the playing song tapped in the other one starts that one', async ({ page }) => {
+  const A = { id: 'pa', name: 'Twins', created: 2, updated: 2, tracks: [tr(1), tr(2)] };
+  const B = { id: 'pb', name: 'Twins', created: 1, updated: 1, tracks: [tr(1), tr(3)] };
+  await seedStorage(page, seeded([A, B]));
+  await page.goto('/');
+  const setQueues = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('lib-playlist').nth(0).click();
+  await page.waitForTimeout(350);
+  await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Song 1');
+  expect(await setQueues()).toBe(1);
+  await page.getByTestId('playlist-back').click();
+  await page.getByTestId('lib-playlist').nth(1).click();
+  await page.waitForTimeout(550);
+  await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+  await expect.poll(setQueues).toBe(2);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  const next = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: { title: string }[] } }).__cyberjukeQueue().list.map((t) => t.title));
+  expect(next).toEqual(['Song 3']);
 });

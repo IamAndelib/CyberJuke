@@ -281,7 +281,7 @@ export class NativePlayer implements Player {
     };
   }
 
-  async playList(all: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean }): Promise<void> {
+  async playList(all: Track[], startIndex: number, ctx: PlayContext = LIST_CONTEXT, opts?: { shuffle?: boolean; positionMs?: number }): Promise<void> {
     // Native refuses the whole list over one bad id: drop those, keeping the start track's place.
     const at = Math.max(0, Math.min(startIndex, all.length - 1));
     // It starts at the tapped track, or the next one that plays (a station's round too).
@@ -301,7 +301,10 @@ export class NativePlayer implements Player {
     const shuffle = opts?.shuffle === true;
     const queue = shuffle ? [tracks[i]] : tracks;
     const index = shuffle ? 0 : i;
-    const context: PlayContext = { label: ctx.label, mode: ctx.mode };
+    const context: PlayContext = { label: ctx.label, mode: ctx.mode, ...(ctx.key && { key: ctx.key }) };
+    // Given only for the song playing, tapped in another list: native keeps it playing (shown where it is meanwhile).
+    const keep = opts?.positionMs != null;
+    const positionMs = Math.max(0, Math.round(opts?.positionMs ?? 0));
     this.builtFrom = '';
     this.s.value = {
       ...this.s.value,
@@ -310,7 +313,7 @@ export class NativePlayer implements Player {
       current: tracks[i],
       isPlaying: true,
       isBuffering: true,
-      positionMs: 0,
+      positionMs,
       durationMs: 0,
       sampledAt: performance.now(),
       shuffle,
@@ -324,7 +327,7 @@ export class NativePlayer implements Player {
     };
     this.expect = { id: tracks[i].id, until: performance.now() + EXPECT_MS };
     try {
-      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, playWhenReady: true, shuffle, context });
+      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, ...(keep && { positionMs }), playWhenReady: true, shuffle, context: { label: ctx.label, mode: ctx.mode } });
     } catch (e) {
       // Native never took the list: show what it actually has again.
       this.expect = null;
@@ -337,6 +340,14 @@ export class NativePlayer implements Player {
 
   play = () => JukePlayer.play();
   pause = () => JukePlayer.pause();
+  /** An empty list (L4): native drops everything, the queued songs too. Shown at once. */
+  async clear(): Promise<void> {
+    this.expect = null;
+    this.builtFrom = '';
+    const s = this.s.value;
+    this.s.value = { ...EMPTY_STATE, shuffle: s.shuffle, repeat: s.repeat };
+    await JukePlayer.setQueue({ tracks: [], startIndex: 0, playWhenReady: false, shuffle: false });
+  }
   /**
    * Shown at once (the position held where it is), so a quick second tap undoes the first
    * instead of repeating it before native's state comes back. Native's state is read back

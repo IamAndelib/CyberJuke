@@ -49,6 +49,11 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
     // Only the metadata changes: Media3 updates the item in place, the playing one too (same window, no transition).
     override fun setKindAt(index: Int, kind: MusicQueue.Kind) = p.replaceMediaItem(index, tagged(p.getMediaItemAt(index), kind))
 
+    // The playing item's own source (localConfiguration: the same URI and cache key) with the new item's metadata: Media3
+    // updates it in place (canUpdateMediaItem), as for a retag; no re-prepare, no transition.
+    override fun adopt(index: Int, item: MediaItem, kind: MusicQueue.Kind) =
+        p.replaceMediaItem(index, tagged(p.getMediaItemAt(index).buildUpon().setMediaMetadata(item.mediaMetadata).build(), kind))
+
     override fun seekTo(index: Int) = p.seekTo(index, 0L)
 
     override val ended: Boolean get() = p.playbackState == Player.STATE_ENDED

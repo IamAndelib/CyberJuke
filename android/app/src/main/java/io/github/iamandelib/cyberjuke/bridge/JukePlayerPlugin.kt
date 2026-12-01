@@ -502,7 +502,8 @@ class JukePlayerPlugin : Plugin() {
         val tracks = call.getArray("tracks") ?: return call.reject("tracks is required")
         val items = parseTracksOrReject(call, tracks) ?: return
         val startIndex = call.intArg("startIndex") ?: 0
-        val positionMs = call.longArg("positionMs") ?: 0L
+        // Only with the playing song tapped in another list: SET_LIST then keeps that song playing.
+        val positionMs = call.longArg("positionMs")
         val playWhenReady = call.getBoolean("playWhenReady", true) ?: true
         val shuffle = call.getBoolean("shuffle", false) ?: false
         val ctx = call.getObject("context")
@@ -513,14 +514,17 @@ class JukePlayerPlugin : Plugin() {
             val args = Bundle().apply {
                 putString(QueueCommands.ARG_TRACKS, tracks.toString())
                 putInt(QueueCommands.ARG_START, startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
-                putLong(QueueCommands.ARG_POSITION, positionMs.coerceAtLeast(0L))
+                if (positionMs != null) putLong(QueueCommands.ARG_POSITION, positionMs.coerceAtLeast(0L))
                 putString(QueueCommands.ARG_LABEL, label)
                 putString(QueueCommands.ARG_MODE, ctx?.getString("mode") ?: "list")
                 putBoolean(QueueCommands.ARG_SHUFFLE, shuffle)
             }
-            sendCommand(call, c, QueueCommands.SET_LIST, args) { mc, _ ->
+            sendCommand(call, c, QueueCommands.SET_LIST, args) { mc, result ->
                 if (items.isEmpty()) {
                     // Nothing to load.
+                } else if (result.extras.getBoolean(QueueCommands.RESULT_KEPT, false)) {
+                    // The playing song stayed loaded: it plays on, during a back-off too (nothing to extract); paused, it resumes unless blocked.
+                    if (playWhenReady && !mc.playWhenReady && NetBlock.active().second == null) mc.play()
                 } else if (refuseWhileBlocked(mc, play = playWhenReady)) {
                     // Queue updated, but no extraction until the back-off ends.
                 } else {

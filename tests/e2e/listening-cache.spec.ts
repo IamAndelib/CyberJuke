@@ -341,3 +341,66 @@ test('Settings → Recent songs cache: 256 MB by default, three sizes sent to th
   await page.reload();
   await expect.poll(mobileData).toEqual([{ enabled: true }]);
 });
+
+test('Liked says how many of its tracks play offline and what happens to the rest, and dims them, also online, where they still play', async ({ page, backend }) => {
+  await seedStorage(page, { 'CapacitorStorage.liked': LIKED });
+  await page.goto('/');
+  await openLibrary(page, 'liked');
+  const line = page.getByTestId('liked-offline');
+  const rows = page.getByTestId('liked-list').getByTestId('track-row');
+  await expect(rows).toHaveCount(3);
+  // On Wi-Fi: the rest are on their way.
+  const connection = (c: string) => page.evaluate((v) => (window as unknown as { __cyberjukeConnection(c: string): void }).__cyberjukeConnection(v), c);
+  await connection('wifi');
+  await expect(line).toHaveText('0 of 3 tracks saved to play offline · saving the rest now');
+  await saved(page, ['abcdefghij1', 'abcdefghij3']);
+  await expect(line).toHaveText('2 of 3 tracks saved to play offline · saving the rest now');
+  // On mobile data, with Download using mobile data off: they wait for Wi-Fi.
+  await connection('cellular');
+  await expect(line).toHaveText('2 of 3 tracks saved to play offline · the rest save on Wi-Fi');
+  // The one not saved yet is faded, as offline, but still plays: it isn't disabled.
+  await expect(rows.nth(1)).toHaveClass(/\boff\b/);
+  await expect(rows.nth(0)).not.toHaveClass(/\boff\b/);
+  await expect(rows.nth(2)).not.toHaveClass(/\boff\b/);
+  const unsaved = rows.nth(1).getByTestId('track-play');
+  await expect(unsaved).not.toHaveAttribute('aria-disabled');
+  await expect(unsaved).toHaveAccessibleName('Play Track l2 by A, not saved to play offline');
+  await unsaved.click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Track l2');
+  // Playing, it isn't faded.
+  await expect(rows.nth(1)).not.toHaveClass(/\boff\b/);
+  // Elsewhere (Recently played) nothing is faded online.
+  await openLibrary(page, 'recent');
+  await expect(page.getByTestId('recent-list').getByTestId('track-row').first()).toBeVisible();
+  await expect(page.getByTestId('recent-list').locator('.row.off')).toHaveCount(0);
+
+  // With Download using mobile data on, they save on any connection.
+  await openSettings(page);
+  await page.getByTestId('mobile-data-toggle').click();
+  await openLibrary(page, 'liked');
+  await expect(line).toHaveText('2 of 3 tracks saved to play offline · saving the rest now');
+  // Offline: once online.
+  await setOffline(page, backend, true);
+  await expect(line).toHaveText("2 of 3 tracks saved to play offline · the rest save when you're online");
+  await setOffline(page, backend, false);
+  await saved(page, ['abcdefghij1', 'abcdefghij2', 'abcdefghij3']);
+  await expect(line).toHaveText('All 3 tracks saved to play offline');
+  await expect(page.getByTestId('liked-list').locator('.row.off')).toHaveCount(0);
+});
+
+test('offline, the playing song tapped in another list still opens Now Playing: no new list that could not load', async ({ page, backend }) => {
+  await seedStorage(page, { 'CapacitorStorage.liked': LIKED });
+  await page.goto('/');
+  await openLibrary(page, 'liked');
+  await saved(page, ['abcdefghij1']);
+  await page.getByTestId('liked-list').getByTestId('track-play').nth(1).click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Track l2');
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  await openLibrary(page, 'recent');
+  await setOffline(page, backend, true);
+  const before = (await queues(page)).length;
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await queues(page)).toHaveLength(before);
+  await expect(page.getByTestId('mini-title')).toHaveText('Track l2');
+});

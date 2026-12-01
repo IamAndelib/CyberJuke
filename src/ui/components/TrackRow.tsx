@@ -3,7 +3,8 @@ import { memo } from 'preact/compat';
 import { useId } from 'preact/hooks';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
-import { currentId, currentPlaysOffline, isPlaying, player, queuedIds, type UpItem } from '../../player';
+import { currentId, currentPlaysOffline, isPlaying, playContext, player, queuedIds, type UpItem } from '../../player';
+import { listKey } from '../playAll';
 import { glow } from '../../stores/glow';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { Icon } from '../icons';
@@ -20,14 +21,15 @@ const PRESS_SLOP = 10;
 let lastRowTap = { id: '', at: 0 };
 
 /**
- * A tap on a row: ignored right after a tap on the same row; on the track that's
- * already current it resumes (paused) or opens Now Playing (playing), never restarts;
- * otherwise it plays.
+ * A tap on a row: ignored right after a tap on the same row; on the track that's already
+ * current, from this list (or offline, from any), it resumes (paused) or opens Now Playing (playing), never restarts;
+ * otherwise it plays (the current track from another list: that list, from it, where it is).
  */
-function tapRow(track: Track, play: () => void, now = performance.now()): void {
+function tapRow(track: Track, list: string | undefined, play: () => void, now = performance.now()): void {
   if (lastRowTap.id === track.id && now - lastRowTap.at < ROW_DOUBLE_TAP_MS) return;
   lastRowTap = { id: track.id, at: now };
-  if (currentId.peek() === track.id) {
+  // Offline, a new list from it couldn't load (savedQueue, or no re-prepare): the old way, any list.
+  if (currentId.peek() === track.id && (list == null || !online.peek() || list === listKey(playContext.peek()))) {
     if (isPlaying.peek()) nowPlayingOpen.value = true;
     else void player.play();
     return;
@@ -144,9 +146,13 @@ export const TrackRow = memo(function TrackRow({
   hideAlbum,
   showSaves,
   inLocal,
+  dimUnsaved,
+  list,
   glow: scope,
 }: {
   track: Track;
+  /** The list it's in (listKey of its play context): the playing song tapped here opens Now Playing only if it's from this list. */
+  list?: string;
   /** The list it's in, for the glow on a song Undo puts back (stores/glow); none: never glows. */
   glow?: string;
   /** Plays the list from row `index`. */
@@ -159,6 +165,8 @@ export const TrackRow = memo(function TrackRow({
   inLocal?: boolean;
   /** Show the post's save count (Most saved). */
   showSaves?: boolean;
+  /** Liked: a song not saved to play offline yet is faded online too (it still plays), unless it's the current one. */
+  dimUnsaved?: boolean;
 }) {
   // Only the row that becomes (or stops being) current re-renders on a track change,
   // and only the current row follows play/pause.
@@ -172,6 +180,7 @@ export const TrackRow = memo(function TrackRow({
   // has audio loaded (not the one the app reopened on, unless saved): other rows are dimmed, and
   // a tap says why (the player refuses it). Only the current row follows the player's state.
   const off = !online.value && !(isCurrent ? currentPlaysOffline.value : isSaved(track, savedOffline.value));
+  const unsaved = !!dimUnsaved && !isCurrent && !isSaved(track, savedOffline.value);
   const press = longPress(track);
   // The label names the row; its meta line (saves, members-only, genre, poster) describes it.
   const metaId = useId();
@@ -179,13 +188,13 @@ export const TrackRow = memo(function TrackRow({
   const album = local && !hideAlbum && track.album;
   const hasMeta = (local && !inLocal) || album || showSaves || track.membersOnly || (track.genre && !hideGenre) || track.by;
   return (
-    <li class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
+    <li class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off || unsaved ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
       <button
         class="row-main"
         aria-disabled={off || undefined}
         {...press}
-        onClick={() => tapRow(track, () => onPlay(index))}
-        aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}`}
+        onClick={() => tapRow(track, list, () => onPlay(index))}
+        aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}${unsaved ? ', not saved to play offline' : ''}`}
         aria-describedby={hasMeta ? metaId : undefined}
         aria-current={isCurrent || undefined}
         data-testid="track-play"

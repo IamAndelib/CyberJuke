@@ -114,6 +114,29 @@ test('a double tap on a row plays once; tapping the playing row opens Now Playin
   expect(await queues(page)).toHaveLength(1);
 });
 
+test('the playing song tapped in another list starts that list from it, where it is; in its own list it opens Now Playing', async ({ page }) => {
+  await start(page);
+  const home = page.getByTestId('screen-home').getByTestId('track-play').nth(2);
+  await home.click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  expect((await queues(page)).map((q) => q.context.label)).toEqual(['Home · Latest']);
+  // The same song in Recently played, another list: a tap starts Recently played from it, at the
+  // point it had reached (not from its start), and Now Playing stays closed, as for any other song there.
+  await openLibrary(page, 'recent');
+  await elapsed(page, 550);
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect.poll(async () => (await queues(page)).map((q) => q.context.label)).toEqual(['Home · Latest', 'Recently played']);
+  expect(((await queues(page)).at(-1) as { positionMs?: number }).positionMs).toBeGreaterThan(0);
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  // Tapped again there, its own list now: Now Playing opens, nothing restarts.
+  await elapsed(page, 550);
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await queues(page)).toHaveLength(2);
+});
+
 /** The Genres grid in its final order (it reorders once the whole catalog has loaded). */
 async function genresLoaded(page: Page): Promise<void> {
   await page.getByTestId('tab-genres').click();
@@ -287,46 +310,65 @@ test('after swiping a toast away, the next tap on the heart works the first time
   }
 });
 
-test('a toast goes as soon as the user does something else: a scroll, a tap elsewhere, the wheel', async ({ page }) => {
+test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and the wheel; one without goes at once', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const heart = page.getByTestId('np-like');
   const toast = page.getByTestId('toast');
+  const np = await box(page.getByTestId('now-playing'));
 
-  // Each time an Undo message (4 s), so only the user's action can make it go within a second.
+  // An Undo message (6 s).
   const removed = async () => {
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
     await heart.click();
     await expect(toast).toContainText('Removed from Liked');
   };
+  const stays = async () => {
+    await page.waitForTimeout(300);
+    await expect(toast).toContainText('Removed from Liked');
+    await expect(toast.getByTestId('toast-action')).toBeVisible();
+  };
+  // A message with no button.
+  const plain = () => page.evaluate(() => (window as unknown as { __cyberjukeToast(t: string): void }).__cyberjukeToast('Just saying'));
   const goneAtOnce = () => expect(toast).toHaveCount(0, { timeout: 1000 });
 
-  // A finger scrolls Now Playing: the toast goes at once.
+  // A finger scrolls Now Playing, to check where the song went: Undo is still there.
   await removed();
-  const np = await box(page.getByTestId('now-playing'));
   await touchDrag(page, np.x + np.width / 2, np.y + np.height * 0.7, np.y + np.height * 0.4, 300);
-  await goneAtOnce();
-
-  // A tap somewhere else (the shuffle button): gone.
-  await removed();
-  await page.getByTestId('np-shuffle').click();
-  await goneAtOnce();
-  await page.getByTestId('np-shuffle').click();
-
-  // The mouse wheel counts too.
-  await removed();
+  await stays();
+  // A tap somewhere else (the cover), and the mouse wheel: still there.
+  await page.getByTestId('np-art').click();
+  await stays();
   await page.mouse.move(np.x + np.width / 2, np.y + np.height / 2);
   await page.mouse.wheel(0, 200);
-  await goneAtOnce();
-
-  // Undo on the toast itself still works.
-  await removed();
-  await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await stays();
+  // Undo on the toast itself works, and it goes.
   await toast.getByTestId('toast-action').click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(toast).toHaveCount(0);
+
+  // Another toast replaces it.
+  await heart.click();
+  await expect(toast).toContainText('Removed from Liked');
+  await plain();
+  await expect(toast).toHaveText('Just saying');
+
+  // Without a button: a finger scrolling, a tap elsewhere or the wheel and it goes at once.
+  await touchDrag(page, np.x + np.width / 2, np.y + np.height * 0.7, np.y + np.height * 0.4, 300);
+  await goneAtOnce();
+  await plain();
+  await page.getByTestId('np-shuffle').click();
+  await goneAtOnce();
+  await page.getByTestId('np-shuffle').click();
+  await plain();
+  await page.mouse.wheel(0, 200);
+  await goneAtOnce();
+
+  // With its button, it goes when its time is up.
+  await removed();
+  await expect(toast).toHaveCount(0, { timeout: 9000 });
 });
 
 test('Clear history asks first, away from Play; Undo brings the plays back (M3, M1)', async ({ page }) => {
@@ -463,8 +505,8 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   const toggle = page.getByTestId('autoplay-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
-  await expect(settings).toContainText("When a list ends, similar tracks keep playing. A track you tap on Home or in Search, a station and Home's Shuffle always keep going.");
-  for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'Auto switches when IPv6 gets blocked.']) {
+  await expect(settings).toContainText("When a list ends, similar tracks keep playing. Off: a track you tap plays alone, and lists stop at their end. Stations and Home's Shuffle always keep going.");
+  for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }
   await toggle.click();
