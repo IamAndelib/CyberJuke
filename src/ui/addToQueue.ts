@@ -4,6 +4,7 @@ import { plural } from '../core/text';
 import { isEmpty, player } from '../player';
 import { savedOffline, savedTracks } from '../stores/savedOffline';
 import { toast } from '../stores/toast';
+import { settleClose } from './playerShown';
 
 /**
  * Add to queue (QB1) and its toast, for a song's menu or a whole album or playlist (`count`: "Added 12 tracks to
@@ -12,6 +13,8 @@ import { toast } from '../stores/toast';
  * restored session (isEmpty is false): the songs are queued there, not played.
  */
 export function addToQueue(tracks: Track[], { count = false, loaded = false } = {}): void {
+  // A player closed a moment ago is cleared first: the queue edit starts afresh (Q3).
+  settleClose();
   const empty = isEmpty(player.state.peek());
   const n = online.peek() ? tracks.length : savedTracks(tracks, savedOffline.peek()).length;
   // Said first, so a refusal (offline, an unsaved song, D3) replaces it with why.

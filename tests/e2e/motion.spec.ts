@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, start, toastsSeen, toListEnd, waitForTracks } from '../helpers';
+import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, setVisibility, start, toastsSeen, toListEnd, waitForTracks } from '../helpers';
 
 /**
  * Motion and touch: text selection, the marquee, press feedback, pull-to-refresh,
@@ -571,6 +571,60 @@ test('paused, a sideways swipe on the mini player closes it, with Undo; once Und
   await expect.poll(async () => (await queue()).queue).toEqual([]);
   expect((await queue()).current).toBeNull();
   await expect(miniPlayer).toHaveCount(0);
+});
+
+/** Play the first track, pause it and swipe the mini player away: "Player closed" with Undo. */
+async function closeMiniPlayer(page: Page): Promise<string> {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  const toggle = page.getByTestId('mini-toggle');
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-label', 'Play');
+  const m = await box(page.getByTestId('mini-player'));
+  const f = await finger(page, m.x + m.width / 2, m.y + m.height / 2);
+  await f.move(220, 4, 8);
+  await f.end();
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+  await expect(page.getByTestId('toast')).toContainText('Player closed');
+  return title;
+}
+
+const queueNow = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { title: string } | null; queue: string[]; context: { label: string } | null } }).__cyberjukeQueue());
+
+test('closed, Add to queue first settles the close, then plays the song as with nothing loaded ("Playing")', async ({ page }) => {
+  const closed = await closeMiniPlayer(page);
+  const row = page.getByTestId('screen-home').getByTestId('track-row').nth(4);
+  const title = (await row.getByTestId('track-title').textContent())!.trim();
+  await row.getByTestId('track-more').click();
+  await page.getByTestId('menu-add-queue').click();
+  await expect(page.getByTestId('toast')).toHaveText('Playing');
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  const q = await queueNow(page);
+  expect(q.queue).toHaveLength(1);
+  expect(q.current?.title).toBe(title);
+  expect(q.current?.title).not.toBe(closed);
+});
+
+test('closed, the app going to the background settles the close: nothing is left loaded', async ({ page }) => {
+  await closeMiniPlayer(page);
+  await setVisibility(page, 'hidden');
+  // At once, not when the message's time is up.
+  await expect.poll(async () => (await queueNow(page)).queue, { timeout: 1500 }).toEqual([]);
+  await setVisibility(page, 'visible');
+  await expect(page.getByTestId('toast')).toHaveCount(0);
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+});
+
+test('closed, the player coming back (another song) takes the "Player closed" message away', async ({ page }) => {
+  await closeMiniPlayer(page);
+  await page.getByTestId('track-play').nth(3).click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 1500 });
+  // The new song stays: nothing clears it later.
+  await page.waitForTimeout(6500);
+  expect((await queueNow(page)).current).not.toBeNull();
 });
 
 test('Next is off at the end of the queue in both players; repeat is a toggle; 48px targets; 12px text', async ({ page }) => {
