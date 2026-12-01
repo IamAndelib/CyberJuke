@@ -291,7 +291,7 @@ test('the connection line is fresh each time Settings is shown (Auto may switch 
   await expect(page.getByTestId('net-status')).toHaveText('Connection: IPv4 (switched by Auto) · no limits so far');
 });
 
-test('Account is the first card and says "members-only shared tracks"', async ({ page }) => {
+test('Account is the first card and says "members-only tracks"', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
   const settings = page.getByTestId('screen-settings');
@@ -305,7 +305,7 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
   await account.getByTestId('signin-open').click();
-  await expect(account.locator('.signin-lead')).toHaveText('Also shows members-only shared tracks, marked [members].');
+  await expect(account.locator('.signin-lead')).toHaveText('Shows members-only tracks too, marked [members].');
   await expect(settings).not.toContainText('members-only posts');
   // About is one line, with How it works and Credits folded away until opened.
   const about = page.getByTestId('about');

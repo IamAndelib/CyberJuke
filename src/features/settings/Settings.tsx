@@ -319,7 +319,7 @@ function SignInForm() {
   return (
     <form id="signin-form" class="signin" onSubmit={submit} noValidate data-testid="signin-form">
       <p class="setting-desc signin-lead">
-        Also shows members-only shared tracks, marked <span class="mtag">[members]</span>.
+        Shows members-only tracks too, marked <span class="mtag">[members]</span>.
       </p>
       <div class="field">
         <label class="field-label" for="signin-email">
