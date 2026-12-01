@@ -56,7 +56,7 @@ The app's principle applies: Up next shows exactly what plays, nothing moves or 
 - **Save queue as playlist** saves the list Up next shows, top to bottom (the played rows too), plus the queued tracks where they sit. D26's rule was "what Up next shows"; it still is.
 - **The playing row** is a full row: art, title, artist and the playing mark (Home's playing-row look, `TrackRow`'s playing state). It is not tappable to restart, as today in lists: a tap on the playing row does what it does in any list (opens Now Playing, already open, so nothing). It keeps its ⋯ with D29's items (no Add to queue, no Remove).
 - **Rows above the playing one** look like every other row, not dimmed (the maintainer: "all the songs above and below it also remains"). Their ✕ and handle work as on any row: the queue model already allows editing played entries.
-- **Scrolling.** On opening Up next (and when the playing track changes while Up next is at rest), the list scrolls so the playing row sits near the top of the view with a row or two above it. The "back to the player" arrow (U2) stays.
+- **Finding the playing track (the maintainer, 2026-12-01).** Up next shows the list from its first track, as it is; nothing scrolls by itself. While the playing row is off screen, a small "↓ Playing" button jumps the page to it, as the arrow back to the player (U2) jumps up. The arrow back to the player stays.
 - **Headings.**
   - The list's heading stays "Next from: <source>". Over Autoplay's own list it is "Autoplay"; over a station or Home's Shuffle it is the source's name.
   - The next list below the last track gets its own heading: "Autoplay", or the station's name for its next round.
