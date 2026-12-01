@@ -7,6 +7,7 @@
 ### Added
 - Press and hold any track in Up next, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a track you queued.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
+- While the track playing is off screen in Up next, a small **↓ Playing** button at the bottom jumps to its row (**↑ Playing** once you've scrolled past it).
 - After you delete a playlist, **Undo** brings it back where it was, with all its tracks.
 - A track waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
 - Now Playing's header (˅, "Now Playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the track's title has scrolled under it, the header names the track ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
@@ -38,12 +39,12 @@
 - A suggestion you tap in Up next plays where it is, as any other track does, and the suggestions that follow come from it.
 - With **Repeat all**, Up next ends with the track it goes round to ("↻ Then from the top: …"), so the last track no longer shows an empty Up next.
 - **Previous** goes back a track only in a track's first 5 seconds (before, 3); after that it restarts the track.
-- Up next lists only what is next: not the tracks that played, which are in **Library → Recently played**, nor the track playing, which the player above shows.
+- Up next shows the whole queue in play order, as the major music apps do: the tracks that played, the one playing, marked in its row as on Home, and what's next. A track you tap further down plays where it is and the mark moves there; nothing above or below it disappears. Suggestions and a station's next tracks appear at the bottom as they load, and Up next shows no track count, which jumped as they came.
 - Offline, **Previous** goes back to the nearest saved track, from the notification and Bluetooth too, and restarts the track when there is none.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": Up next changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a track back exactly where it was, as what it was: one of your list's tracks stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
 - After you move a track in Up next, or **Undo** in Up next, Liked or a playlist, the track glows faintly at its place for a moment, so you can see where it went; in Up next a screen reader says it too ("Moved to 3 of 25", "Back at 3 of 25").
-- **[Save as playlist]** saves what Up next shows: the track playing, then every track after it in play order, all of them, not only the 50 rows Up next lists.
+- **[Save as playlist]** saves what Up next shows: the whole queue, top to bottom.
 - Library's subtitle reads "Your music": it holds your playlists and Jukebox tracks, not only what's on the phone.
 - Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
 - A track's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist. On a narrow phone the genre tag is shortened first, so the name shows whole.
@@ -58,7 +59,7 @@
 - Android Back while you edit a playlist's tracks ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
 - Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local track's opens **Library → Local**, and a station track's opens the **Radio** tab at its station. A Global track's "From Global" is a plain line instead of a box that did nothing when tapped.
 - The app uses one word for each thing: "tracks" everywhere instead of "songs" (counts, messages, menus, Settings), "Liked" instead of "Liked songs" ("Added to Liked"), and **[Show all]** instead of **[See all]** on an artist page.
-- Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the tracks you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other track in Up next, a list's, a station's or a suggestion, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
+- Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all"), and its button is **[Save as playlist]**. "Queue" now always means the tracks you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other track in Up next, a list's, a station's or a suggestion, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
 - Up next's rows have a handle (⋮⋮, six dots) at their edge, after ✕, instead of ↑ ↓: hold it a moment until the track lifts, then drag it within its heading, and the title gets more room. A quick swipe that starts on the handle scrolls Up next, as anywhere else, and moves nothing. With a mouse, just drag it. A tap on the handle, quick or slow, opens the track's menu with **Move up** and **Move down** (for TalkBack too); holding the row itself opens its menu without them, as the handle is enough. From a keyboard, ↑ ↓ on the handle move it.
 - Now Playing's ⋯ for the track playing no longer offers **Add to queue**: it is playing already.
 - In Up next, the tracks after one you tapped on Home or in Search are headed **Similar tracks**, which is what they are, instead of "Next from Home · Latest". A list's still say "Next from <list>", and a station's or Shuffle the Jukebox's theirs.
@@ -77,7 +78,7 @@
 - Now Playing goes by one name: the mini player opens Now Playing, ˅ closes it, and Up next's arrow takes you back to the top of Now Playing (TalkBack says so too). **Close player** in ⋯ still stops the music.
 - "Playing from …" names every source the same way: "Home · Latest", "Home · Top picks", "Jukebox search", "Global search", "Shuffle the Jukebox".
 - Up next's headings read "Next from <list>", without a colon.
-- With nothing next yet, Up next says "Loading…", with a spinner, while more loads (similar tracks with Autoplay on, a station's or Home's **Shuffle**'s next tracks whatever the setting), instead of "Nothing queued. ⋯ → Add to queue plays a track next."; when nothing more can come (Repeat one, music from this phone, offline), it says nothing.
+- With nothing next yet, Up next says "Loading…", with a spinner, while more is loading (similar tracks with Autoplay on, a station's or Home's **Shuffle**'s next tracks whatever the setting), instead of "Nothing queued. ⋯ → Add to queue plays a track next."; when nothing more is coming (a load that failed or found nothing, Repeat one, music from this phone, offline), it says nothing.
 - Search's Global mode says **Search Global** ("Search Global for “…” →").
 - The words are more consistent throughout: "this phone", "Recently played", "Favourites", counts with their unit (a day in Recently played says "2 tracks"), versions with a "v" ("CyberJuke v1.6.0 is available."), titles in curly quotes in messages, a station's info sheet that ends with **[Close]**, and a list that couldn't load says what didn't instead of the server's own message.
 - With TalkBack, every sort and order choice (Home's Latest | Top picks, Genres' and Artists' Popular | A–Z, Liked's and Local's Newest | A–Z) is read as a radio button in a group ("A–Z, radio button, 2 of 2") rather than as a tab.
@@ -111,7 +112,7 @@
 - On Radio, the station on air, paused, says "on air, paused: tap to play" and its info button says **Play**; before they said to open Now Playing, though a tap plays it.
 - Offline, a tap on a station that isn't on air is always refused ("No carrier"), as the dimmed row says. Before, one could still tune in when the track it began with happened to be saved.
 - Home's genre **Shuffle**, tapped before the genres have loaded, plays 25 tracks like any other Shuffle. Before, signed in, it could line up every members-only track of that genre.
-- Offline, **Next** finds a saved track even when it is further on than the 50 tracks Up next shows, instead of refusing.
+- Offline, **Next** finds a saved track even when it is more than 50 tracks further on, instead of refusing.
 - **Add to queue** tapped the moment the app reopens adds the track to what it reopened with. Before, it could replace all of that with just that track.
 - Offline, **Add to queue** on a track that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 - On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and what sits beside it ("25 tracks", **[Clear all]**, **[New playlist]**) stays on one line.

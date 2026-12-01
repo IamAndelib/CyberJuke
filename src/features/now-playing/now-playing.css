@@ -449,7 +449,7 @@
   border-top: var(--border-w) solid var(--color-border);
 }
 /* "Up next · Shuffled · Repeat all": the modes beside the title, small; when they don't fit
-   they move together to a line under it. The count on the right always keeps its distance. */
+   they move together to a line under it. */
 .upnext .upnext-head {
   align-items: baseline;
   gap: 16px;
@@ -699,4 +699,24 @@ button.lyr-line {
 }
 .upnext-save .link-btn {
   margin-left: -4px;
+}
+
+/* "↓ Playing": in the arrow's dock (ToPlaying), at the left, level with the arrow back to the player in the middle. No animation. */
+.upnext-jump {
+  position: absolute;
+  left: var(--gutter);
+  bottom: calc(18px + 2px + var(--safe-bottom));
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 14px;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  box-shadow: 0 0 0 var(--border-w) var(--color-fg);
+  pointer-events: auto;
+}
+.upnext-jump:is(:active, [data-pressed]) {
+  background: var(--color-fg);
+  color: var(--color-bg);
 }

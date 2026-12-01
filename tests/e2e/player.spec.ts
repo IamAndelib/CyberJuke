@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, musicCalls, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { box, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -263,7 +263,7 @@ test('⋯ → Add to queue puts songs under "Queued by you", right after the pla
   const rows = page.getByTestId('upnext-row');
   const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
   // Under their own heading, right after the playing song, in the order added; then Autoplay.
-  await expect(page.locator('[data-testid="up-next"] ol > li').first()).toHaveAttribute('data-testid', 'upnext-queued-label');
+  await expect(page.locator('[data-testid="upnext-playing"] + li')).toHaveAttribute('data-testid', 'upnext-queued-label');
   await expect(page.getByTestId('upnext-queued-label')).toHaveText('Queued by you');
   await expect(queued.locator('.row-title')).toHaveText([titles[5], titles[6]]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
@@ -466,7 +466,7 @@ test('a tapped suggestion plays where it is, and the songs you added stay next (
   const pick = (await target.locator('.row-title').textContent())!.trim();
   await target.locator('.row-main').click();
   await expect(page.getByTestId('np-title')).toHaveText(pick);
-  const rows = page.getByTestId('upnext-row');
+  const rows = nextRows(page);
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[1]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[2]);
   await expect(page.locator('[data-testid="upnext-row"][data-section="queued"]')).toHaveCount(2);

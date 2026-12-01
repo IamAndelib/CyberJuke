@@ -24,13 +24,19 @@ export const isFeedQuery = (q: { limit?: number } | null | undefined): boolean =
 export const requestsFor = (backend: { queries: { limit?: number; where?: unknown }[] }, genre: string): number =>
   backend.queries.filter((q) => isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)).length;
 
-/** Load the app and wait for Home's first page. */
+/**
+ * Up next's rows after the playing one (what is next), of one heading's run if given ('list', 'queued', 'autoplay').
+ * Up next shows the whole queue: the rows above the playing one are the tracks that played.
+ */
+export const nextRows = (page: Page, section?: 'list' | 'queued' | 'autoplay') =>
+  page.locator(`[data-testid="upnext-playing"] ~ [data-testid="upnext-row"]${section ? `[data-section="${section}"]` : ''}`);
+
 /**
  * Next until nothing of the list is left ahead in Up next: its last song plays. (A tap on a row
  * further down plays it but keeps what it jumps over, so it doesn't get there.)
  */
 export async function toListEnd(page: Page): Promise<void> {
-  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const rows = nextRows(page, 'list');
   // Each Next leaves one row fewer ahead (by the rows, not the title: two songs can share one).
   for (let n = await rows.count(); n > 0; n = await rows.count()) {
     await page.getByTestId('np-next').click();
@@ -38,6 +44,7 @@ export async function toListEnd(page: Page): Promise<void> {
   }
 }
 
+/** Load the app and wait for Home's first page. */
 export async function start(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
   await waitForTracks(page);

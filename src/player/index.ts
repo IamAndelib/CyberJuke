@@ -30,7 +30,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { dropNsfwAutoplay, sectionsOf, wantsPlay, type PlayContext, type Player, type UpItem, type UpNextSections } from './types';
+import { dropNsfwAutoplay, moreCanCome, queueView as viewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -132,55 +132,63 @@ export const shuffleOn = computed(() => state.value.shuffle);
 export const repeatMode = computed(() => state.value.repeat);
 /** The current track's length (0 until known). */
 export const durationMs = computed(() => state.value.durationMs);
-/**
- * Under Repeat all, the song the wrap plays (the top of the list) once Up next reaches the end of
- * the list, not cut off at its rows; else null.
- */
-export const wrapsTo = computed<Track | null>(() => {
-  const s = state.value;
-  if (s.repeat !== 'all') return null;
-  const last = s.upNext.at(-1)?.index ?? s.index;
-  return last === s.queue.length - 1 ? (s.queue[0] ?? null) : null;
-});
+/** Under Repeat all, the track the wrap plays (wrapsToOf); else null. Up next names it under its last row. */
+export const wrapsTo = computed<Track | null>(() => wrapsToOf(state.value));
 /** "Next" does something: a track after this one, or repeat wraps around. */
 export const canSkipNext = computed(() => state.value.upNext.length > 0 || state.value.repeat === 'all');
 
 /** The context the current list was started with (C2); null before the first. Changes only with the list. */
 export const playContext = computed<PlayContext | null>(() => state.value.context);
 
-let lastSections = sectionsOf([]);
+let lastView: QueueView = { runs: [], loading: false };
 
-/** Up next as its sections (C2, sectionsOf): the songs queued by you, the list's, autoplay's. The same object until a row changes (never on a position tick). */
-export const upNextSections = computed<UpNextSections>(() => {
-  const next = sectionsOf(state.value.upNext);
-  return sameSections(lastSections, next) ? lastSections : (lastSections = next);
+/**
+ * Up next: the whole queue, the playing track marked (queueView). The same object until a row changes (never on a
+ * position tick), and each row and run the same object until it changes, so only a changed row re-renders.
+ */
+export const queueView = computed<QueueView>(() => {
+  const s = state.value;
+  const more = moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });
+  return (lastView = reuse(lastView, viewOf(s, more)));
 });
+
+/** `next`, keeping `prev`'s rows, runs and itself wherever they are the same. */
+function reuse(prev: QueueView, next: QueueView): QueueView {
+  const old = new Map<number, QueueRow>();
+  for (const run of prev.runs) for (const r of run.rows) old.set(r.index, r);
+  const same = (a: QueueRow | undefined, b: QueueRow): a is QueueRow => !!a && a.track === b.track && a.kind === b.kind && a.playing === b.playing;
+  const runs = next.runs.map((run, k) => {
+    const rows = run.rows.map((r) => (same(old.get(r.index), r) ? old.get(r.index)! : r));
+    const p = prev.runs[k];
+    return p?.heading === run.heading && p.rows.length === rows.length && p.rows.every((r, j) => r === rows[j]) ? p : { heading: run.heading, rows };
+  });
+  return prev.loading === next.loading && prev.runs.length === runs.length && prev.runs.every((r, k) => r === runs[k]) ? prev : { runs, loading: next.loading };
+}
 
 let lastQueuedIds: ReadonlySet<string> = new Set();
 
 /** Ids of the songs waiting under Queued by you: their rows anywhere show Up next's "+" (TrackRow). The same set until those change. */
 export const queuedIds = computed<ReadonlySet<string>>(() => {
-  const ids = upNextSections.value.queued.map((u) => u.track.id);
+  const ids = queueView.value.runs.flatMap((r) => r.rows.filter((x) => x.kind === 'q').map((x) => x.track.id));
   const same = ids.length === lastQueuedIds.size && ids.every((id) => lastQueuedIds.has(id));
   return same ? lastQueuedIds : (lastQueuedIds = new Set(ids));
 });
 
-function sameItems(a: UpItem[], b: UpItem[]): boolean {
-  return a.length === b.length && a.every((x, i) => x.track === b[i].track && x.index === b[i].index);
-}
-
-function sameSections(a: UpNextSections, b: UpNextSections): boolean {
-  return a.runs.length === b.runs.length && a.runs.every((r, k) => r.kind === b.runs[k].kind && sameItems(r.items, b.runs[k].items));
-}
-
-// e2e: what Up next holds, with the fields similarity works on, and the whole queue's ids in play order.
+// e2e: the next tracks (the first UP_NEXT_MAX) by kind, with the fields similarity works on, and the whole queue's ids in play order.
 exposeForTests('__cyberjukeQueue', () => {
   const s = state.peek();
-  const sec = upNextSections.peek();
   const t = (x: { id: string; title: string; artist: string; genre: string; by: string; source?: string; nsfw: boolean } | null) =>
     x && { id: x.id, title: x.title, artist: x.artist, genre: x.genre, by: x.by, source: x.source ?? 'jukebox', nsfw: x.nsfw };
-  const items = (xs: UpItem[]) => xs.map((u) => t(u.track));
-  return { context: s.context && { label: s.context.label, mode: s.context.mode }, current: t(s.current), seed: t(s.seed), queued: items(sec.queued), list: items(sec.list), autoplay: items(sec.autoplay), queue: s.queue.map((x) => x.id) };
+  const of = (keep: (u: UpNextItem) => boolean) => s.upNext.filter(keep).map((u) => t(u.track));
+  return {
+    context: s.context && { label: s.context.label, mode: s.context.mode },
+    current: t(s.current),
+    seed: t(s.seed),
+    queued: of((u) => !!u.queued),
+    list: of((u) => !u.queued && !u.auto),
+    autoplay: of((u) => !!u.auto),
+    queue: s.queue.map((x) => x.id),
+  };
 });
 
 interface PositionSample {

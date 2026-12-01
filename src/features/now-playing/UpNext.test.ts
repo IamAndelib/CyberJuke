@@ -12,9 +12,8 @@ const fake = vi.hoisted(() => ({
 vi.mock('../../player', async () => {
   const { signal: s } = await import('@preact/signals');
   const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  // Up next: b from the list, then c, a suggestion.
-  const upNext = [{ track: queue[1], index: 1 }, { track: queue[2], index: 2, auto: true }];
-  return { player: { ...fake, state: s({ queue, upNext, index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
+  // a playing, b from the list, then c, a suggestion.
+  return { player: { ...fake, state: s({ queue, queueKinds: ['l', 'l', 'a'], index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
 });
 
 const { removeWithUndo } = await import('./UpNext');

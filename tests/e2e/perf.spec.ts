@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { seedStorage, start, openLibrary } from '../helpers';
+import { seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /**
  * Playback must not re-render the screen. Counts Preact renders through the dev/test
@@ -67,6 +67,43 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
   expect(counts.NowPlaying ?? 0).toBe(0);
   // About 1 a second; room for an incidental render (a feed refresh) on a slow runner.
   expect(total / secs, 'component renders per second').toBeLessThan(5);
+});
+
+/**
+ * Up next shows the whole queue: a 2000-track list (the bridge's most) renders a screen's rows past the playing one
+ * at first, as Liked does, and every row as you scroll down to it; the clock ticking re-renders no row, nor Up next.
+ */
+test('a 2000-track list: every row is in Up next, and a position tick re-renders none of them', async ({ page }) => {
+  const tr = (i: number) => ({ id: `big${i}`, ytId: `bigsong${String(i).padStart(4, '0')}`, title: `Big ${i}`, artist: 'Big Artist', genre: 'test', by: 'someone' });
+  await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 2000 }, (_, i) => tr(i)), [SETTINGS_KEY]: { autoplay: false } });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await page.getByTestId('mini-open').click();
+  const rows = page.getByTestId('up-next').locator('li[data-track-id]');
+  await expect(rows.first()).toBeVisible();
+  // A screen's rows, not all 2000 at once.
+  expect(await rows.count()).toBeLessThan(200);
+  const time = page.getByTestId('time-pos');
+  const t1 = await time.textContent();
+  await expect(time).not.toHaveText(t1!);
+  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  for (let i = 0; i < 4; i++) {
+    const t = await time.textContent();
+    await expect(time).not.toHaveText(t!);
+  }
+  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  console.info(`2000 rows, four ticks: ${JSON.stringify(counts)}`);
+  expect(counts.UpNext ?? 0).toBe(0);
+  expect(counts.UpRow ?? 0).toBe(0);
+  // Every row comes as you scroll down to it, the last one too.
+  for (let n = await rows.count(); n < 2000; n = await rows.count()) {
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect.poll(() => rows.count()).toBeGreaterThan(n);
+  }
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
+  await expect(rows.last()).toHaveAttribute('data-track-id', 'big1999');
 });
 
 /**

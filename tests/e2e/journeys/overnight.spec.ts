@@ -48,11 +48,12 @@ test('four hours of Liked, then autoplay: no message, the history pruned, the li
   await openLibrary(page, 'liked');
   await page.getByTestId('lib-play-all').click();
   await expect(page.getByTestId('mini-title')).toHaveText('Liked 0');
-  // Up next shows the first UP_NEXT_MAX of what is to come, however long the queue (59 of the
-  // list alone, and the autoplay picks behind them).
+  // The player says what is next by the first UP_NEXT_MAX, however long the queue (59 of the
+  // list alone, and the autoplay picks behind them); Up next shows the whole queue, a screen at a time.
   await expect.poll(async () => (await queueState(page)).list.length).toBe(UP_NEXT_MAX);
   await openNowPlaying(page);
-  await expect(page.getByTestId('upnext-row')).toHaveCount(UP_NEXT_MAX);
+  await expect(page.getByTestId('upnext-playing')).toHaveAttribute('data-index', '0');
+  await expect(page.getByTestId('upnext-row').nth(UP_NEXT_MAX)).toBeAttached();
   await page.getByTestId('np-close').click();
   const queriesBefore = backend.queries.length;
 

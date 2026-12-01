@@ -18,9 +18,9 @@ import {
   player,
   playWanted,
   positionSample,
+  queueView,
   repeatMode,
   shuffleOn,
-  upNextSections,
   waitingForNetwork,
   type UpItem,
 } from '../../player';
@@ -938,20 +938,21 @@ export function TrackMenu() {
   // Now Playing's own ⋯ for the playing song: it plays already, so neither Add to queue nor a Remove (D29).
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const playing = held?.playing === true;
-  const sec = upNextSections.value;
+  const view = queueView.value;
+  const rows = view.runs.flatMap((r) => r.rows);
   // Held on a row of Now Playing's Up next (U3): a Remove too, for that row as the queue has it now. It
   // says "Remove from queue" for a row under Queued by you, else "Remove from Up next". Gone from there
   // (it started playing, or the queue moved), the menu closes rather than act on another song.
-  const row = held && !playing ? [...sec.queued, ...sec.list, ...sec.autoplay].find((u) => u.index === held.index && u.track.id === held.track.id) : undefined;
+  const row = held && !playing ? rows.find((u) => !u.playing && u.index === held.index && u.track.id === held.track.id) : undefined;
   // A song waiting under Queued by you, by its id: only a Remove (from queue, or from Up next for a held
   // list row of the same song), never Add to queue, which would move the waiting copy to the bottom of the run (QB2).
   // It removes the row held, else the first waiting copy.
-  const waiting = playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
+  const waiting = playing ? undefined : rows.find((u) => u.kind === 'q' && u.track.id === t?.id);
   const removable = row ?? waiting;
   // Opened by a tap on a row's drag handle (TalkBack, which can't drag), it moves the row one place, as a drag would;
   // focus then goes back to the handle. Held or from ⋯, the handle is enough: no Move up or Move down.
   const fromGrip = menuFromGrip.value;
-  const moves = row && fromGrip ? movesOf(sec, shuffleOn.value, row) : null;
+  const moves = row && fromGrip ? movesOf(view, shuffleOn.value, row) : null;
   const up = moves?.items[moves.at - 1];
   const down = moves?.items[moves.at + 1];
   const move = (to: UpItem) => {
@@ -1013,7 +1014,7 @@ export function TrackMenu() {
                 }}
                 data-testid="menu-remove-queue"
               >
-                <Icon name="close" size={20} /> {sec.queued.includes(removable) ? 'Remove from queue' : 'Remove from Up next'}
+                <Icon name="close" size={20} /> {removable.kind === 'q' ? 'Remove from queue' : 'Remove from Up next'}
               </button>
             )}
             {(up || at > 0) && (
