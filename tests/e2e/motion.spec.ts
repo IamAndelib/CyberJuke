@@ -347,6 +347,16 @@ test('fast scroller: 24px to grab, a tap does nothing, the thumb is kept out of 
   await expect.poll(async () => (await exclusions()).at(-1)).toBeNull();
 });
 
+/** How many times the accessibility tree (what TalkBack reads) has `text` as a text node under `selector`'s first match. */
+async function axCopies(page: Page, selector: string, text: string): Promise<number> {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId, accessibleName: text, role: 'StaticText' });
+  await cdp.detach();
+  return nodes.length;
+}
+
 // ---- Mini player and Now Playing ------------------------------------------------------
 
 test('a long title scrolls in the mini player and Now Playing; short ones and reduced motion keep the ellipsis', async ({ page }) => {
@@ -379,6 +389,9 @@ test('a long title scrolls in the mini player and Now Playing; short ones and re
   await openNowPlaying(page);
   await expect(page.getByTestId('np-title')).toHaveText(title);
   await expect(page.getByTestId('np-title').locator('.marquee')).toHaveClass(/\brun\b/);
+  // TalkBack reads it once: the loop's copy (::after) is drawn, with no text for it.
+  expect(await page.getByTestId('np-title').locator('.marquee-text').evaluate((el) => getComputedStyle(el, '::after').content)).toContain(title);
+  expect(await axCopies(page, '[data-testid="np-title"]', title)).toBe(1);
   // Under Now Playing the mini player's title holds still.
   await expect(mini.locator('.marquee')).not.toHaveClass(/\brun\b/);
   await page.getByTestId('np-close').click();
