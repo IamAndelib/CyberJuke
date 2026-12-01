@@ -11,6 +11,7 @@ import { PLAYLISTS_MAX, PLAYLIST_MAX_SONGS, createPlaylist } from '../../stores/
 import { askName } from '../../ui/nav';
 import { Icon } from '../../ui/icons';
 import { afterPress } from '../../ui/press';
+import { haptic } from '../../ui/haptics';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
 import { longPress } from '../../ui/components/TrackRow';
@@ -300,7 +301,7 @@ export function UpNext() {
                 class="icon-btn upnext-grip"
                 aria-label={`Move ${it.track.title}`}
                 aria-haspopup="dialog"
-                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
+                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind), haptic))}
                 onTouchMove={holdStill}
                 onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
                 onClick={() => openMenu(it.track, { ...it, fromGrip: true })}

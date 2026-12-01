@@ -8,6 +8,7 @@ import { currentId, currentPlaysOffline, isPlaying, playContext, player, queuedI
 import { listKey } from '../playAll';
 import { glow } from '../../stores/glow';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
+import { haptic } from '../haptics';
 import { Icon } from '../icons';
 import { nowPlayingOpen, openMenu } from '../nav';
 import { Art } from './Art';
@@ -89,7 +90,7 @@ if (typeof document !== 'undefined') {
 }
 
 /**
- * P10: long-press opens the row's ⋯ menu, and the click that
+ * P10: long-press opens the row's ⋯ menu, with the phone's hold cue, and the click that
  * ends the press is swallowed. Moving the finger (a scroll) cancels it. No re-renders.
  * Every list's rows use it (Up next's too).
  */
@@ -104,6 +105,7 @@ export function longPress(track: Track, row: UpItem | null = null) {
         timer: setTimeout(() => {
           press = null;
           swallowNextClick();
+          haptic('hold');
           openMenu(track, row);
         }, LONG_PRESS_MS),
       };
