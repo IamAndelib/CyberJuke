@@ -50,13 +50,22 @@ describe('recent searches', () => {
     const kv = memKV({ recentSearches: JSON.stringify(['a one', 'b two', 'c three']) });
     setSearchesStorage(kv);
     await loadRecentSearches();
-    const at = removeRecentSearch('b two');
-    expect(at).toBe(1);
+    const r = removeRecentSearch('b two')!;
     expect(recentSearches.value).toEqual(['a one', 'c three']);
-    expect(removeRecentSearch('nothing')).toBe(-1);
-    restoreRecentSearch('b two', at);
+    expect(removeRecentSearch('nothing')).toBeNull();
+    restoreRecentSearch(r);
     expect(recentSearches.value).toEqual(['a one', 'b two', 'c three']);
     await new Promise((r) => setTimeout(r, 0));
     expect(JSON.parse(kv.data.get('recentSearches')!)).toEqual(['a one', 'b two', 'c three']);
+  });
+
+  it('Undo after a new search: back between its neighbours, and only the oldest past the 5 goes', async () => {
+    setSearchesStorage(memKV({ recentSearches: JSON.stringify(['a', 'b', 'c', 'd', 'e'].map((x) => `${x}${x}`)) }));
+    await loadRecentSearches();
+    const r = removeRecentSearch('bb')!;
+    addRecentSearch('ff');
+    expect(recentSearches.value).toEqual(['ff', 'aa', 'cc', 'dd', 'ee']);
+    restoreRecentSearch(r);
+    expect(recentSearches.value).toEqual(['ff', 'aa', 'bb', 'cc', 'dd']);
   });
 });

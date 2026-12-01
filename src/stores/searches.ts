@@ -4,6 +4,9 @@
  */
 import { signal } from '@preact/signals';
 import { kv, readJson, type KV } from '../core/storage';
+import { putBack, removedFrom, type Removed } from './library';
+
+const same = (q: string) => q;
 
 const RECENT_SEARCHES_MAX = 5;
 const K_RECENT_SEARCHES = 'recentSearches';
@@ -62,20 +65,22 @@ export function addRecentSearch(q: string): void {
   save();
 }
 
-/** Forgets one search; returns where it was, for Undo (restoreRecentSearch), or -1 when it wasn't there. */
-export function removeRecentSearch(q: string): number {
+/** Forgets one search; returns where it was, for Undo (restoreRecentSearch), or null when it wasn't there. */
+export function removeRecentSearch(q: string): Removed<string> | null {
   const at = recentSearches.value.indexOf(q);
-  if (at < 0) return at;
+  if (at < 0) return null;
+  const r = removedFrom(recentSearches.value, at, same);
   recentSearches.value = recentSearches.value.filter((x) => x !== q);
   save();
-  return at;
+  return r;
 }
 
-/** Undo of a removal: the search goes back at its place [at]. */
-export function restoreRecentSearch(q: string, at: number): void {
-  const next = [...recentSearches.value];
-  next.splice(at, 0, q);
-  recentSearches.value = clean(next);
+/**
+ * Undo of a removal: the search goes back between its neighbours (as a playlist's or Liked's Undo), with any made
+ * since kept on top; past the most there can be, the oldest goes.
+ */
+export function restoreRecentSearch(r: Removed<string>): void {
+  recentSearches.value = clean(putBack(recentSearches.value, r, same));
   save();
 }
 

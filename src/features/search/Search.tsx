@@ -438,8 +438,8 @@ function confirmClear(): void {
 
 /** One search's ✕: it goes at once, and Undo puts it back in its place (M1). */
 function removeWithUndo(q: string): void {
-  const at = removeRecentSearch(q);
-  if (at >= 0) toast(`Removed “${q}”`, undefined, { label: 'Undo', run: () => restoreRecentSearch(q, at) });
+  const r = removeRecentSearch(q);
+  if (r) toast(`Removed “${q}”`, undefined, { label: 'Undo', run: () => restoreRecentSearch(r) });
 }
 
 /** P9: the last few searches, while the field is empty; each with its own clear button. */
