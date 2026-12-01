@@ -601,12 +601,27 @@ test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autopl
   const turnOn = page.getByTestId('upnext-autoplay-on');
   await expect(turnOn).toHaveText('[Turn on]');
   await expect(turnOn).toHaveAccessibleName('Turn on Autoplay');
+  // Every text the empty line shows from here on, and whether its spinner is hidden from screen readers (it may go at once).
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __emptyLine: string[] }).__emptyLine = seen;
+    const up = document.querySelector('[data-testid="up-next"]')!;
+    const note = () => {
+      const line = up.querySelector('.upnext-empty');
+      const text = line && `${line.textContent?.trim()}${line.querySelector('.spinner') ? ` [spinner aria-hidden=${line.querySelector('.spinner')!.getAttribute('aria-hidden')}]` : ''}`;
+      if (text && seen.at(-1) !== text) seen.push(text);
+    };
+    new MutationObserver(note).observe(up, { childList: true, subtree: true, characterData: true });
+  });
   await turnOn.focus();
   await page.keyboard.press('Enter');
   // Its similar songs load, as they do with Autoplay on.
   await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks');
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first()).toBeVisible();
   await expect(turnOn).toHaveCount(0);
+  await expect(page.locator('.upnext-empty')).toHaveCount(0);
+  // Meanwhile "Loading…" with the spinner, hidden from screen readers; never a hint that nothing is next.
+  expect(await page.evaluate(() => (window as unknown as { __emptyLine: string[] }).__emptyLine)).toEqual(['Loading… [spinner aria-hidden=true]']);
   // Focus doesn't drop to the page as the line goes: it lands on the song's title.
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('np-title');
   await page.getByTestId('np-close').click();
@@ -1402,10 +1417,13 @@ test('held on any Up next row, a song offers a Remove too (from Up next, or from
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   // A suggestion in Up next (U3): Remove from Up next, with Add to queue still there (it moves it, QB2).
-  await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first());
+  await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(1));
   await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
   await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
+  // Held, no Move up or Move down: the handle drags it, and a tap on the handle offers them (TalkBack).
+  await expect(menu.getByTestId('menu-move-up')).toHaveCount(0);
+  await expect(menu.getByTestId('menu-move-down')).toHaveCount(0);
   await page.locator('.sheet-cancel button').click();
   await expect(menu).toBeHidden();
   // The added song's row, queued by you (QB1): Remove from queue, and Undo puts it back in the run (QB5).

@@ -10,6 +10,10 @@
  * A page opens in place on the current tab, from anywhere (Home, Search, Now Playing,
  * another artist), and Back pops it, returning exactly where you were. Visited tabs
  * stay mounted (App), so their scroll and artwork survive a tab switch.
+ * A button that takes you to another tab (Browse the Jukebox, On Signal Radio, a toast's
+ * [Open]) is a jump: Back from where it landed returns to the tab and page you were on, as
+ * Settings does (pages opened there afterwards pop first), and closes the page it landed on. A tap on the tab bar is not a jump,
+ * and forgets those returns.
  */
 import { computed, effect, signal, untracked, useComputed, type ReadonlySignal } from '@preact/signals';
 import { createContext } from 'preact';
@@ -95,13 +99,17 @@ export const menuRow = signal<UpItem | null>(null);
 /** The playlist page the open menu was opened on (a row held, or its ⋯), if any: it offers Remove from that playlist. */
 export const menuPlaylist = signal<string | null>(null);
 
+/** The open menu was opened by a tap on a row's drag handle (Up next's, or Edit tracks'): only then it offers Move up and Move down, for TalkBack, which can't drag. */
+export const menuFromGrip = signal(false);
+
 /**
  * Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯);
- * `playlist` when it was opened on that playlist's page.
+ * `playlist` when it was opened on that playlist's page; `fromGrip` when a tap on the row's drag handle opened it.
  */
-export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null): void {
+export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null, fromGrip = false): void {
   menuRow.value = row;
   menuPlaylist.value = playlist;
+  menuFromGrip.value = fromGrip;
   menuTrack.value = track;
 }
 /** Artist chooser (a track credits several artists), opened from Now Playing. */
@@ -232,6 +240,9 @@ let nextEntryId = 1;
 
 function setStack(t: Tab, entries: StackEntry[]): void {
   stacks.value = { ...stacks.value, [t]: entries };
+  // A jump's return goes with the page it landed on, once that closes without Back (Delete playlist, the offline line's Library).
+  const gone = (j: Jump) => j.to === t && j.landed !== null && !entries.some((e) => e.id === j.landed);
+  if (jumps.value.some(gone)) jumps.value = jumps.value.filter((j) => !gone(j));
 }
 
 function samePage(a: Page, b: Page): boolean {
@@ -336,9 +347,56 @@ export function popToRoot(t: Tab = tab.value): void {
   if (stacks.value[t].length) setStack(t, []);
 }
 
-/** Switch tab; that tab's pages stay as they were. */
+/** A jump to another tab, kept until Back returns from it: from where, to where, the page it landed on (null: the tab's root), and what had focus. */
+interface Jump {
+  from: Tab;
+  to: Tab;
+  landed: number | null;
+  opener: HTMLElement | null;
+}
+const jumps = signal<Jump[]>([]);
+/** The jump Back returns from on the tab showing, if any. */
+const pendingJump = computed(() => {
+  const j = jumps.value.at(-1);
+  return j?.to === tab.value ? j : null;
+});
+
+/** A tap on the tab bar: switch tab (its pages stay as they were), and forget the jumps' returns. */
 export function selectTab(t: Tab): void {
+  jumps.value = [];
   tab.value = t;
+}
+
+/**
+ * Go to tab `t` from a button in the app (`land` then opens what it shows there). Back from where
+ * it lands returns to the tab and page you were on.
+ */
+export function jumpToTab(t: Tab, land?: () => void): void {
+  const from = tab.value;
+  const opener = focused();
+  closeOverlays();
+  tab.value = t;
+  land?.();
+  if (from !== t) jumps.value = [...jumps.value, { from, to: t, landed: stacks.value[t].at(-1)?.id ?? null, opener }];
+}
+
+/**
+ * Back where a jump landed (no page opened over it since): to the tab it came from, closing the page it landed on, so
+ * that tab is back at its root. False elsewhere.
+ */
+function returnFromJump(): boolean {
+  const j = pendingJump.value;
+  if (!j || (topEntry.value?.id ?? null) !== j.landed) return false;
+  jumps.value = jumps.value.slice(0, -1);
+  if (j.landed !== null) setStack(j.to, []);
+  tab.value = j.from;
+  focusPage(j.from, j.opener);
+  return true;
+}
+
+/** A page's ← arrow: as Back, it returns from a jump that landed on this page, else closes it. */
+export function pageBack(): void {
+  if (!returnFromJump()) popPage();
 }
 
 /** Artist page on the current tab. */
@@ -362,14 +420,16 @@ export function openUserPlaylist(id: string): void {
 }
 
 /**
- * A page of Library's, from anywhere: from another tab over Library's list, so Back goes there; on the Library tab
- * already, over the page showing, so Back returns to it.
+ * A page of Library's, from anywhere: from another tab, a jump over Library's list, so Back returns to that tab; on
+ * the Library tab already, over the page showing, so Back returns to it.
  */
 function openInLibrary(page: Page): void {
-  closeOverlays();
-  if (tab.value !== 'library') popToRoot('library');
-  tab.value = 'library';
-  pushPage(page);
+  if (tab.value === 'library') pushPage(page);
+  else
+    jumpToTab('library', () => {
+      popToRoot('library');
+      pushPage(page);
+    });
 }
 
 /** Library → Local, from anywhere (Now Playing's "On this phone"). */
@@ -383,9 +443,7 @@ export const stationToShow = signal<string | null>(null);
 
 /** The Radio tab at its list, at station `id` (Now Playing's "On Signal Radio"). What plays doesn't change. */
 export function openStation(id: string): void {
-  closeOverlays();
-  popToRoot('radio');
-  tab.value = 'radio';
+  jumpToTab('radio', () => popToRoot('radio'));
   stationToShow.value = id;
 }
 
@@ -558,17 +616,17 @@ export function useSearchContext(ctx: SearchContext | null): void {
 // ---- Back --------------------------------------------------------------------------
 
 /**
- * Whether Android back has something to close: what goBack() closes (at a tab's root other
- * than Home, it goes to Home). Native hands back to the page only while this is true.
+ * Whether Android back has something to close: what goBack() closes (where a jump landed, it
+ * returns; at a tab's root other than Home, it goes to Home). Native hands back
+ * to the page only while this is true.
  */
 export const canGoBack = computed(
-  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || listMenuFor.value != null || addToPlaylistFor.value != null || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home',
+  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || listMenuFor.value != null || addToPlaylistFor.value != null || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home' || pendingJump.value != null,
 );
 
 /**
  * Close the topmost thing: a sheet, then lyrics, then Now Playing, then a playlist's editing, then the page on top
- * of the current tab, then Settings (to where it was opened). With `switchTab` (Android back), a tab's
- * root other than Home goes back to Home. Returns false when there is nothing left to close.
+ * of the current tab (where a jump landed: the tab it came from), then Settings (to where it was opened). With `switchTab` (Android back), a tab's root other than Home goes back to Home. Returns false when there is nothing left to close.
  */
 export function goBack(switchTab = true): boolean {
   if (confirmRequest.value) {
@@ -609,7 +667,7 @@ export function goBack(switchTab = true): boolean {
     playlistEditing.value = null;
     return true;
   }
-  if (popPage()) return true;
+  if (returnFromJump() || popPage()) return true;
   if (tab.value === 'settings') {
     closeSettings();
     return true;

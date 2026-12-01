@@ -291,7 +291,7 @@ test('the connection line is fresh each time Settings is shown (Auto may switch 
   await expect(page.getByTestId('net-status')).toHaveText('Connection: IPv4 (switched by Auto) · no limits so far');
 });
 
-test('Account is the first card and says "members-only shared tracks"', async ({ page }) => {
+test('Account is the first card and says "members-only tracks"', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
   const settings = page.getByTestId('screen-settings');
@@ -305,13 +305,16 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
   await account.getByTestId('signin-open').click();
-  await expect(account.locator('.signin-lead')).toHaveText('Optional. Signed in, the Jukebox also shows members-only shared tracks, marked [members].');
+  await expect(account.locator('.signin-lead')).toHaveText('Shows members-only tracks too, marked [members].');
   await expect(settings).not.toContainText('members-only posts');
   // About is one line, with How it works and Credits folded away until opened.
   const about = page.getByTestId('about');
   await expect(about).toContainText('unofficial player for the Cyberspace Jukebox');
   await expect(about.getByText('Signing in adds members-only tracks.')).toBeHidden();
   await expect(about.getByTestId('about-signal')).toBeHidden();
+  // Their [+] and [-] are for the eye; a screen reader hears whether they are open.
+  await expect(about.getByTestId('about-how').locator('summary')).toHaveAccessibleName('How it works');
+  await expect(about.getByTestId('about-credits').locator('summary')).toHaveAccessibleName('Credits');
   await about.getByTestId('about-how').locator('summary').click();
   await expect(about.getByText('Signing in adds members-only tracks.')).toBeVisible();
   await about.getByTestId('about-credits').locator('summary').click();
@@ -386,6 +389,7 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
   await expect(card.getByTestId('updates-status')).toHaveText('CyberJuke v99.0.0 is available.');
   // A heading: no period.
   await expect(page.getByTestId('update-banner').locator('.setting-name')).toHaveText('CyberJuke v99.0.0 is available');
+  await expect(page.getByTestId('update-banner').locator('.setting-desc')).toHaveText(/^You have v\d+\.\d+\.\d+\.$/);
   await expect(page.getByTestId('update-download')).toBeVisible();
   // The dot is on Home's Settings button.
   await page.getByTestId('settings-back').click();

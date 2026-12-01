@@ -23,13 +23,13 @@ interface Toast {
 }
 
 /**
- * How long a toast stays, by name; without one, 3.2 s (6 s with an action). Brief: a short note
+ * How long a toast stays, by name; without one, 3.2 s (4 s with an action). Brief: a short note
  * (an "added", undone by tapping again). Long: one with an action (long enough to scroll, check
  * what changed and reach for Undo), or a lot to read. Wait: something under way, dismissed when
  * it's done; this long at most.
  */
 export type ToastLength = 'brief' | 'long' | 'wait';
-const LENGTH_MS: Record<ToastLength | 'default', number> = { brief: 1800, default: 3200, long: 6000, wait: 30_000 };
+const LENGTH_MS: Record<ToastLength | 'default', number> = { brief: 1800, default: 3200, long: 4000, wait: 30_000 };
 
 export const toasts = signal<Toast[]>([]);
 let nextId = 1;

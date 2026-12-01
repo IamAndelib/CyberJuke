@@ -340,9 +340,14 @@ test.describe('playing', () => {
     await expect(page.getByTestId('screen-local')).toBeVisible();
     await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('mini-title')).toHaveText('Music song A');
-    // Back: Library's list, where Local is a row.
+    // One Back: where you were (Home), not Library's list in between.
     await androidBack(page);
-    await expect(page.getByTestId('lib-local')).toBeVisible();
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+    // Local closed with that Back: Library is at its list.
+    await page.getByTestId('tab-library').click();
+    await expect(page.getByTestId('screen-library')).toBeVisible();
+    await expect(page.getByTestId('screen-local')).toHaveCount(0);
   });
 
   test('songs with no album tag are the Unknown album, last; an Unknown artist isn\u2019t a link', async ({ page }) => {
