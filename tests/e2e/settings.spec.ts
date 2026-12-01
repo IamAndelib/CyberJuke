@@ -384,7 +384,8 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
 
   await card.getByTestId('updates-check').click();
   await expect(card.getByTestId('updates-status')).toHaveText('CyberJuke v99.0.0 is available.');
-  await expect(page.getByTestId('update-banner')).toContainText('CyberJuke v99.0.0 is available.');
+  // A heading: no period.
+  await expect(page.getByTestId('update-banner').locator('.setting-name')).toHaveText('CyberJuke v99.0.0 is available');
   await expect(page.getByTestId('update-download')).toBeVisible();
   // The dot is on Home's Settings button.
   await page.getByTestId('settings-back').click();

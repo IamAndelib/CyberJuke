@@ -18,7 +18,7 @@ export const COMMAND_ERRORS: Record<Command, string> = {
   next: "Couldn't skip to the next track",
   prev: "Couldn't go back",
   seek: "Couldn't seek",
-  skipTo: "Can't play this track",
+  skipTo: "Couldn't play that track",
   setShuffle: "Couldn't change shuffle",
   setRepeat: "Couldn't change repeat",
   move: "Couldn't move that track",

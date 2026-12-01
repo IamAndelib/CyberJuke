@@ -544,7 +544,7 @@ function UpdateBanner() {
     <section class="card update-banner" role="status" data-testid="update-banner">
       <div class="setting">
         <div class="setting-text">
-          <div class="setting-name">CyberJuke v{r.version} is available.</div>
+          <div class="setting-name">CyberJuke v{r.version} is available</div>
           <div class="setting-desc">You have v{app.value.version}. Download and install it to update.</div>
         </div>
         <button class="btn primary" onClick={() => openExternal(r.url)} data-testid="update-download">
