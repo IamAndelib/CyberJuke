@@ -176,7 +176,19 @@ test('Global search runs from the first letter, debounced; no "at least 2 letter
 });
 
 /** Words the app no longer uses (docs/STYLE.md); shown or only spoken, none may come back. */
-const RETIRED = [/Most saved/i, /Recent tracks cache/i, /Search globally/i, /Nothing queued\./i, /Saved as /i, /Jukebox shuffle/i];
+const RETIRED = [
+  /Most saved/i,
+  /Recent tracks cache/i,
+  /Search globally/i,
+  /Nothing queued\./i,
+  /Saved as /,
+  /Jukebox shuffle/i,
+  /Download using mobile data/,
+  /listening history/i,
+  /Next from:/,
+  /Next: similar/,
+  /Members-only post/,
+];
 
 /** Everything on the page a person reads or a screen reader says: its text, and its labels, placeholders and titles. */
 const wordsOn = (page: Page) =>
@@ -266,6 +278,34 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await expect(page.getByTestId('toast').last()).toHaveText('Created Mix');
   await grab();
   await page.getByTestId('np-close').click();
+
+  // Library: Liked, Recently played and its Clear confirm, the playlist just made.
+  await openLibrary(page, 'liked');
+  await expect(page.getByTestId('liked-list').getByTestId('track-row')).toHaveCount(1);
+  await grab();
+  await openLibrary(page, 'recent');
+  await expect(page.getByTestId('recent-list').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('lib-clear').click();
+  await expect(page.getByTestId('confirm-sheet')).toContainText('Clear Recently played?');
+  await grab();
+  await page.getByTestId('confirm-cancel').click();
+  await page.getByTestId('tab-library').click();
+  const mix = page.getByTestId('lib-playlist').filter({ hasText: 'Mix' });
+  if (!(await mix.isVisible())) await page.getByTestId('tab-library').click();
+  await mix.click();
+  await expect(page.getByTestId('screen-playlist').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+
+  // An artist page, then one of its albums.
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+  await expect(page.getByTestId('artist-albums').getByTestId('release-card').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+  await expect(page.getByTestId('screen-album').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('tab-home').click();
 
   // Search, both modes, with few results: the line to the other.
   await openSearch(page);
