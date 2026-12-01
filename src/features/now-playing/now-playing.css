@@ -679,9 +679,9 @@ button.lyr-line {
   min-width: 44px;
   min-height: 48px;
 }
-/* The handle takes the finger for the drag: no scroll, no swipe to close (rowDrag). */
+/* A swipe from the handle scrolls the list; held, the drag blocks the scroll (rowDrag). Never the swipe to close. */
 .upnext-grip {
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
 }
 /* The row being dragged sits over the others, on the sheet's background, outlined. */

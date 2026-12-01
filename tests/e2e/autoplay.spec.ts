@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { dragHandle, expectStable, HELD_MS, fakeYt, musicCalls, nudge, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { dragHandle, expectStable, HELD_MS, touchDrag, fakeYt, musicCalls, nudge, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -1017,6 +1017,27 @@ test("held 300 ms, Up next's handle picks its row up at once, and dragged then, 
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
   await expect.poll(ids).toEqual([b0[0], b0[2], b0[3], b0[1], ...b0.slice(4)]);
+  await expect(page.getByTestId('track-menu')).toBeHidden();
+});
+
+test("a quick swipe that starts on Up next's handle scrolls the list, as anywhere else, and moves nothing (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 20);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const before = await ids();
+  await list.nth(3).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const scrollTop = () => page.locator('.np-scroll').evaluate((el) => el.scrollTop);
+  const top0 = await scrollTop();
+  const b = (await list.nth(3).getByTestId('upnext-drag').boundingBox())!;
+  // A finger swipes up 200px from the handle at once, as to scroll on down.
+  await touchDrag(page, b.x + b.width / 2, b.y + b.height / 2, b.y + b.height / 2 - 200, 150);
+  await expect.poll(scrollTop).toBeGreaterThan(top0 + 100);
+  await expectStable(ids, 600);
+  expect(await ids()).toEqual(before);
+  await expect(page.locator('.row.dragging')).toHaveCount(0);
   await expect(page.getByTestId('track-menu')).toBeHidden();
 });
 

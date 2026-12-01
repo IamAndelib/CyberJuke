@@ -1,16 +1,18 @@
 /**
  * Up next's drag handle (⋮⋮): held still a moment, the row is picked up; then it follows the finger
  * within its run (the rows under one heading), the rows it passes step aside, and letting go moves it
- * there. Pointer events with `touch-action: none` on the handle and its pointer captured once the row
- * is picked up, so the list doesn't scroll and the sheet doesn't swipe closed under the finger; near
- * the scroller's top or bottom edge the list scrolls along. The pattern of Android's ItemTouchHelper
- * (a long press starts the drag) and dnd-kit's delay constraint, without the animation: the rows move
- * with the finger and nothing else animates.
+ * there. Pointer events, with `touch-action: pan-y` on the handle: until the pick-up a swipe from it
+ * scrolls the list as anywhere else (the browser's scroll cancels the pointer, and with it the hold).
+ * Once picked up, the handle captures the pointer and a non-passive touchmove listener keeps the list
+ * still under the finger, so the sheet doesn't swipe closed either; near the scroller's top or bottom
+ * edge the list scrolls along. The pattern of Android's ItemTouchHelper (a long press starts the drag)
+ * and dnd-kit's TouchSensor with a delay constraint, without the animation: the rows move with the
+ * finger and nothing else animates.
  */
 
 /**
  * The row is picked up once the pointer has been held this long on the handle within HOLD_SLOP_PX of
- * where it went down, so a brush or a swipe over the handle moves nothing. Lifted sooner, unmoved, it
+ * where it went down, so a brush over the handle moves nothing, and a swipe scrolls. Lifted sooner, unmoved, it
  * is a tap: the handle's click (the row's menu). Moved further sooner, it is neither.
  */
 export const HOLD_MS = 300;
@@ -98,6 +100,8 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     layout();
     frame = requestAnimationFrame(scroll);
   };
+  // Picked up, the list stays still under the finger: the handle lets a swipe scroll it (pan-y) until then.
+  const still = (t: TouchEvent) => t.preventDefault();
   const follow = () => {
     layout();
     if (!frame) frame = requestAnimationFrame(scroll);
@@ -113,6 +117,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     }
     dragging = true;
     li.classList.add('dragging');
+    window.addEventListener('touchmove', still, { passive: false });
     // Picked up: a haptic cue would go here.
     follow();
   };
@@ -137,6 +142,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     over = true;
     clearTimeout(hold);
     listen(false);
+    window.removeEventListener('touchmove', still);
     cancelAnimationFrame(frame);
     frame = 0;
     li.classList.remove('dragging');
