@@ -100,6 +100,7 @@
 - Offline, **Add to queue** on a track that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 - On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and the count beside it ("25 tracks") stays on one line.
 - An artist's **[Show all]** page that comes back empty ("No albums found") offers **Retry**, which asks Global again, instead of "Try again later." with nothing to tap.
+- Signed in, a members-only track in Up next shows **[members]**, as it does in every other list.
 
 ## [1.4.0] - 2026-11-04
 
