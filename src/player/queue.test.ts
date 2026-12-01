@@ -70,6 +70,16 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toEqual(['a', 's0', 'x']);
   });
 
+  it("D28: dropList while shuffled keeps the songs played before (list order) as history, and drops only those not yet played", () => {
+    const q = new MusicQueue<{ id: string }>(() => 0.5);
+    q.setList(range(5, 'l'), 2); // l0 l1 [l2] l3 l4
+    q.setShuffle(true); // l2, then l0 l1 l3 l4 mixed
+    expect(q.dropList()).toBe(2);
+    expect(ids(q)).toEqual(['l0', 'l1', 'l2']);
+    expect(q.current?.id).toBe('l2');
+    expect(q.originalIds()).toEqual(['l0', 'l1', 'l2']);
+  });
+
   it('takes no autoplay batch under repeat all, but still appends list songs', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);
