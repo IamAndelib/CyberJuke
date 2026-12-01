@@ -275,7 +275,7 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await page.getByTestId('upnext-save').click();
   await page.getByTestId('name-input').fill('Mix');
   await page.getByTestId('name-ok').click();
-  await expect(page.getByTestId('toast').last()).toHaveText('Created Mix');
+  await expect(page.getByTestId('toast').last()).toHaveText('Created Mix[Open]');
   await grab();
   await page.getByTestId('np-close').click();
 

@@ -316,7 +316,7 @@ test.describe('a song found with Search in Library', () => {
 });
 
 test.describe('adding songs', () => {
-  test('with no playlists, ≡+ opens New playlist with the song; you stay in Now Playing, and Undo takes the song out but keeps the playlist', async ({ page }) => {
+  test('with no playlists, ≡+ opens New playlist with the song; you stay in Now Playing, and "Created" offers [Open], which opens it on the Library tab', async ({ page }) => {
     await start(page);
     const title = (await page.getByTestId('track-title').first().textContent())!.trim();
     await page.getByTestId('track-play').first().click();
@@ -327,12 +327,34 @@ test.describe('adding songs', () => {
     await expect(sheet).toContainText(`With ${title}`);
     await page.getByTestId('name-input').fill('Road trip');
     await page.getByTestId('name-ok').click();
-    await expect(page.getByTestId('toast').last()).toContainText('Added to Road trip');
+    const toast = page.getByTestId('toast').last();
+    await expect(toast).toContainText('Created Road trip');
+    await expect(toast.getByRole('button')).toHaveText(['[Open]']);
     await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
-    await page.getByTestId('toast').last().getByRole('button', { name: 'Undo' }).click();
-    await page.getByTestId('np-close').click();
-    await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip0 tracks/]);
+    await toast.getByRole('button', { name: 'Open' }).click();
+    await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+    await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('pl-title')).toHaveText('Road trip');
+    await expect(titles(page)).toHaveText([title]);
+    await page.getByTestId('playlist-back').click();
+    await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip1 track/]);
+  });
+
+  test('⋯ → Add to playlist → New playlist leaves you where you were, with "Created" and [Open]', async ({ page }) => {
+    await seedStorage(page, seeded([NIGHT]));
+    await start(page);
+    const title = (await page.getByTestId('track-title').first().textContent())!.trim();
+    await page.getByTestId('track-more').first().click();
+    await page.getByTestId('menu-add-playlist').click();
+    await page.getByTestId('add-to-playlist').getByTestId('pl-pick-new').click();
+    await page.getByTestId('name-input').fill('Fresh');
+    await page.getByTestId('name-ok').click();
+    const toast = page.getByTestId('toast').last();
+    await expect(toast).toContainText('Created Fresh');
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+    await toast.getByRole('button', { name: 'Open' }).click();
+    await expect(page.getByTestId('pl-title')).toHaveText('Fresh');
+    await expect(titles(page)).toHaveText([title]);
   });
 
   test('a song’s ⋯ has Add to playlist: the sheet adds it, and then reads "Already in it" for that playlist', async ({ page }) => {
@@ -397,6 +419,9 @@ test.describe('adding songs', () => {
     await page.getByTestId('name-input').fill('Saved queue');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Created Saved queue');
+    // You stay in Now Playing; [Open] is there to go to it.
+    await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+    await expect(page.getByTestId('toast').last().getByRole('button')).toHaveText(['[Open]']);
     const file = await saved(page);
     const ids = (file.playlists[0].tracks as { id: string }[]).map((t) => t.id);
     expect(ids[0]).toBe(q.current.id);

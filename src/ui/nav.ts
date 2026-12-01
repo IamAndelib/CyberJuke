@@ -317,13 +317,19 @@ export function openUserPlaylist(id: string): void {
   pushPage({ kind: 'userPlaylist', id });
 }
 
-/** Library → Local, from anywhere (Now Playing's "On this phone"): over Library's list, so Back goes there. */
-export function openLocalList(): void {
+/** A page of Library's, from anywhere: over Library's list, so Back goes there. */
+function openInLibrary(page: Page): void {
   closeOverlays();
   popToRoot('library');
   tab.value = 'library';
-  pushPage({ kind: 'local' });
+  pushPage(page);
 }
+
+/** Library → Local, from anywhere (Now Playing's "On this phone"). */
+export const openLocalList = (): void => openInLibrary({ kind: 'local' });
+
+/** One of your playlists on the Library tab, from anywhere ("Created X"'s [Open]). */
+export const openPlaylistInLibrary = (id: string): void => openInLibrary({ kind: 'userPlaylist', id });
 
 /** The station the Radio tab scrolls to and focuses once it shows (openStation); the Radio tab clears it. */
 export const stationToShow = signal<string | null>(null);

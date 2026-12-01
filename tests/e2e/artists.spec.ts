@@ -454,7 +454,7 @@ test("an album's ⋯ adds all its tracks to the queue, in order, or to a playlis
   await expect(page.getByTestId('name-sheet')).toContainText(`With ${title} · 8 tracks`);
   await page.getByTestId('name-input').fill('Album night');
   await page.getByTestId('name-ok').click();
-  await expect(page.getByTestId('toast')).toContainText('Added to Album night');
+  await expect(page.getByTestId('toast')).toContainText('Created Album night');
   await page.getByTestId('tab-library').click();
   await expect(page.getByTestId('lib-playlist').filter({ hasText: 'Album night' })).toContainText('8 tracks');
 });

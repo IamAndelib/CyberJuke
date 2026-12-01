@@ -13,7 +13,7 @@ vi.mock('../data/auth', () => ({ auth: { state: authState, signedIn: () => authS
 
 const pl = await import('./playlists');
 const { localHere, settings } = await import('./library');
-const { addToPlaylistWithToast, createWithSongsWithUndo, removeFromPlaylistWithUndo } = await import('./undo');
+const { addToPlaylistWithToast, removeFromPlaylistWithUndo } = await import('./undo');
 const { runToastAction, toasts } = await import('./toast');
 
 /** An in-memory playlists file. */
@@ -133,15 +133,6 @@ describe('songs in a playlist', () => {
     expect(lastToast().action).toBeUndefined();
     addToPlaylistWithToast(big, [tr('z')]);
     expect(lastToast().text).toContain('Big is full');
-  });
-
-  it('a playlist made from a song keeps itself when Undo takes the song out', () => {
-    const id = createWithSongsWithUndo('Road trip', [tr('a')])!;
-    expect(shownTitles(id)).toEqual(['a']);
-    expect(lastToast().text).toBe('Added to Road trip');
-    runToastAction(lastToast().id);
-    expect(pl.playlistShown(id)?.tracks).toEqual([]);
-    expect(pl.playlistsShown.value.map((p) => p.name)).toContain('Road trip');
   });
 });
 

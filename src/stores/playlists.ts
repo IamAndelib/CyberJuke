@@ -177,12 +177,6 @@ export function addAllToPlaylist(id: string, tracks: readonly Track[], now = Dat
   return added;
 }
 
-/** Takes songs [ids] out of playlist [id] (Undo of adding them). */
-export function removeAllFromPlaylist(id: string, ids: readonly string[]): void {
-  const drop = new Set(ids);
-  if (find(id)?.tracks.some((t) => drop.has(t.id))) update(id, (x) => ({ ...x, tracks: x.tracks.filter((t) => !drop.has(t.id)) }));
-}
-
 /** Takes song [trackId] out of playlist [id]; returns what Undo needs. */
 export function removeFromPlaylist(id: string, trackId: string): Removed<Track> | null {
   const p = find(id);
