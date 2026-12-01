@@ -21,7 +21,7 @@ export function ListActions({ name, tracks, from, all, close }: { name: string; 
   const whole = async () => {
     close();
     if (!all) return { tracks, complete: true };
-    const loading = toast('Loading all its tracks…', 30_000);
+    const loading = toast('Loading all its tracks…', 'wait');
     const w = await all();
     dismissToast(loading);
     // Held on a cover, nothing had loaded, and none could (an error, or the connection dropped meanwhile).

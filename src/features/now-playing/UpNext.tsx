@@ -15,7 +15,7 @@ import { afterPress } from '../../ui/press';
 import { haptic } from '../../ui/haptics';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
-import { longPress } from '../../ui/components/TrackRow';
+import { MembersTag, longPress } from '../../ui/components/TrackRow';
 import { openMenu } from '../../ui/nav';
 import { dragRow, holdStill } from '../../ui/rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
@@ -123,11 +123,14 @@ function RowBody({ track }: { track: Track }) {
       <div class="row-text">
         <div class="row-title">{track.title}</div>
         <div class="row-artist">{track.artist}</div>
-        {isLocal(track) && (
+        {(isLocal(track) || track.membersOnly) && (
           <div class="row-meta">
-            <span class="tag" data-testid="local-tag">
-              On this phone
-            </span>
+            {isLocal(track) && (
+              <span class="tag" data-testid="local-tag">
+                On this phone
+              </span>
+            )}
+            {track.membersOnly && <MembersTag />}
           </div>
         )}
       </div>
@@ -322,7 +325,7 @@ export function UpNext() {
   return (
     <section ref={root} class="upnext" data-testid="up-next">
       <div class="section-head upnext-head">
-        <h3 class="section-title upnext-heading" data-testid="upnext-title">
+        <h3 class="section-title" data-testid="upnext-title">
           Up next
           {(shuffle || repeat !== 'off') && (
             <>
@@ -334,7 +337,7 @@ export function UpNext() {
             </>
           )}
         </h3>
-        {total > 0 && <span class="dim small upnext-left">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
+        {total > 0 && <span class="dim small">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
       </div>
       {current && (
         <div class="upnext-save">

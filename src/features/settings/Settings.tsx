@@ -230,7 +230,7 @@ function ListeningCacheSetting() {
           </button>
         ))}
       </div>
-      <button class="btn cache-clear" onClick={clear} data-testid="cache-clear">
+      <button class="btn" onClick={clear} data-testid="cache-clear">
         Clear cache
       </button>
     </div>
@@ -308,7 +308,7 @@ function SignInForm() {
         user.saved
           ? `Signed in as ${user.name}`
           : `Signed in as ${user.name} for this session only: the login couldn't be saved on this phone`,
-        user.saved ? 2400 : 5000,
+        user.saved ? 'brief' : 'long',
       );
     } catch (err) {
       signInError.value = err instanceof AuthError ? err.message : authErrorText('UNKNOWN');
@@ -364,12 +364,13 @@ function SignInForm() {
           <button
             type="button"
             class="field-reveal"
+            // A toggle: one name and label, its state in aria-pressed (lit while the password shows).
             aria-pressed={show}
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label="Show password"
             onClick={() => setShow(!show)}
             data-testid="signin-reveal"
           >
-            {show ? '[Hide]' : '[Show]'}
+            [Show]
           </button>
         </span>
       </div>
@@ -399,7 +400,7 @@ function SignedIn({ name }: { name: string }) {
     setBusy(true);
     try {
       await auth.signOut();
-      toast('Signed out of Cyberspace', 2000);
+      toast('Signed out of Cyberspace', 'brief');
     } finally {
       setBusy(false);
     }

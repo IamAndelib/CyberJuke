@@ -59,7 +59,7 @@ export function FavTile({
       <button
         class={'genre-fav' + (fav ? ' on' : '')}
         aria-pressed={fav}
-        aria-label={fav ? `Remove ${name} from Favourites` : `Add ${name} to Favourites`}
+        aria-label={`Favourite ${name}`}
         onClick={(e) => {
           if (tooSoon(e)) return;
           const star = e.currentTarget;
@@ -101,7 +101,7 @@ export function PageStar({ name, fav, onToggle, testid }: { name: string; fav: b
     <button
       class={'icon-btn like' + (fav ? ' on' : '')}
       aria-pressed={fav}
-      aria-label={fav ? `Remove ${name} from Favourites` : `Add ${name} to Favourites`}
+      aria-label={`Favourite ${name}`}
       onClick={onToggle}
       data-testid={testid}
     >

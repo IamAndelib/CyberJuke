@@ -9,6 +9,7 @@ import { EmptyState } from '../../ui/components/TrackList';
 import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
 import { plural } from '../../core/text';
+import { Icon } from '../../ui/icons';
 import { useFeed } from '../../ui/usePaged';
 
 function GridSkeleton() {
@@ -40,9 +41,7 @@ export function ReleasesPage({ release }: { release: ReleasesRef }) {
       title={title}
       subtitle={snap.status === 'ready' && n ? `${artist} · ${snap.hasMore ? `${n}+ releases` : plural(n, 'release')}` : artist}
       scrollKey={`releases:${token}:${kind}`}
-      left={
-        <BackButton testid="releases-back" label={`Back to ${artist}`} />
-      }
+      left={<BackButton testid="releases-back" />}
     >
       <OfflineGate body={loadThis('list')}>
         {snap.status === 'loading' ? (
@@ -55,7 +54,12 @@ export function ReleasesPage({ release }: { release: ReleasesRef }) {
             <div class="list-foot end">— end of tape —</div>
           </>
         ) : (
-          <EmptyState title={`No ${title.toLowerCase()} found`}>Try again later.</EmptyState>
+          // Opened from a shelf that had some: none means the list didn't come, so Retry (with a fresh artist page).
+          <EmptyState title={`No ${title.toLowerCase()} found`}>
+            <button class="btn" onClick={() => feed.retry()} data-testid="releases-retry">
+              <Icon name="refresh" size={18} /> Retry
+            </button>
+          </EmptyState>
         )}
       </OfflineGate>
     </Screen>

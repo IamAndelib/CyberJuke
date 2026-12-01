@@ -392,7 +392,8 @@ function TopbarTitle({ children }: { children: ComponentChildren }) {
     return () => ro.disconnect();
   }, [text]);
   return (
-    <h1 class="topbar-title" ref={ref}>
+    // tabIndex -1: a page that opens takes focus here (nav.ts), so TalkBack starts at its name.
+    <h1 class="topbar-title" ref={ref} tabIndex={-1}>
       {children}
     </h1>
   );

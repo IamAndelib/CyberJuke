@@ -130,6 +130,8 @@ test.describe('an expired See all token', () => {
     await page.getByTestId('artist-albums').getByTestId('see-all').click();
     const err = page.getByTestId('releases-error');
     await expect(err).toContainText("Couldn't load this list.");
+    // The error state's layout: glyph, title, body, action, as ErrorState's and the offline state's.
+    await expect(err.locator('.state-title')).toHaveText("Global isn't answering");
     await expect(err).not.toContainText(/youtube/i);
     await page.getByTestId('global-retry').click();
     await expect(page.getByTestId('screen-releases').getByTestId('release-card')).toHaveCount(6);
@@ -560,4 +562,60 @@ test.describe('an album that has more pages than are loaded', () => {
     await expect.poll(async () => (await queued()).length).toBe(24);
     expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
   });
+});
+
+test.describe('a See all that comes back empty', () => {
+  test.use({ musicOptions: { emptyReleases: true } });
+  test('says so and offers Retry, which reloads the artist page', async ({ page }) => {
+    await openFirstArtist(page);
+    await page.getByTestId('artist-albums').getByTestId('see-all').click();
+    const screen = page.getByTestId('screen-releases');
+    await expect(screen.getByTestId('empty')).toContainText('No albums found');
+    // Not "Try again later" with nothing to try: Retry, as a list that failed has.
+    await expect(screen.getByTestId('empty')).not.toContainText('Try again later');
+    await screen.getByTestId('releases-retry').click();
+    await expect(screen.getByTestId('release-card')).toHaveCount(6);
+  });
+});
+
+test('a See all page\'s back arrow is "Back", as every page\'s', async ({ page }) => {
+  await openFirstArtist(page);
+  await page.getByTestId('artist-albums').getByTestId('see-all').click();
+  await expect(page.getByTestId('releases-back')).toHaveAttribute('aria-label', 'Back');
+});
+
+test('at 360 px a section heading wraps rather than being cut, and its count stays on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openFirstArtist(page);
+  const heads = page.getByTestId('screen-artist').locator('.section-head');
+  const shared = heads.filter({ hasText: 'Shared on the Jukebox' });
+  await expect(shared.locator('.dim.small')).toHaveText(/^\d+ tracks?$/);
+  await expect(heads.filter({ hasText: 'Albums' })).toBeVisible();
+  const cut = await heads.evaluateAll((els) =>
+    els.flatMap((el) => {
+      const t = el.querySelector('.section-title') as HTMLElement;
+      const c = el.querySelector(':scope > .dim.small');
+      const r = document.createRange();
+      if (c) r.selectNodeContents(c);
+      const lines = c ? new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size : 1;
+      return [...(t.scrollWidth > t.clientWidth + 1 ? [`cut: ${t.textContent}`] : []), ...(lines > 1 ? [`count wraps: ${c!.textContent}`] : [])];
+    }),
+  );
+  expect(cut).toEqual([]);
+});
+
+test('"More by <artist>" in a track\'s ⋯ lands focus on the artist page\'s title, as any page that opens', async ({ page }) => {
+  await start(page);
+  const row = page.getByTestId('screen-home').getByTestId('track-row').first();
+  await row.getByTestId('track-more').focus();
+  await page.keyboard.press('Enter');
+  // The menu has taken focus (its first item) before we move on to More by.
+  await expect(page.getByTestId('menu-add-queue')).toBeFocused();
+  const more = page.getByTestId('menu-more-by').first();
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-artist').locator('h1.topbar-title')).toBeFocused();
+  // Back: the ⋯ the menu was opened from.
+  await page.keyboard.press('Escape');
+  await expect(row.getByTestId('track-more')).toBeFocused();
 });

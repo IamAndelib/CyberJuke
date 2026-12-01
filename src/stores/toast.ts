@@ -22,8 +22,14 @@ interface Toast {
   action?: ToastAction;
 }
 
-/** How long a toast with an action stays: long enough to scroll, check what changed and reach for Undo. */
-const ACTION_TOAST_MS = 6000;
+/**
+ * How long a toast stays, by name; without one, 3.2 s (6 s with an action). Brief: a short note
+ * (an "added", undone by tapping again). Long: one with an action (long enough to scroll, check
+ * what changed and reach for Undo), or a lot to read. Wait: something under way, dismissed when
+ * it's done; this long at most.
+ */
+export type ToastLength = 'brief' | 'long' | 'wait';
+const LENGTH_MS: Record<ToastLength | 'default', number> = { brief: 1800, default: 3200, long: 6000, wait: 30_000 };
 
 export const toasts = signal<Toast[]>([]);
 let nextId = 1;
@@ -67,15 +73,19 @@ export function dropToastActions(match: (a: ToastAction) => boolean): void {
 }
 
 /**
- * Show a short message at the bottom of the screen. With an `action` (e.g. Undo) the
- * toast takes taps and stays about 6 s, unless `ms` says otherwise. One at a time: a new
- * toast replaces the one showing (its Undo goes with it). Returns its id.
+ * Show a short message at the bottom of the screen, for its `length` (ToastLength). With an
+ * `action` (e.g. Undo) the toast takes taps and stays long. One at a time: a new toast replaces
+ * the one showing (its Undo goes with it). Returns its id.
  */
-export function toast(text: string, ms?: number, action?: ToastAction): number {
+export function toast(text: string, length?: ToastLength, action?: ToastAction): number {
+  return show(text, LENGTH_MS[length ?? (action ? 'long' : 'default')], action);
+}
+
+function show(text: string, ms: number, action?: ToastAction): number {
   const t: Toast = action ? { id: nextId++, text, action } : { id: nextId++, text };
   for (const old of toasts.peek()) dismissToast(old.id);
   toasts.value = [t];
-  startTimer(t.id, ms ?? (action ? ACTION_TOAST_MS : 3200));
+  startTimer(t.id, ms);
   const stale = action?.stale;
   if (stale) {
     // Dropped after the effect has run (not from inside it).
@@ -131,5 +141,5 @@ export function runToastAction(id: number): void {
   action?.run();
 }
 
-// Tests: show any message (the layout checks and screenshots of long ones).
-exposeForTests('__cyberjukeToast', toast);
+// Tests: show any message, for any time (the layout checks and screenshots of long ones).
+exposeForTests('__cyberjukeToast', (text: string, ms?: number, action?: ToastAction) => (ms == null ? toast(text, undefined, action) : show(text, ms, action)));

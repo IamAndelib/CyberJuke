@@ -132,9 +132,7 @@ function PlaceRow({ place }: { place: Place }) {
             {plural(place.count, 'track')}
           </span>
         )}
-        <span class="place-go" aria-hidden="true">
-          &gt;
-        </span>
+        <Icon name="chevron" size={16} class="place-go" />
       </button>
     </li>
   );
@@ -521,7 +519,7 @@ export function Search() {
     <header class="topbar search-bar">
       <div class="search-row">
         <div class="topbar-left">
-          <BackButton testid="search-close" label="Close search" />
+          <BackButton testid="search-close" />
         </div>
         <label class="search-field">
           <span class="search-prompt" aria-hidden="true">
@@ -588,7 +586,7 @@ export function Search() {
     <Screen class="search" role="dialog" label="Search" testid="search" bar={bar} scrollKey={key}>
       {mode === 'global' && (
         // Its own row under the header: beside the scope rail it ran off a narrow phone.
-        <RailRow class="search-filters">
+        <RailRow class="filter-row">
           <Rail
             items={FILTERS}
             value={globalFilter.value}

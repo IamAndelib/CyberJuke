@@ -27,7 +27,7 @@ function hash(s: string): number {
  * stays a single), with years and `more` tokens; artistReleases() gives the full
  * lists behind them. Options: noArtistPage (artistPage rejects, so the page falls
  * back to search), noAlbum (an album or playlist can't be read), shelves (only these kinds), evictToken (the first artistReleases
- * call rejects UNAVAILABLE, like an evicted token), topSongPages (the songs playlist
+ * call rejects UNAVAILABLE, like an evicted token), emptyReleases (the first artistReleases call gives none), topSongPages (the songs playlist
  * gets that many pages: after the first, more() gives 10 "<Name> Rarity <k>" songs a
  * page, the last page ending with "Moonlit Rarity"), albumPages (every album gets that
  * many pages, 8 "Bonus <k>" songs each after the first).
@@ -222,6 +222,7 @@ const FAKE_MUSIC = `
       calls.push(['artistReleases', token]);
       releaseCalls++;
       if (opts.evictToken && releaseCalls === 1) return fail('UNAVAILABLE', 'unknown or expired token');
+      if (opts.emptyReleases && releaseCalls === 1) return wait({ releases: [] });
       const [, which, name] = token.split('|');
       return wait({ releases: releasesFor(name, which, true) });
     },
@@ -281,6 +282,8 @@ export interface MusicStubOptions {
   shelves?: ('album' | 'live' | 'ep' | 'single')[];
   /** The first artistReleases() call rejects UNAVAILABLE (an evicted "See all" token). */
   evictToken?: boolean;
+  /** The first artistReleases() call gives no releases (a list that came back empty). */
+  emptyReleases?: boolean;
   /** Pages of the artist's songs playlist (default 1); later pages hold "Rarity" songs, the last "Moonlit Rarity". */
   topSongPages?: number;
   /** Pages of every album or playlist (default 1): after the first 8 songs, 8 "Bonus <k>" songs a page. */

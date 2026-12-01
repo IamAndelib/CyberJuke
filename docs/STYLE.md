@@ -62,7 +62,7 @@ Plain and short, speaking to the reader as "you": "Only when you refresh", "Your
 
 ## 11. Screen-reader labels
 
-A label names the control and what it acts on, as a sighted person would read it: "Play Title by Artist", "Remove Title from Night drive", "Close Now Playing", "Add Rock to Favourites". A dialog is named by its kind: "Track options", "Album options", "Playlist options".
+A label names the control and what it acts on, as a sighted person would read it: "Play Title by Artist", "Remove Title from Night drive", "Close Now Playing". A toggle keeps one name and says whether it's on with `aria-pressed`: "Shuffle", "Lyrics", "Like", "Favourite Rock", "Show password". Its visible label stays the same too, so the name always holds it ("[lyrics]", "[Show]"); its look says when it's on. Repeat, with three states, says its state in its name instead: "Repeat off", "Repeat all", "Repeat one". A dialog is named by its kind: "Track options", "Album options", "Playlist options".
 
 ## 12. Naming the provider
 

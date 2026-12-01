@@ -632,15 +632,63 @@ test('Share in the ⋯ menu shares the track title, artist and music.youtube.com
   await expect(page.getByTestId('menu-share')).toBeVisible();
 });
 
-test('the Now Playing genre tag takes a tap a little above or below it (44px target)', async ({ page }) => {
+test('the Now Playing genre is a tappable chip, as Home\'s genres are, and takes a tap a little above or below it (44px target)', async ({ page }) => {
   await start(page);
+  const chip = (await page.getByTestId('chip-all').evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { radius: c.borderRadius, border: c.borderTopWidth, underline: c.textDecorationLine };
+  }));
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const tag = page.getByTestId('np-genre');
+  // It opens the genre: the look of Home's chips, not of the static tags in rows.
+  const look = await tag.evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { radius: c.borderRadius, border: c.borderTopWidth, underline: c.textDecorationLine };
+  });
+  expect(look).toEqual(chip);
+  // At the height of a row's tag: the chip doesn't make Now Playing taller.
   const b = (await tag.boundingBox())!;
-  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y - 10]);
+  expect(b.height).toBeLessThanOrEqual(22);
+  expect((await page.locator('.np-tags').boundingBox())!.height).toBeLessThanOrEqual(22);
+  const reach = (44 - b.height) / 2 - 1;
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y - reach]);
   expect(hit).toBe(true);
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + 10])).toBe(true);
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + reach])).toBe(true);
+});
+
+test('Now Playing\'s toggles keep one name and say their state with aria-pressed; Repeat, with three states, says its state in its name', async ({ page }) => {
+  await start(page);
+  const title = (await page.getByTestId('track-title').first().textContent())!.trim();
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const shuffle = page.getByTestId('np-shuffle');
+  await expect(shuffle).toHaveAttribute('aria-label', 'Shuffle');
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
+  await expect(shuffle).toHaveAttribute('aria-label', 'Shuffle');
+  // Its visible label stays "[lyrics]" (a name holds what it shows); on, it's lit, as Shuffle is.
+  const lyrics = page.getByTestId('np-lyrics-toggle');
+  await expect(lyrics).toHaveAttribute('aria-label', 'Lyrics');
+  await expect(lyrics).toHaveAttribute('aria-pressed', 'false');
+  await expect(lyrics).toHaveText('[lyrics]');
+  await expect(lyrics).not.toHaveClass(/\bon\b/);
+  await lyrics.click();
+  await expect(lyrics).toHaveAttribute('aria-pressed', 'true');
+  await expect(lyrics).toHaveAttribute('aria-label', 'Lyrics');
+  await expect(lyrics).toHaveText('[lyrics]');
+  await expect(lyrics).toHaveClass(/\bon\b/);
+  const repeat = page.getByTestId('np-repeat');
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat off');
+  await expect(repeat).not.toHaveAttribute('aria-pressed');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat one');
+  await expect(repeat).not.toHaveAttribute('aria-pressed');
+  // Its ⋯, as every ⋯: names what it's for and that it opens a dialog.
+  const more = page.getByTestId('np-more');
+  await expect(more).toHaveAttribute('aria-label', `More options for ${title}`);
+  await expect(more).toHaveAttribute('aria-haspopup', 'dialog');
 });
 
 test('Up next from the keyboard: a row focused just under the pinned header is scrolled clear of it, by Tab and after a move', async ({ page }) => {
@@ -848,4 +896,16 @@ test("Now Playing's ♥ lines up with Repeat below it, as far from the edge as t
   await openNowPlaying(page);
   const right = (id: string) => page.getByTestId(id).locator('svg').evaluate((el) => Math.round(el.getBoundingClientRect().right));
   await expect.poll(() => right('np-like')).toBe(await right('np-repeat'));
+});
+
+test('Back from a page opened in Now Playing (its artist) gives focus to the page underneath, not to nothing', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await page.getByTestId('np-artist').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-artist').locator('h1.topbar-title')).toBeFocused();
+  // What opened it is in Now Playing, closed now: focus goes to Home's title instead.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('screen-home').locator('h1.topbar-title')).toBeFocused();
 });

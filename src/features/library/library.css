@@ -5,26 +5,6 @@
 .day-group + .day-group {
   margin-top: 8px;
 }
-.day-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 var(--gutter);
-  padding: 14px 0 6px;
-  border-bottom: var(--border-w) solid var(--color-border);
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: normal;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-.day-count {
-  margin-left: auto;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  letter-spacing: 0;
-  color: var(--color-fg-dim);
-}
 
 /* Library: [Clear] sits in the top bar, away from Play / Shuffle. */
 .lib-clear {
@@ -90,9 +70,6 @@
 }
 
 /* Library → Local. */
-.local-sort {
-  margin-top: 8px;
-}
 .local-status {
   margin: 14px var(--gutter) 4px;
   color: var(--color-fg-dim);
@@ -114,10 +91,6 @@
   padding: 0 4px;
   margin-left: -4px;
 }
-.local-add {
-  margin-top: 12px;
-}
-
 /* Playlists. */
 .lib-new {
   min-height: 44px;
@@ -147,12 +120,12 @@
   padding: 0 8px;
 }
 
-/* Local's count, and its order on the right (Newest | A–Z, Most songs | A–Z). */
-/* Liked: how many of its tracks play offline, under its count. */
+/* Liked: how many of its tracks play offline, under its order. */
 .liked-offline {
   margin: 0;
   padding: 2px var(--gutter) 6px;
 }
+/* A list's count (Local's), and its order on the right (Newest | A–Z, Most tracks | A–Z). */
 .local-order {
   display: flex;
   align-items: center;
@@ -161,6 +134,9 @@
   /* The rail's last choice has 10 px of its own on the right: its label ends at the gutter, where
      Play/Shuffle and the A–Z rules do (as Home's rail). */
   padding: 4px calc(var(--gutter) - 10px) 0 var(--gutter);
+}
+.local-order > .rail {
+  margin-left: auto;
 }
 /* "Playlist · 6 songs" stays one line beside a narrow phone's cover. */
 .pl-count {

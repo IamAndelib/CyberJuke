@@ -204,6 +204,29 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   await expect(page.getByTestId('screen-library')).toBeVisible();
 });
 
+test('empty, Liked and Recently played say how they fill, and lead to the Jukebox with a primary button', async ({ page }) => {
+  await page.goto('/');
+  for (const which of ['liked', 'recent'] as const) {
+    await openLibrary(page, which);
+    const browse = page.getByTestId(`screen-${which}`).getByTestId('browse-jukebox');
+    // The main next step of an empty state is a primary button, as Local's Add folder.
+    await expect(browse).toHaveText('Browse the Jukebox');
+    await expect(browse).toHaveClass(/\bbtn primary\b/);
+    await browse.click();
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+  }
+});
+
+test('Recently played heads each day like any section, "// " and all; its count stays on one line', async ({ page }) => {
+  await seedStorage(page, { 'CapacitorStorage.history': [{ track: tr('s2', 'Seed Played'), playedAt: Date.now() - 1000 }] });
+  await page.goto('/');
+  await openLibrary(page, 'recent');
+  const day = page.getByTestId('history-day-label');
+  await expect(day).toHaveText(/^today$/i);
+  expect(await day.evaluate((el) => getComputedStyle(el, '::before').content)).toContain('//');
+  await expect(page.getByTestId('history-day').locator('.section-head > .dim.small')).toHaveText('1 track');
+});
+
 // A row that moves as it becomes current (Preact 11 moves keyed rows with moveBefore()) kept its
 // title's old colour in Chromium: the bar and badge showed, the accent title didn't.
 test('a song played from Recently played moves to the top with its title in the accent colour', async ({ page }) => {
@@ -237,7 +260,9 @@ test('Liked keeps the newest likes first, or A–Z under letters; A–Z plays in
   await page.goto('/');
   await openLibrary(page, 'liked');
   const titles = page.getByTestId('liked-list').getByTestId('track-title');
-  await expect(page.getByTestId('liked-count')).toHaveText('4 tracks');
+  // The count once, as the subtitle: the order row beside it doesn't repeat it.
+  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('4 tracks');
+  await expect(page.getByTestId('liked-count')).toHaveCount(0);
   await expect(titles).toHaveText(['Zebra Crossing', 'Apple Tree', 'Moon River', 'Avalanche']);
   // The order row's last choice lines up with the Shuffle button's right edge, as rows of controls do.
   const textRight = await page.getByTestId('liked-order-az').evaluate((el) => {

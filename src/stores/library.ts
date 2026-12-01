@@ -90,7 +90,7 @@ export interface Settings {
 
 export type Ipv4Mode = 'auto' | 'always' | 'off';
 export type LocalView = 'songs' | 'albums' | 'artists';
-export const LOCAL_VIEWS: readonly LocalView[] = ['songs', 'albums', 'artists'];
+const LOCAL_VIEWS: readonly LocalView[] = ['songs', 'albums', 'artists'];
 export const IPV4_MODES: readonly Ipv4Mode[] = ['auto', 'always', 'off'];
 
 /**

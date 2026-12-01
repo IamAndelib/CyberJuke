@@ -122,7 +122,8 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await expect(banner).toHaveText(BANNER);
   await expect(page.getByTestId('offline-banner-library')).toHaveCount(0);
   await page.getByTestId('tab-home').click();
-  await page.getByTestId('shuffle-all').click();
+  // Dimmed (aria-disabled) with nothing saved; tapped anyway, it says why.
+  await page.getByTestId('shuffle-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP);
   await expect(page.getByTestId('toast-action')).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures';
+import { expect, musicFolder, test } from '../fixtures';
 import { cssVar, opened, openNowPlaying, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
 
 /** Settings: themes, NSFW, the new-tracks interval, the IPv4 setting and the card order. */
@@ -531,4 +531,42 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
   await openNowPlaying(page);
   await expect(page.locator('.upnext-label').first()).toBeVisible();
   expect(await before('.upnext-label')).toBe('"// " / ""');
+});
+
+test.describe('with local music on', () => {
+  test.use({ localOptions: { folders: [musicFolder()] } });
+  test('Settings buttons follow one width rule: a primary action fills its card, an outlined one keeps its own width at the left', async ({ page }) => {
+    await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', localMusic: true, version: 3 } });
+    await page.goto('/');
+    await openSettings(page);
+    /** Whether the button is stretched to its card's content box (not just as wide as its label), and starts at its left. */
+    const fit = (testid: string) =>
+      page.getByTestId(testid).evaluate((el) => {
+        const card = el.closest('.card')!;
+        const c = getComputedStyle(card);
+        const r = card.getBoundingClientRect();
+        const left = r.left + parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth);
+        const width = r.width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth);
+        const b = el.getBoundingClientRect();
+        (el as HTMLElement).style.width = 'max-content';
+        const label = el.getBoundingClientRect().width;
+        (el as HTMLElement).style.width = '';
+        return { stretched: Math.abs(b.width - width) <= 1 && label < width - 1, atLeft: Math.abs(b.left - left) <= 1 };
+      });
+    for (const id of ['cache-clear', 'local-add-folder', 'signin-open']) expect(await fit(id), id).toEqual({ stretched: false, atLeft: true });
+    expect(await fit('support-coffee')).toEqual({ stretched: true, atLeft: true });
+    await page.getByTestId('signin-open').click();
+    expect(await fit('signin-submit')).toEqual({ stretched: true, atLeft: true });
+  });
+});
+
+test('a switch says On and Off in sentence case, as Crossfade’s Off does', async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  const toggle = page.getByTestId('nsfw-toggle');
+  await expect(toggle.locator('.toggle-opt.off')).toHaveText('Off');
+  await expect(toggle.locator('.toggle-opt.on')).toHaveText('On');
+  await expect(page.getByTestId('crossfade-0')).toHaveText('Off');
+  // The words as written: no CSS turns them to capitals.
+  expect(await toggle.evaluate((el) => getComputedStyle(el.querySelector('.toggle-opt')!).textTransform)).toBe('none');
 });

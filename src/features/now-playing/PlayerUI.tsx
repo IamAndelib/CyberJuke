@@ -624,14 +624,15 @@ function NowPlayingContent() {
                   <Art track={t} size="fill" />
                 </button>
               )}
+              {/* A toggle: its label stays, lit while the lyrics show (as Shuffle is); its name holds that label. */}
               <button
-                class="np-flip"
+                class={'np-flip' + (showLyrics ? ' on' : '')}
                 onClick={() => (lyricsOpen.value = !showLyrics)}
                 aria-pressed={showLyrics}
-                aria-label={showLyrics ? 'Show album art' : 'Show lyrics'}
+                aria-label="Lyrics"
                 data-testid="np-lyrics-toggle"
               >
-                {showLyrics ? '[art]' : '[lyrics]'}
+                [lyrics]
               </button>
             </div>
             <div class="dos-shadow" aria-hidden="true" />
@@ -657,7 +658,7 @@ function NowPlayingContent() {
                 {t.membersOnly && <MembersTag class="np-members" />}
                 {/* A station track's "genre" is its station's callsign, shown below instead. */}
                 {t.genre && !isSignal(t) && (
-                  <button class="tag np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">
+                  <button class="chip np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">
                     <span class="np-genre-text">{t.genre}</span>
                   </button>
                 )}
@@ -728,7 +729,7 @@ function NpControls() {
       <button
         class={'icon-btn toggle-icon' + (shuffle ? ' on' : '')}
         aria-pressed={shuffle}
-        aria-label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+        aria-label="Shuffle"
         onClick={() => player.setShuffle(!shuffle)}
         data-testid="np-shuffle"
       >
@@ -743,7 +744,7 @@ function NpControls() {
       <NextButton size={36} class="icon-btn big" testid="np-next" />
       <button
         class={'icon-btn toggle-icon' + (repeat !== 'off' ? ' on' : '')}
-        aria-pressed={repeat !== 'off'}
+        // Three states, not a toggle: its name says which (no aria-pressed).
         aria-label={REPEAT_LABEL[repeat]}
         onClick={() => player.setRepeat(nextRepeat(repeat, endless(playContext.value)))}
         data-testid="np-repeat"
@@ -801,7 +802,13 @@ function NpHead({ track }: { track: Track }) {
         <span class="np-kicker">Now Playing</span>
         <NpFrom track={under ? track : null} />
       </div>
-      <button class="icon-btn" onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
+      <button
+        class="icon-btn"
+        onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })}
+        aria-label={`More options for ${track.title}`}
+        aria-haspopup="dialog"
+        data-testid="np-more"
+      >
         <Icon name="more" />
       </button>
     </header>

@@ -1,32 +1,24 @@
 /* Now Playing and the mini player: the sheet, art and lyrics, controls, Up next, the marquee. */
 
-/* ---- Now Playing: the tappable genre tag, a Global track's source ------------------ */
+/* ---- Now Playing: the genre chip, a Global track's source -------------------------- */
 
-.np-genre {
-  position: relative;
-  /* The 44px hit area below reaches past the tag: the ellipsis moves to the inner text. */
-  overflow: visible;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--color-border);
-  text-underline-offset: 3px;
+/* The genre opens its page: a chip, as Home's genres, at a row tag's height so Now Playing is no
+   taller; its ::after makes it a 44px target. */
+.chip.np-genre {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 0;
+  height: 20px;
+  padding: 0 10px;
+}
+.chip.np-genre::after {
+  inset: calc(-12px - var(--border-w)) -2px;
 }
 .np-genre-text {
-  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* 44px hit area around the 20px tag. */
-.np-genre::after {
-  content: '';
-  position: absolute;
-  inset: -12px -6px;
-}
-.np-genre:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
-  border-color: var(--color-fg);
-  text-shadow: none;
 }
 /* Global's source: nowhere to open, so a plain caption, not a card. */
 .np-source {
@@ -448,20 +440,12 @@
   align-items: baseline;
   gap: 16px;
 }
-.upnext-heading {
-  min-width: 0;
-  white-space: normal;
-  overflow: visible;
-}
 .upnext-modes {
   display: inline-block;
   font-size: 11px;
   letter-spacing: 0.5px;
   color: var(--color-fg-dim);
   white-space: nowrap;
-}
-.upnext-left {
-  flex: none;
 }
 .upnext-empty {
   padding: 4px var(--gutter) 12px;
@@ -519,6 +503,11 @@
   /* a 48px target around the 28px label */
   inset: -10px;
 }
+.np-flip.on {
+  background: var(--color-fg);
+  color: var(--color-bg);
+  text-shadow: none;
+}
 .np-art.lyrics .np-flip {
   bottom: auto;
   top: 10px;
@@ -537,7 +526,7 @@
   /* Pixel fonts first; system fonts for scripts they don't cover (CJK, Arabic, Hebrew, Devanagari, Thai…). */
   font-family: var(--font-ui), system-ui, -apple-system, 'Roboto', 'Noto Sans', 'Noto Sans CJK JP', 'Noto Sans CJK SC', 'Noto Sans Arabic',
     'Noto Naskh Arabic', 'Noto Sans Hebrew', 'Noto Sans Devanagari', 'Noto Sans Thai', 'Droid Sans Fallback', sans-serif;
-  padding-top: 48px; /* header: credit on the left, [art] on the right */
+  padding-top: 48px; /* header: credit on the left, [lyrics] on the right */
 }
 .lyr::before {
   content: '';

@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
+import { lineCount, musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
@@ -65,6 +65,8 @@ test('search header: lean, same height in both modes, underline on the rule, 44p
   await page.goto('/');
   await openSearch(page);
   const header = page.getByTestId('search').locator('header.search-bar');
+  // Its arrow goes back, as every page's does, and is named so.
+  await expect(page.getByTestId('search-close')).toHaveAttribute('aria-label', 'Back');
   const jukebox = (await header.boundingBox())!;
   expect(jukebox.height).toBeLessThanOrEqual(96);
   expect(await page.locator('.search-field').evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
@@ -131,6 +133,11 @@ test('Search opens on Jukebox; Global shows every filter; the bridge appears for
   }
   // Counts read right, one track too.
   await expect(page.getByTestId('music-row').nth(0)).toContainText('42 tracks');
+  // Each opens a page: the chevron at 16 px, as Library's rows and Here's places have.
+  const go = page.getByTestId('music-row').first().locator('.row-go svg');
+  await expect(go).toHaveAttribute('data-icon', 'chevron');
+  await expect(go).toHaveAttribute('width', '16');
+  await expect(go).not.toHaveClass(/\bflip\b/);
   await expect(page.getByTestId('music-row').nth(1)).toContainText(/· 1 track$/);
   await page.getByTestId('music-open').first().click();
   await expect(page.getByTestId('screen-album').getByTestId('track-row').first()).toBeVisible();
@@ -481,6 +488,10 @@ test('Here on the Genres tab finds genres by name, typos included; a tap opens t
   // A typo still finds it.
   await page.getByTestId('search-input').fill('synthwav');
   await expect(places.first()).toHaveAttribute('data-place', 'synthwave');
+  // Its arrow is the one every row that opens a page has: the chevron, 16 px.
+  await expect(places.first().locator('svg.place-go')).toHaveAttribute('data-icon', 'chevron');
+  await expect(places.first().locator('svg.place-go')).toHaveAttribute('width', '16');
+  await expect(places.first()).not.toContainText('>');
   await places.first().click();
   await expect(page.getByTestId('screen-genre').locator('.topbar-title')).toHaveText(/synthwave/i);
   // Back returns to Search, query kept.
@@ -597,4 +608,20 @@ test('Jukebox search offers the artists whose name matches, and one opens their 
   await expect(found.filter({ hasText: artist }).first()).toBeVisible();
   await found.filter({ hasText: artist }).first().click();
   await expect(page.getByTestId('screen-artist').locator('.topbar-title')).toHaveText(artist);
+});
+
+test('at 320 px, [Clear all] stays on one line beside Recent searches', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await start(page);
+  for (const q of ['neon', 'drive']) {
+    await openSearch(page);
+    await page.getByTestId('search-input').fill(q);
+    await page.getByTestId('search-input').press('Enter');
+    await page.getByTestId('search-close').click();
+  }
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('');
+  const clear = page.getByTestId('recent-clear');
+  await expect(clear).toBeVisible();
+  expect(await lineCount(clear)).toBe(1);
 });

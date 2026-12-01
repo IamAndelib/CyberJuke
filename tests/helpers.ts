@@ -62,6 +62,14 @@ export async function openSettings(page: Page): Promise<void> {
   await expect(settings).toBeVisible();
 }
 
+/** How many lines an element's text takes (its text's line boxes): 1 when it doesn't wrap. */
+export const lineCount = (l: Locator) =>
+  l.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+  });
+
 /** Two animation frames: layout, observers and rAF work from the last change have run. */
 export async function nextFrame(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));

@@ -18,6 +18,7 @@ import type { Track } from '../data/model';
 import type { CreditedArtist } from '../data/artists';
 import type { UpItem } from '../player';
 import type { ReleaseKind } from '../data/ytmusic';
+import { sheetOpener } from './useModal';
 
 export type Tab = 'home' | 'radio' | 'genres' | 'artists' | 'library' | 'settings';
 const TABS: readonly Tab[] = ['home', 'genres', 'artists', 'library', 'radio', 'settings'];
@@ -68,6 +69,8 @@ export interface StackEntry {
   openedAt: number;
   /** Where the tap that opened it went down (for the double-tap guard), if it was a tap. */
   tap: { x: number; y: number } | null;
+  /** What had focus when it opened (a tile, the ⋯ whose menu opened it): Back gives focus back to it. */
+  opener: HTMLElement | null;
 }
 
 const EMPTY_STACKS: Record<Tab, StackEntry[]> = { home: [], radio: [], genres: [], artists: [], library: [], settings: [] };
@@ -267,8 +270,38 @@ function closeOverlays(): void {
   nowPlayingOpen.value = false;
 }
 
-/** Open a page on top of the current tab (closing Now Playing and menus first). */
+// ---- Focus -------------------------------------------------------------------------
+
+/** What has focus now, to give back after Back; a menu's item stands for what opened the menu (a row's ⋯). */
+function focused(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const a = document.activeElement;
+  if (!(a instanceof HTMLElement) || a === document.body) return null;
+  return a.closest('.sheet') ? sheetOpener() : a;
+}
+
+/** Frames to wait for a closing menu to stop holding the app inert. */
+const FOCUS_FRAMES = 20;
+
+/**
+ * Once the page on top of tab `t` shows (TalkBack, a keyboard): focus `el`, once it's no longer
+ * inert (a menu closing holds the app inert a moment). Without one, or when it has gone or stays
+ * out of reach (in Now Playing, closed now), the page's title: focus never drops to nothing.
+ */
+function focusPage(t: Tab, el: HTMLElement | null = null, frames = FOCUS_FRAMES): void {
+  if (typeof requestAnimationFrame === 'undefined') return;
+  requestAnimationFrame(() => {
+    const target = el?.isConnected ? el : document.querySelector<HTMLElement>(`[data-pane="${t}"] > .page.top h1.topbar-title`);
+    if (!target) return;
+    if (!target.closest('[inert]')) target.focus({ preventScroll: true });
+    else if (frames > 0) focusPage(t, el, frames - 1);
+    else if (el) focusPage(t);
+  });
+}
+
+/** Open a page on top of the current tab (closing Now Playing and menus first); focus goes to its title. */
 function pushPage(page: Page): void {
+  const opener = focused();
   closeOverlays();
   const t = tab.value;
   let cur = stacks.value[t];
@@ -285,14 +318,16 @@ function pushPage(page: Page): void {
     stacks.value = next;
     cur = next[t];
   }
-  setStack(t, [...cur, { id: nextEntryId++, page, openedAt: now, tap }]);
+  setStack(t, [...cur, { id: nextEntryId++, page, openedAt: now, tap, opener }]);
+  focusPage(t);
 }
 
-/** Close the page on top of the current tab. Returns false at the tab's root. */
+/** Close the page on top of the current tab; focus goes back to what opened it. Returns false at the tab's root. */
 export function popPage(): boolean {
   const cur = stack.value;
   if (!cur.length) return false;
   setStack(tab.value, cur.slice(0, -1));
+  focusPage(tab.value, cur.at(-1)!.opener);
   return true;
 }
 

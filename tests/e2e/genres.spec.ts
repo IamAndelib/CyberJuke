@@ -35,6 +35,8 @@ test('hearting a genre adds Favorite genres, which survive a reload and lead Hom
   const inGrid = grid.locator(`[data-testid="genre-cell"][data-genre="${genre}"]`);
   const heart = inGrid.getByTestId('genre-fav');
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  // A toggle: one name, its state in aria-pressed (it doesn't rename itself).
+  await expect(heart).toHaveAttribute('aria-label', `Favourite ${genre}`);
   await heart.click();
   await expect(page.getByTestId('toast').last()).toHaveText(`Added ${genre} to Favourites`);
   // It moves up into ★ Favourites at once; no copy stays in the grid.
@@ -42,6 +44,7 @@ test('hearting a genre adds Favorite genres, which survive a reload and lead Hom
   await expect(favs.locator('.section-title')).toHaveText('★ Favourites');
   await expect(favs.getByTestId('genre-tile')).toHaveText([genre]);
   await expect(favs.getByTestId('genre-fav')).toHaveAttribute('aria-pressed', 'true');
+  await expect(favs.getByTestId('genre-fav')).toHaveAttribute('aria-label', `Favourite ${genre}`);
   await expect(inGrid).toHaveCount(0);
 
   await page.reload();
@@ -138,10 +141,11 @@ test('★ on a genre page: adds it to Favourites, Undo takes it back, and it fol
   await grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`).click();
   const star = page.getByTestId('genre-page-fav');
   await expect(star).toHaveAttribute('aria-pressed', 'false');
-  await expect(star).toHaveAttribute('aria-label', `Add ${genre} to Favourites`);
+  await expect(star).toHaveAttribute('aria-label', `Favourite ${genre}`);
 
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(star).toHaveAttribute('aria-label', `Favourite ${genre}`);
   await expect(page.getByTestId('toast').last()).toHaveText(`Added ${genre} to Favourites`);
   await page.getByTestId('genre-back').click();
   await expect(page.getByTestId('fav-genres').getByTestId('genre-tile')).toHaveText([genre]);
@@ -229,4 +233,48 @@ test("a genre page keeps the songs on the phone when Cyberspace's page fails, wi
   await retry.click();
   await expect(retry).toHaveCount(0);
   await expect(rows.first()).toBeVisible();
+});
+
+test('a page opened from the keyboard takes focus at its title, and Back gives focus back to the tile that opened it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('tab-genres').click();
+  const grid = page.getByTestId('genre-grid');
+  await expect.poll(() => grid.getByTestId('genre-tile').count()).toBeGreaterThan(3);
+  // Tab to the second tile (past the first tile's star).
+  await grid.getByTestId('genre-tile').first().focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const tile = grid.getByTestId('genre-tile').nth(1);
+  await expect(tile).toBeFocused();
+  const genre = (await tile.getAttribute('data-genre'))!;
+  await page.keyboard.press('Enter');
+  const title = page.getByTestId('screen-genre').locator('h1.topbar-title');
+  await expect(title).toHaveText(new RegExp(genre, 'i'));
+  await expect(title).toBeFocused();
+  // Focus is there for a screen reader's sake: a heading isn't a control, so no ring.
+  expect(await title.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
+  // Back (Escape on the web, as Android back): the tile has focus again, not the top of the page.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('screen-genre')).toHaveCount(0);
+  await expect(grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`)).toBeFocused();
+  // The page's own Back arrow does the same.
+  await page.keyboard.press('Enter');
+  await expect(title).toBeFocused();
+  await page.getByTestId('genre-back').click();
+  await expect(grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`)).toBeFocused();
+});
+
+test('Back after starring a genre on its page, which moves its tile, gives focus to the Genres title, not to nothing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('tab-genres').click();
+  const grid = page.getByTestId('genre-grid');
+  await expect.poll(() => grid.getByTestId('genre-tile').count()).toBeGreaterThan(3);
+  await grid.getByTestId('genre-tile').nth(1).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-genre').locator('h1.topbar-title')).toBeFocused();
+  // ★: the tile that opened the page moves up into Favourites (a new one; the old one is gone).
+  await page.getByTestId('genre-page-fav').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('screen-genre')).toHaveCount(0);
+  await expect(page.getByTestId('screen-genres').locator('h1.topbar-title')).toBeFocused();
 });
