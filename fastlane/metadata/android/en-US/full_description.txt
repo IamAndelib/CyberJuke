@@ -15,7 +15,7 @@
 <li><b>Now Playing</b> with seek, shuffle, repeat, like, synced lyrics and Up next: reorder and add to the queue, and Autoplay when a list ends.</li>
 <li><b>Library:</b> Liked, Recently played, your own playlists, and music from phone folders you choose.</li>
 <li><b>Global search</b> (optional): any track, album, artist or playlist beyond the Jukebox, from YouTube's music catalog.</li>
-<li>"Posted by @user" opens the original post on Cyberspace.</li>
+<li>"Posted by @user" opens the post on Cyberspace.</li>
 <li>Eight Cyberspace themes. NSFW posts are hidden unless you turn them on.</li>
 </ul>
 
@@ -23,7 +23,7 @@
 <p>Without an account, CyberJuke shows the Jukebox's public posts. Signing in with your Cyberspace account also shows the members-only shared tracks. Your password goes only to Cyberspace's own login service (Firebase Auth, the same one the website uses) and is never stored. The login token is encrypted on this phone with an Android Keystore key, is excluded from backups, and is deleted when you sign out.</p>
 
 <p><b>Privacy</b></p>
-<p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (the track list, MP3 covers and the login if you sign in), YouTube (audio, artwork, Global search, artist pages and Global radio), latex.gg (Jukebox MP3s) and LRCLIB (lrclib.net) for lyrics. (Installed from GitHub, it can also ask GitHub once a day for a new release, if you turn that on; never from F-Droid.) Your library, history and saved tracks stay on this phone, outside backups; your settings may go into your own Android backup.</p>
+<p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (the track list, MP3 covers and the login if you sign in), YouTube (audio, artwork, Global search, artist pages, Global radio and lyrics LRCLIB lacks), latex.gg (Jukebox MP3s) and LRCLIB (lrclib.net) for lyrics. (Installed from GitHub, it can also ask GitHub once a day for a new release, if you turn that on; never from F-Droid.) Your library, history and saved tracks stay on this phone, outside backups; your settings may go into your own Android backup.</p>
 
 <p><b>YouTube and NewPipe</b></p>
 <p>Most Jukebox tracks are YouTube links (some are MP3s). CyberJuke plays the audio with NewPipeExtractor, the library behind NewPipe, and Media3/ExoPlayer. That's why it has the NonFreeNet anti-feature. It means:</p>

@@ -1,6 +1,6 @@
 # Signal Radio page: Scan, band filters, full taglines, station hop
 
-Status: design, approved through Q&A with the maintainer on 2026-12-01 (mockups in the maintainer's `~/Pictures/CyberJuke-mockups/radio/`, files `01`/`02` for the top card, `08`/`09`/`09b` for the filters).
+Status: approved through Q&A with the maintainer on 2026-12-01, from mockups (`01`/`02` for the top card, `08`/`09`/`09b` for the filters). Built in #191; ships in 1.5.0.
 
 ## Intent and the why
 
