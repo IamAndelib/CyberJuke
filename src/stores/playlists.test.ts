@@ -13,7 +13,7 @@ vi.mock('../data/auth', () => ({ auth: { state: authState, signedIn: () => authS
 
 const pl = await import('./playlists');
 const { localHere, settings } = await import('./library');
-const { addToPlaylistWithUndo, createWithSongsWithUndo, removeFromPlaylistWithUndo } = await import('./undo');
+const { addToPlaylistWithToast, createWithSongsWithUndo, removeFromPlaylistWithUndo } = await import('./undo');
 const { runToastAction, toasts } = await import('./toast');
 
 /** An in-memory playlists file. */
@@ -108,30 +108,30 @@ describe('songs in a playlist', () => {
     expect(shownTitles(id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('adding says so and Undo takes the song out; a song already in it says that instead', () => {
+  it('adding says so, with no Undo (only a removal has one); a song already in it says that instead', () => {
     const id = idOf(pl.createPlaylist('Night drive', [tr('a')]));
-    addToPlaylistWithUndo(id, [tr('b')]);
+    addToPlaylistWithToast(id, [tr('b')]);
     expect(lastToast().text).toBe('Added to Night drive');
-    runToastAction(lastToast().id);
-    expect(shownTitles(id)).toEqual(['a']);
-    addToPlaylistWithUndo(id, [tr('a')]);
+    expect(lastToast().action).toBeUndefined();
+    expect(shownTitles(id)).toEqual(['a', 'b']);
+    addToPlaylistWithToast(id, [tr('a')]);
     expect(lastToast().text).toBe('Already in Night drive');
   });
 
-  it('a whole list adds the songs not in it yet, in order, once; Undo takes out only those', () => {
+  it('a whole list adds the songs not in it yet, in order, once', () => {
     const id = idOf(pl.createPlaylist('Night drive', [tr('b')]));
-    addToPlaylistWithUndo(id, [tr('a'), tr('b'), tr('c'), tr('a')]);
+    addToPlaylistWithToast(id, [tr('a'), tr('b'), tr('c'), tr('a')]);
     expect(shownTitles(id)).toEqual(['b', 'a', 'c']);
     expect(lastToast().text).toBe('Added to Night drive');
-    runToastAction(lastToast().id);
-    expect(shownTitles(id)).toEqual(['b']);
+    expect(lastToast().action).toBeUndefined();
     // Up to the limit.
     const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS - 1 }, (_, i) => tr(`s${i}`))));
-    addToPlaylistWithUndo(big, [tr('x'), tr('y')]);
+    addToPlaylistWithToast(big, [tr('x'), tr('y')]);
     expect(pl.playlistShown(big)?.tracks.at(-1)?.title).toBe('x');
-    // Cut short by the limit: it says how many went in, and why.
+    // Cut short by the limit: it says how many went in, and why (no Undo either).
     expect(lastToast().text).toBe('Added 1 of 2 to Big · it\'s full (1,000 tracks at most)');
-    addToPlaylistWithUndo(big, [tr('z')]);
+    expect(lastToast().action).toBeUndefined();
+    addToPlaylistWithToast(big, [tr('z')]);
     expect(lastToast().text).toContain('Big is full');
   });
 

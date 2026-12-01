@@ -166,7 +166,7 @@ test.describe('a playlist', () => {
     await expect(titles(page)).toHaveCount(3);
   });
 
-  test('⋯ adds the whole playlist to the queue, in order, or to another playlist (not to itself), before Edit, Rename and Delete', async ({ page }) => {
+  test('⋯ adds the whole playlist to the queue, in order, or to another playlist (not to itself, and with no Undo), before Edit, Rename and Delete', async ({ page }) => {
     // Something plays, so Add to queue queues rather than starts.
     await page.getByTestId('tab-home').click();
     await page.getByTestId('track-play').first().click();
@@ -189,12 +189,11 @@ test.describe('a playlist', () => {
     await expect(itself).toContainText('This playlist');
     await sheet.getByTestId('pl-pick').filter({ hasText: 'Road trip' }).click();
     const toast = page.getByTestId('toast');
-    await expect(toast).toContainText('Added to Road trip');
+    await expect(toast).toHaveText('Added to Road trip');
+    // An add has no Undo: only a removal does.
+    await expect(toast.getByRole('button')).toHaveCount(0);
     const tracksOf = async (id: string) => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === id)?.tracks.map((t: { title: string }) => t.title);
     await expect.poll(() => tracksOf('pe')).toEqual(['Song 1', 'Song 2', 'Song 3']);
-    // Undo takes them out again.
-    await toast.getByRole('button', { name: 'Undo' }).click();
-    await expect.poll(() => tracksOf('pe')).toEqual([]);
   });
 
   test('offline, ⋯ → Add to queue adds the saved tracks only, and says how many', async ({ page, backend }) => {
@@ -346,7 +345,8 @@ test.describe('adding songs', () => {
     await expect(sheet).toContainText(`${title} ·`);
     await expect(sheet.getByTestId('pl-pick-new')).toBeVisible();
     await sheet.getByTestId('pl-pick').filter({ hasText: 'Road trip' }).click();
-    await expect(page.getByTestId('toast').last()).toContainText('Added to Road trip');
+    await expect(page.getByTestId('toast').last()).toHaveText('Added to Road trip');
+    await expect(page.getByTestId('toast').last().getByRole('button')).toHaveCount(0);
     await page.getByTestId('track-more').first().click();
     await page.getByTestId('menu-add-playlist').click();
     // The one just added to comes first, and has it.

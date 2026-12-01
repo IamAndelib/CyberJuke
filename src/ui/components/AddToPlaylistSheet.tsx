@@ -1,7 +1,7 @@
 import { useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import { playlistHas, playlists, playlistsShown } from '../../stores/playlists';
-import { addToPlaylistWithUndo, createWithSongsWithUndo } from '../../stores/undo';
+import { addToPlaylistWithToast, createWithSongsWithUndo } from '../../stores/undo';
 import { Icon } from '../icons';
 import { addToPlaylistFor, askName, menuTrack, type AddRequest } from '../nav';
 import { useModal, useSheetContent } from '../useModal';
@@ -76,7 +76,7 @@ export function AddToPlaylistSheet() {
                     disabled={off}
                     onClick={() => {
                       close();
-                      addToPlaylistWithUndo(p.id, r.tracks);
+                      addToPlaylistWithToast(p.id, r.tracks);
                     }}
                     data-testid="pl-pick"
                   >
