@@ -112,7 +112,7 @@ test('the last row stays clear of back-to-top and search buttons at the end of a
   await page.getByTestId('sort-saved').click();
   await page.getByTestId('range-all').click();
   await expect(page.getByTestId('saved-list')).toBeVisible();
-  // Most saved (100 rows) renders in chunks: scroll until the end shows.
+  // Top picks (100 rows) renders in chunks: scroll until the end shows.
   await expect
     .poll(async () => {
       await scrollTo(page, 'screen-home', 1e6);

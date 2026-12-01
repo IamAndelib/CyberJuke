@@ -15,7 +15,7 @@ export const freshness = createFreshness({
   // While NSFW is hidden, NSFW posts don't count as new.
   newerThan: (since) => source.newerThan?.(since, { includeNsfw: showNsfw.value }) ?? Promise.resolve({ count: 0, newest: null }),
   fallbackBaseline: () => catalog.all.value[0]?.createdAt ?? null,
-  // New posts show up everywhere: the catalog (search, Artists, Most saved) adds them.
+  // New posts show up everywhere: the catalog (search, Artists, Top picks) adds them.
   onFound: () => void catalog.refresh({ force: true }),
   intervalMs: () => (settings.value.checkEvery > 0 ? settings.value.checkEvery * 60_000 : null),
   isVisible: () => typeof document === 'undefined' || document.visibilityState !== 'hidden',

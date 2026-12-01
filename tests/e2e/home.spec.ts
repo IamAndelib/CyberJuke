@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures';
 import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
-/** Home: the Latest feed, genre chips, Most saved, the new-tracks pill and the CI autoplay hook. */
+/** Home: the Latest feed, genre chips, Top picks, the new-tracks pill and the CI autoplay hook. */
 
 test('tracks load on Home', async ({ page }) => {
   await start(page);
@@ -73,7 +73,7 @@ test('?autoplay=latest starts the newest track (CI hook, test builds only)', asy
   await expect(page.getByTestId('mini-title')).toHaveText(first);
 });
 
-test('Latest | Most saved and the range are Rails', async ({ page }) => {
+test('Latest | Top picks and the range are Rails', async ({ page }) => {
   await start(page);
   await expect(page.getByTestId('home-sort')).toHaveAttribute('role', 'tablist');
   await expect(page.getByTestId('saved-range')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('Latest | Most saved and the range are Rails', async ({ page }) => {
   await expect(page.locator('.sort-tab, .segmented.range')).toHaveCount(0);
 });
 
-test('Most saved, all time, lists tracks by descending saves', async ({ page }) => {
+test('Top picks, all time, lists tracks by descending saves', async ({ page }) => {
   await start(page);
   await page.getByTestId('sort-saved').click();
   await page.getByTestId('range-all').click();
@@ -166,7 +166,7 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
   await toastsGone(page);
 });
 
-test('the new-tracks pill on Most saved or a genre chip shows Latest from every genre, where the new posts are', async ({ page }) => {
+test('the new-tracks pill on Top picks or a genre chip shows Latest from every genre, where the new posts are', async ({ page }) => {
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
@@ -195,7 +195,7 @@ test('the new-tracks pill on Most saved or a genre chip shows Latest from every 
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
 });
 
-test('pulling to refresh refreshes what you see, a genre or Most saved, also while new posts are waiting; the pill still takes you to them', async ({ page }) => {
+test('pulling to refresh refreshes what you see, a genre or Top picks, also while new posts are waiting; the pill still takes you to them', async ({ page }) => {
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
@@ -222,7 +222,7 @@ test('pulling to refresh refreshes what you see, a genre or Most saved, also whi
   await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(pill).toHaveText(/1 new track/);
-  // On Most saved too.
+  // On Top picks too.
   await page.getByTestId('sort-saved').click();
   await expect(page.getByTestId('saved-list')).toBeVisible();
   await touchDrag(page, 200, 320, 720, 400);

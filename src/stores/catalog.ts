@@ -13,7 +13,7 @@
  * under its own key (CATALOG_MEMBERS_KEY). Signing in or out calls `reset`: the saved
  * members-only catalog is dropped (the public one stays: it opens offline) and the next
  * refresh is a full one. Until it lands, the
- * catalog shown stays, less its members-only posts, so the chips, Most saved and search
+ * catalog shown stays, less its members-only posts, so the chips, Top picks and search
  * don't empty out or jump about meanwhile.
  *
  * Saved as two parts: the tracks under the key (in the app, the files
@@ -278,7 +278,7 @@ export type SavedRange = 'month' | 'all';
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * "Most saved": tracks with at least one save, optionally in one genre and within
+ * "Top picks": tracks with at least one save, optionally in one genre and within
  * the last 30 days, by saves, then replies, then newest.
  */
 export function mostSaved(tracks: Track[], opts: { genre?: string | null; range: SavedRange; now?: number }): Track[] {

@@ -163,7 +163,7 @@ export const TrackRow = memo(function TrackRow({
   hideAlbum?: boolean;
   /** A row of Library → Local itself: its songs need no "On this phone" tag there. */
   inLocal?: boolean;
-  /** Show the post's save count (Most saved). */
+  /** Show the post's save count (Top picks). */
   showSaves?: boolean;
   /** Liked: a song not saved to play offline yet is faded online too (it still plays), unless it's the current one. */
   dimUnsaved?: boolean;
