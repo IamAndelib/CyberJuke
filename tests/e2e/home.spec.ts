@@ -165,6 +165,8 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
   const pill = page.getByTestId('new-tracks-pill');
   // The NSFW post isn't counted while NSFW is hidden.
   await expect(pill).toHaveText(/3 new tracks/);
+  // It shows at once: no slide or fade (the app has no animations).
+  expect(await pill.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   expect((await page.getByTestId('track-title').first().innerText()).trim()).toBe(first);
   expect(latestFetches).toBe(before);
   // Offline it can't load them: hidden until the connection is back, and still there then.

@@ -336,6 +336,8 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
 
   // A finger scrolls Now Playing, to check where the song went: Undo is still there.
   await removed();
+  // A toast shows at once: no slide in (the app has no animations).
+  expect(await toast.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   await touchDrag(page, np.x + np.width / 2, np.y + np.height * 0.7, np.y + np.height * 0.4, 300);
   await stays();
   // A tap somewhere else (the cover), and the mouse wheel: still there.

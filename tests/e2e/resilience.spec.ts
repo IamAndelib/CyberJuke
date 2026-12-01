@@ -155,7 +155,8 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
   await page.getByTestId('tab-genres').click();
   const genres = page.getByTestId('screen-genres');
   await expect(genres.getByTestId('offline')).toHaveText(NO_CARRIER);
-  await expect(genres.getByTestId('offline')).toHaveClass(/\bappear\b/);
+  // At once: no fade in (the app has no animations).
+  expect(await genres.getByTestId('offline').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   await expect(genres.getByTestId('genre-tile')).toHaveCount(0);
   await expectCentred(page, 'screen-genres');
   // Redial while still offline: still no carrier. A screen reader hears what it does.

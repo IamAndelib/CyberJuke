@@ -92,7 +92,6 @@
   font-size: 14px;
   text-shadow: none;
   box-shadow: 3px 3px 0 var(--color-border);
-  animation: ntp-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
 }
 /* 44px hit area */
@@ -116,17 +115,6 @@
   transition:
     opacity 0.2s steps(3),
     transform 0.2s steps(3);
-}
-@keyframes ntp-in {
-  from {
-    transform: translateY(-16px);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ntp {
-    animation: none;
-  }
 }
 
 /* ---- Home: LATEST | TOP PICKS, then (Top picks) this month  all time ------------ */

@@ -20,7 +20,6 @@ export function OfflineState({
   alert,
   compact,
   fill,
-  appear,
   testid = 'offline',
 }: {
   body?: string;
@@ -30,8 +29,6 @@ export function OfflineState({
   compact?: boolean;
   /** Alone on its screen: in the middle of the space under the top bar. */
   fill?: boolean;
-  /** Fades in. */
-  appear?: boolean;
   testid?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -52,7 +49,7 @@ export function OfflineState({
     if (live.current) setBusy(false);
   };
   return (
-    <div class={'state' + (compact ? ' compact' : '') + (fill ? ' fill' : '') + (appear ? ' appear' : '')} data-testid={testid} role={alert ? 'alert' : undefined}>
+    <div class={'state' + (compact ? ' compact' : '') + (fill ? ' fill' : '')} data-testid={testid} role={alert ? 'alert' : undefined}>
       <div class="state-glyph" aria-hidden="true">
         {OFFLINE.glyph}
       </div>
@@ -80,7 +77,7 @@ export function OfflineState({
  */
 export function OfflineGate({ children, body, fill, seen }: { children: ComponentChildren; body?: string; fill?: boolean; seen?: boolean }) {
   const own = useSeenOnline();
-  return (seen ?? own) ? <>{children}</> : <OfflineState body={body} fill={fill} appear />;
+  return (seen ?? own) ? <>{children}</> : <OfflineState body={body} fill={fill} />;
 }
 
 /**
