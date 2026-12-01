@@ -12,7 +12,7 @@
  * stay mounted (App), so their scroll and artwork survive a tab switch.
  * A button that takes you to another tab (Browse the Jukebox, On Signal Radio, a toast's
  * [Open]) is a jump: Back from where it landed returns to the tab and page you were on, as
- * Settings does (pages opened there afterwards pop first). A tap on the tab bar is not a jump,
+ * Settings does (pages opened there afterwards pop first), and closes the page it landed on. A tap on the tab bar is not a jump,
  * and forgets those returns.
  */
 import { computed, effect, signal, untracked, useComputed, type ReadonlySignal } from '@preact/signals';
@@ -380,11 +380,15 @@ export function jumpToTab(t: Tab, land?: () => void): void {
   if (from !== t) jumps.value = [...jumps.value, { from, to: t, landed: stacks.value[t].at(-1)?.id ?? null, opener }];
 }
 
-/** Back where a jump landed (no page opened over it since): to the tab it came from. False elsewhere. */
+/**
+ * Back where a jump landed (no page opened over it since): to the tab it came from, closing the page it landed on, so
+ * that tab is back at its root. False elsewhere.
+ */
 function returnFromJump(): boolean {
   const j = pendingJump.value;
   if (!j || (topEntry.value?.id ?? null) !== j.landed) return false;
   jumps.value = jumps.value.slice(0, -1);
+  if (j.landed !== null) setStack(j.to, []);
   tab.value = j.from;
   focusPage(j.from, j.opener);
   return true;

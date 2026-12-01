@@ -192,6 +192,8 @@ describe('Back after an in-app jump to another tab', () => {
         back();
         expect(tab.value, what).toBe(from);
         expect(topEntry.value, what).toBe(page);
+        // The tab it took you to is back at its root, as the jump found it: the page it landed on closed.
+        expect(stacks.value[to], what).toHaveLength(0);
       }
     }
   });

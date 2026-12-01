@@ -506,8 +506,18 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('pl-title')).toHaveText('Road trip');
     await expect(titles(page)).toHaveText([title]);
+    // Edit tracks, then ←: back where you were, and Library is back at its list, the editing over.
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-edit').click();
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(1);
     await page.getByTestId('playlist-back').click();
-    await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip1 track/]);
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    await page.getByTestId('tab-library').click();
+    await expect(page.getByTestId('screen-library')).toBeVisible();
+    await expect(page.getByTestId('screen-playlist')).toHaveCount(0);
+    await page.getByTestId('lib-playlist').filter({ hasText: 'Road trip' }).click();
+    await expect(page.getByTestId('pl-title')).toHaveText('Road trip');
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
   });
 
   test('[Open] from a page on the Library tab opens the playlist over it, and Back returns there', async ({ page }) => {
