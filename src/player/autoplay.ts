@@ -23,9 +23,9 @@ import { AUTOPLAY_BATCH, endless, wantsMore, type Player, type QueueLow } from '
 /** How long a batch just added counts as ahead even before the player's state shows it (native's lags the call). */
 const BATCH_LAG_MS = 5000;
 
-const SHUFFLE = 'Jukebox shuffle';
+const SHUFFLE = 'Shuffle the Jukebox';
 
-/** The label Home's Shuffle starts its list with: "Jukebox shuffle", or "Jukebox shuffle · rock" for one genre. */
+/** The label Home's Shuffle starts its list with: "Shuffle the Jukebox", or "Shuffle the Jukebox · rock" for one genre. */
 export const shuffleLabel = (genre: string | null): string => (genre ? `${SHUFFLE} · ${genre}` : SHUFFLE);
 
 /** A Jukebox shuffle's genre, by its label: null for the whole Jukebox, undefined for any other list. */

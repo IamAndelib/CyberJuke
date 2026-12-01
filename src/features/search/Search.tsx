@@ -45,8 +45,8 @@ const GLOBAL_DEBOUNCE_MS = 400;
 const BRIDGE_BELOW = 5;
 
 /** Jukebox results start a radio from the tapped track (C2); Here plays the place's list. */
-const SEARCH_CTX = radio('Search');
-const GLOBAL_CTX = radio('Global');
+const SEARCH_CTX = radio('Jukebox search');
+const GLOBAL_CTX = radio('Global search');
 const globalFilter = signal<MusicFilter>('songs');
 /** Rebuilt only when the catalog (or the NSFW filter) changes. */
 const index = computed(() => buildIndex(catalog.tracks.value));

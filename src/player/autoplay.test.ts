@@ -352,7 +352,7 @@ describe('autoplay', () => {
     expect(new Set(added[0][0])).toEqual(new Set(rock.slice(10).map((t) => t.id)));
   });
 
-  it("Home's Jukebox shuffle goes on with random songs from the whole catalog, past the variety rules of similar picks", async () => {
+  it("Shuffle the Jukebox goes on with random songs from the whole catalog, past the variety rules of similar picks", async () => {
     // One artist only: similar picks would hold back on playing them all in a row.
     const cat = Array.from({ length: AUTOPLAY_BATCH + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
     const { ap, added } = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: shuffleLabel(null), mode: 'radio' } }, { catalog: () => cat });

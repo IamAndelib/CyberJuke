@@ -271,7 +271,7 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect(hero).toContainText(`Random picks from ${genre}`);
   await hero.click();
   await expect.poll(async () => (await queue()).list.length).toBeGreaterThan(0);
-  expect((await queue()).context?.label).toBe(`Jukebox shuffle · ${genre}`);
+  expect((await queue()).context?.label).toBe(`Shuffle the Jukebox · ${genre}`);
   // S2: it starts with 25 random songs.
   const started = (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => (c[1] as { n: number }).n);
   expect(started).toEqual([AUTOPLAY_BATCH]);
@@ -286,7 +286,7 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect.poll(async () => (await queue()).list.length, { message: 'more of the genre after the list' }).toBeGreaterThan(4);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   const q = await queue();
-  expect(q.context).toEqual({ label: `Jukebox shuffle · ${genre}`, mode: 'radio' });
+  expect(q.context).toEqual({ label: `Shuffle the Jukebox · ${genre}`, mode: 'radio' });
   expect(q.autoplay).toEqual([]);
   expect(q.list.every((t) => t.genre === genre)).toBe(true);
   await page.getByTestId('np-close').click();
