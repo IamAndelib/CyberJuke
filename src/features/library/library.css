@@ -70,9 +70,6 @@
 }
 
 /* Library → Local. */
-.local-sort {
-  margin-top: 8px;
-}
 .local-status {
   margin: 14px var(--gutter) 4px;
   color: var(--color-fg-dim);

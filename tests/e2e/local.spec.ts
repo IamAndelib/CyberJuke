@@ -41,6 +41,11 @@ test.describe('turning it on', () => {
     // In Local itself no "On this phone" tag; the album is on the meta line.
     await expect(page.getByTestId('local-list').getByTestId('local-tag')).toHaveCount(0);
     await expect(page.getByTestId('local-list').getByTestId('track-row').first()).toContainText('Attic');
+    // Tracks | Albums | Artists is the filter rail Search's Global kinds use: one switch for which kind to list.
+    const views = page.getByTestId('local-view');
+    await expect(views).toHaveClass(/\brail rail-filter\b/);
+    await expect(views).toHaveAttribute('role', 'radiogroup');
+    await expect(page.locator('.segmented')).toHaveCount(0);
     // Albums: a grid of covers, A–Z; an album plays in track order; its artist opens the artist.
     await page.getByTestId('local-view-albums').click();
     await expect(page.getByTestId('local-albums').getByTestId('local-album')).toHaveText(['AtticAna Tape · 2001', 'BasementZed Loop · 2009', 'Unknown album1 track']);

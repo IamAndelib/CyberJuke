@@ -588,7 +588,7 @@ export function Search() {
     <Screen class="search" role="dialog" label="Search" testid="search" bar={bar} scrollKey={key}>
       {mode === 'global' && (
         // Its own row under the header: beside the scope rail it ran off a narrow phone.
-        <RailRow class="search-filters">
+        <RailRow class="filter-row">
           <Rail
             items={FILTERS}
             value={globalFilter.value}

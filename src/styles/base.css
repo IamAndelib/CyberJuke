@@ -130,7 +130,7 @@ h3 {
   text-shadow: none;
 }
 /* A held choice is tinted (Material's state layer), so it never looks like the chosen one. */
-:is(.chip, .segmented button, .seg-grid button):is(:active, [data-pressed]):not(.on, :disabled) {
+:is(.chip, .seg-grid button):is(:active, [data-pressed]):not(.on, :disabled) {
   background: var(--press-choice);
   border-color: var(--color-fg);
   color: var(--color-fg);
@@ -142,7 +142,7 @@ h3 {
   text-shadow: none;
 }
 /* Already inverted (the chosen one), a toggle or a theme: dimmed while pressed. */
-:is(.chip, .segmented button, .seg-grid button, .toggle, .swatch):is(:active, [data-pressed]):is(.on, .toggle, .swatch) {
+:is(.chip, .seg-grid button, .toggle, .swatch):is(:active, [data-pressed]):is(.on, .toggle, .swatch) {
   opacity: 0.7;
 }
 :is(.mini-open, .lyr-line, .offline-link):is(:active, [data-pressed]) {

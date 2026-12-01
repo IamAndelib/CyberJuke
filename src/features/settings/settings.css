@@ -211,6 +211,11 @@
   color: var(--color-bg);
   text-shadow: none;
 }
+/* The frame clips anything outside a segment: its ring goes inside, in the segment's own ink. */
+.seg-grid button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
 /* Under the sizes, at its own width (not a fourth size). */
 .cache-clear {
   align-self: flex-start;

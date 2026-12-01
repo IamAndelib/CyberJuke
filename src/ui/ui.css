@@ -647,40 +647,6 @@
   text-shadow: none;
 }
 
-/* ---- Segmented control -------------------------------------------------------------- */
-
-.segmented {
-  display: flex;
-  margin: 14px var(--gutter) 0;
-  border: var(--border-w) solid var(--color-fg);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.segmented button {
-  flex: 1;
-  min-height: 44px;
-  padding: 0 10px;
-  font-family: var(--font-display);
-  font-size: 14px;
-  text-align: center;
-  white-space: nowrap;
-}
-.segmented button + button {
-  border-left: var(--border-w) solid var(--color-fg);
-}
-.segmented button.on {
-  background: var(--color-fg);
-  color: var(--color-bg);
-  text-shadow: none;
-}
-.segmented .count {
-  margin-left: 4px;
-}
-/* The frame clips anything outside a segment: its ring goes inside, in the segment's own ink. */
-:is(.segmented, .seg-grid) button:focus-visible {
-  outline-color: currentColor;
-  outline-offset: -5px;
-}
 /* Back-to-top: [^] bottom-centre, same hard checkered shadow as the search button.
    A zero-height sticky dock at the end of the scroller pins it to the scrollport's
    bottom edge (the top of the mini player or tab bar), centred, so it never meets the
@@ -1041,6 +1007,12 @@
 }
 
 /* ---- Rail: a slim text row, the current item underlined ---------------------------- */
+
+/* A filter rail on a row of its own (Global's kinds in Search, Local's Tracks | Albums | Artists). */
+.filter-row {
+  margin-top: 4px;
+  padding: 0 calc(var(--gutter) - 10px);
+}
 
 .rail-row {
   position: relative;

@@ -4,16 +4,15 @@ import { libraryLayout, likedOrder, localAlbumsOrder, localArtistsOrder, localSo
 import { useCallback, useMemo, useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
-import { LOCAL_VIEWS, historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
+import { historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
 import { UNKNOWN_ALBUM_KEY, UNKNOWN_ARTIST, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
 import { localAvailable } from '../../data/local';
 import { groupAZ } from '../../ui/azSections';
 import { AZHead } from '../../ui/components/GridSort';
-import { Rail } from '../../ui/components/Rail';
+import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { Cover } from '../../ui/components/Music';
 import { addFolder, localFolderList, localLoading, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
 import { SkeletonRows, TrackRow, longPressTo } from '../../ui/components/TrackRow';
-import { arrowChoice } from '../../ui/arrowChoice';
 import { dayKey, groupByDay } from '../../stores/history';
 import { takeSections, useChunks } from '../../ui/useChunks';
 import { clearHistoryWithUndo } from '../../stores/undo';
@@ -373,20 +372,19 @@ function HistoryDays() {
   );
 }
 
-const VIEW_LABELS: Record<LocalView, string> = { songs: 'Tracks', albums: 'Albums', artists: 'Artists' };
+/** Tracks | Albums | Artists: which kind Local lists, on the filter rail Search's Global kinds use. */
+const VIEWS: RailItem<LocalView>[] = [
+  { id: 'songs', label: 'Tracks', testid: 'local-view-songs' },
+  { id: 'albums', label: 'Albums', testid: 'local-view-albums' },
+  { id: 'artists', label: 'Artists', testid: 'local-view-artists' },
+];
 
 /** Local as its songs, albums or artists, remembered. */
 function ViewSwitch() {
-  const cur = settings.value.localView;
-  const choose = (v: LocalView) => updateSettings({ localView: v });
   return (
-    <div class="segmented local-sort" role="radiogroup" aria-label="Show" onKeyDown={arrowChoice(LOCAL_VIEWS, cur, choose)} data-testid="local-view">
-      {LOCAL_VIEWS.map((v) => (
-        <button key={v} role="radio" aria-checked={cur === v} tabIndex={cur === v ? 0 : -1} class={cur === v ? 'on' : ''} onClick={() => choose(v)} data-value={v} data-testid={`local-view-${v}`}>
-          {VIEW_LABELS[v]}
-        </button>
-      ))}
-    </div>
+    <RailRow class="filter-row">
+      <Rail items={VIEWS} value={settings.value.localView} onChange={(v) => updateSettings({ localView: v })} kind="radio" variant="filter" label="Show" testid="local-view" />
+    </RailRow>
   );
 }
 
