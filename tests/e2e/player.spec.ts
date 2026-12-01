@@ -643,6 +643,30 @@ test('the Now Playing genre tag takes a tap a little above or below it (44px tar
   expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + 10])).toBe(true);
 });
 
+test('Now Playing\'s toggles keep one name and say their state with aria-pressed; Repeat, with three states, says its state in its name', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const shuffle = page.getByTestId('np-shuffle');
+  await expect(shuffle).toHaveAttribute('aria-label', 'Shuffle');
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'false');
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
+  await expect(shuffle).toHaveAttribute('aria-label', 'Shuffle');
+  const lyrics = page.getByTestId('np-lyrics-toggle');
+  await expect(lyrics).toHaveAttribute('aria-label', 'Lyrics');
+  await expect(lyrics).toHaveAttribute('aria-pressed', 'false');
+  await lyrics.click();
+  await expect(lyrics).toHaveAttribute('aria-pressed', 'true');
+  await expect(lyrics).toHaveAttribute('aria-label', 'Lyrics');
+  const repeat = page.getByTestId('np-repeat');
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat off');
+  await expect(repeat).not.toHaveAttribute('aria-pressed');
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat one');
+  await expect(repeat).not.toHaveAttribute('aria-pressed');
+});
+
 test('Up next from the keyboard: a row focused just under the pinned header is scrolled clear of it, by Tab and after a move', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();

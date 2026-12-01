@@ -628,7 +628,7 @@ function NowPlayingContent() {
                 class="np-flip"
                 onClick={() => (lyricsOpen.value = !showLyrics)}
                 aria-pressed={showLyrics}
-                aria-label={showLyrics ? 'Show album art' : 'Show lyrics'}
+                aria-label="Lyrics"
                 data-testid="np-lyrics-toggle"
               >
                 {showLyrics ? '[art]' : '[lyrics]'}
@@ -728,7 +728,7 @@ function NpControls() {
       <button
         class={'icon-btn toggle-icon' + (shuffle ? ' on' : '')}
         aria-pressed={shuffle}
-        aria-label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+        aria-label="Shuffle"
         onClick={() => player.setShuffle(!shuffle)}
         data-testid="np-shuffle"
       >
@@ -743,7 +743,7 @@ function NpControls() {
       <NextButton size={36} class="icon-btn big" testid="np-next" />
       <button
         class={'icon-btn toggle-icon' + (repeat !== 'off' ? ' on' : '')}
-        aria-pressed={repeat !== 'off'}
+        // Three states, not a toggle: its name says which (no aria-pressed).
         aria-label={REPEAT_LABEL[repeat]}
         onClick={() => player.setRepeat(nextRepeat(repeat, endless(playContext.value)))}
         data-testid="np-repeat"

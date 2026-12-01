@@ -35,6 +35,8 @@ test('hearting a genre adds Favorite genres, which survive a reload and lead Hom
   const inGrid = grid.locator(`[data-testid="genre-cell"][data-genre="${genre}"]`);
   const heart = inGrid.getByTestId('genre-fav');
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  // A toggle: one name, its state in aria-pressed (it doesn't rename itself).
+  await expect(heart).toHaveAttribute('aria-label', `Favourite ${genre}`);
   await heart.click();
   await expect(page.getByTestId('toast').last()).toHaveText(`Added ${genre} to Favourites`);
   // It moves up into ★ Favourites at once; no copy stays in the grid.
@@ -42,6 +44,7 @@ test('hearting a genre adds Favorite genres, which survive a reload and lead Hom
   await expect(favs.locator('.section-title')).toHaveText('★ Favourites');
   await expect(favs.getByTestId('genre-tile')).toHaveText([genre]);
   await expect(favs.getByTestId('genre-fav')).toHaveAttribute('aria-pressed', 'true');
+  await expect(favs.getByTestId('genre-fav')).toHaveAttribute('aria-label', `Favourite ${genre}`);
   await expect(inGrid).toHaveCount(0);
 
   await page.reload();
@@ -138,10 +141,11 @@ test('★ on a genre page: adds it to Favourites, Undo takes it back, and it fol
   await grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`).click();
   const star = page.getByTestId('genre-page-fav');
   await expect(star).toHaveAttribute('aria-pressed', 'false');
-  await expect(star).toHaveAttribute('aria-label', `Add ${genre} to Favourites`);
+  await expect(star).toHaveAttribute('aria-label', `Favourite ${genre}`);
 
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(star).toHaveAttribute('aria-label', `Favourite ${genre}`);
   await expect(page.getByTestId('toast').last()).toHaveText(`Added ${genre} to Favourites`);
   await page.getByTestId('genre-back').click();
   await expect(page.getByTestId('fav-genres').getByTestId('genre-tile')).toHaveText([genre]);
