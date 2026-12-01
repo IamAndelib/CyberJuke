@@ -1,5 +1,5 @@
 /**
- * Up next's drag handle (≡): the row follows the finger within its run (the rows under one heading),
+ * Up next's drag handle (⋮⋮): the row follows the finger within its run (the rows under one heading),
  * the rows it passes step aside, and letting go moves it there. Pointer events with the handle's
  * pointer captured and `touch-action: none` on it, so the list doesn't scroll and the sheet doesn't
  * swipe closed under the finger; near the scroller's top or bottom edge the list scrolls along.

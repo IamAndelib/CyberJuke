@@ -201,7 +201,7 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
  * first ("Queued by you", QB6), the list ("Next from: <source>", or "Next: similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
- * Repeat all, the list's end closes with the song the wrap plays. A row's handle (≡) moves it under its
+ * Repeat all, the list's end closes with the song the wrap plays. A row's handle (⋮⋮, after ✕) moves it under its
  * heading (a queued one within Queued by you, QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys;
  * a tap on it opens the row's menu, with Move up and Move down (TalkBack). ✕ removes a row, and held, a row offers
  * Remove from queue (Queued by you) or Remove from Up next (any other row) (U3, J2); both offer Undo.
@@ -279,21 +279,6 @@ export function UpNext() {
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
-            {items.length > 1 && (!shuffle || kind === 'queued') ? (
-              <button
-                class="icon-btn upnext-grip"
-                aria-label={`Move ${it.track.title}`}
-                aria-haspopup="dialog"
-                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
-                onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
-                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
-                data-role="grip"
-                data-testid="upnext-drag"
-              >
-                <Icon name="grip" size={20} />
-              </button>
-            ) : null}
             <button
               class="icon-btn"
               aria-label={`Remove ${it.track.title} from ${kind === 'queued' ? 'queue' : 'Up next'}`}
@@ -309,6 +294,21 @@ export function UpNext() {
             >
               <Icon name="close" size={20} />
             </button>
+            {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
+            {items.length > 1 && (!shuffle || kind === 'queued') ? (
+              <button
+                class="icon-btn upnext-grip"
+                aria-label={`Move ${it.track.title}`}
+                aria-haspopup="dialog"
+                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
+                onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
+                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
+                data-role="grip"
+                data-testid="upnext-drag"
+              >
+                <Icon name="grip" size={20} />
+              </button>
+            ) : null}
           </div>
         </li>
       );

@@ -667,7 +667,7 @@ button.lyr-line {
   font-size: 12px;
 }
 
-/* M2: the handle and Remove are 44x48 side by side, so the title gets the room (44px is still a comfortable target). */
+/* M2: Remove and the handle (at the row's edge, where the thumb finds it) are 44x48 side by side, so the title gets the room (44px is still a comfortable target). */
 .upnext-actions {
   display: flex;
   flex: none;

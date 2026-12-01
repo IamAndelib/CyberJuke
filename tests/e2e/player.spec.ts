@@ -664,12 +664,12 @@ test('Up next from the keyboard: a row focused just under the pinned header is s
       const r = a.getBoundingClientRect();
       return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.np-head') == null;
     });
-  // Shift+Tab from row 7 into row 6, under the header.
+  // Shift+Tab from row 7 into row 6's last button (its handle), under the header.
   await underHead(6);
   await rows.nth(7).locator('.row-main').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
   await underHead(6);
   await page.keyboard.press('Shift+Tab');
-  await expect(rows.nth(6).getByTestId('upnext-remove')).toBeFocused();
+  await expect(rows.nth(6).getByTestId('upnext-drag')).toBeFocused();
   expect(await focusShows()).toBe(true);
   // ↑ on row 9's handle moves it to row 8's place, under the header: focus follows it there, and it shows.
   const id = (await rows.nth(9).getAttribute('data-track-id'))!;

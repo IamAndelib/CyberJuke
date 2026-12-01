@@ -200,14 +200,14 @@ test('an album shows its suggestions under Autoplay from its first song, and pla
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('Autoplay');
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first().locator('.row-title')).toHaveText(q.autoplay[0].title);
   await expect(page.getByTestId('upnext-list-label')).toContainText('Next from:');
-  // List rows can be reordered: the handle and Remove, 44x48 and side by side, so the title gets the room.
+  // List rows can be reordered: Remove, then the handle at the row's edge, 44x48 and side by side, so the title gets the room.
   const listRow = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(1);
   const [grip, remove] = await Promise.all(['upnext-drag', 'upnext-remove'].map((id) => listRow.getByTestId(id).boundingBox()));
   for (const b of [grip, remove]) {
     expect(b!.width).toBeCloseTo(44, 1);
     expect(b!.height).toBeCloseTo(48, 1);
   }
-  expect(Math.round(remove!.x - (grip!.x + grip!.width))).toBe(0);
+  expect(Math.round(grip!.x - (remove!.x + remove!.width))).toBe(0);
   // Jump to the album's last track; Next then plays the first autoplay track.
   const lastRow = page.locator('[data-testid="upnext-row"][data-section="list"]').last();
   await expect(lastRow.locator('.row-title')).toHaveText(titles[7]);
