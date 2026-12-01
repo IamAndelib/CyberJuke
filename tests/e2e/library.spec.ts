@@ -204,6 +204,16 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   await expect(page.getByTestId('screen-library')).toBeVisible();
 });
 
+test('Recently played heads each day like any section, "// " and all; its count stays on one line', async ({ page }) => {
+  await seedStorage(page, { 'CapacitorStorage.history': [{ track: tr('s2', 'Seed Played'), playedAt: Date.now() - 1000 }] });
+  await page.goto('/');
+  await openLibrary(page, 'recent');
+  const day = page.getByTestId('history-day-label');
+  await expect(day).toHaveText(/^today$/i);
+  expect(await day.evaluate((el) => getComputedStyle(el, '::before').content)).toContain('//');
+  await expect(page.getByTestId('history-day').locator('.section-head > .dim.small')).toHaveText('1 track');
+});
+
 // A row that moves as it becomes current (Preact 11 moves keyed rows with moveBefore()) kept its
 // title's old colour in Chromium: the bar and badge showed, the accent title didn't.
 test('a song played from Recently played moves to the top with its title in the accent colour', async ({ page }) => {

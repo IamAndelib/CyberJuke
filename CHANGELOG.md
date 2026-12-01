@@ -78,6 +78,7 @@
 - Search's **[Clear all]** under Recent searches asks first ("Clear recent searches?", **Clear 3 searches** or **Cancel**), as Recently played's **[Clear]** does, and **Undo** still brings them back. A single recent search's ✕ now offers **Undo** too ("Removed “neon”"), which puts it back in its place.
 - A playlist's **Edit tracks** has Up next's handle (⋮⋮, six dots) instead of ↑ ↓: hold it a moment until the track lifts, then drag it to its new place; a quick swipe that starts on it scrolls, and with a mouse you just drag. A tap on the handle opens the track's menu, with **Move up** and **Move down** (for TalkBack too), and from a keyboard ↑ ↓ on the handle move it. ✕ still takes a track out, with **Undo**.
 - **Liked** shows how many tracks it holds once, under its title: the Newest | A–Z row no longer repeats it.
+- Each day in **Recently played** is headed like every other section ("// TODAY", its count on the right), instead of a heading of its own with a rule under it.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

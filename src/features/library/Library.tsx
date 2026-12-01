@@ -345,10 +345,12 @@ function HistoryDays() {
         if (start >= shown) return null;
         return (
           <section key={d.key} class="day-group" data-testid="history-day" data-day={d.key}>
-            <h3 class="day-head" data-testid="history-day-label">
-              <span>{d.label}</span>
-              <span class="day-count">{plural(d.tracks.length, 'track')}</span>
-            </h3>
+            <div class="section-head">
+              <h3 class="section-title" data-testid="history-day-label">
+                {d.label}
+              </h3>
+              <span class="dim small">{plural(d.tracks.length, 'track')}</span>
+            </div>
             <ul class="list" data-testid="track-list">
               {d.tracks.slice(0, shown - start).map((t, i) => (
                 <TrackRow key={t.id} track={t} index={all.length - 1 - (start + i)} list={RECENT_LIST} onPlay={onPlay} />
