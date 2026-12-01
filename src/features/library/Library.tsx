@@ -29,7 +29,7 @@ import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
 import { savedLiked } from '../../stores/savedOffline';
-import { likedCountText } from '../../ui/savedLine';
+import { likedCountText } from '../../ui/likedCount';
 
 const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
