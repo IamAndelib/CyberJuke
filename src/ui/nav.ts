@@ -152,6 +152,8 @@ export const playlistMenuFor = signal<string | null>(null);
 export interface ListMenuRequest {
   title: string;
   kind: 'album' | 'playlist';
+  /** What it is, said while its tracks haven't loaded: "Album", "Single", "EP", "Playlist". */
+  label: string;
   tracks: Track[];
   cover?: string;
   /** With pages still to load: all of them, loaded first (`complete` false when a page failed). */

@@ -89,6 +89,7 @@ export function openAlbumMenu(album: AlbumRef): void {
   listMenuFor.value = {
     title: s.meta?.title ?? album.title,
     kind: album.kind,
+    label: album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist'),
     tracks: s.items,
     cover: s.meta?.thumbnailUrl ?? album.thumbnailUrl,
     ...((s.status !== 'ready' || s.hasMore) && { all: () => loadAll(feed, BRIDGE_MAX_ITEMS).then((r) => ({ tracks: r.items, complete: r.complete })) }),

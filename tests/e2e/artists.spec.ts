@@ -480,6 +480,22 @@ test('pull to refresh on a Global album asks for the album again, as on an artis
   await expect(album.getByTestId('track-row')).toHaveCount(8);
 });
 
+test("a cover held before its tracks load names what it is (Single, EP); offline its menu says it needs the connection, and adds nothing", async ({ page, backend }) => {
+  await openFirstArtist(page);
+  const menu = page.getByTestId('list-menu');
+  await hold(page.getByTestId('artist-singles').getByTestId('release-card').first(), menu);
+  await expect(menu.locator('.sheet-head .row-artist')).toHaveText('Single');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await hold(page.getByTestId('artist-albums').getByTestId('release-card').first(), menu);
+  await expect(menu.locator('.sheet-head .row-artist')).toHaveText('Album');
+  // (Held first: the test's touch session would undo the browser's offline emulation.)
+  await setOffline(page, backend, true);
+  await expect(menu.locator('.sheet-head .row-artist')).toHaveText('Connect to the internet to load this album.');
+  await expect(menu.getByTestId('list-add-queue')).toBeDisabled();
+  await expect(menu.getByTestId('list-add-playlist')).toBeDisabled();
+});
+
 test("holding an album's cover, or a Global album row, opens the album's ⋯ menu, its tracks loaded first; a tap still opens it", async ({ page }) => {
   await start(page);
   // Something plays, so Add to queue queues rather than starts.
