@@ -213,11 +213,11 @@ export interface Player {
    */
   restore(removal: number): Promise<void>;
   /**
-   * More songs for `seedId`: suggestions on a list, an endless queue's own songs on a radio (S2).
+   * More songs for `seedId`: suggestions on a list, an endless queue's own songs on a radio, or a song's radio while Autoplay is on (S2, D28).
    * Ignored if the seed changed meanwhile, or the queue no longer wants more (wantsMore).
    */
   addAutoplay(tracks: Track[], seedId: string): Promise<void>;
-  /** The Autoplay setting (C3). Off drops a list's suggestions still to come, and never touches an endless queue (A3). */
+  /** The Autoplay setting (C3). Off drops a list's suggestions still to come (A3), or a song's radio's similar songs (D28), and never touches a station or Home's Shuffle (dropOnAutoplayOff). */
   setAutoplay(enabled: boolean): Promise<void>;
   /** Called when the queue wants more (native: the `queueLow` event). Returns an unsubscribe. */
   onQueueLow(cb: (e: QueueLow) => void): () => void;

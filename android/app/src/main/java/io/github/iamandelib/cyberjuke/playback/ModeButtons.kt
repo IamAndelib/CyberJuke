@@ -12,7 +12,7 @@ import androidx.media3.session.CommandButton
 internal object ModeButtons {
     /**
      * R1: Repeat's next mode, as the app's button cycles (web nextRepeat): off, all, one, off on a
-     * list; off, one, off on an [endless] queue (context mode "radio").
+     * list; off, one, off on an [endless] queue (context mode "radio" or "song", Stations.endless).
      */
     fun nextRepeat(mode: Int, endless: Boolean): Int = when {
         endless -> if (mode == Player.REPEAT_MODE_OFF) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
