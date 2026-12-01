@@ -29,8 +29,7 @@ import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
 import { savedLiked } from '../../stores/savedOffline';
-import { savedLineText } from '../../ui/savedLine';
-import { connection, online } from '../../core/network';
+import { likedCountText } from '../../ui/savedLine';
 
 const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
@@ -222,22 +221,6 @@ export function BrowseJukebox() {
   );
 }
 
-/** Under Liked's count: how many of its songs play offline, and what happens to the rest (savedLineText). Those not saved yet are faded below. */
-function SavedLine() {
-  const text = savedLineText({
-    n: likedShown.value.length,
-    done: savedLiked.value.length,
-    online: online.value,
-    connection: connection.value,
-    mobileData: settings.value.downloadOnMobileData,
-  });
-  return (
-    <p class="dim small liked-offline" data-testid="liked-offline">
-      {text}
-    </p>
-  );
-}
-
 /** Liked, its own page: Play and Shuffle, the songs. */
 /** Liked in the chosen order: newest likes first (as kept), or A–Z as its letters run. */
 const likedAZ = computed(() => groupAZ(likedShown.value, (t) => t.title).flatMap((sec) => sec.items));
@@ -251,7 +234,8 @@ export function LikedPage() {
     <Screen
       testid="screen-liked"
       title="Liked"
-      subtitle={plural(tracks.length, 'track')}
+      // How many play offline, until all do; those not saved yet are faded below.
+      subtitle={likedCountText(tracks.length, savedLiked.value.length)}
       left={<BackButton testid="liked-back" />}
       scrollKey={`library:liked:${likedOrder.value}`}
       azScroller={az && tracks.length > 0 ? 'beside' : false}
@@ -260,7 +244,6 @@ export function LikedPage() {
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
           <OrderRow prefix="liked" first="newest" order={likedOrder as Signal<string>} />
-          <SavedLine />
         </>
       )}
       {tracks.length > 0 && az ? (

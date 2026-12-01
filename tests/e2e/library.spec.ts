@@ -192,7 +192,7 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   await expect(page.getByTestId('screen-liked')).toBeVisible();
   await expect(page.getByTestId('liked-list').getByTestId('track-title')).toHaveText(['Seed Liked']);
   // Each list's subtitle is its count.
-  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('1 track');
+  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('1 track (0 playable offline)');
   await page.getByTestId('liked-back').click();
   await expect(page.getByTestId('screen-library')).toBeVisible();
   await openLibrary(page, 'recent');
@@ -261,7 +261,7 @@ test('Liked keeps the newest likes first, or A–Z under letters; A–Z plays in
   await openLibrary(page, 'liked');
   const titles = page.getByTestId('liked-list').getByTestId('track-title');
   // The count once, as the subtitle: the order row beside it doesn't repeat it.
-  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('4 tracks');
+  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('4 tracks (0 playable offline)');
   await expect(page.getByTestId('liked-count')).toHaveCount(0);
   await expect(titles).toHaveText(['Zebra Crossing', 'Apple Tree', 'Moon River', 'Avalanche']);
   // The order row's last choice lines up with the Shuffle button's right edge, as rows of controls do.
