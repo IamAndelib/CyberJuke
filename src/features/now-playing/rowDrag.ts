@@ -10,6 +10,8 @@
  * move with the finger and nothing else animates.
  */
 
+import type { HapticKind } from '../../ui/haptics';
+
 /**
  * A finger or a pen picks the row up once held this long on the handle within HOLD_SLOP_PX of where it
  * went down, so a brush over the handle moves nothing, and a swipe scrolls. Lifted sooner, unmoved, it is
@@ -53,13 +55,14 @@ function runOf(li: HTMLElement): HTMLElement[] {
 
 /**
  * From a pointerdown on a row's handle: once held (HOLD_MS), drags the row within its run, and calls `drop`
- * with its new place in the run when let go somewhere else. A drag, or a move before the hold, swallows the
+ * with its new place in the run when let go somewhere else, and `cue` (the phone's touch cue, ui/haptics,
+ * as ItemTouchHelper's drags have) as the row is picked up and dropped. A drag, or a move before the hold, swallows the
  * click it would end in. One finger drags (the first); a drag cut short (the pointer cancelled or its
  * capture lost, or the row gone from Up next, as when its song starts playing) ends where it started.
  * Returns a cancel for the caller (Up next changing under it, also during the hold), which does nothing
  * once the drag is over.
  */
-export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void {
+export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind: HapticKind) => void): () => void {
   const none = () => {};
   if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return none;
   const handle = e.currentTarget as HTMLElement;
@@ -128,7 +131,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     }
     dragging = true;
     li.classList.add('dragging');
-    // Picked up: a haptic cue would go here.
+    cue('pickUp');
     follow();
   };
   const move = (ev: PointerEvent) => {
@@ -176,7 +179,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
     // Moved only when lifted somewhere else with its row still in Up next.
     if (dragged && far && ev.type === 'pointerup' && to !== from && li.isConnected) {
-      // Dropped: a haptic cue would go here.
+      cue('drop');
       drop(to);
       setTimeout(settle, SETTLE_MS);
     } else settle();

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, openNowPlaying, start, touchTap } from '../helpers';
+import { box, dragHandle, expectStable, openNowPlaying, start, touchTap } from '../helpers';
 
 /**
  * The touch cues (ui/haptics.ts): what the page asks Android for, recorded by the test build. On a
@@ -41,4 +41,20 @@ test("a quick tap on a row or on Up next's handle gives none", async ({ page }) 
   // Longer than a hold would take, either one's.
   await expectStable(() => haptics(page), 700);
   expect(await haptics(page)).toEqual([]);
+});
+
+test("Up next's drag gives a cue when the row is picked up and when it is dropped", async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  await expect(list.nth(4)).toBeVisible();
+  const h = (await list.first().boundingBox())!.height;
+  // Picked up and let go where it started: no drop.
+  await dragHandle(list.nth(2), 0.2 * h);
+  expect(await haptics(page)).toEqual(['pickUp']);
+  const before = await list.nth(1).getAttribute('data-track-id');
+  await dragHandle(list.nth(1), 2.4 * h);
+  await expect(list.nth(1)).not.toHaveAttribute('data-track-id', before!);
+  expect(await haptics(page)).toEqual(['pickUp', 'pickUp', 'drop']);
 });
