@@ -95,8 +95,6 @@ export function stationQueue(s: Station, lastYtId?: string | null, rng: () => nu
   return round;
 }
 
-export type { RadioBand };
-
 /** A random element other than `on`; with no other, `on` (or the first when none is on). */
 export function pickOther<T>(list: readonly T[], on: T | null, rng: () => number): T {
   const rest = list.filter((x) => x !== on);
