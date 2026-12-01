@@ -12,9 +12,9 @@ const SCAN_DOUBLE_TAP_MS = 500;
 
 /**
  * The top of the Radio tab, in Home's hero look: the station on air and what it plays, or with
- * none "Feeling lucky?". The round button scans: a random station of the band in view, never the
- * one on air, tuned in as its row does. The text, on air, does what that station's row does;
- * with none, it scans too.
+ * none "Feeling lucky?". Scan tunes in a random station of the band in view, never the one on air,
+ * as its row does. With none on air the whole card is Scan, as Home's is Shuffle; on air it holds
+ * two buttons: the text, which does what that station's row does, and Scan, the round one.
  */
 export function OnAirCard() {
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export function OnAirCard() {
   const t = on && currentTrack.value;
   // Offline, as a station row: Scan always needs the network; the station on air only while its track still plays.
   const scanOff = !online.value;
-  const textOff = !online.value && !(on && currentPlaysOffline.value);
+  const textOff = !online.value && !currentPlaysOffline.value;
   const scan = async () => {
     const now = performance.now();
     if (busy || now - lastScan.current < SCAN_DOUBLE_TAP_MS) return;
@@ -43,10 +43,18 @@ export function OnAirCard() {
       <span class="hero-sub">{t ? `${t.title} · ${t.artist}` : 'Tunes to a random station'}</span>
     </>
   );
+  const icon = busy ? <span class="spinner big" /> : <Icon name="refresh" size={32} />;
+  const scanProps = {
+    onClick: () => void scan(),
+    'aria-label': 'Scan: tune to a random station',
+    'aria-busy': busy,
+    'aria-disabled': scanOff || undefined,
+    'data-testid': 'radio-scan',
+  };
   return (
-    <div class="dos">
-      <div class={'hero dos-frame radio-card' + (on ? ' is-on' : '')} data-testid="radio-card">
-        {on ? (
+    <div class="dos" data-testid="radio-card">
+      {on ? (
+        <div class="hero dos-frame radio-card">
           <button
             class={'hero-text' + (textOff ? ' off' : '')}
             onClick={tapOnAir}
@@ -56,23 +64,18 @@ export function OnAirCard() {
           >
             {text}
           </button>
-        ) : (
-          // Pointer only: Scan is the button that says so to a screen reader.
-          <span class={'hero-text' + (textOff ? ' off' : '')} onClick={() => void scan()} data-testid="radio-onair">
-            {text}
+          <button class={'hero-btn' + (scanOff ? ' off' : '')} {...scanProps}>
+            {icon}
+          </button>
+        </div>
+      ) : (
+        <button class={'hero dos-frame' + (scanOff ? ' off' : '')} {...scanProps}>
+          <span class="hero-text">{text}</span>
+          <span class="hero-btn" aria-hidden="true">
+            {icon}
           </span>
-        )}
-        <button
-          class={'hero-btn' + (scanOff ? ' off' : '')}
-          onClick={() => void scan()}
-          aria-label="Scan: tune to a random station"
-          aria-busy={busy}
-          aria-disabled={scanOff || undefined}
-          data-testid="radio-scan"
-        >
-          {busy ? <span class="spinner big" /> : <Icon name="refresh" size={32} />}
         </button>
-      </div>
+      )}
       <div class="dos-shadow" aria-hidden="true" />
     </div>
   );

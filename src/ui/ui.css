@@ -1117,8 +1117,9 @@
 }
 
 /* ---- Hero card: Home's Shuffle, Radio's on-air card -------------------------------- */
-/* Home's is one button. Radio's holds two: its text (a button on air) and Scan, the round one.
-   Pressed, the card inverts (Home's anywhere, Radio's on its text); Scan shows only its own press. */
+/* Home's is one button, and so is Radio's with nothing on air. On air, Radio's holds two: its text
+   and Scan, the round one. Pressed, the card inverts (a one-button card anywhere, Radio's on air on
+   its text); Scan shows only its own press. */
 
 .hero {
   display: flex;

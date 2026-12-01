@@ -386,10 +386,11 @@ test('with nothing on air the card says "Feeling lucky? / Scan the dial / Tunes 
   await expect(card.locator('.hero-sub')).toHaveText('Tunes to a random station');
   // Above the bands.
   expect(await card.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('[data-testid="band-ym"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-  // Nothing on air: Scan is its one button.
+  // Nothing on air: the whole card is Scan, its one button, as Home's is Shuffle.
   const scan = page.getByRole('button', { name: 'Scan: tune to a random station' });
   await expect(scan).toHaveAttribute('data-testid', 'radio-scan');
   await expect(card.getByRole('button')).toHaveCount(1);
+  await expect(scan.locator('.hero-title')).toHaveText('Scan the dial');
 
   await scan.click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
@@ -464,10 +465,8 @@ test('offline, Scan and the card change nothing and say No carrier', async ({ pa
   await setOffline(page, backend, true);
   // Dimmed, as a station row is: it can't start anything.
   await expect(scan).toHaveAttribute('aria-disabled', 'true');
-  await scan.click({ force: true });
-  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
-  await toastsGone(page);
-  await card.getByTestId('radio-onair').click({ force: true });
+  // With nothing on air the whole card is Scan: a tap on its text is one on Scan.
+  await card.locator('.hero-title').click({ force: true });
   await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
   await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
