@@ -575,9 +575,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 // Offline, a song's end onto one not saved seeks on first (PlaybackService.onMediaItemTransition).
                 val off = unsaved
                 val ids = player.ids
-                OfflineNext.skipOnArrival(auto, off == null, off == null || ids.getOrNull(player.current) !in off) {
-                    (player.current + 1 until ids.size).firstOrNull { ids[it] !in off.orEmpty() }
-                }?.let {
+                OfflineNext.skipOnArrival(auto, off == null, off == null || ids.getOrNull(player.current) !in off) { offlineNext() }?.let {
                     player.seekTo(it)
                     return
                 }
@@ -615,11 +613,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             if (to >= 0) p.seekTo(to)
         }
 
-        /** Offline, the next saved song after the playing one, past played queued ones past the wrap (Player.offlineNext); null online or with none. */
+        /** Offline, the next saved song after the playing one, past played queued ones (Player.offlineNext); null online or with none. */
         fun offlineNext(): Int? {
             val off = unsaved ?: return null
-            val from = player.current
-            return OfflineNext.target(from, player.count, player::nextOf) { OfflineNext.lands(player.ids[it] !in off, player.kinds[it] == MusicQueue.Kind.ONCE, it < from) }
+            return OfflineNext.target(player.current, player.count, player::nextOf) { OfflineNext.lands(player.ids[it] !in off, player.kinds[it] == MusicQueue.Kind.ONCE) }
         }
 
         /** PlaybackService.SessionPlayer.nextSaved: offline, Next goes on to the next saved song. */

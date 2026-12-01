@@ -20,7 +20,7 @@ export const RESTART_MS = 5000;
 const UNDO_MAX = 20;
 
 /**
- * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once per run) or an autoplay song:
+ * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once) or an autoplay song:
  * Metrolist's generated sources (AUTO_MIX, RECOMMENDED).
  */
 type Kind = 'list' | 'queued' | 'once' | 'auto';
@@ -69,8 +69,6 @@ export class MusicQueue<T extends { id: string }> {
   /** Undo tokens of this queue (Metrolist's undoIdentity): setList clears them. */
   private removals = new Map<number, Removal<T>>();
   private nextToken = 1;
-  /** QB4: the played queued entry playing last under repeat all. The wrap drops it once another entry plays. */
-  private wrapping: Entry<T> | null = null;
 
   constructor(private readonly rand: () => number = Math.random) {}
 
@@ -98,7 +96,7 @@ export class MusicQueue<T extends { id: string }> {
   }
   /**
    * Where repeat all's wrap goes: the first entry that isn't a played queued song but the current one
-   * (QB4: those go while the last song plays, keepQueuedNext). -1 when empty.
+   * (QB4: only the current one can be). -1 when empty.
    */
   get wrapIndex(): number {
     return this.entries.findIndex((e, k) => e.kind !== 'once' || k === this.i);
@@ -174,19 +172,15 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are right
-   * after it, in their order, in both lists. A queued song that played stays a row, as in Metrolist, and plays again
-   * when reached; only repeat all's wrap drops it (D31). The last song's next is then the first, which the player loads
-   * ahead: while the last song plays, every played queued song but it goes, and it goes once another song plays.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
+   * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
+   * one, in their order, in both lists.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
-    const left = this.wrapping !== current ? this.wrapping : null;
-    const last = this.rep === 'all' && this.i === this.entries.length - 1;
-    this.wrapping = last && current.kind === 'once' ? current : null;
-    if (this.drop(this.entries.filter((e) => e.kind === 'once' && e !== current && (last || e === left)))) return;
+    if (this.drop(this.entries.filter((e) => e.kind === 'once' && e !== current))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -243,17 +237,16 @@ export class MusicQueue<T extends { id: string }> {
       return;
     }
     const prefix = current ? [current] : [];
-    const upcoming = (...kinds: Kind[]) => this.original.filter((e) => e !== current && kinds.includes(e.kind));
+    const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
     this.shuf = true;
-    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are mixed in with the list songs.
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list', 'once'), this.rand), ...upcoming('auto')];
+    // SH1, QB3: the queued songs stay next, unshuffled (QB4: a played queued song is only ever the current one).
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
     this.i = prefix.length - 1;
     this.keepQueuedNext();
   }
 
   /**
-   * R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat);
-   * at the last song, the played queued songs but the playing one go too (QB4).
+   * R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat).
    */
   setRepeat(mode: RepeatMode): void {
     this.rep = mode;

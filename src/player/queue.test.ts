@@ -23,7 +23,7 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toHaveLength(KEEP_PLAYED + 1);
   });
 
-  it('repeat all wraps past the played queued songs at the top, but not past the playing one (wrapIndex, QB4)', () => {
+  it('repeat all wraps to the top: a played queued song at the top left as the next one began (wrapIndex, QB4)', () => {
     const q = new MusicQueue<{ id: string }>(() => 0.5);
     q.setList(range(4, 'l'), 0);
     q.addToQueue([t('X')]);
@@ -33,7 +33,8 @@ describe('MusicQueue', () => {
     expect(q.index).toBe(0);
     expect(q.wrapIndex).toBe(0);
     q.next();
-    expect(q.wrapIndex).toBe(1);
+    expect(ids(q)).not.toContain('X');
+    expect(q.wrapIndex).toBe(0);
     expect(q.items[q.wrapIndex]).toBe(q.current);
   });
 

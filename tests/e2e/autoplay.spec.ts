@@ -786,7 +786,7 @@ test('under Repeat all, Up next ends with the song it goes round to: "↻ Then f
   await expect(wrap).toHaveText(`↻ Then from the top: ${titles[0]}`);
 });
 
-test('under Repeat all, "↻ Then from the top" names the song the wrap plays, never a played queued song that the wrap leaves out (QB4)', async ({ page }) => {
+test('under Repeat all, "↻ Then from the top" names the song the wrap plays, never a queued song that played and left (QB4)', async ({ page }) => {
   await playAlbum(page);
   // An album song queued, then played: it plays once.
   await page.getByTestId('np-close').click();
@@ -796,7 +796,7 @@ test('under Repeat all, "↻ Then from the top" names the song the wrap plays, n
   const queued = (await page.locator('[data-testid="upnext-row"][data-section="queued"] .row-title').first().textContent())!.trim();
   await page.getByTestId('np-next').click();
   await expect(title).toHaveText(queued);
-  // Shuffle on puts it at the top; one more song, then Repeat all.
+  // Shuffle on puts it at the top; the next song makes it leave the queue, then Repeat all.
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('np-next').click();
@@ -804,7 +804,7 @@ test('under Repeat all, "↻ Then from the top" names the song the wrap plays, n
   const playing = (await title.textContent())!.trim();
   const repeat = page.getByTestId('np-repeat');
   while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();
-  // The wrap leaves the played queued song out: the list starts over at the song after it, this one.
+  // It left the queue: the list starts over at this song, now the top.
   await expect(page.getByTestId('upnext-wrap')).toHaveText(`↻ Then from the top: ${playing}`);
 });
 

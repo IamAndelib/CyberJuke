@@ -25,7 +25,7 @@ internal object StateEvents {
 
     /**
      * `wrapIndex`: where repeat all's wrap goes, the first of [count] items that isn't a played queued song ([once]) but
-     * the playing one at [index] (QB4: MusicQueue.keepQueuedNext drops those while the last song plays); 0
+     * the playing one at [index] (QB4: MusicQueue.keepQueuedNext keeps none but the playing one); 0
      * with none. The web's MusicQueue.wrapIndex.
      */
     fun wrapIndex(index: Int, count: Int, once: (Int) -> Boolean): Int = (0 until count).firstOrNull { it == index || !once(it) } ?: 0

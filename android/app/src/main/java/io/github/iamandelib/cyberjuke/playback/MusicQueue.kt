@@ -17,7 +17,7 @@ import kotlin.random.Random
 internal class MusicQueue<T>(private val idOf: (T) -> String, private val random: Random = Random.Default) {
 
     /**
-     * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once per run) or an autoplay song:
+     * A list song, a song queued by you (QB1), one of those once it played (QB4: it plays once) or an autoplay song:
      * Metrolist's generated queue sources (AUTO_MIX, RECOMMENDED).
      */
     enum class Kind { LIST, QUEUED, ONCE, AUTO }
@@ -57,9 +57,6 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /** Undo tokens of this queue (Metrolist's undoIdentity): setQueue clears them. */
     private val removals = LinkedHashMap<Long, Removal<T>>()
     private var nextToken = 1L
-
-    /** QB4: the key of the played queued entry playing last under repeat all. The wrap drops it once another entry plays. */
-    private var wrapping: Long? = null
 
     private val current get() = entries.getOrNull(currentIndex)
 
@@ -126,10 +123,9 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, and the queued ones are right
-     * after it, in their order, in both lists. A queued song that played stays a row, as in Metrolist, and plays again
-     * when reached; only repeat all's wrap drops it (D31). The last song's next is then the first, which the player loads
-     * ahead: while the last song plays, every played queued song but it goes, and it goes once another song plays.
+     * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
+     * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
+     * one, in their order, in both lists.
      * The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext() {
@@ -138,10 +134,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
-        val left = wrapping.takeIf { it != cur.key }
-        val last = repeatAll && currentIndex == entries.lastIndex
-        wrapping = cur.key.takeIf { last && cur.kind == Kind.ONCE }
-        if (dropEntries(entries.filter { it.kind == Kind.ONCE && it.key != cur.key && (last || it.key == left) }) > 0) return
+        if (dropEntries(entries.filter { it.kind == Kind.ONCE && it.key != cur.key }) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
@@ -185,18 +178,17 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             return
         }
         val prefix = listOfNotNull(cur)
-        fun upcoming(vararg kinds: Kind) = original.filter { it != cur && it.kind in kinds }
+        fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind }
         isShuffled = true
-        // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are mixed in with the list songs.
-        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST, Kind.ONCE).shuffled(random) + upcoming(Kind.AUTO)
+        // SH1, QB3: the queued songs stay next, unshuffled (QB4: a played queued song is only ever the current one).
+        entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
         currentIndex = prefix.lastIndex
         keepQueuedNext()
     }
 
     /**
      * R2. Repeat all removes every autoplay entry but the current one
-     * (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat); at the last song, the played queued songs but
-     * the playing one go too (QB4). Returns how many autoplay entries went.
+     * (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat). Returns how many autoplay entries went.
      */
     fun setRepeat(all: Boolean): Int {
         repeatAll = all
@@ -338,8 +330,6 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      */
     fun restoreState(saved: List<Entry<T>>, current: Int, shuffled: Boolean, originalKeys: List<Long>?) {
         removals.clear()
-        // Saved keys may be ones this queue gave out before.
-        wrapping = null
         val byKey = saved.associateBy { it.key }
         val unique = byKey.size == saved.size
         entries = if (unique) saved.toList() else saved.map { it.copy(key = nextKey++) }
