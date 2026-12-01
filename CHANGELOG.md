@@ -16,7 +16,7 @@
 - While paused, swipe the mini player sideways to close the player: the music stops for good, the notification goes, and the app no longer reopens on that song. **Undo** on the message ("Player closed") brings it back as it was. Paused, Now Playing's ⋯ has **Close player** too, also for TalkBack. While a song plays, a sideways swipe does nothing, and swiping up still opens Now Playing.
 
 ### Changed
-- Tapping the song that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other song there does, and the song goes on from where it was instead of starting over. In the list it's playing from, the tap still opens Now Playing, or resumes it when paused.
+- Tapping the song that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other song there does, and the song goes on from where it was instead of starting over. In the list it's playing from, and in any list while offline, the tap still opens Now Playing, or resumes it when paused.
 - A tap further down Up next plays that song, and the songs you queued stay next.
 - **Add to queue** on a song already ahead in Up next, a suggestion too, moves it under Queued by you instead of adding it a second time.
 - A song waiting under Queued by you offers **Remove from queue** in its menu instead of **Add to queue**: held in Up next, also where it is further down the list, and from its ⋯ anywhere else (Home, Search, an album…).
