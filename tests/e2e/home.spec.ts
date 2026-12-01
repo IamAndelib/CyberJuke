@@ -175,8 +175,18 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
   await setOffline(page, backend, false);
   await expect(pill).toHaveText(/3 new tracks/);
 
+  // Tapped, it goes at once once the list refreshes: never a fading pill left on screen.
+  await page.evaluate(() => {
+    const w = window as unknown as { __pillFaded: boolean };
+    w.__pillFaded = false;
+    new MutationObserver(() => {
+      const el = document.querySelector('[data-testid="new-tracks-pill"]');
+      if (el && (el.classList.contains('out') || getComputedStyle(el).transitionDuration !== '0s')) w.__pillFaded = true;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   await pill.click();
   await expect(pill).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pillFaded: boolean }).__pillFaded)).toBe(false);
   await expect.poll(() => page.getByTestId('screen-home').evaluate((el) => el.scrollTop)).toBeLessThan(5);
   await expect.poll(() => latestFetches).toBeGreaterThan(before);
   await waitForTracks(page);
