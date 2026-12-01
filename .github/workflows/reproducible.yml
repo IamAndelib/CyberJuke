@@ -31,7 +31,7 @@ env:
   TAG: ${{ inputs.tag }}
   DEBIAN_NODE: ${{ inputs.debian_node }}
   AGAINST: ${{ inputs.against }}
-  # The Debian F-Droid's buildserver runs (JDK 21 is its default, so trixie).
+  # The Debian release F-Droid's buildserver runs (trixie: JDK 21 is its default).
   DEBIAN_IMAGE: debian:trixie
 
 jobs:
