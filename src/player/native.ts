@@ -84,7 +84,9 @@ interface JukePlayerPlugin {
   /**
    * A new queue, replacing the whole one (S1); autoplay starts over from the start track (a Global
    * one gets its radio natively). Unshuffled, or with `shuffle` (a Shuffle button) shuffled with the
-   * start track first (SH1).
+   * start track first (SH1). `positionMs` only for the song playing, tapped in another list (it starting the list): if
+   * still playing (not ended), that item stays loaded and plays on, and the result is kept (no prepare, no refusal during
+   * a back-off); else the list starts at it from 0 after an end, or from `positionMs`.
    */
   setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'song' | 'list' } }): Promise<void>;
   /**

@@ -100,6 +100,12 @@ internal interface QueueHost<T> {
     /** Tags the item at [index] with [kind] (the playing one too: QB4); playback isn't touched. */
     fun setKindAt(index: Int, kind: MusicQueue.Kind)
 
+    /**
+     * The item at [index] (the same song) takes [item]'s details (a new list's: its album, for Crossfade and the saved
+     * session) and [kind]'s tag, keeping its own source: Player.replaceMediaItem in place, so playback isn't touched.
+     */
+    fun adopt(index: Int, item: T, kind: MusicQueue.Kind)
+
     /** A jump to [index] (Player.seekTo(index, 0)). */
     fun seekTo(index: Int)
 
@@ -144,27 +150,29 @@ internal class NativeQueue<T>(
 
     /**
      * A new list (S1), replacing the whole queue; with [shuffled] (a Shuffle button) shuffled from [start] (SH1).
-     * Started on the song playing (it tapped in another list), that item stays in the player where it is
-     * ([reanchor]): no re-prepare, no gap, and [positionMs] isn't needed.
+     * With [keep] (the song playing, tapped in another list) and the list starting on that song, its item stays in the
+     * player where it is ([reanchor]): no re-prepare, no gap, [positionMs] not needed. Returns whether it was kept.
+     * Otherwise the playlist is replaced, at [positionMs], or at 0 after the list played to its end (the page's
+     * position is then about the song's length: it would be skipped at once).
      */
-    fun setList(items: List<T>, start: Int, positionMs: Long = 0L, shuffled: Boolean = false) {
-        quiet {
+    fun setList(items: List<T>, start: Int, positionMs: Long = 0L, shuffled: Boolean = false, keep: Boolean = false): Boolean {
+        val kept = quiet {
             val cur = host.currentIndex
-            val playing = if (cur >= 0 && !host.ended) host.itemAt(cur) else null
-            if (playing != null && items.getOrNull(start)?.let(idOf) == idOf(playing)) {
-                model.setQueue(items.toMutableList().also { it[start] = playing }, start, shuffled)
-                reanchor(cur)
-            } else {
-                model.setQueue(items, start, shuffled)
-                setHost(positionMs)
-            }
+            val ended = host.ended
+            val playing = if (keep && cur >= 0 && !ended) host.itemAt(cur) else null
+            model.setQueue(items, start, shuffled)
+            val anchor = playing != null && items.getOrNull(start)?.let(idOf) == idOf(playing)
+            if (anchor) reanchor(cur) else setHost(if (ended) 0L else positionMs)
+            anchor
         }
         changed()
+        return kept
     }
 
     /**
      * The host's playlist made the model's around the playing item at [cur], which the model has at its current
-     * index: the ranges after and before it replaced (Player.replaceMediaItems, never the playing item), then its tag.
+     * index: the ranges after and before it replaced (Player.replaceMediaItems, never the playing item), then the
+     * playing item takes the new list's details and tag in place ([QueueHost.adopt]).
      */
     private fun reanchor(cur: Int) {
         val e = model.entries
@@ -173,7 +181,7 @@ internal class NativeQueue<T>(
         if (host.count > cur + 1 || after.isNotEmpty()) host.replaceRange(cur + 1, host.count, after.map { it.item }, after.map { it.kind })
         val before = e.take(at)
         if (cur > 0 || before.isNotEmpty()) host.replaceRange(0, cur, before.map { it.item }, before.map { it.kind })
-        if (host.kindAt(at) != e[at].kind) host.setKindAt(at, e[at].kind)
+        host.adopt(at, e[at].item, e[at].kind)
     }
 
     /**

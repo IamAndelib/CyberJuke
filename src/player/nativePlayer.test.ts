@@ -273,6 +273,9 @@ describe('NativePlayer: a session native restored after a restart', () => {
     expect(p.state.value.positionMs).toBe(42_000);
     await p.playList([tr('A'), tr('B')], 0, { label: 'Liked', mode: 'list' });
     expect('positionMs' in fake.plugin.setQueue.mock.calls[1][0]).toBe(false);
+    // At 0:00 too: the request to keep the song is the position being there.
+    await p.playList([tr('A'), tr('B')], 1, { label: 'Liked', mode: 'list' }, { positionMs: 0 });
+    expect(fake.plugin.setQueue.mock.calls[2][0]).toMatchObject({ positionMs: 0 });
   });
 
   it('clear sends an empty list (L4) and shows nothing loaded at once', async () => {

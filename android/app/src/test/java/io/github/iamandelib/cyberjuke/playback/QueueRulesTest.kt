@@ -375,7 +375,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             timelineChanged()
         }
 
+        /** The position the last setItems started at. */
+        var lastPositionMs = -1L
+
         override fun setItems(items: List<String>, start: Int, positionMs: Long, kinds: List<MusicQueue.Kind>) {
+            lastPositionMs = positionMs
             ids.clear()
             ids.addAll(items)
             this.kinds.clear()
@@ -431,6 +435,16 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         }
 
         override fun kindAt(index: Int) = kinds[index]
+
+        /** adopt calls so far: the index and the item it took. */
+        val adopted = ArrayList<Pair<Int, String>>()
+
+        /** Player.replaceMediaItem in place (the same source): the item's uid stays; a timeline change only if the tag differs. */
+        override fun adopt(index: Int, item: String, kind: MusicQueue.Kind) {
+            require(index in ids.indices && ids[index] == item)
+            adopted.add(index to item)
+            setKindAt(index, kind)
+        }
 
         /** Player.replaceMediaItem in place: a timeline change only if the MediaItem differs, by its tag. */
         override fun setKindAt(index: Int, kind: MusicQueue.Kind) {
@@ -533,6 +547,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override fun replaceAt(index: Int, item: String) = call(player.replaceAt(index, item))
                 override fun kindAt(index: Int) = call(player.kindAt(index))
                 override fun setKindAt(index: Int, kind: MusicQueue.Kind) = call(player.setKindAt(index, kind))
+                override fun adopt(index: Int, item: String, kind: MusicQueue.Kind) = call(player.adopt(index, item, kind))
                 override fun seekTo(index: Int) = call(player.seekTo(index))
                 // Read before every edit: a state flag, not work on the playlist, so not counted.
                 override val ended get() = player.ended

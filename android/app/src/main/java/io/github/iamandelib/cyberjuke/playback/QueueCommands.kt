@@ -71,6 +71,9 @@ internal object QueueCommands {
     /** SessionResult extra: the reject code for the web (see [STALE_INDEX], [TOO_LARGE]). */
     const val RESULT_CODE = "code"
 
+    /** SET_LIST's result: the playing song's item was kept (NativeQueue.setList), so nothing is to be prepared or refused. */
+    const val RESULT_KEPT = "kept"
+
     /** The item at the index has another id than the caller saw (K2): nothing changed. */
     const val STALE_INDEX = "STALE_INDEX"
 

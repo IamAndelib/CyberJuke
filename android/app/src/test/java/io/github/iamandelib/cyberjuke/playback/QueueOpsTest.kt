@@ -460,23 +460,28 @@ class QueueOpsTest {
         return { n }
     }
 
+    /** The playing song tapped in another list (Player: the list starts from it, keeping its place): the caller asks to keep it. */
+    private fun Rig.keepList(list: List<String>, start: Int, positionMs: Long = 42_000L, shuffled: Boolean = false): Boolean =
+        queue.setList(list, start, positionMs, shuffled, keep = true).also { player.setShuffleMode(shuffled) }
+
     @Test
     fun aNewListStartedOnThePlayingSongKeepsThatItemPlayingWhereItIs() {
-        // The playing song tapped in another list (Player: the list starts from it, at its position): the same item plays on,
-        // no setItems (no re-prepare, no new position), the items around it replaced.
+        // The same item plays on: no setItems (no re-prepare, no new position), the items around it replaced, and it takes
+        // the new list's item (its details) in place.
         val r = rig(listOf("a", "b", "c", "d"), start = 2)
         r.queue.addToQueue(listOf("x")) // a b c x d
         val uid = r.player.uids[r.player.current]
         val transitions = r.countTransitions()
-        r.setList(listOf("p", "q", "c", "s"), 2)
+        assertTrue(r.keepList(listOf("p", "q", "c", "s"), 2))
         assertEquals("c", r.playing)
         assertEquals(uid, r.player.uids[r.player.current])
         assertEquals(0, transitions())
+        assertEquals(listOf(2 to "c"), r.player.adopted)
         // The songs you queued stay next (D20).
         assertEquals(listOf("p", "q", "c", "x", "s"), r.player.ids)
         r.assertInStep("in place")
         // Shuffled from it: the same.
-        r.setList(listOf("m", "c", "n", "o"), 1, shuffled = true)
+        assertTrue(r.keepList(listOf("m", "c", "n", "o"), 1, shuffled = true))
         assertEquals("c", r.playing)
         assertEquals(0, r.player.current)
         assertEquals(uid, r.player.uids[r.player.current])
@@ -485,11 +490,62 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aKeptSongPlayedFromAutoplayOrTheQueueBecomesAListSong() {
+        for (how in listOf("auto", "queued")) {
+            val r = rig(listOf("a", "b"), start = 1)
+            if (how == "auto") r.queue.addBatch(listOf("s"), auto = true) else r.queue.addToQueue(listOf("s"))
+            r.player.next()
+            assertEquals(how, "s", r.playing)
+            assertNotEquals(how, MusicQueue.Kind.LIST, r.player.kinds[r.player.current])
+            val uid = r.player.uids[r.player.current]
+            assertTrue(how, r.keepList(listOf("p", "s", "q"), 1))
+            assertEquals(how, uid, r.player.uids[r.player.current])
+            assertEquals(how, MusicQueue.Kind.LIST, r.player.kinds[r.player.current])
+            r.assertInStep(how)
+        }
+    }
+
+    @Test
+    fun aQueuedCopyOfTheKeptSongGoes() {
+        // D22: the start song isn't also left waiting under Queued by you.
+        val r = rig(listOf("a", "b", "c"), start = 2)
+        r.queue.addToQueue(listOf("x", "c")) // a b c x c
+        assertTrue(r.keepList(listOf("p", "c", "q"), 1))
+        assertEquals(listOf("p", "c", "x", "q"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
+    fun onlyAKeepRequestKeepsThePlayingSong() {
+        // Play, Shuffle or a station's round starting on the song playing start it over, as before.
+        val r = rig(listOf("a", "b", "c"), start = 1)
+        val uid = r.player.uids[r.player.current]
+        val transitions = r.countTransitions()
+        assertFalse(r.queue.setList(listOf("b", "d"), 0, 0L, false))
+        assertEquals("b", r.playing)
+        assertNotEquals(uid, r.player.uids[r.player.current])
+        assertEquals(1, transitions())
+        assertEquals(0L, r.player.lastPositionMs)
+        r.assertInStep()
+    }
+
+    @Test
+    fun aKeepRequestAfterTheListPlayedToItsEndStartsTheSongFromItsStart() {
+        // Ended, the page's position is about the song's length: kept or played from there, it would be skipped at once.
+        val r = rig(listOf("a", "b", "c"), start = 2)
+        r.player.ended = true
+        assertFalse(r.keepList(listOf("p", "c"), 1, positionMs = 180_000L))
+        assertEquals("c", r.playing)
+        assertEquals(0L, r.player.lastPositionMs)
+        r.assertInStep()
+    }
+
+    @Test
     fun aNewListStartedOnAnotherSongReplacesThePlaylistAsBefore() {
         val r = rig(listOf("a", "b", "c"), start = 1)
         val uid = r.player.uids[r.player.current]
         val transitions = r.countTransitions()
-        r.setList(listOf("p", "q"), 0)
+        assertFalse(r.keepList(listOf("p", "q"), 0))
         assertEquals("p", r.playing)
         assertNotEquals(uid, r.player.uids[r.player.current])
         assertEquals(1, transitions())
