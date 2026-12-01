@@ -2,14 +2,21 @@
 
 /* ---- Now Playing: the genre chip, a Global track's source -------------------------- */
 
-/* The genre opens its page: a chip, as Home's genres. Its own ::after makes it a 44px target, with
-   room below it before the seek bar's. */
-.np-genre {
+/* The genre opens its page: a chip, as Home's genres, at a row tag's height so Now Playing is no
+   taller; its ::after makes it a 44px target. */
+.chip.np-genre {
+  display: inline-flex;
+  align-items: center;
   max-width: 100%;
-  margin-bottom: 4px;
+  min-height: 0;
+  height: 20px;
+  padding: 0 10px;
+}
+.chip.np-genre::after {
+  inset: calc(-12px - var(--border-w)) -2px;
 }
 .np-genre-text {
-  display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

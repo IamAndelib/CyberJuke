@@ -91,7 +91,7 @@
 - Messages stay one of three lengths: short notes such as "Signed in as …" and "Signed out of Cyberspace" briefly, most a little longer, and those with a button, or a lot to read, 6 seconds.
 - Settings' buttons follow one rule: the main action of a card spans it (**Sign in**, **Buy me a coffee**), and any other is as wide as its label, at the left (**Clear cache**, **Add folder**, **Sign in to Cyberspace (optional)**).
 - Settings' switches say **Off** and **On**, as Crossfade's **Off** does, instead of OFF and ON.
-- In Now Playing, the genre under the title looks like Home's genre chips, as tapping it opens the genre, instead of like the plain genre labels in lists.
+- In Now Playing, the genre under the title is a rounded chip, like Home's genre chips, as tapping it opens the genre, instead of looking like the plain genre labels in lists. It stays the same small size, so nothing below it moves down.
 - With TalkBack, **Settings → Account**'s **[Show]** beside the password is "Show password" and says whether it's on, instead of turning into [Hide]; it lights up while the password shows.
 
 ### Fixed

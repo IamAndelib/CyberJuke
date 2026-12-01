@@ -647,7 +647,10 @@ test('the Now Playing genre is a tappable chip, as Home\'s genres are, and takes
     return { radius: c.borderRadius, border: c.borderTopWidth, underline: c.textDecorationLine };
   });
   expect(look).toEqual(chip);
+  // At the height of a row's tag: the chip doesn't make Now Playing taller.
   const b = (await tag.boundingBox())!;
+  expect(b.height).toBeLessThanOrEqual(22);
+  expect((await page.locator('.np-tags').boundingBox())!.height).toBeLessThanOrEqual(22);
   const reach = (44 - b.height) / 2 - 1;
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y - reach]);
   expect(hit).toBe(true);
