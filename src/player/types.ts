@@ -96,7 +96,7 @@ export function moreCanCome(o: { seed: Track | null; repeat: RepeatMode; ctx: Pl
 
 /**
  * A queue entry's kind: l a list song, q queued by you (QB1), o a queued track that is playing (it leaves the
- * queue once another plays, QB4), a autoplay.
+ * queue once another plays: a queued track as in Spotify, D31), a autoplay.
  */
 export type QueueKind = 'l' | 'q' | 'o' | 'a';
 

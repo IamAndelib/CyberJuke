@@ -40,8 +40,9 @@ export interface NativeState {
   upNextIndex: number[];
   /**
    * One letter per queue entry, in play order (always sent, also with queueIdsUnchanged): l = a list
-   * song, q = queued by you (QB1), o = a queued track playing (it leaves the queue once another plays,
-   * QB4), a = autoplay. A state whose kinds don't fit the queue is dropped (parseNativeState).
+   * song, q = queued by you (QB1), o = a queued track playing (it leaves the queue once another plays: a queued
+   * track as in Spotify, D31 in docs/superpowers/specs/2026-11-22-youtube-music-player-design.md), a = autoplay.
+   * A state whose kinds don't fit the queue is dropped (parseNativeState).
    */
   queueKinds: string;
   /** Native is loading more for its own Global radio (RadioFeeder): a page is on its way. */
