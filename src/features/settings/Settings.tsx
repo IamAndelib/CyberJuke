@@ -282,7 +282,7 @@ const signInError = signal<string | null>(null);
 /** Signed out, Account shows one button until it's tapped; then the form, until signed in. */
 const signInOpen = signal(false);
 
-/** Settings → Account, signed out: "Sign in with Cyberspace". The password is never kept. */
+/** Settings → Account, signed out: "Sign in to Cyberspace". The password is never kept. */
 function SignInForm() {
   const email = signInEmail.value;
   const busy = signInBusy.value;
