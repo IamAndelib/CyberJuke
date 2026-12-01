@@ -111,7 +111,7 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
       const text = 'Your Cyberspace login expired. Sign in again in Settings.';
       // Its button opens Settings (top right of Home; the app hands in how).
       if (openSettings) toast(text, undefined, { label: 'Settings', run: openSettings });
-      else toast(text, 4000);
+      else toast(text);
     }
   });
 }

@@ -22,8 +22,16 @@ interface Toast {
   action?: ToastAction;
 }
 
-/** How long a toast with an action stays: long enough to scroll, check what changed and reach for Undo. */
-const ACTION_TOAST_MS = 6000;
+/**
+ * How long a toast stays: one of these, or by default TOAST_MS. Long: one with an action (long
+ * enough to scroll, check what changed and reach for Undo), or a long message. Brief: a short
+ * note (an "added", undone by tapping again). Wait: a toast that says something is under way,
+ * dismissed when it's done; this long at most.
+ */
+const TOAST_MS = 3200;
+export const LONG_TOAST_MS = 6000;
+export const BRIEF_TOAST_MS = 1800;
+export const WAIT_TOAST_MS = 30_000;
 
 export const toasts = signal<Toast[]>([]);
 let nextId = 1;
@@ -75,7 +83,7 @@ export function toast(text: string, ms?: number, action?: ToastAction): number {
   const t: Toast = action ? { id: nextId++, text, action } : { id: nextId++, text };
   for (const old of toasts.peek()) dismissToast(old.id);
   toasts.value = [t];
-  startTimer(t.id, ms ?? (action ? ACTION_TOAST_MS : 3200));
+  startTimer(t.id, ms ?? (action ? LONG_TOAST_MS : TOAST_MS));
   const stale = action?.stale;
   if (stale) {
     // Dropped after the effect has run (not from inside it).

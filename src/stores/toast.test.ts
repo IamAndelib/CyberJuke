@@ -1,4 +1,6 @@
+/// <reference types="node" />
 import { signal } from '@preact/signals';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { dismissToast, dropToastActions, holdToast, releaseToast, runToastAction, toast, toasts } from './toast';
 
@@ -97,5 +99,45 @@ describe('how long a toast stays', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** The second argument of each `toast(` call in `src` (the length), as written. */
+function lengthsGiven(src: string): string[] {
+  const out: string[] = [];
+  for (let at = src.indexOf('toast('); at >= 0; at = src.indexOf('toast(', at + 1)) {
+    if (/[\w.]/.test(src[at - 1] ?? '') && src[at - 1] !== ' ') continue;
+    // The call's top-level arguments: commas outside brackets and quotes.
+    const args: string[] = [];
+    let depth = 0;
+    let quote = '';
+    let arg = '';
+    for (let i = at + 'toast('.length; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === quote && src[i - 1] !== '\\') quote = '';
+      } else if (c === '"' || c === "'" || c === '`') quote = c;
+      else if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) {
+        if (depth-- === 0) break;
+      } else if (c === ',' && depth === 0) {
+        args.push(arg);
+        arg = '';
+        continue;
+      }
+      arg += c;
+    }
+    args.push(arg);
+    if (args.length > 1) out.push(args[1].trim());
+  }
+  return out;
+}
+
+describe('toast lengths', () => {
+  it('every toast takes the default or a named length, never a number of its own', () => {
+    const root = new URL('../', import.meta.url);
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f));
+    const adHoc = files.flatMap((f) => lengthsGiven(readFileSync(new URL(f, root), 'utf8')).filter((a) => /\d/.test(a)).map((a) => `${f}: ${a}`));
+    expect(adHoc).toEqual([]);
   });
 });

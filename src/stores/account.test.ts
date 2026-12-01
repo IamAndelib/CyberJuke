@@ -54,7 +54,7 @@ describe('startAccount', () => {
     // restore()'s background refresh answers first: the login has expired.
     fakeAuth.emit(false, 'expired');
     // Heard at once (the toast), but Liked and history aren't touched before they're read.
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('login expired'), 4000);
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('login expired'));
     await Promise.resolve();
     expect(calls).toEqual([]);
     read();
