@@ -30,7 +30,9 @@ A button or menu item is a verb and its object: "Add to queue", "Rename playlist
 
 ## 4. Toasts
 
-What happened, in the past tense, then the thing: "Added to Liked", "Removed X from Favourites", "Created Night drive", "Recently played cleared". A failure says what didn't happen: "Couldn't clear the cache"; a refusal says why: "Can't play this track". Titles go in curly quotes: Skipped “Title”: unavailable.
+What happened, in the past tense, then the thing: "Added to Liked", "Removed X from Favourites", "Created Night drive", "Recently played cleared". A command that failed says what didn't happen: "Couldn't clear the cache", "Couldn't play that track"; a track the app can't play says so: "Can't play this track". Titles go in curly quotes: Skipped “Title”: unavailable.
+
+A toast is a fragment or a single sentence with no final period, the exception to §10. One of two sentences keeps both periods: "No carrier. Connect to play."
 
 ## 5. Inline buttons
 
@@ -54,7 +56,7 @@ The offline and error states keep the terminal's words: [ NO CARRIER ], "Line's 
 
 ## 10. Voice
 
-Plain and short, speaking to the reader as "you": "Only when you refresh", "Your password goes only to Cyberspace." Full sentences end with a period; labels and headings don't. Versions have a "v": "CyberJuke v1.6.0 is available."
+Plain and short, speaking to the reader as "you": "Only when you refresh", "Your password goes only to Cyberspace." Full sentences end with a period (toasts aside, §4); labels and headings never do, even when they read as a sentence: the update banner's heading is "CyberJuke v1.6.0 is available", its status line "CyberJuke v1.6.0 is available." Versions have a "v".
 
 ## 11. Screen-reader labels
 
@@ -67,3 +69,7 @@ Never "YouTube Music" in the UI: that content is Global ("Global search", "Searc
 ### Where a track plays from
 
 "Playing from …" and Up next's "Next from …" use one label for each source: Home · Latest, Home · <genre>, Home · Top picks, Jukebox search, Global search, Shuffle the Jukebox, Signal Radio · <CALLSIGN>, or the list's own name (Liked, an album, a playlist).
+
+## For translators
+
+Plurals (`plural()`, "N+ tracks") and labels composed in code (`Next from ${label}`, `Home · ${genre}`, `Play ${title} by ${artist}`) are English-only for now; they will move to the i18n catalogue with the rest of the strings.
