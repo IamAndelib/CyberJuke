@@ -68,7 +68,7 @@ export const BRIDGE_MAX_ITEMS = 2000;
 export const BRIDGE_MAX_STRING = 2000;
 /**
  * K2: skipToIndex, removeItem and moveItem reject with this code (changing nothing)
- * when the item at the index isn't `expectId`.
+ * when the item at the index isn't `expectId` (or there is none: past the end).
  */
 export const STALE_INDEX = 'STALE_INDEX';
 /**

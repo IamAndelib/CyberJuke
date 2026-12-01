@@ -1897,12 +1897,13 @@ class PlaybackService : MediaSessionService() {
                 null
             }
             val bad = Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
-            val stale = failure(QueueCommands.STALE_INDEX)
-            /** The item at [index] is the one the caller saw ([QueueCommands.ARG_EXPECT], K2). */
-            fun matches(index: Int): Boolean {
-                val expect = args.getString(QueueCommands.ARG_EXPECT) ?: return true
-                return p.getMediaItemAt(index).mediaId == expect
-            }
+            /** Null when [index] (and [to]) still hold what the caller saw (K2), else the failure to answer. */
+            fun refuse(index: Int, to: Int = index): ListenableFuture<SessionResult>? =
+                when (IndexCheck.of(index, p.mediaItemCount, args.getString(QueueCommands.ARG_EXPECT), to) { p.getMediaItemAt(it).mediaId }) {
+                    IndexCheck.OK -> null
+                    IndexCheck.BAD -> bad
+                    IndexCheck.STALE -> failure(QueueCommands.STALE_INDEX)
+                }
             try {
                 when (action) {
                     QueueCommands.ACTION_ADD_TO_QUEUE -> addToQueue(p, tracks() ?: return bad)
@@ -1932,23 +1933,19 @@ class PlaybackService : MediaSessionService() {
                     QueueCommands.ACTION_SET_GAPLESS -> setGapless(args.getBoolean(QueueCommands.ARG_ENABLED, true))
                     QueueCommands.ACTION_SKIP_TO -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
-                        if (index !in 0 until p.mediaItemCount) return bad
-                        if (!matches(index)) return stale
+                        refuse(index)?.let { return it }
                         skipTo(p, index)
                     }
                     QueueCommands.ACTION_REMOVE -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
-                        if (index !in 0 until p.mediaItemCount) return bad
-                        if (!matches(index)) return stale
+                        refuse(index)?.let { return it }
                         val removal = Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, queue.remove(index)) }
                         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, removal))
                     }
                     QueueCommands.ACTION_MOVE -> {
                         val from = args.getInt(QueueCommands.ARG_FROM, -1)
                         val to = args.getInt(QueueCommands.ARG_TO, -1)
-                        val n = p.mediaItemCount
-                        if (from !in 0 until n || to !in 0 until n) return bad
-                        if (!matches(from)) return stale
+                        refuse(from, to)?.let { return it }
                         queue.move(from, to)
                     }
                     QueueCommands.ACTION_REMOVE_IDS -> {

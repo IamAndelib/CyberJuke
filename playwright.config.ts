@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  * dev-only test hooks) served by `vite preview`. The fixture in tests/fixtures stubs
  * the Cyberspace backend, the music plugin and YouTube, so nothing needs the network;
  * tests tagged @live use the real, read-only Firestore and are skipped unless
- * PW_LIVE=1 (or `--grep @live`).
+ * PW_LIVE=1.
  *
  * In sandboxes the bundled browser may not match, so a system Chromium can be used
  * (PW_CHROMIUM_PATH, or /opt/pw-browsers if present), and HTTPS_PROXY is passed to the

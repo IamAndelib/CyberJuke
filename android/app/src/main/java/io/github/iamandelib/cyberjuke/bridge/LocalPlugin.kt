@@ -23,7 +23,9 @@ import io.github.iamandelib.cyberjuke.local.LocalScanner
 import io.github.iamandelib.cyberjuke.playback.BridgeLimits
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
  * Local music: the folders the person chose with Android's folder picker, and the songs in them
@@ -65,12 +67,12 @@ class LocalPlugin : Plugin() {
     private var stopped = false
 
     override fun load() {
-        calls.execute { LocalLibrary.init(context) }
+        offer(calls) { LocalLibrary.init(context) }
     }
 
     @PluginMethod
     fun folders(call: PluginCall) {
-        calls.execute { call.resolve(JSObject().put("folders", foldersJson())) }
+        onCalls(call) { call.resolve(JSObject().put("folders", foldersJson())) }
     }
 
     @PluginMethod
@@ -109,7 +111,7 @@ class LocalPlugin : Plugin() {
             call.reject("UNAVAILABLE")
             return
         }
-        calls.execute { addPicked(call, uri) }
+        onCalls(call) { addPicked(call, uri) }
     }
 
     private fun addPicked(call: PluginCall, uri: Uri) {
@@ -152,7 +154,7 @@ class LocalPlugin : Plugin() {
     @PluginMethod
     fun removeFolder(call: PluginCall) {
         val id = call.getString("id")
-        calls.execute {
+        onCalls(call) {
             val known = id != null && LocalLibrary.edit(context) { i ->
                 (i.folders.any { it.id == id }).also { if (it) i.removeFolder(id!!) }
             }
@@ -168,7 +170,7 @@ class LocalPlugin : Plugin() {
 
     @PluginMethod
     fun tracks(call: PluginCall) {
-        calls.execute {
+        onCalls(call) {
             val arr = JSArray()
             LocalLibrary.songs.values.forEach { e ->
                 arr.put(
@@ -196,7 +198,7 @@ class LocalPlugin : Plugin() {
             return
         }
         scanner?.cancelled = true
-        calls.execute {
+        onCalls(call) {
             LocalLibrary.edit(context) { i ->
                 i.folders.forEach { release(it.id) }
                 i.clear()
@@ -206,9 +208,12 @@ class LocalPlugin : Plugin() {
         }
     }
 
-    /** Looks through [ids] (null: every folder), one after another, after any scan already queued. */
+    /**
+     * Looks through [ids] (null: every folder), one after another, after any scan already queued.
+     * Once destroyed it is dropped: the next page's plugin scans again.
+     */
     private fun startScan(ids: List<String>?) {
-        scans.execute {
+        offer(scans) {
             val folders = LocalLibrary.edit(context, save = false) { i -> i.folders.filter { ids == null || it.id in ids } }
             for (f in folders) {
                 if (stopped) break
@@ -240,6 +245,22 @@ class LocalPlugin : Plugin() {
             scanner = null
             if (!stopped) emit(done = true)
         }
+    }
+
+    /** Runs [work] on the calls thread; once destroyed, [call] is rejected instead. */
+    private fun onCalls(call: PluginCall, work: () -> Unit) {
+        if (!offer(calls, work)) call.reject("UNAVAILABLE")
+    }
+
+    /**
+     * False when [executor] is shut down (handleOnDestroy): a late task, such as a picked folder's scan, is dropped,
+     * not thrown on the caller's thread, where it would end the app (music too).
+     */
+    private fun offer(executor: Executor, work: () -> Unit): Boolean = try {
+        executor.execute { work() }
+        true
+    } catch (_: RejectedExecutionException) {
+        false
     }
 
     override fun handleOnDestroy() {

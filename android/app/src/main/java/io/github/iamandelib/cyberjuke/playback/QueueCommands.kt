@@ -115,6 +115,24 @@ internal object QueueCommands {
     const val GLOBAL_PREFIX = "ytm:"
 }
 
+/** SKIP_TO, REMOVE and MOVE's index check, on the player's own count (the plugin's MediaController may lag it). */
+internal enum class IndexCheck {
+    OK, BAD, STALE;
+
+    companion object {
+        /**
+         * [index] (and a move's [to]) against [count]. With [expect], the id the caller saw at [index] (K2), an index
+         * past the end or holding another id is STALE: the caller's list is out of date and resyncs quietly. Without,
+         * past the end is BAD.
+         */
+        fun of(index: Int, count: Int, expect: String?, to: Int = index, idAt: (Int) -> String): IndexCheck = when {
+            index !in 0 until count || to !in 0 until count -> if (expect == null) BAD else STALE
+            expect != null && idAt(index) != expect -> STALE
+            else -> OK
+        }
+    }
+}
+
 /**
  * Queue facts the state event carries beyond what a MediaController sees: written by
  * PlaybackService, read by JukePlayerPlugin, both on the main thread of the app process.

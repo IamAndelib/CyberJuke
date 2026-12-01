@@ -26,7 +26,7 @@ const { default: globals } = await import('globals');
 
 /** `import … from '<relative path into one of these layers>'`. */
 const into = (layers) => `^(\\.\\./)+(${layers.join('|')})(/|$)`;
-const UP = 'Imports go down the layers only: app → features → ui → stores / player / data → core.';
+const UP = 'Imports go down the layers only: app → features → ui → player → stores → data → core.';
 const HTML = 'Render text with JSX, not HTML strings.';
 
 /** One no-restricted-imports block for the files of a layer. */

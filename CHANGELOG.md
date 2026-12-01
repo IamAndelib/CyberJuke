@@ -117,6 +117,8 @@
 - An artist's **[Show all]** page that comes back empty ("No albums found") offers **Retry**, which asks Global again, instead of "Try again later." with nothing to tap.
 - Signed in, a members-only track in Up next shows **[members]**, as it does in every other list.
 - With TalkBack, a title too long for its line (in the mini player, Now Playing and its pinned header) is read once, not twice while it scrolls.
+- Turning Shuffle off while a song near the end of a list played no longer closes the app.
+- Choosing a folder for Local music no longer closes the app, and stops the music, when Android has closed CyberJuke's screen in the background meanwhile.
 
 ## [1.4.0] - 2026-11-04
 
