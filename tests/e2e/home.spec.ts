@@ -322,6 +322,16 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect(hero).toContainText('Shuffle the Jukebox');
 });
 
+test('pressed, the Shuffle card inverts and its round button keeps its whole size', async ({ page }) => {
+  await start(page);
+  const hero = page.getByTestId('shuffle-all');
+  const bg = await hero.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await hero.evaluate((el) => el.setAttribute('data-pressed', ''));
+  await expect(hero).not.toHaveCSS('background-color', bg);
+  // No ring: that look is Radio's Scan pressed on its own, and here it would shrink the circle.
+  await expect(hero.locator('.hero-btn')).toHaveCSS('box-shadow', 'none');
+});
+
 for (const width of [360, 412]) {
   test(`at ${width} px a row's "posted by @name" shows whole: the genre tag gives way first`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
