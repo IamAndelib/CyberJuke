@@ -219,6 +219,7 @@ function startAutoplay(): Autoplay {
     showNsfw: () => showNsfw.peek(),
     signedIn: () => auth.signedIn(),
     blocked: () => block.blocked.peek() != null,
+    autoplay: () => settings.peek().autoplay,
     removed: () => removed,
     playable: (t) => online.peek() || isSaved(t, savedOffline.peek()),
     radio: (ytId, next) => music.radio(ytId, next).then((page) => ({ tracks: musicTracks(page.items), next: page.next })),

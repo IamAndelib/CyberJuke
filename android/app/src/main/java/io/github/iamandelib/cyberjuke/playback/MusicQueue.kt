@@ -207,6 +207,25 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun dropUpcomingAuto(): Int = dropEntries(entries.drop(currentIndex + 1).filter { it.auto })
 
     /**
+     * Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs.
+     * Shuffled, those before the top of the shuffled order (SH1: the song Shuffle went on at) in `original` played
+     * before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order
+     * after them. Pending Undo tokens go then, as their places no longer hold. Returns how many went.
+     */
+    fun dropUpcomingList(): Int {
+        val cur = current ?: return 0
+        val before = original.take(original.at(entries.first()).coerceAtLeast(0)).mapTo(HashSet()) { it.key }
+        val ahead = entries.drop(currentIndex + 1)
+        val played = ahead.filter { it.kind == Kind.LIST && it.key in before }.mapTo(HashSet()) { it.key }
+        if (played.isNotEmpty()) {
+            entries = original.filter { it.key in played } + entries.take(currentIndex) + cur + ahead.filterNot { it.key in played }
+            currentIndex = entries.at(cur)
+            removals.clear()
+        }
+        return dropEntries(entries.drop(currentIndex + 1).filter { it.kind == Kind.LIST })
+    }
+
+    /**
      * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right after
      * the current one. A move they put back keeps the lists as they were, so the adapter sees no change.
      */
@@ -246,12 +265,13 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /**
      * J2, QB5. MusicQueue.restore: back at its places, a queued song among the queued ones, and the same song current
      * if nothing moved on, with the queued song it made current queued again.
-     * False for an unknown token, and for an autoplay song under repeat all or without [autoplay]
-     * (the Autoplay setting off), which would remove it again.
+     * False for an unknown token, for an autoplay song under repeat all or without [autoplay]
+     * (the Autoplay setting off), which would remove it again, and for a list song without [list] (a
+     * song's radio's similar song with Autoplay off, D28).
      */
-    fun restore(token: Long, autoplay: Boolean = true): Boolean {
+    fun restore(token: Long, autoplay: Boolean = true, list: Boolean = true): Boolean {
         val r = removals.remove(token) ?: return false
-        if (r.kind == Kind.AUTO && (!autoplay || repeatAll)) return false
+        if ((r.kind == Kind.AUTO && (!autoplay || repeatAll)) || (r.kind == Kind.LIST && !list)) return false
         val e = entry(r.item, r.kind)
         val before = currentIndex
         val cur = current

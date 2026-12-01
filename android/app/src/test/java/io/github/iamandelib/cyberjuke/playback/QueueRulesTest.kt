@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 10) { "queue-rules.json is version ${spec.getInt("version")}, not 10" }
+            check(spec.getInt("version") == 11) { "queue-rules.json is version ${spec.getInt("version")}, not 11" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -100,6 +100,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 "nextAuto" -> d.nextAuto()
                 "prev" -> d.prev(s.getLong("positionMs"))
                 "dropAuto" -> q.dropUpcomingAuto()
+                "dropList" -> q.dropUpcomingList()
                 "trimHistory" -> q.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, s.getBoolean("all"))
                 "move" -> q.move(s.getInt("from"), s.getInt("to"))
                 "setShuffle" -> if (s.getBoolean("on") != q.isShuffled) q.toggleShuffle()
@@ -143,6 +144,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 "nextAuto" -> p.nextAuto()
                 "prev" -> r.prev(s.getLong("positionMs"))
                 "dropAuto" -> q.dropUpcomingAuto()
+                "dropList" -> q.dropUpcomingList()
                 "trimHistory" -> q.trimHistory(QueueCommands.KEEP_PLAYED_AUTO, s.getBoolean("all"))
                 "move" -> q.move(s.getInt("from"), s.getInt("to"))
                 "setShuffle" -> p.setShuffleMode(s.getBoolean("on"))

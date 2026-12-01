@@ -1231,10 +1231,21 @@ class PlaybackService : MediaSessionService() {
         autoplayEnabled = enabled
         PlayerPrefsStore.setAutoplay(this, enabled)
         lowKey = null
-        // A3: an endless queue is never touched, nor its radio's page on the way.
-        if (!enabled && !endless) {
-            radio.stop()
-            queue.dropUpcomingAuto()
+        // A3, D28: what goes (Stations.dropOnAutoplayOff), with a radio page on the way.
+        if (!enabled) {
+            when (Stations.dropOnAutoplayOff(context?.second)) {
+                Stations.AutoplayOffDrop.NONE -> Unit
+                Stations.AutoplayOffDrop.AUTO -> {
+                    radio.stop()
+                    queue.dropUpcomingAuto()
+                }
+                Stations.AutoplayOffDrop.LIST -> {
+                    radio.stop()
+                    // A Global song's radio starts over from its first page when Autoplay is on again: its best matches,
+                    // not the page after the songs just dropped.
+                    if (queue.dropUpcomingList() > 0) radio.reseedFromId(seedId)
+                }
+            }
         }
         queueChanged()
     }
@@ -1357,13 +1368,13 @@ class PlaybackService : MediaSessionService() {
         likedSaver.check()
     }
 
-    /** The queue is endless (S2): context mode "radio", a song's radio, a station or Home's Shuffle. */
-    private val endless: Boolean get() = context?.second == "radio"
+    /** The queue is endless (S2): a station or Home's Shuffle (context mode "radio"), or a song's radio ("song"). */
+    private val endless: Boolean get() = Stations.endless(context?.second)
 
     /** The queue wants more songs now (A1, A2: [Stations.wantsMore]); with [reserve], up to the background's reserve. */
     private fun wantsMore(reserve: Boolean = false): Boolean {
         val p = player ?: return false
-        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, endless, autoplayEnabled, reserve)
+        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, context?.second, autoplayEnabled, reserve)
     }
 
     /**
@@ -1405,7 +1416,7 @@ class PlaybackService : MediaSessionService() {
             return
         }
         // R1: a session saved before endless queues lost repeat all may still have it.
-        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, s.context?.second == "radio")
+        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, Stations.endless(s.context?.second))
         restoring = true
         try {
             p.shuffleModeEnabled = s.shuffle
@@ -1893,7 +1904,7 @@ class PlaybackService : MediaSessionService() {
                         args.getInt(QueueCommands.ARG_START, 0),
                         args.getLong(QueueCommands.ARG_POSITION, 0L),
                         BridgeLimits.checkString(args.getString(QueueCommands.ARG_LABEL), "label") ?: "",
-                        if (args.getString(QueueCommands.ARG_MODE) == "radio") "radio" else "list",
+                        Stations.mode(args.getString(QueueCommands.ARG_MODE)),
                         args.getBoolean(QueueCommands.ARG_SHUFFLE, false),
                     )
                     QueueCommands.ACTION_ADD_AUTOPLAY -> addAutoplay(
@@ -1934,8 +1945,10 @@ class PlaybackService : MediaSessionService() {
                     }
                     QueueCommands.ACTION_RESTORE -> {
                         // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.
+                        // Nor does a song's radio's similar song with Autoplay off (D28).
                         val autoplay = autoplayEnabled && !endless
-                        if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay)) Log.i(TAG, "restore: nothing to put back")
+                        val list = autoplayEnabled || context?.second != "song"
+                        if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay, list)) Log.i(TAG, "restore: nothing to put back")
                     }
                 }
             } catch (e: TooLargeException) {

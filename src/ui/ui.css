@@ -182,7 +182,7 @@
   padding-right: 4px;
   position: relative;
 }
-/* A row just moved with ↑ or ↓, or put back by Undo (stores/glow): a faint glow, fading out. */
+/* A row just moved (Up next's handle, a playlist's ↑ ↓), or put back by Undo (stores/glow): a faint glow, fading out. */
 .row.moved::after {
   content: '';
   position: absolute;

@@ -13,24 +13,48 @@ class QueueInfoTest {
     @Test
     fun anEndlessQueueLoadsNearItsEndAndAListKeepsItsSuggestionsAhead() {
         // A2: an endless queue (a radio, a station, Home's Shuffle) at 5 or fewer ahead, whatever the Autoplay setting.
-        assertEquals(true, Stations.wantsMore(ahead = 5, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = false))
-        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = true))
+        assertEquals(true, Stations.wantsMore(ahead = 5, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "radio", autoplay = false))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "radio", autoplay = true))
         // A1: a list with Autoplay on gets its suggestions from its start, and more below 10 ahead.
-        assertEquals(true, Stations.wantsMore(ahead = 40, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = true))
-        assertEquals(false, Stations.wantsMore(ahead = 40, autoAhead = 10, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = true))
+        assertEquals(true, Stations.wantsMore(ahead = 40, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "list", autoplay = true))
+        assertEquals(false, Stations.wantsMore(ahead = 40, autoAhead = 10, repeatMode = Player.REPEAT_MODE_OFF, mode = "list", autoplay = true))
         // R3 (and R2): nothing loads under repeat; a list with Autoplay off ends (A3).
-        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_ONE, endless = true, autoplay = true))
-        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = false))
+        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_ONE, mode = "radio", autoplay = true))
+        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "list", autoplay = false))
+    }
+
+    @Test
+    fun aSongsRadioKeepsGoingOnlyWhileAutoplayIsOn() {
+        // D28: a song tapped on Home or in Search plays alone with Autoplay off; a station or Home's Shuffle keeps going.
+        assertEquals(true, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = true))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = true))
+        assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = false))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = false, reserve = true))
+        assertEquals(true, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = true, reserve = true))
+        assertEquals(true, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "radio", autoplay = false))
+        // Endless whatever the setting: Repeat goes off, one, off (R1). The page's mode comes through; anything else is a list.
+        assertEquals(true, Stations.endless("song"))
+        assertEquals("song", Stations.mode("song"))
+        assertEquals("list", Stations.mode("x"))
+    }
+
+    @Test
+    fun autoplayOffDropsWhatEachModeLinesUp() {
+        // A3: a list's suggestions; D28: a song's radio's similar songs; a station or Home's Shuffle: nothing.
+        assertEquals(Stations.AutoplayOffDrop.AUTO, Stations.dropOnAutoplayOff("list"))
+        assertEquals(Stations.AutoplayOffDrop.AUTO, Stations.dropOnAutoplayOff(null))
+        assertEquals(Stations.AutoplayOffDrop.LIST, Stations.dropOnAutoplayOff("song"))
+        assertEquals(Stations.AutoplayOffDrop.NONE, Stations.dropOnAutoplayOff("radio"))
     }
 
     @Test
     fun aBatchForTheBackgroundsReserveGoesInBelow50AheadButNotUnderRepeat() {
         // The page tops an endless queue up to 50 ahead on going to the background: addAutoplay takes it.
-        assertEquals(true, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = false, reserve = true))
-        assertEquals(false, Stations.wantsMore(ahead = 50, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, endless = true, autoplay = true, reserve = true))
-        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_ONE, endless = true, autoplay = true, reserve = true))
+        assertEquals(true, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "radio", autoplay = false, reserve = true))
+        assertEquals(false, Stations.wantsMore(ahead = 50, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "radio", autoplay = true, reserve = true))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_ONE, mode = "radio", autoplay = true, reserve = true))
         // A list keeps A1's rule.
-        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 10, repeatMode = Player.REPEAT_MODE_OFF, endless = false, autoplay = true, reserve = true))
+        assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 10, repeatMode = Player.REPEAT_MODE_OFF, mode = "list", autoplay = true, reserve = true))
     }
 
     @Test

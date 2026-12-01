@@ -2,8 +2,9 @@
  * Every way the UI starts a list goes through here, with a play context saying where it came
  * from and how it continues:
  *  - 'radio', an endless queue (S2): a song tapped in a feed or results (Home, Most saved,
- *    Search, Global) plays as its radio, the rest of the list not queued; a station's round and
- *    Home's Shuffle play whole. Each keeps loading more, whatever the Autoplay setting;
+ *    Search, Global) plays as its radio (mode 'song'), the rest of the list not queued, and keeps
+ *    going only while Autoplay is on (D28); a station's round and Home's Shuffle play whole and
+ *    keep loading more, whatever the Autoplay setting;
  *  - 'list' for lists (Album, Liked, History, a genre, an artist, Play/Shuffle): the list in
  *    order, then with Autoplay on similar ones.
  */
@@ -15,17 +16,20 @@ export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 export const list = (label: string, key?: string): PlayContext => (key ? { label, mode: 'list', key } : { label, mode: 'list' });
 
 /**
- * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone. The song
- * playing (tapped in another list) goes on where it is, now in this list.
+ * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28).
+ * The song playing (tapped in another list) goes on where it is, now in this list.
  */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
   const s = player.state.peek();
   const at = tracks[i] && tracks[i].id === s.current?.id ? { positionMs: livePosition(s) } : undefined;
-  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, ctx, at) : player.playList(tracks, i, ctx, at);
+  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }, at) : player.playList(tracks, i, ctx, at);
 }
 
-/** A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?): its key, else its mode and name. */
-export const listKey = (ctx: PlayContext | null): string => (ctx ? (ctx.key ?? `${ctx.mode}:${ctx.label}`) : '');
+/**
+ * A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?): its key, else
+ * its mode and name. A song tapped in a feed plays as `song` (D28) from that feed's `radio` rows: the same list.
+ */
+export const listKey = (ctx: PlayContext | null): string => (ctx ? (ctx.key ?? `${ctx.mode === 'song' ? 'radio' : ctx.mode}:${ctx.label}`) : '');
 
 /**
  * A found song (row `i` of `rows`, Here search's hits) plays `all`, the list it was found in,

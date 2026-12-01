@@ -332,3 +332,16 @@ export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local
   // half, and is ignored (nav.ts OPEN_GUARD_MS): the test's next tap is a new one.
   await page.waitForTimeout(350);
 }
+
+/** An Up next row one place up or down from the keyboard: ↑ or ↓ on its focused handle. */
+export async function nudge(row: Locator, key: 'ArrowUp' | 'ArrowDown'): Promise<void> {
+  await row.getByTestId('upnext-drag').focus();
+  await row.page().keyboard.press(key);
+}
+
+/** Drags an Up next row's handle `dy` px with a finger (touchDrag), from the middle of the view, where the list doesn't scroll along. */
+export async function dragHandle(row: Locator, dy: number): Promise<void> {
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await row.getByTestId('upnext-drag').boundingBox())!;
+  await touchDrag(row.page(), b.x + b.width / 2, b.y + b.height / 2, b.y + b.height / 2 + dy, 0);
+}

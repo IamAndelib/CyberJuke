@@ -17,7 +17,7 @@ import { trackErrorText, type TrackErrorFacts } from './errorText';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { allowedRepeat, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
+import { allowedRepeat, dropOnAutoplayOff, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
 
 /* Minimal typings for the parts of the IFrame API we use. */
 interface YTPlayer {
@@ -202,7 +202,7 @@ export class WebPlayer implements Player {
   /** The queue wants more songs now (A1, A2); with `reserve`, up to the background's reserve. */
   private wantsMore(reserve = false): boolean {
     const q = this.q;
-    return !!q.current && wantsMore({ ahead: q.ahead, autoAhead: q.autoAhead, repeat: q.repeat, endless: endless(this.context), autoplay: this.autoplayOn, reserve });
+    return !!q.current && wantsMore({ ahead: q.ahead, autoAhead: q.autoAhead, repeat: q.repeat, ctx: this.context, autoplay: this.autoplayOn, reserve });
   }
 
   /** Inline, as native's queueLow: when the queue wants more, ask (once per state). */
@@ -507,7 +507,8 @@ export class WebPlayer implements Player {
 
   async restore(removal: number): Promise<void> {
     // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.
-    await this.edit(() => this.q.restore(removal, this.autoplayOn && !endless(this.context)));
+    // Nor does a song's radio's similar song with Autoplay off (D28).
+    await this.edit(() => this.q.restore(removal, this.autoplayOn && !endless(this.context), this.autoplayOn || this.context?.mode !== 'song'));
   }
 
   async addAutoplay(tracks: Track[], seedId: string): Promise<void> {
@@ -520,8 +521,9 @@ export class WebPlayer implements Player {
 
   async setAutoplay(enabled: boolean): Promise<void> {
     this.autoplayOn = enabled;
-    // A3: an endless queue is never touched.
-    if (!enabled && !endless(this.context)) this.q.dropAuto();
+    const drop = enabled ? null : dropOnAutoplayOff(this.context);
+    if (drop === 'list') this.q.dropList();
+    else if (drop === 'auto') this.q.dropAuto();
     this.publish();
   }
 

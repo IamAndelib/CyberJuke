@@ -671,14 +671,14 @@ test('Up next from the keyboard: a row focused just under the pinned header is s
   await page.keyboard.press('Shift+Tab');
   await expect(rows.nth(6).getByTestId('upnext-remove')).toBeFocused();
   expect(await focusShows()).toBe(true);
-  // ↑ on row 9 moves it to row 8's place, under the header: focus follows it there, and it shows.
+  // ↑ on row 9's handle moves it to row 8's place, under the header: focus follows it there, and it shows.
   const id = (await rows.nth(9).getAttribute('data-track-id'))!;
   await underHead(8);
-  await rows.nth(9).getByTestId('upnext-up').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
+  await rows.nth(9).getByTestId('upnext-drag').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
   await underHead(8);
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
   await expect(rows.nth(8)).toHaveAttribute('data-track-id', id);
-  await expect(rows.nth(8).getByTestId('upnext-up')).toBeFocused();
+  await expect(rows.nth(8).getByTestId('upnext-drag')).toBeFocused();
   await expect.poll(focusShows).toBe(true);
 });
 
@@ -693,15 +693,13 @@ test('Up next from the keyboard: focus follows a moved row, and goes to the next
     const a = document.activeElement as HTMLElement | null;
     return `${a?.dataset.testid}:${a?.closest('[data-testid="upnext-row"]')?.getAttribute('data-track-id')}`;
   });
-  await rows.nth(1).getByTestId('upnext-down').focus();
-  await page.keyboard.press('Enter');
+  await rows.nth(1).getByTestId('upnext-drag').focus();
+  await page.keyboard.press('ArrowDown');
   await expect(rows.nth(2)).toHaveAttribute('data-track-id', id);
-  await expect.poll(focused).toBe(`upnext-down:${id}`);
-  // Up from the top of the list: the Up button disables, so focus goes to Down.
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Enter');
+  await expect.poll(focused).toBe(`upnext-drag:${id}`);
+  await page.keyboard.press('ArrowUp');
   await expect(rows.nth(1)).toHaveAttribute('data-track-id', id);
-  await expect.poll(focused).toBe(`upnext-up:${id}`);
+  await expect.poll(focused).toBe(`upnext-drag:${id}`);
 
   const after = (await rows.nth(2).getAttribute('data-track-id'))!;
   await rows.nth(1).getByTestId('upnext-remove').focus();
@@ -744,7 +742,7 @@ test('in Now Playing an Undo message sits at the bottom, and Up next scrolls cle
   // At the end of Up next, the last row's buttons are all above the message.
   await page.locator('.np-scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   const last = rows.last();
-  for (const id of ['upnext-up', 'upnext-down', 'upnext-remove']) {
+  for (const id of ['upnext-drag', 'upnext-remove']) {
     const b = await box(last.getByTestId(id));
     expect(b.y + b.height, id).toBeLessThanOrEqual(t.y);
   }

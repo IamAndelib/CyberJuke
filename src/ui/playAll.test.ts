@@ -50,7 +50,8 @@ describe('playAll', () => {
     const tracks = [tr('a'), tr('b'), tr('c')];
     const radio = { label: 'Home · Latest', mode: 'radio' } as const;
     await playFrom(tracks, 1, radio);
-    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, radio, undefined);
+    // D28: a song's radio, which keeps going only while Autoplay is on.
+    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { label: 'Home · Latest', mode: 'song' }, undefined);
     await playFrom(tracks, 1, ctx);
     expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx, undefined);
     await playAll(tracks, { shuffle: false, ctx: radio });
@@ -67,7 +68,7 @@ describe('playFrom on the song playing (tapped in another list)', () => {
       expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx, { positionMs: 42_000 });
       const radio = { label: 'Search', mode: 'radio' } as const;
       await playFrom(tracks, 1, radio);
-      expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, radio, { positionMs: 42_000 });
+      expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { ...radio, mode: 'song' }, { positionMs: 42_000 });
       // Another song of the list starts from its start.
       await playFrom(tracks, 2, ctx);
       expect(player.playList).toHaveBeenLastCalledWith(tracks, 2, ctx, undefined);
@@ -100,5 +101,7 @@ describe('listKey', () => {
     expect(listKey(list('Liked'))).toBe('list:Liked');
     expect(listKey({ label: 'Liked', mode: 'radio' })).not.toBe(listKey(list('Liked')));
     expect(listKey(null)).toBe('');
+    // A song tapped in a feed plays as 'song' (D28): the feed's rows are its list.
+    expect(listKey({ label: 'Home · Latest', mode: 'song' })).toBe(listKey({ label: 'Home · Latest', mode: 'radio' }));
   });
 });

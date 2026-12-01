@@ -1,9 +1,9 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind } from '../../player';
+import { currentId, currentIndex, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind, type UpNextSections } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
-import { settings } from '../../stores/library';
+import { settings, updateSettings } from '../../stores/library';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { glow, glowRow, type Glow } from '../../stores/glow';
 import { toast } from '../../stores/toast';
@@ -14,6 +14,8 @@ import { afterPress } from '../../ui/press';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
 import { longPress } from '../../ui/components/TrackRow';
+import { openMenu } from '../../ui/nav';
+import { dragRow } from './rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
@@ -28,7 +30,7 @@ interface Refocus {
   id: string | null;
   kind?: Kind;
   index: number | null;
-  /** Its button: this one, else (disabled at the end of the section) the other arrow, else Remove; or the row itself. */
+  /** Its button: this one, else Remove; or the row itself. */
   button: RowButton | 'main';
   /** Not before this row (the one removed: id and index) has gone. */
   gone?: [string, number];
@@ -40,7 +42,7 @@ const REFOCUS_MS = 2000;
 /** Where focus goes once Up next shows the change: one at a time, from a row's button or ⋯'s menu. */
 let refocus: Refocus | null = null;
 
-type RowButton = 'up' | 'down' | 'remove';
+type RowButton = 'grip' | 'remove';
 
 const rowAt = (id: string, index: number) => `li[data-section][data-track-id="${CSS.escape(id)}"][data-index="${index}"]`;
 
@@ -51,7 +53,7 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
   const index = r.index == null ? '' : `[data-index="${r.index}"]`;
   const row = root.querySelector(`li[data-section="${r.kind}"][data-track-id="${CSS.escape(r.id)}"]${index}`);
   if (!row) return false;
-  const pick = r.button === 'main' ? ['main'] : [r.button, r.button === 'up' ? 'down' : 'up', 'remove'];
+  const pick = r.button === 'main' ? ['main'] : [r.button, 'remove'];
   for (const b of pick) {
     const el = row.querySelector<HTMLButtonElement>(`[data-role="${b}"]:not(:disabled)`);
     if (el) {
@@ -87,6 +89,26 @@ function focusTitle(): true {
 export function refocusAfterMenu(it: UpItem): void {
   const li = document.querySelector(rowAt(it.track.id, it.index));
   if (li) refocus = { ...neighbour(li), index: null, button: 'main', gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
+}
+
+/**
+ * Where a row can move one place (J3, QB5): its run's rows before and after it, under one heading.
+ * Shuffled, only the songs under Queued by you move (D27): the rest are in a random order.
+ */
+export function movesOf(sec: UpNextSections, shuffled: boolean, it: UpItem): { kind: Kind; items: UpItem[]; at: number } | null {
+  const run = sec.runs.find((r) => r.items.includes(it));
+  return run && (!shuffled || run.kind === 'queued') ? { kind: run.kind, items: run.items, at: run.items.indexOf(it) } : null;
+}
+
+/**
+ * Moves `it` to `to`'s place (a drag, an arrow key, or ⋯'s Move up and Move down): it glows there and a
+ * screen reader hears where. Focus goes to its `button` at its new place, if that row's button had it,
+ * or after the menu (`button` 'main'), to the row.
+ */
+export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | 'main' | null): void {
+  if (button) refocus = { id: it.track.id, kind, index: to.index, button, until: performance.now() + REFOCUS_MS };
+  glowRow('queue', it.track.id, to.index);
+  void player.move(it.index, to.index, it.track.id);
 }
 
 /** A row's art and text. */
@@ -136,21 +158,20 @@ function saveQueue(): void {
 const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
 
 /**
- * Removes an Up next row, or the playing song, with Undo: back at its places by the token the remove gave (J2). Its
+ * Removes an Up next row with Undo: back at its places by the token the remove gave (J2). Its
  * message says what it left: "queue" is only ever the songs you queued (Queued by you), anything else is Up next. The
  * Undo goes once a new list or another track starts, when "back where it was" no longer means
  * anything.
  */
 export function removeWithUndo(it: UpItem): void {
   const s = player.state.peek();
-  // A suggestion comes back only while Autoplay is on and repeat all off (MusicQueue.restore): else the Undo goes.
-  const auto = it.index === s.index ? s.currentAuto : s.upNext.some((u) => u.index === it.index && u.auto);
+  // A suggestion, or a song's radio's similar song (D28), comes back only while Autoplay is on (and for a
+  // suggestion, repeat all off: MusicQueue.restore): else the Undo goes.
+  const auto = s.upNext.some((u) => u.index === it.index && u.auto);
   // A row the queue has moved on from (its track at another place now) stays.
   if (s.queue[it.index]?.id !== it.track.id) return;
-  // Removing the playing song plays the next one, else the one before (J2), which native shows a
-  // moment later: the Undo stays while either plays.
-  const after = it.index === s.index ? (s.queue[it.index + 1] ?? s.queue[it.index - 1]) : s.current;
-  const queued = it.index !== s.index && s.upNext.some((u) => u.index === it.index && u.queued);
+  const queued = s.upNext.some((u) => u.index === it.index && u.queued);
+  const similar = !queued && !auto && playContext.peek()?.mode === 'song';
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
   toast(queued ? 'Removed from queue' : 'Removed from Up next', undefined, {
@@ -165,8 +186,9 @@ export function removeWithUndo(it: UpItem): void {
       }),
     stale: () =>
       playContext.value !== ctx0 ||
-      (currentId.value !== s.current?.id && currentId.value !== after?.id) ||
-      (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')),
+      currentId.value !== s.current?.id ||
+      (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')) ||
+      (similar && !settings.value.autoplay),
     ...(it.track.membersOnly && { membersOnly: true }),
   });
 }
@@ -177,10 +199,11 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
 /**
  * Now Playing → Up next, under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
- * first ("Queued by you", QB6), the list ("Next from: <source>"), autoplay ("Autoplay", U3). The
+ * first ("Queued by you", QB6), the list ("Next from: <source>", or "Next: similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
- * Repeat all, the list's end closes with the song the wrap plays. Up and Down move a track under
- * its heading (a queued one within Queued by you, QB5; shuffled, only those). ✕ removes a row, and held, a row offers
+ * Repeat all, the list's end closes with the song the wrap plays. A row's handle (≡) moves it under its
+ * heading (a queued one within Queued by you, QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys;
+ * a tap on it opens the row's menu, with Move up and Move down (TalkBack). ✕ removes a row, and held, a row offers
  * Remove from queue (Queued by you) or Remove from Up next (any other row) (U3, J2); both offer Undo.
  */
 export function UpNext() {
@@ -213,19 +236,28 @@ export function UpNext() {
     removeWithUndo(it);
     return true;
   };
-  // The row moves or goes, and a tap on it plays it: each shows its press first (afterPress).
-  const move = (b: HTMLElement, it: UpItem, kind: Kind, to: UpItem, button: RowButton) =>
-    afterPress(b, () => {
-      if (guarded()) return;
-      keepFocus(b, { id: it.track.id, kind, index: to.index, button });
-      glowRow('queue', it.track.id, to.index);
-      void player.move(it.index, to.index, it.track.id);
-    });
+  // A drag under way ends where it started once Up next changes under it (a song started, rows came or went).
+  const cancelDrag = useRef<() => void>(() => {});
+  const playing = currentIndex.value;
+  useLayoutEffect(() => cancelDrag.current(), [sec, playing]);
+  /** A drag let go at `to`'s place: moved there only if both rows are still in one run of Up next, after the song playing. */
+  const dropAt = (it: UpItem, to: UpItem, kind: Kind) => {
+    const same = (a: UpItem) => (b: UpItem) => a.index === b.index && a.track.id === b.track.id;
+    const run = upNextSections.peek().runs.find((r) => r.items.some(same(it)));
+    if (run?.items.some(same(to)) && to.index > player.state.peek().index) moveRow(it, to, kind, null);
+  };
+  /** ↑ ↓ on a focused handle: one place up or down its run, focus staying on the handle. */
+  const onGripKey = (e: KeyboardEvent, it: UpItem, kind: Kind, items: UpItem[], k: number) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    // The arrow keys move the row, never the page.
+    e.preventDefault();
+    const to = items[e.key === 'ArrowUp' ? k - 1 : k + 1];
+    if (to) moveRow(it, to, kind, 'grip');
+  };
 
   /** A heading's rows. */
   const rows = (kind: Kind, items: UpItem[]) =>
     items.map((it, k) => {
-      const down = items[k + 1];
       return (
         <li
           key={`${it.track.id}:${it.index}`}
@@ -247,30 +279,20 @@ export function UpNext() {
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each section. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep arrows. */}
-            {!shuffle || kind === 'queued' ? (
-              <>
-                <button
-                  class="icon-btn"
-                  aria-label={`Move ${it.track.title} up`}
-                  disabled={k === 0}
-                  onClick={(e) => move(e.currentTarget, it, kind, items[k - 1], 'up')}
-                  data-role="up"
-                  data-testid="upnext-up"
-                >
-                  <Icon name="up" size={20} />
-                </button>
-                <button
-                  class="icon-btn"
-                  aria-label={`Move ${it.track.title} down`}
-                  disabled={!down}
-                  onClick={(e) => down && move(e.currentTarget, it, kind, down, 'down')}
-                  data-role="down"
-                  data-testid="upnext-down"
-                >
-                  <Icon name="down" size={20} />
-                </button>
-              </>
+            {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
+            {items.length > 1 && (!shuffle || kind === 'queued') ? (
+              <button
+                class="icon-btn upnext-grip"
+                aria-label={`Move ${it.track.title}`}
+                aria-haspopup="dialog"
+                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
+                onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
+                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
+                data-role="grip"
+                data-testid="upnext-drag"
+              >
+                <Icon name="grip" size={20} />
+              </button>
             ) : null}
             <button
               class="icon-btn"
@@ -292,7 +314,8 @@ export function UpNext() {
       );
     });
 
-  const titles = { queued: 'Queued by you', list: ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
+  // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
+  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Next: similar tracks' : ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const g = glow.value;
@@ -307,7 +330,7 @@ export function UpNext() {
               {' '}
               <span class="upnext-modes">
                 {shuffle && <span>· Shuffled </span>}
-                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat track' : 'Repeat all'}</span>}
+                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat one' : 'Repeat all'}</span>}
               </span>
             </>
           )}
@@ -342,7 +365,28 @@ export function UpNext() {
         </div>
       )}
       {total === 0 && repeat !== 'all' && (
-        <div class="dim small upnext-empty">{`${settings.value.autoplay ? 'Nothing queued.' : 'Autoplay is off.'} ⋯ → Add to queue plays a track next.`}</div>
+        <div class="dim small upnext-empty">
+          {settings.value.autoplay ? (
+            'Nothing queued.'
+          ) : (
+            <>
+              Autoplay is off.{' '}
+              {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
+              <button
+                class="link-btn"
+                aria-label="Turn on Autoplay"
+                onClick={() => {
+                  updateSettings({ autoplay: true });
+                  focusTitle();
+                }}
+                data-testid="upnext-autoplay-on"
+              >
+                [Turn on]
+              </button>
+            </>
+          )}{' '}
+          ⋯ → Add to queue plays a track next.
+        </div>
       )}
     </section>
   );
