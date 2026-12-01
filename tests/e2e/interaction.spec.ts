@@ -210,7 +210,7 @@ test('favouriting a genre tile: a plain toast, Favourites follows at once; remov
   await star.click();
   // Adding: a confirmation, nothing to undo (tapping the star again does that).
   const toast = page.getByTestId('toast').last();
-  await expect(toast).toHaveText(`${genre} added to Favourites`);
+  await expect(toast).toHaveText(`Added ${genre} to Favourites`);
   await expect(toast.getByTestId('toast-action')).toHaveCount(0);
   // It moves up into ★ Favourites at once, starred; no copy stays in the grid.
   const favs = page.getByTestId('fav-genres');
@@ -225,13 +225,13 @@ test('favouriting a genre tile: a plain toast, Favourites follows at once; remov
   await expect(favs.getByTestId('genre-tile')).toHaveText([genre, other]);
   // One message at a time: the newer one replaces the last.
   await expect(page.getByTestId('toast')).toHaveCount(1);
-  await expect(page.getByTestId('toast')).toHaveText(`${other} added to Favourites`);
+  await expect(page.getByTestId('toast')).toHaveText(`Added ${other} to Favourites`);
   await favs.getByTestId('genre-fav').first().click();
   await expect(favs.getByTestId('genre-tile')).toHaveText([other]);
   // Back in the grid, unstarred.
   await expect(star).toHaveAttribute('aria-pressed', 'false');
   const removed = page.getByTestId('toast').last();
-  await expect(removed).toContainText(`${genre} removed from Favourites`);
+  await expect(removed).toContainText(`Removed ${genre} from Favourites`);
   const undo = removed.getByTestId('toast-action');
   expect((await box(undo)).height).toBeGreaterThanOrEqual(48);
   expect(await removed.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
@@ -249,7 +249,7 @@ async function removedToast(page: Page, nth: number) {
   await page.getByTestId('fav-genres').locator(`[data-testid="genre-cell"][data-genre="${genre}"]`).getByTestId('genre-fav').click();
   await expect(star).toHaveAttribute('aria-pressed', 'false');
   const toast = page.getByTestId('toast').last();
-  await expect(toast).toContainText('removed from Favourites');
+  await expect(toast).toContainText(/^Removed .+ from Favourites/);
   return { toast, star };
 }
 
@@ -648,7 +648,7 @@ test('an Undo message never sits on the search button', async ({ page }) => {
   await grid.locator(`[data-testid="genre-cell"][data-genre="${genre}"]`).getByTestId('genre-fav').click();
   await page.getByTestId('fav-genres').getByTestId('genre-fav').first().click();
   const toast = page.getByTestId('toast');
-  await expect(toast).toContainText('removed from Favourites');
+  await expect(toast).toContainText(/^Removed .+ from Favourites/);
   const t = await box(toast);
   const f = await box(page.getByTestId('search-fab'));
   expect(t.y + t.height <= f.y || f.x + f.width <= t.x || t.x + t.width <= f.x).toBe(true);

@@ -34,7 +34,7 @@ test('the Artists tab lists artists; a heart adds Favorite artists, which surviv
   // By name: the tile moves when starred.
   const inGrid = grid.locator(`[data-testid="artist-cell"][data-artist="${artist}"]`);
   await inGrid.getByTestId('artist-fav').click();
-  await expect(page.getByTestId('toast').last()).toHaveText(`${artist} added to Favourites`);
+  await expect(page.getByTestId('toast').last()).toHaveText(`Added ${artist} to Favourites`);
   // It moves up into ★ Favourites at once (no copy left in the grid), and stays after a restart.
   const favs = page.getByTestId('fav-artists');
   await expect(favs.getByTestId('artist-tile')).toHaveText([artist]);
@@ -46,7 +46,7 @@ test('the Artists tab lists artists; a heart adds Favorite artists, which surviv
   await expect(inGrid).toHaveCount(0);
   await favs.getByTestId('artist-fav').click();
   await expect(favs).toHaveCount(0);
-  await expect(page.getByTestId('toast').last()).toContainText(`${artist} removed from Favourites`);
+  await expect(page.getByTestId('toast').last()).toContainText(`Removed ${artist} from Favourites`);
   // Back in its place in the grid.
   await expect(inGrid.getByTestId('artist-fav')).toHaveAttribute('aria-pressed', 'false');
   await expect(grid.getByTestId('artist-cell').nth(1)).toHaveAttribute('data-artist', artist);

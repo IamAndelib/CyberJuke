@@ -54,11 +54,11 @@ function toggleFavoriteWithUndo(
 ): boolean {
   if (!f.is(name)) {
     f.add(name);
-    toast(`${name} added to Favourites`, BRIEF_MS);
+    toast(`Added ${name} to Favourites`, BRIEF_MS);
     return true;
   }
   const r = f.remove(name);
-  if (r) toast(`${name} removed from Favourites`, undefined, { label: UNDO, run: () => f.restore(r) });
+  if (r) toast(`Removed ${name} from Favourites`, undefined, { label: UNDO, run: () => f.restore(r) });
   return false;
 }
 

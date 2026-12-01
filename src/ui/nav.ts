@@ -144,6 +144,7 @@ export const playlistMenuFor = signal<string | null>(null);
 /** An album's ⋯ sheet (Add to queue, Add to playlist): its name, cover and tracks. */
 export interface ListMenuRequest {
   title: string;
+  kind: 'album' | 'playlist';
   tracks: Track[];
   cover?: string;
   /** With pages still to load: all of them, loaded first (`complete` false when a page failed). */

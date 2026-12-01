@@ -7,6 +7,7 @@ import { SkeletonRows } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
 import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
+import { plural } from '../../core/text';
 import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS } from '../../ui/components/Music';
 import { useFeed } from '../../ui/usePaged';
 import { loadAll } from '../../stores/feed';
@@ -68,6 +69,7 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
           onClick={() =>
             (listMenuFor.value = {
               title: meta.title,
+              kind: kindWord,
               tracks,
               cover: meta.thumbnailUrl,
               ...(snap.hasMore && { all: () => loadAll(feed, BRIDGE_MAX_ITEMS).then((r) => ({ tracks: r.items, complete: r.complete })) }),
@@ -100,7 +102,7 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
           )}
           <div class="dim small">
             {kindLabel}
-            {snap.status === 'ready' && ` · ${tracks.length}${snap.hasMore ? '+' : ''} track${tracks.length === 1 ? '' : 's'}`}
+            {snap.status === 'ready' && ` · ${snap.hasMore ? `${tracks.length}+ tracks` : plural(tracks.length, 'track')}`}
           </div>
         </div>
       </div>
