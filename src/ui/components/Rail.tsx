@@ -10,8 +10,8 @@ export interface RailItem<T extends string> {
 /**
  * Slim text rail: a row of text options, the current one underlined.
  *
- * - `kind`: 'tabs' (role tablist/tab, aria-selected) or 'radio' (radiogroup/radio,
- *   aria-checked).
+ * - `kind`: 'tabs' (role tablist/tab, aria-selected: Search's scope) or 'radio' (radiogroup/radio,
+ *   aria-checked: every sort, order and filter).
  * - `variant`: 'tab' (display font, uppercase, solid 2px underline: the primary choice)
  *   or 'filter' (UI font, lowercase, dithered underline: a secondary choice).
  * - Roving tabindex: one stop per rail; arrow keys / Home / End move and select.

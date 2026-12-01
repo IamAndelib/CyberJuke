@@ -525,7 +525,7 @@ function OrderRow({ count, prefix, first, order }: { count: string; prefix: stri
       <span class="dim small" data-testid={`${prefix}-count`}>
         {count}
       </span>
-      <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} label="Order" testid={`${prefix}-order`} />
+      <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
     </div>
   );
 }

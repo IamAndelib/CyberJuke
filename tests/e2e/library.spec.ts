@@ -250,7 +250,10 @@ test('Liked keeps the newest likes first, or A–Z under letters; A–Z plays in
   // Like every list, it ends with the tape's end, in either order.
   const end = page.getByTestId('screen-liked').locator('.list-foot.end');
   await expect(end).toHaveText('— end of tape —');
+  // An order is a choice, not a tab: a screen reader hears a radio group.
+  await expect(page.getByTestId('liked-order')).toHaveAttribute('role', 'radiogroup');
   await page.getByTestId('liked-order-az').click();
+  await expect(page.getByTestId('liked-order-az')).toHaveAttribute('aria-checked', 'true');
   await expect(titles).toHaveText(['Apple Tree', 'Avalanche', 'Moon River', 'Zebra Crossing']);
   await expect(end).toHaveText('— end of tape —');
   await expect(page.getByTestId('liked-list').getByTestId('az-head')).toHaveText(['A', 'M', 'Z']);

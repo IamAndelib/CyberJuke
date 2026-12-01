@@ -11,7 +11,7 @@ test('tracks load on Home', async ({ page }) => {
   const titles = await page.getByTestId('track-title').allTextContents();
   expect(titles.every((t) => t.trim().length > 0)).toBe(true);
   await expect(rows.first()).toContainText('posted by @');
-  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   // Home has no Play all (genre pages and Library keep theirs).
   await expect(page.getByTestId('home-play-all')).toHaveCount(0);
   // Signed out: no members-only, banned or deleted posts.
@@ -73,12 +73,13 @@ test('?autoplay=latest starts the newest track (CI hook, test builds only)', asy
   await expect(page.getByTestId('mini-title')).toHaveText(first);
 });
 
-test('Latest | Top picks and the range are Rails', async ({ page }) => {
+test('Latest | Top picks and the range are Rails, each a radio group for a screen reader', async ({ page }) => {
   await start(page);
-  await expect(page.getByTestId('home-sort')).toHaveAttribute('role', 'tablist');
+  await expect(page.getByTestId('home-sort')).toHaveAttribute('role', 'radiogroup');
+  await expect(page.getByTestId('home-sort').getByRole('radio')).toHaveCount(2);
   await expect(page.getByTestId('saved-range')).toHaveCount(0);
   await page.getByTestId('sort-saved').click();
-  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('saved-range')).toHaveAttribute('role', 'radiogroup');
   await expect(page.getByTestId('range-month')).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('range-all').click();
@@ -102,7 +103,7 @@ test('Top picks, all time, lists tracks by descending saves', async ({ page }) =
   // The sort survives a tab switch.
   await page.getByTestId('tab-library').click();
   await page.getByTestId('tab-home').click();
-  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('the search button sits above the tab bar, then above the mini player; hidden in Settings', async ({ page }) => {
@@ -189,7 +190,7 @@ test('the new-tracks pill on Top picks or a genre chip shows Latest from every g
   await expect(pill).toHaveText(/1 new track/);
   await pill.click();
   await expect(pill).toHaveCount(0);
-  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
   await waitForTracks(page);
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
@@ -227,13 +228,13 @@ test('pulling to refresh refreshes what you see, a genre or Top picks, also whil
   await expect(page.getByTestId('saved-list')).toBeVisible();
   await touchDrag(page, 200, 320, 720, 400);
   await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
-  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(pill).toHaveText(/1 new track/);
   // The pill takes you where the new posts are: Latest from every genre.
   await pill.click();
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   await expect(pill).toHaveCount(0);
   await waitForTracks(page);
 });

@@ -68,6 +68,7 @@
 - Up next's headings read "Next from <list>", without a colon, and an empty Up next says "Nothing up next."
 - Search's Global mode says **Search Global** ("Search Global for “…” →").
 - The words are more consistent throughout: "this phone", "Recently played", "Favourites", counts with their unit (a day in Recently played says "2 tracks"), versions with a "v" ("CyberJuke v1.6.0 is available."), titles in curly quotes in messages, a station's info sheet that ends with **[Close]**, and a list that couldn't load says what didn't instead of the server's own message.
+- With TalkBack, every sort and order choice (Home's Latest | Top picks, Genres' and Artists' Popular | A–Z, Liked's and Local's Newest | A–Z) is read as a radio button in a group ("A–Z, radio button, 2 of 2") rather than as a tab.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

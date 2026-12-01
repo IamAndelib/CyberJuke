@@ -88,7 +88,9 @@ for (const kind of ['genres', 'artists'] as const) {
     await page.getByTestId(`tab-${kind}`).click();
     const grid = page.getByTestId(kind === 'genres' ? 'genre-grid' : 'artist-grid');
     await expect(grid).toHaveAttribute('data-sort', 'popular');
-    await expect(page.getByTestId('grid-sort-popular')).toHaveAttribute('aria-selected', 'true');
+    // A sort is a choice, not a tab: a screen reader hears a radio group.
+    await expect(page.getByTestId(`${kind}-sort`)).toHaveAttribute('role', 'radiogroup');
+    await expect(page.getByTestId('grid-sort-popular')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('grid-sort-az').click();
     await expect(grid).toHaveAttribute('data-sort', 'az');
     const heads = grid.getByTestId('az-head');
@@ -120,7 +122,7 @@ for (const kind of ['genres', 'artists'] as const) {
 
     await page.reload();
     await page.getByTestId(`tab-${kind}`).click();
-    await expect(page.getByTestId('grid-sort-az')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('grid-sort-az')).toHaveAttribute('aria-checked', 'true');
     await expect(grid).toHaveAttribute('data-sort', 'az');
     await page.getByTestId('grid-sort-popular').click();
     await expect(grid).toHaveAttribute('data-sort', 'popular');
