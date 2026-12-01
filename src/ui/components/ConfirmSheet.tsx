@@ -35,7 +35,7 @@ export function ConfirmSheet() {
             >
               <span class="sheet-text">{r.confirm}</span>
             </button>
-            <SheetCancel onClose={close} testid="confirm-cancel" first={!r.info} />
+            <SheetCancel onClose={close} testid="confirm-cancel" first={!r.info} label={r.info ? 'Close' : 'Cancel'} />
           </>
         )}
       </div>
@@ -44,14 +44,14 @@ export function ConfirmSheet() {
 }
 
 /**
- * A sheet's [Cancel]: only the word is the button (its press, its tap); the strip it sits in isn't.
+ * A sheet's [Cancel] (an information sheet's [Close]): only the word is the button (its press, its tap); the strip it sits in isn't.
  * [first]: focus starts on it when the sheet opens (useModal).
  */
-export function SheetCancel({ onClose, testid, first }: { onClose: () => void; testid?: string; first?: boolean }) {
+export function SheetCancel({ onClose, testid, first, label = 'Cancel' }: { onClose: () => void; testid?: string; first?: boolean; label?: string }) {
   return (
     <div class="sheet-cancel">
       <button class="link-btn" onClick={onClose} data-testid={testid} data-autofocus={first || undefined}>
-        [Cancel]
+        [{label}]
       </button>
     </div>
   );

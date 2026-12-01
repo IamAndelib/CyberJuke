@@ -16,6 +16,8 @@ export const OFFLINE = {
   jukebox: 'Connect to the internet to load the Jukebox.',
   global: 'Connect to the internet to search Global.',
   redial: 'Redial',
+  /** Redial's name for a screen reader, which may not know the word. */
+  redialLabel: 'Redial, try again',
   /** A tap that would play something. */
   tap: 'No carrier. Connect to play.',
   /** The same with songs that still play: its button opens Library. */

@@ -158,7 +158,8 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
   await expect(genres.getByTestId('offline')).toHaveClass(/\bappear\b/);
   await expect(genres.getByTestId('genre-tile')).toHaveCount(0);
   await expectCentred(page, 'screen-genres');
-  // Redial while still offline: still no carrier.
+  // Redial while still offline: still no carrier. A screen reader hears what it does.
+  await expect(genres.getByTestId('retry')).toHaveAccessibleName('Redial, try again');
   await genres.getByTestId('retry').click();
   await expect(genres.getByTestId('retry')).toHaveAttribute('aria-busy', 'false');
   await expect(genres.getByTestId('offline')).toBeVisible();

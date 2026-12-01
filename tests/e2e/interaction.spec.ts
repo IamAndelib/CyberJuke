@@ -770,8 +770,8 @@ test('Android back closes the topmost thing; native gets back only while there i
   await expect(page.getByTestId('screen-home')).toBeVisible();
 });
 
-for (const { name, open, sheet } of [
-  { name: 'the track menu', open: (page: Page) => page.getByTestId('track-more').first().click(), sheet: 'track-menu' },
+for (const { name, open, sheet, word } of [
+  { name: 'the track menu', open: (page: Page) => page.getByTestId('track-more').first().click(), sheet: 'track-menu', word: '[Cancel]' },
   {
     name: 'a question (a station’s info)',
     open: async (page: Page) => {
@@ -779,13 +779,15 @@ for (const { name, open, sheet } of [
       await page.getByTestId('station-info').first().click();
     },
     sheet: 'confirm-sheet',
+    // Information, with nothing to cancel.
+    word: '[Close]',
   },
 ]) {
-  test(`${name}: only the word [Cancel] cancels and shows the press, not the strip it sits in`, async ({ page }) => {
+  test(`${name}: only the word ${word} closes and shows the press, not the strip it sits in`, async ({ page }) => {
     await start(page);
     await open(page);
     const s = page.getByTestId(sheet);
-    const cancel = s.getByRole('button', { name: '[Cancel]' });
+    const cancel = s.getByRole('button', { name: word });
     await expect(cancel).toBeVisible();
     const c = (await cancel.boundingBox())!;
     const b = (await s.boundingBox())!;
