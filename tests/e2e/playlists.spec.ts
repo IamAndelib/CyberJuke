@@ -448,6 +448,22 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip1 track/]);
   });
 
+  test('[Open] from a page on the Library tab opens the playlist over it, and Back returns there', async ({ page }) => {
+    await seedStorage(page, { ...seeded([]), 'CapacitorStorage.liked': [tr(1), tr(2)] });
+    await page.goto('/');
+    await openLibrary(page, 'liked');
+    await page.getByTestId('screen-liked').getByTestId('track-more').first().click();
+    await page.getByTestId('menu-add-playlist').click();
+    await page.getByTestId('name-input').fill('From Liked');
+    await page.getByTestId('name-ok').click();
+    await page.getByTestId('toast').last().getByRole('button', { name: 'Open' }).click();
+    await expect(page.getByTestId('pl-title')).toHaveText('From Liked');
+    await page.getByTestId('playlist-back').click();
+    await expect(page.getByTestId('screen-liked')).toBeVisible();
+    await page.getByTestId('liked-back').click();
+    await expect(page.getByTestId('screen-library')).toBeVisible();
+  });
+
   test('⋯ → Add to playlist → New playlist leaves you where you were, with "Created" and [Open]', async ({ page }) => {
     await seedStorage(page, seeded([NIGHT]));
     await start(page);

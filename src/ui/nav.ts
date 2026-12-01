@@ -324,10 +324,13 @@ export function openUserPlaylist(id: string): void {
   pushPage({ kind: 'userPlaylist', id });
 }
 
-/** A page of Library's, from anywhere: over Library's list, so Back goes there. */
+/**
+ * A page of Library's, from anywhere: from another tab over Library's list, so Back goes there; on the Library tab
+ * already, over the page showing, so Back returns to it.
+ */
 function openInLibrary(page: Page): void {
   closeOverlays();
-  popToRoot('library');
+  if (tab.value !== 'library') popToRoot('library');
   tab.value = 'library';
   pushPage(page);
 }
