@@ -25,10 +25,7 @@ Our player already keeps this one queue (the state's `queue`/`index`); Up next j
 1. **Up next shows the whole queue** in play order. The playing track is **marked in its row** (Home's playing-row look) and nothing above or below it disappears. A track tapped further down plays, and the mark moves there.
 2. **Autoplay and a station's next round** appear at the bottom as soon as they load, under their heading, as the other players do.
 3. **Queued by you** sits right under the playing track, under its heading, as today.
-4. **A played queued track** stays as a normal row, the way Metrolist and the others keep it.
-   - If the listener goes back above it (a tap on an earlier row, or Previous), it **plays again** when reached.
-   - Only **Repeat all's wrap** drops it. The maintainer's D23 stands: it must not come back in the album's second run.
-   - This replaces QB4's "leaves as soon as it would be ahead".
+4. **A queued track works as in Spotify** (the maintainer, 2026-12-02, after the review found that keeping "doesn't come back when the album repeats" needed extra wrap detection). It plays right after the playing track. As soon as another track plays after it (its end, Next, Previous, a tap, an offline skip or the wrap), it leaves the queue; it is in Recently played. Previous while it plays goes to the row above it. This replaces QB4 and D23.
 5. **A tapped Autoplay track plays where it is.** The mark moves there, as for any row. Metrolist's "moves up under the playing track first" (J1) goes. The later suggestions still follow the tapped track (the reseed stays).
 6. **No track count** in Up next's heading. The big apps show none, and ours was the number that jumped.
 7. **"↓ Playing":**
@@ -45,7 +42,6 @@ Our player already keeps this one queue (the state's `queue`/`index`); Up next j
   - "Next from: <source>" (or the station's or Shuffle's name);
   - "Queued by you";
   - "Autoplay".
-  - Played queued rows sit under the list's heading, marked "+" as queued rows are.
 - **Repeat all's "Then from the top: …"** line stays as it is.
 - **Save queue as playlist** saves what Up next shows: the whole queue, top to bottom. D26's rule was "what Up next shows"; it still is.
 - **The rows above on an endless queue** (a station, a radio) are the played tracks the player keeps: at most 50 (`KEEP_PLAYED_AUTO`), as today. The oldest leave the top as new ones play.
@@ -58,7 +54,7 @@ Our player already keeps this one queue (the state's `queue`/`index`); Up next j
 
 ## Constraints
 
-- `tests/spec/queue-rules.json` and both queue models (`src/player/queue.ts`, `MusicQueue.kt`) stay in step. The two rule changes (QB4 within a list, J1) are spec cases, and the version goes to 12.
+- `tests/spec/queue-rules.json` and both queue models (`src/player/queue.ts`, `MusicQueue.kt`) stay in step. The two rule changes (queued tracks as in Spotify, J1) are spec cases, and the version goes to 12.
 - **The bridge sends each entry's kind for the whole queue.** Today kinds come only for the tracks ahead (`upNextKinds`), and a played queued row above needs its "+". `src/player/native.ts` and `StateEncoder` change together.
 - **A long playlist (up to 2000 tracks, BRIDGE_MAX_ITEMS):** every row is reachable by scrolling, as in Liked, and Now Playing stays responsive.
 - **No animation:** the mark moves instantly. The CLAUDE.md invariants hold.
@@ -74,4 +70,4 @@ Our player already keeps this one queue (the state's `queue`/`index`); Up next j
 - **The state field:** its name and when it is sent.
 - **The tests:**
   - spec cases for the two rule changes;
-  - e2e tests for: a tap further down (every row stays, the mark moves); a station's queue with no count; Autoplay rows appearing at the bottom; a played queued track playing again after a tap above it, and gone after the wrap; Previous; "↓ Playing"; and Save.
+  - e2e tests for: a tap further down (every row stays, the mark moves); a station's queue with no count; Autoplay rows appearing at the bottom; a queued track gone once the next one plays; Previous; "↓ Playing"; and Save.

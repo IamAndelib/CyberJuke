@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Up next shows the player's whole queue in play order, with the playing track marked in its row, so a tapped track stays where it is. Two queue rules change: a played queued track stays a normal row until Repeat all's wrap, and a tapped Autoplay track plays where it is.
+**Goal:** Up next shows the player's whole queue in play order, with the playing track marked in its row, so a tapped track stays where it is. Two queue rules change: a queued track leaves the queue once another plays (as in Spotify), and a tapped Autoplay track plays where it is.
 
 **Architecture:**
 - **The queue is unchanged.** The player already keeps one queue (`state.queue`/`index`). Up next renders it whole.
@@ -21,7 +21,7 @@
 
 - **The shared spec and both models.** `tests/spec/queue-rules.json` goes to `"version": 12`. Both runners (`src/player/queueRules.test.ts`, `QueueRulesTest.kt`) check 12, and both queue models pass every case. TS and Kotlin stay in step.
 - **Only two queue rules change:**
-  - QB4 within a list: a played queued track stays a row and plays again when reached; only Repeat all's wrap drops it.
+  - Queued tracks as in Spotify (the maintainer, 2026-12-02): a queued track leaves the queue as soon as another track plays after it.
   - J1: a tapped Autoplay track plays where it is, and native's reseed stays.
 
   Everything else is unchanged: P1, SH1, A1/A2, station rounds, Repeat, D28 and D29.
@@ -69,6 +69,7 @@
 ### Task 2: The state carries the whole queue's kinds, and whether more is loading
 
 **Files:**
+- Remove `wrapIndex` from the state (it is always 0 now that only the playing track can be a played queued one): `native.ts`, StateEncoder/StateEvents, `types.ts`, `guards.ts`, `wrapsTo` (Task 1's finding).
 - Modify: `android/.../bridge/StateEncoder.kt`
   - Sends `queueKinds`, one letter per queue entry: `l` list, `q` queued, `o` played queued, `a` autoplay. Read from each item's tag, as `upNextKinds` is.
   - Sends `filling` from `QueueInfo.filling`.
@@ -132,7 +133,7 @@ export function queueView(s: PlayerState): QueueView
   - e2e:
     - `a track tapped further down keeps every row: the mark moves there`: an album of 10, tap row 7 → rows 1–10 shown, row 7 `aria-current="true"`.
     - `a station shows no count, and a new round adds rows at the bottom without moving the ones above`.
-    - `a played queued track plays again after a tap above it, and is gone after Repeat all's wrap`.
+    - `a queued track leaves Up next once the next track plays, and Previous then goes to the row above it`.
     - `a tapped Autoplay row plays where it is`.
     - `↓ Playing jumps to the playing row when it is off screen, and hides when it shows`.
     - `Save queue as playlist saves the whole queue`.
