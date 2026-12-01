@@ -1019,6 +1019,32 @@ test("a slow tap on Up next's handle (held still 450 ms, then lifted where it we
   expect(await ids()).toEqual(before);
 });
 
+test("with a mouse, Up next's handle drags at once, with no hold, and a click opens the row's menu (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const b0 = await ids();
+  const h = (await list.first().boundingBox())!.height;
+  await list.nth(1).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await list.nth(1).getByTestId('upnext-drag').boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height / 2;
+  // Pressed and moved straight away, as a mouse drags anything.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 2.4 * h, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(ids).toEqual([b0[0], b0[2], b0[3], b0[1], ...b0.slice(4)]);
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeHidden();
+  await list.nth(1).getByTestId('upnext-drag').click();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByTestId('menu-move-up')).toBeVisible();
+});
+
 test("held 300 ms, Up next's handle picks its row up at once, and dragged then, the row moves (A)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();

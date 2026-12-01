@@ -11,10 +11,11 @@
  */
 
 /**
- * The row is picked up once the pointer has been held this long on the handle within HOLD_SLOP_PX of
- * where it went down, so a brush over the handle moves nothing, and a swipe scrolls. Lifted sooner, unmoved, it
- * is a tap: the handle's click (the row's menu), and so is one held, picked up and lifted without having
- * gone further (a slow tap). Moved further before the hold, it is neither.
+ * A finger or a pen picks the row up once held this long on the handle within HOLD_SLOP_PX of where it
+ * went down, so a brush over the handle moves nothing, and a swipe scrolls. Lifted sooner, unmoved, it is
+ * a tap: the handle's click (the row's menu), and so is one held, picked up and lifted without having gone
+ * further (a slow tap). Moved further before the hold, it is neither. A mouse picks the row up as soon as
+ * it has moved further than HOLD_SLOP_PX with its button down.
  */
 export const HOLD_MS = 300;
 const HOLD_SLOP_PX = 8;
@@ -71,6 +72,8 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
   let dragging = false;
   /** Gone further than HOLD_SLOP_PX from where it went down: before the hold no drag and no tap, after it a drag. */
   let far = false;
+  // A mouse has no hold (dnd-kit's MouseSensor): it drags once moved, and a click is a click.
+  const mouse = e.pointerType === 'mouse';
   let over = false;
   let frame = 0;
   /** How far the row is from its place now, within its run. */
@@ -128,6 +131,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     y = ev.clientY;
     far ||= Math.hypot(ev.clientX - e.clientX, y - y0) > HOLD_SLOP_PX;
     if (dragging) follow();
+    else if (far && mouse) pickUp();
     else if (far) clearTimeout(hold);
   };
   // On the window: the handle may leave the page mid-drag (its row re-rendered), and its events with it.
@@ -172,7 +176,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
       setTimeout(settle, SETTLE_MS);
     } else settle();
   };
-  const hold = setTimeout(pickUp, HOLD_MS);
+  const hold = mouse ? undefined : setTimeout(pickUp, HOLD_MS);
   listen(true);
   return () => {
     if (!over) cancel();
