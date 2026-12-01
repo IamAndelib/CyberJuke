@@ -112,6 +112,7 @@
 - On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and what sits beside it ("25 tracks", **[Clear all]**, **[New playlist]**) stays on one line.
 - An artist's **[Show all]** page that comes back empty ("No albums found") offers **Retry**, which asks Global again, instead of "Try again later." with nothing to tap.
 - Signed in, a members-only track in Up next shows **[members]**, as it does in every other list.
+- Turning Shuffle off while a song near the end of a list played no longer closes the app.
 - Choosing a folder for Local music no longer closes the app, and stops the music, when Android has closed CyberJuke's screen in the background meanwhile.
 
 ## [1.4.0] - 2026-11-04
