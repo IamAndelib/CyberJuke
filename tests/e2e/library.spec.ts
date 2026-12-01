@@ -237,7 +237,9 @@ test('Liked keeps the newest likes first, or A–Z under letters; A–Z plays in
   await page.goto('/');
   await openLibrary(page, 'liked');
   const titles = page.getByTestId('liked-list').getByTestId('track-title');
-  await expect(page.getByTestId('liked-count')).toHaveText('4 tracks');
+  // The count once, as the subtitle: the order row beside it doesn't repeat it.
+  await expect(page.getByTestId('screen-liked').locator('.topbar-sub')).toHaveText('4 tracks');
+  await expect(page.getByTestId('liked-count')).toHaveCount(0);
   await expect(titles).toHaveText(['Zebra Crossing', 'Apple Tree', 'Moon River', 'Avalanche']);
   // The order row's last choice lines up with the Shuffle button's right edge, as rows of controls do.
   const textRight = await page.getByTestId('liked-order-az').evaluate((el) => {

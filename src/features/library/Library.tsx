@@ -262,7 +262,7 @@ export function LikedPage() {
       {tracks.length > 0 && (
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
-          <OrderRow count={plural(tracks.length, 'track')} prefix="liked" first="newest" order={likedOrder as Signal<string>} />
+          <OrderRow prefix="liked" first="newest" order={likedOrder as Signal<string>} />
           <SavedLine />
         </>
       )}
@@ -519,13 +519,15 @@ const orders = (prefix: string, first: 'newest' | 'songs') => [
   { id: 'az', label: 'A–Z', testid: `${prefix}-order-az` },
 ];
 
-/** How many there are, and their order on the right. */
-function OrderRow({ count, prefix, first, order }: { count: string; prefix: string; first: 'newest' | 'songs'; order: Signal<string> }) {
+/** A list's order on the right, and how many there are on the left (Liked's count is its subtitle already). */
+function OrderRow({ count, prefix, first, order }: { count?: string; prefix: string; first: 'newest' | 'songs'; order: Signal<string> }) {
   return (
     <div class="local-order">
-      <span class="dim small" data-testid={`${prefix}-count`}>
-        {count}
-      </span>
+      {count && (
+        <span class="dim small" data-testid={`${prefix}-count`}>
+          {count}
+        </span>
+      )}
       <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
     </div>
   );
