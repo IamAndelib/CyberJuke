@@ -118,11 +118,11 @@
   color: var(--color-fg-dim);
   position: relative;
 }
-/* Extend the hit area to 44px without growing the chip. */
+/* Extend the hit area to 44px without growing the chip (it is drawn from inside the border). */
 .chip::after {
   content: '';
   position: absolute;
-  inset: -5px -2px;
+  inset: calc(-4px - var(--border-w)) -2px;
 }
 .chips.wrap {
   flex-wrap: wrap;

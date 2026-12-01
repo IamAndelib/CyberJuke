@@ -657,7 +657,7 @@ function NowPlayingContent() {
                 {t.membersOnly && <MembersTag class="np-members" />}
                 {/* A station track's "genre" is its station's callsign, shown below instead. */}
                 {t.genre && !isSignal(t) && (
-                  <button class="tag np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">
+                  <button class="chip np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">
                     <span class="np-genre-text">{t.genre}</span>
                   </button>
                 )}

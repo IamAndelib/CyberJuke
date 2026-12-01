@@ -632,15 +632,26 @@ test('Share in the ⋯ menu shares the track title, artist and music.youtube.com
   await expect(page.getByTestId('menu-share')).toBeVisible();
 });
 
-test('the Now Playing genre tag takes a tap a little above or below it (44px target)', async ({ page }) => {
+test('the Now Playing genre is a tappable chip, as Home\'s genres are, and takes a tap a little above or below it (44px target)', async ({ page }) => {
   await start(page);
+  const chip = (await page.getByTestId('chip-all').evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { radius: c.borderRadius, border: c.borderTopWidth, underline: c.textDecorationLine };
+  }));
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const tag = page.getByTestId('np-genre');
+  // It opens the genre: the look of Home's chips, not of the static tags in rows.
+  const look = await tag.evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { radius: c.borderRadius, border: c.borderTopWidth, underline: c.textDecorationLine };
+  });
+  expect(look).toEqual(chip);
   const b = (await tag.boundingBox())!;
-  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y - 10]);
+  const reach = (44 - b.height) / 2 - 1;
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y - reach]);
   expect(hit).toBe(true);
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + 10])).toBe(true);
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + reach])).toBe(true);
 });
 
 test('Now Playing\'s toggles keep one name and say their state with aria-pressed; Repeat, with three states, says its state in its name', async ({ page }) => {

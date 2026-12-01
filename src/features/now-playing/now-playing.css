@@ -1,32 +1,17 @@
 /* Now Playing and the mini player: the sheet, art and lyrics, controls, Up next, the marquee. */
 
-/* ---- Now Playing: the tappable genre tag, a Global track's source ------------------ */
+/* ---- Now Playing: the genre chip, a Global track's source -------------------------- */
 
+/* The genre opens its page: a chip, as Home's genres. Its own ::after makes it a 44px target, with
+   room below it before the seek bar's. */
 .np-genre {
-  position: relative;
-  /* The 44px hit area below reaches past the tag: the ellipsis moves to the inner text. */
-  overflow: visible;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--color-border);
-  text-underline-offset: 3px;
+  max-width: 100%;
+  margin-bottom: 4px;
 }
 .np-genre-text {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-/* 44px hit area around the 20px tag. */
-.np-genre::after {
-  content: '';
-  position: absolute;
-  inset: -12px -6px;
-}
-.np-genre:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
-  border-color: var(--color-fg);
-  text-shadow: none;
 }
 /* Global's source: nowhere to open, so a plain caption, not a card. */
 .np-source {
