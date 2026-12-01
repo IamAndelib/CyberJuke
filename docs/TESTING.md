@@ -167,7 +167,7 @@ The player follows the rules in the [design](superpowers/specs/2026-11-22-youtub
 - [ ] Sign out: the [members] tracks disappear everywhere, including Liked and the queue.
 - [ ] Sign in again with the same account: the [members] tracks you had liked are back in Liked, where they were, and the ones you played are back in Recently played.
 - [ ] With a second account: sign out, sign in as the other one (none of the first account's [members] likes or plays show), like and play something, sign out, and sign in as the first again: its own are back, the other's aren't.
-- [ ] If the login expires (change your password on cyberspace.online, then reopen the app): a message says so, and **Settings → Account** keeps saying "Your Cyberspace login expired…" until you sign in again or tap **[Dismiss]**.
+- [ ] If the login expires (change your password on cyberspace.online, then reopen the app): a message says so, and **Settings → Account** keeps saying "Your Cyberspace login expired…", also after closing and reopening the app, until you sign in again or tap **[Dismiss]**.
 
 ## Rough conditions
 - [ ] Airplane mode on Home: the top bar reads "[ offline ] no carrier · connect to play", and the rows stay, fading to dim; nothing disappears. Airplane mode off: they're bright again.

@@ -376,13 +376,22 @@ test.describe('a login the server no longer takes', () => {
     await expect(line).toHaveCount(0);
   });
 
-  test('Settings → Account says so until Dismiss', async ({ page }) => {
+  test('Settings → Account says so, also after a restart, until Dismiss', async ({ page }) => {
     await expire(page);
+    // Kept: the app closed and opened again still says it.
+    await page.reload();
+    await openSettings(page);
+    await expect(page.getByTestId('login-expired')).toBeVisible();
     const dismiss = page.getByTestId('login-expired-dismiss');
     expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await dismiss.click();
     await expect(page.getByTestId('login-expired')).toHaveCount(0);
     await expect(page.getByTestId('signin-open')).toBeFocused();
+    // Dismissed for good.
+    await page.reload();
+    await openSettings(page);
+    await expect(page.getByTestId('signin-open')).toBeVisible();
+    await expect(page.getByTestId('login-expired')).toHaveCount(0);
   });
 });
 
