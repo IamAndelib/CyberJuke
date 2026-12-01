@@ -1,6 +1,7 @@
 /**
  * M1: actions that take something away come with an Undo toast, and Undo puts the item
- * back exactly where it was. Use these from the UI rather than the bare toggles.
+ * back exactly where it was. Use these from the UI rather than the bare toggles. Their adds
+ * live beside them (Like, ★, Add to playlist): a toast that says so, with no Undo.
  */
 import type { Track } from '../data/model';
 import { hasAudio } from '../core/guards';

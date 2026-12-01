@@ -4,8 +4,8 @@
  * there. Pointer events, with `touch-action: pan-y` on the handle: until the pick-up a swipe from it
  * scrolls the list as anywhere else (the browser's scroll cancels the pointer, and with it the hold).
  * Once picked up, the handle captures the pointer and its non-passive touchmove listener (holdStill)
- * keeps the list still under the finger, so the sheet doesn't swipe closed either; near the scroller's
- * top or bottom edge the list scrolls along. The pattern of Android's ItemTouchHelper (a long press
+ * keeps the list still under the finger, so Now Playing's sheet doesn't swipe closed either; near the visible
+ * top (under a page's top bar or the sheet's header) or bottom of its scroller, the list scrolls along. The pattern of Android's ItemTouchHelper (a long press
  * starts the drag) and dnd-kit's TouchSensor with a delay constraint, without the animation: the rows
  * move with the finger and nothing else animates.
  */
@@ -58,9 +58,9 @@ function runOf(li: HTMLElement): HTMLElement[] {
  * with its new place in the run when let go somewhere else, and `cue` (the phone's touch cue, ui/haptics,
  * as ItemTouchHelper's drags have) as the row is picked up and dropped. A drag, or a move before the hold, swallows the
  * click it would end in. One finger drags (the first); a drag cut short (the pointer cancelled or its
- * capture lost, or the row gone from Up next, as when its song starts playing) ends where it started.
- * Returns a cancel for the caller (Up next changing under it, also during the hold), which does nothing
- * once the drag is over.
+ * capture lost, or the row gone from its list, as when its song starts playing in Up next) ends where it
+ * started. Returns a cancel for the caller (its list changing under it: Up next moving on, a playlist's Undo; also
+ * during the hold), which does nothing once the drag is over.
  */
 export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind: HapticKind) => void): () => void {
   const none = () => {};
@@ -180,14 +180,14 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind:
     const swallow = (c: Event) => c.stopImmediatePropagation();
     handle.addEventListener('click', swallow, { capture: true, once: true });
     setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
-    // Moved only when lifted somewhere else with its row still in Up next.
+    // Moved only when lifted somewhere else with its row still in its list.
     if (dragged && far && ev.type === 'pointerup' && to !== from && li.isConnected) {
-      const place = () => [...li.parentElement!.children].indexOf(li);
-      const was = place();
+      const domIndex = () => [...li.parentElement!.children].indexOf(li);
+      const was = domIndex();
       cue('drop');
       drop(to);
       // Rows keyed by their song (a playlist) move in place before the next frame: they settle then, not shifted twice.
-      requestAnimationFrame(() => (li.isConnected && place() !== was ? settle() : setTimeout(settle, SETTLE_MS)));
+      requestAnimationFrame(() => (li.isConnected && domIndex() !== was ? settle() : setTimeout(settle, SETTLE_MS)));
     } else settle();
   };
   const hold = mouse ? undefined : setTimeout(pickUp, HOLD_MS);

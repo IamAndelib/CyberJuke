@@ -162,7 +162,7 @@ export interface ListMenuRequest {
 
 export const listMenuFor = signal<ListMenuRequest | null>(null);
 
-/** The playlist whose songs are being edited (↑ ↓ ✕), if any: Back ends that before leaving its page. */
+/** The playlist whose tracks are being edited (Edit tracks: ✕ and the drag handle), if any: Back ends that before leaving its page. */
 export const playlistEditing = signal<string | null>(null);
 
 /**
