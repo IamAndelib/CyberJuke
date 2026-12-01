@@ -240,6 +240,9 @@ let nextEntryId = 1;
 
 function setStack(t: Tab, entries: StackEntry[]): void {
   stacks.value = { ...stacks.value, [t]: entries };
+  // A jump's return goes with the page it landed on, once that closes without Back (Delete playlist, the offline line's Library).
+  const gone = (j: Jump) => j.to === t && j.landed !== null && !entries.some((e) => e.id === j.landed);
+  if (jumps.value.some(gone)) jumps.value = jumps.value.filter((j) => !gone(j));
 }
 
 function samePage(a: Page, b: Page): boolean {
@@ -344,11 +347,11 @@ export function popToRoot(t: Tab = tab.value): void {
   if (stacks.value[t].length) setStack(t, []);
 }
 
-/** A jump to another tab, kept until Back returns from it: from where, to where, how many pages it landed on, and what had focus. */
+/** A jump to another tab, kept until Back returns from it: from where, to where, the page it landed on (null: the tab's root), and what had focus. */
 interface Jump {
   from: Tab;
   to: Tab;
-  depth: number;
+  landed: number | null;
   opener: HTMLElement | null;
 }
 const jumps = signal<Jump[]>([]);
@@ -374,13 +377,13 @@ export function jumpToTab(t: Tab, land?: () => void): void {
   closeOverlays();
   tab.value = t;
   land?.();
-  if (from !== t) jumps.value = [...jumps.value, { from, to: t, depth: stacks.value[t].length, opener }];
+  if (from !== t) jumps.value = [...jumps.value, { from, to: t, landed: stacks.value[t].at(-1)?.id ?? null, opener }];
 }
 
 /** Back where a jump landed (no page opened over it since): to the tab it came from. False elsewhere. */
 function returnFromJump(): boolean {
   const j = pendingJump.value;
-  if (!j || stack.value.length > j.depth) return false;
+  if (!j || (topEntry.value?.id ?? null) !== j.landed) return false;
   jumps.value = jumps.value.slice(0, -1);
   tab.value = j.from;
   focusPage(j.from, j.opener);

@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
+import { artistChoice, canGoBack, confirmRequest, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
 import type { Track } from '../data/model';
 
 describe('openNowPlayingWhen (notification tap)', () => {
@@ -246,6 +246,18 @@ describe('Back after an in-app jump to another tab', () => {
     selectTab('genres');
     selectTab('home');
     expect(canGoBack.value).toBe(false);
+  });
+
+  it('forgets the return once the page it landed on has closed without Back (Delete playlist): a page opened after pops as usual', () => {
+    at('home');
+    openPlaylistInLibrary('p1');
+    popPage();
+    openLibraryPage('liked');
+    pageBack();
+    expect(tab.value).toBe('library');
+    expect(topEntry.value).toBeNull();
+    // Forgotten: Library's list is a tab's root as any other.
+    expect(goBack(false)).toBe(false);
   });
 
   it('leaves a jump within the tab you are on as a page opened there (Back pops it)', () => {
