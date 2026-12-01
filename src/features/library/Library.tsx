@@ -24,7 +24,7 @@ import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
@@ -39,9 +39,7 @@ const RECENT_LIST = listKey(RECENT_CTX);
 
 /** Library's list, from anywhere (the offline line, at the top and in Now Playing, and the offline toast's button). */
 export function openLibrary(): void {
-  nowPlayingOpen.value = false;
-  popToRoot('library');
-  selectTab('library');
+  jumpToTab('library', () => popToRoot('library'));
 }
 
 /** M3: clearing history asks first, and can still be undone from the toast. It counts what the tab counts. */
@@ -213,11 +211,11 @@ function Playlists() {
   );
 }
 
-/** An empty list's next step (Liked, Recently played, a playlist): Home, where the Jukebox's tracks are. */
+/** An empty list's next step (Liked, Recently played, a playlist): Home, where the Jukebox's tracks are; Back returns. */
 export function BrowseJukebox() {
   return (
     <div>
-      <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
+      <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, () => jumpToTab('home'))} data-testid="browse-jukebox">
         Browse the Jukebox
       </button>
     </div>

@@ -94,7 +94,11 @@ function TabBar() {
           key={t.id}
           class={'tab' + (cur === t.id ? ' on' : '')}
           aria-current={cur === t.id ? 'page' : undefined}
-          onClick={() => (cur === t.id ? retapTab(t.id) : selectTab(t.id))}
+          onClick={() => {
+            if (cur === t.id) retapTab(t.id);
+            // A tab-bar tap also forgets where Back would return after a jump.
+            selectTab(t.id);
+          }}
           data-testid={`tab-${t.id}`}
         >
           <Icon name={t.icon} size={24} />
