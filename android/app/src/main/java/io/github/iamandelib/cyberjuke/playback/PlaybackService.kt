@@ -1241,7 +1241,9 @@ class PlaybackService : MediaSessionService() {
                 }
                 Stations.AutoplayOffDrop.LIST -> {
                     radio.stop()
-                    queue.dropUpcomingList()
+                    // A Global song's radio starts over from its first page when Autoplay is on again: its best matches,
+                    // not the page after the songs just dropped.
+                    if (queue.dropUpcomingList() > 0) radio.reseedFromId(seedId)
                 }
             }
         }
