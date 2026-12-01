@@ -23,7 +23,7 @@ import {
   unlike,
 } from './library';
 import { glowRow } from './glow';
-import { BRIEF_TOAST_MS, toast } from './toast';
+import { toast } from './toast';
 import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHas, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
 
 const UNDO = 'Undo';
@@ -33,12 +33,12 @@ const UNDO = 'Undo';
 export function toggleLikeWithUndo(track: Track): boolean {
   // A track not known yet (a placeholder while the player's list resolves) can't be saved.
   if (!hasAudio(track) && !isLiked(track.id)) {
-    toast('Still loading this track. Try again in a moment.', BRIEF_TOAST_MS);
+    toast('Still loading this track. Try again in a moment.', 'brief');
     return false;
   }
   if (!isLiked(track.id)) {
     toggleLike(track);
-    toast('Added to Liked', BRIEF_TOAST_MS);
+    toast('Added to Liked', 'brief');
     return true;
   }
   const r = unlike(track.id);
@@ -53,7 +53,7 @@ function toggleFavoriteWithUndo(
 ): boolean {
   if (!f.is(name)) {
     f.add(name);
-    toast(`Added ${name} to Favourites`, BRIEF_TOAST_MS);
+    toast(`Added ${name} to Favourites`, 'brief');
     return true;
   }
   const r = f.remove(name);
@@ -93,7 +93,7 @@ export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): vo
   // Some still not in it: the limit cut it short. How many went in, and why.
   if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${tracks.length} to ${name} · it's full (${full})`);
   else if (added.length) toast(`Added to ${name}`);
-  else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`, BRIEF_TOAST_MS);
+  else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`, 'brief');
   else toast(`${name} is full: ${full}`);
 }
 

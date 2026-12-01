@@ -22,7 +22,7 @@ import { block, netStatusText } from '../../stores/block';
 import { AuthError, SIGN_UP_URL, auth, authErrorText } from '../../data/auth';
 import { dismissLoginExpired, loginExpired } from '../../stores/account';
 import { RELEASES_URL, REPO_URL } from '../../data/model';
-import { BRIEF_TOAST_MS, LONG_TOAST_MS, toast } from '../../stores/toast';
+import { toast } from '../../stores/toast';
 import { app, checkFailed, checkForUpdates, checking, installUnknown, lastCheck, updateAvailable } from '../../stores/updates';
 import { Screen } from '../../ui/components/Screen';
 import { Icon } from '../../ui/icons';
@@ -308,7 +308,7 @@ function SignInForm() {
         user.saved
           ? `Signed in as ${user.name}`
           : `Signed in as ${user.name} for this session only: the login couldn't be saved on this phone`,
-        user.saved ? BRIEF_TOAST_MS : LONG_TOAST_MS,
+        user.saved ? 'brief' : 'long',
       );
     } catch (err) {
       signInError.value = err instanceof AuthError ? err.message : authErrorText('UNKNOWN');
@@ -400,7 +400,7 @@ function SignedIn({ name }: { name: string }) {
     setBusy(true);
     try {
       await auth.signOut();
-      toast('Signed out of Cyberspace', BRIEF_TOAST_MS);
+      toast('Signed out of Cyberspace', 'brief');
     } finally {
       setBusy(false);
     }
