@@ -358,7 +358,7 @@ test('narrow phone (360px): search, artist page, Now Playing, settings', async (
   await shot(page, 'narrow-settings');
 });
 
-// Signal Radio, a station on air, at the narrowest widths the five tabs must fit (and the usual one).
+// Signal Radio, a station on air (the card on top; YM alone at 360), at the narrowest widths the five tabs must fit (and the usual one).
 for (const theme of THEMES) {
   for (const width of [320, 360, 412]) {
     test(`Signal Radio (${theme}, ${width}px)`, async ({ page }) => {
@@ -366,15 +366,24 @@ for (const theme of THEMES) {
       await page.getByTestId('tab-radio').click();
       await page.locator('[data-testid="station"][data-station="cold-wave"]').getByTestId('station-tune').click();
       await expect(page.getByTestId('mini-player')).toBeVisible();
+      await page.getByTestId('screen-radio').evaluate((el) => el.scrollTo(0, 0));
       await settle(page);
       await shot(page, `radio-${theme}-${width}`);
       if (width !== 360) return;
+      await page.getByTestId('radio-band-ym').click();
+      await page.getByTestId('screen-radio').evaluate((el) => el.scrollTo(0, 0));
+      await settle(page);
+      await shot(page, `radio-ym-${theme}`);
+      await page.getByTestId('radio-band-all').click();
       await page.locator('[data-testid="station"][data-station="cipher"]').getByTestId('station-info').click();
       await expect(page.getByTestId('confirm-sheet')).toBeVisible();
       await settle(page);
       await shot(page, `radio-info-${theme}`);
       await page.getByTestId('confirm-cancel').click();
       await openNowPlaying(page);
+      await page.locator('.np-hop').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await settle(page);
+      await shot(page, `radio-hop-${theme}`);
       await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await settle(page);
       await shot(page, `radio-now-playing-${theme}`);
