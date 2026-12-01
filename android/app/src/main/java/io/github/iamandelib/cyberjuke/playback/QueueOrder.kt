@@ -142,13 +142,38 @@ internal class NativeQueue<T>(
     /** The model's entries, in play order: the host's items. */
     val entries: List<MusicQueue.Entry<T>> get() = model.entries
 
-    /** A new list (S1), replacing the whole queue; with [shuffled] (a Shuffle button) shuffled from [start] (SH1). */
+    /**
+     * A new list (S1), replacing the whole queue; with [shuffled] (a Shuffle button) shuffled from [start] (SH1).
+     * Started on the song playing (it tapped in another list), that item stays in the player where it is
+     * ([reanchor]): no re-prepare, no gap, and [positionMs] isn't needed.
+     */
     fun setList(items: List<T>, start: Int, positionMs: Long = 0L, shuffled: Boolean = false) {
         quiet {
-            model.setQueue(items, start, shuffled)
-            setHost(positionMs)
+            val cur = host.currentIndex
+            val playing = if (cur >= 0 && !host.ended) host.itemAt(cur) else null
+            if (playing != null && items.getOrNull(start)?.let(idOf) == idOf(playing)) {
+                model.setQueue(items.toMutableList().also { it[start] = playing }, start, shuffled)
+                reanchor(cur)
+            } else {
+                model.setQueue(items, start, shuffled)
+                setHost(positionMs)
+            }
         }
         changed()
+    }
+
+    /**
+     * The host's playlist made the model's around the playing item at [cur], which the model has at its current
+     * index: the ranges after and before it replaced (Player.replaceMediaItems, never the playing item), then its tag.
+     */
+    private fun reanchor(cur: Int) {
+        val e = model.entries
+        val at = model.currentIndex
+        val after = e.drop(at + 1)
+        if (host.count > cur + 1 || after.isNotEmpty()) host.replaceRange(cur + 1, host.count, after.map { it.item }, after.map { it.kind })
+        val before = e.take(at)
+        if (cur > 0 || before.isNotEmpty()) host.replaceRange(0, cur, before.map { it.item }, before.map { it.kind })
+        if (host.kindAt(at) != e[at].kind) host.setKindAt(at, e[at].kind)
     }
 
     /**

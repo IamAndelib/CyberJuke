@@ -446,4 +446,53 @@ class QueueOpsTest {
         assertEquals("l", r.playing)
         r.assertInStep()
     }
+
+    /** Counts the player's transitions from now on (a re-prepare of the playing song is one). */
+    private fun Rig.countTransitions(): () -> Int {
+        val inner = player.listener!!
+        var n = 0
+        player.listener = object : QueueRulesTest.FakePlayer.Listener by inner {
+            override fun onTransition(auto: Boolean) {
+                n++
+                inner.onTransition(auto)
+            }
+        }
+        return { n }
+    }
+
+    @Test
+    fun aNewListStartedOnThePlayingSongKeepsThatItemPlayingWhereItIs() {
+        // The playing song tapped in another list (Player: the list starts from it, at its position): the same item plays on,
+        // no setItems (no re-prepare, no new position), the items around it replaced.
+        val r = rig(listOf("a", "b", "c", "d"), start = 2)
+        r.queue.addToQueue(listOf("x")) // a b c x d
+        val uid = r.player.uids[r.player.current]
+        val transitions = r.countTransitions()
+        r.setList(listOf("p", "q", "c", "s"), 2)
+        assertEquals("c", r.playing)
+        assertEquals(uid, r.player.uids[r.player.current])
+        assertEquals(0, transitions())
+        // The songs you queued stay next (D20).
+        assertEquals(listOf("p", "q", "c", "x", "s"), r.player.ids)
+        r.assertInStep("in place")
+        // Shuffled from it: the same.
+        r.setList(listOf("m", "c", "n", "o"), 1, shuffled = true)
+        assertEquals("c", r.playing)
+        assertEquals(0, r.player.current)
+        assertEquals(uid, r.player.uids[r.player.current])
+        assertEquals(0, transitions())
+        r.assertInStep("shuffled")
+    }
+
+    @Test
+    fun aNewListStartedOnAnotherSongReplacesThePlaylistAsBefore() {
+        val r = rig(listOf("a", "b", "c"), start = 1)
+        val uid = r.player.uids[r.player.current]
+        val transitions = r.countTransitions()
+        r.setList(listOf("p", "q"), 0)
+        assertEquals("p", r.playing)
+        assertNotEquals(uid, r.player.uids[r.player.current])
+        assertEquals(1, transitions())
+        r.assertInStep()
+    }
 }

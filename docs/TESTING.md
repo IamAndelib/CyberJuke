@@ -49,7 +49,7 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 - [ ] On a phone or network that showed "YouTube is limiting requests" before: play for a while with IPv4 on **Auto**. The banner should rarely show; if it does, playback **resumes by itself** when a short countdown (1 or 3 min) ends, also with the screen off (keep the app in the background to check). Unplug your headphones during the countdown: it then stays paused.
 - [ ] If the banner shows: tap **[Try now]**. It goes away; music resumes, or the banner comes back with a longer wait. Switching Wi-Fi ↔ mobile data also lifts it at once.
 - [ ] Settings shows a **Connection** line under IPv4 (IPv4 or IPv6, and the last limit, if any).
-- [ ] Tap a song on Home, let it play 30 seconds, then tap it in **Library → Recently played**: Recently played plays from it ("Playing from Recently played") and the song goes on from where it was, after at most a short pause, not from its start. Tap it there again: Now Playing opens (paused: it resumes).
+- [ ] Tap a song on Home, let it play 30 seconds, then tap it in **Library → Recently played**: Recently played plays from it ("Playing from Recently played") and the song goes on from where it was, without a pause, not from its start. Offline it opens Now Playing instead. Tap it there again: Now Playing opens (paused: it resumes).
 - [ ] Pause a track right after starting it: it stays paused once it has loaded.
 - [ ] Fling a long list and tap the search button (or a tab) while it is still moving: it opens on the first tap.
 
