@@ -412,6 +412,44 @@ test('a long title scrolls in the mini player and Now Playing; short ones and re
   expect(await mini.locator('.marquee').evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
 });
 
+test("a long title scrolls in a track menu's header, as in Now Playing; a short one stays still, and screen readers get it once", async ({ page }) => {
+  // A small phone: a long video title doesn't fit beside the cover.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await start(page);
+  const long = page.getByTestId('track-row').filter({ hasText: '(Official Video)' }).first();
+  await expect
+    .poll(async () => {
+      if (await long.count()) return true;
+      await scrollTo(page, 'screen-home', 1e6);
+      return false;
+    })
+    .toBe(true);
+  const title = (await long.getByTestId('track-title').textContent())!.trim();
+  const menu = page.getByTestId('track-menu');
+  const head = menu.locator('.sheet-head .row-title');
+  await long.getByTestId('track-more').click();
+  await expect(menu).toBeVisible();
+  await expect(head).toHaveText(title);
+  await expect(head.locator('.marquee')).toHaveClass(/\brun\b/);
+  // The loop's copy isn't in the DOM's text nor read by TalkBack, the menu is still "Track options", and the artist line doesn't move.
+  await expect(head.locator('.marquee-text')).toHaveText(title);
+  expect(await axCopies(page, '[data-testid="track-menu"] .sheet-head', title)).toBe(1);
+  await expect(menu).toHaveAccessibleName('Track options');
+  await expect(menu.locator('.sheet-head .row-artist .marquee')).toHaveCount(0);
+  await page.locator('.sheet-cancel button').click();
+  await expect(menu).toBeHidden();
+  // Closed, it stops.
+  await expect(menu.locator('.marquee.run')).toHaveCount(0);
+
+  // A title that fits holds still.
+  const titles = await page.getByTestId('track-title').allTextContents();
+  const i = titles.reduce((best, t, j) => (t.trim().length < titles[best].trim().length ? j : best), 0);
+  await page.getByTestId('track-more').nth(i).click();
+  await expect(head).toHaveText(titles[i].trim());
+  await nextFrame(page);
+  await expect(head.locator('.marquee')).not.toHaveClass(/\brun\b/);
+});
+
 /** Now Playing scrolled to the bottom of Up next, or back to the top. */
 const scrollNp = (page: Page, to: 'bottom' | 'top') => page.locator('.np-scroll').evaluate((el, end) => el.scrollTo(0, end === 'bottom' ? el.scrollHeight : 0), to);
 

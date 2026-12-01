@@ -991,7 +991,10 @@ export function TrackMenu() {
             <div class="sheet-head">
               <Art track={t} size="sm" />
               <div class="row-text">
-                <div class="row-title">{t.title}</div>
+                {/* A long title scrolls, as Now Playing's does, while the menu shows. */}
+                <div class="row-title">
+                  <Marquee text={t.title} active={open != null} />
+                </div>
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
