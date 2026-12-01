@@ -139,9 +139,12 @@ export function queueView(s: PlayerState, more: boolean): QueueView {
   return { runs, loading: s.filling && more && s.index >= s.queue.length - 1 };
 }
 
-/** Under Repeat all, the track the wrap plays: the queue's top (Up next shows the whole queue, its end too); else null. */
+/**
+ * Under Repeat all, the track the wrap plays: the queue's top, past a queued track playing there (after Shuffle
+ * on while it played), which leaves the queue once the next one plays (a queued track as in Spotify, D31); else null.
+ */
 export function wrapsToOf(s: Pick<PlayerState, 'repeat' | 'queue' | 'queueKinds'>): Track | null {
-  return s.repeat === 'all' ? (s.queue[0] ?? null) : null;
+  return s.repeat === 'all' ? (s.queue[s.queueKinds[0] === 'o' ? 1 : 0] ?? null) : null;
 }
 
 export interface PlayerState {

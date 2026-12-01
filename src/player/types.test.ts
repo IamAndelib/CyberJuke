@@ -114,5 +114,9 @@ describe('wrapsToOf (Repeat all\'s "Then from the top")', () => {
     expect(wrapsToOf(state('abc', 'lll', 'all'))?.id).toBe('a');
     expect(wrapsToOf(state('abc', 'lll', 'off'))).toBeNull();
   });
+
+  it('past a queued track playing at the top: it leaves the queue once the next one plays, so the wrap never reaches it', () => {
+    expect(wrapsToOf(state('qbc', 'oll', 'all'))?.id).toBe('b');
+  });
 });
 
