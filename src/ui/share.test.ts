@@ -6,8 +6,8 @@ describe('share', () => {
 
   it('shares the title, artist and the music.youtube.com link', () => {
     expect(sharePayload({ ytId: 'abcdefghijk', postUrl: post, title: 'Neon Rain', artist: 'Lumen' })).toEqual({
-      title: 'Neon Rain — Lumen',
-      text: 'Neon Rain — Lumen',
+      title: 'Neon Rain · Lumen',
+      text: 'Neon Rain · Lumen',
       url: 'https://music.youtube.com/watch?v=abcdefghijk',
     });
     expect(sharePayload({ ytId: 'abcdefghijk', postUrl: post, title: 'Untitled', artist: '' }).title).toBe('Untitled');

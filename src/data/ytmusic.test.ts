@@ -39,7 +39,7 @@ describe('musicItemToTrack', () => {
   it('cleans " - Topic", falls back for missing artist/title, and reads the id from the url', () => {
     const t = m.musicItemToTrack({ kind: 'song', title: ' ', subtitle: 'Band - Topic', url: 'https://music.youtube.com/watch?v=ABCDEFGHIJK' })!;
     expect(t.ytId).toBe('ABCDEFGHIJK');
-    expect(t.title).toBe('Untitled');
+    expect(t.title).toBe('Unknown track');
     expect(t.artist).toBe('Band');
     expect(m.musicItemToTrack(song('abcdefghijk', { subtitle: '' }), 'Fallback')!.artist).toBe('Fallback');
   });

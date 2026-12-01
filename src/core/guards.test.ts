@@ -248,7 +248,7 @@ describe('local music answers', () => {
       }),
     ).toEqual([
       { id: 'loc:0123456789abcdef', title: 'Night Shift', artist: 'The Low Hum', album: 'Basement Weather', albumArtist: 'Various', track: 4, disc: 2, year: 1990, durationMs: 201000, modified: 1700000000000, folder: 'f', cover: true },
-      { id: 'loc:fedcba9876543210', title: 'Untitled', artist: 'Unknown artist', album: '', albumArtist: '', track: 0, disc: 0, year: 0, durationMs: 0, modified: 0, folder: 'f', cover: false },
+      { id: 'loc:fedcba9876543210', title: 'Unknown track', artist: 'Unknown artist', album: '', albumArtist: '', track: 0, disc: 0, year: 0, durationMs: 0, modified: 0, folder: 'f', cover: false },
     ]);
   });
 });

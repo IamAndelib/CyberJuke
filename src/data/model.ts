@@ -99,7 +99,7 @@ export const REPO_URL = 'https://github.com/IamAndelib/CyberJuke';
 export const RELEASES_URL = `${REPO_URL}/releases`;
 
 /** What a track without a title or artist shows (artists.ts skips the placeholder). */
-export const UNTITLED = 'Untitled';
+export const UNTITLED = 'Unknown track';
 export const UNKNOWN_ARTIST = 'Unknown artist';
 
 const YT_HOSTS = new Set(['youtube.com', 'youtube-nocookie.com', 'youtu.be']);
