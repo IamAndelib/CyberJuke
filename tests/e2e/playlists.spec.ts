@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, openLibrary, openNowPlaying, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -263,6 +263,23 @@ test.describe('a playlist', () => {
 test.describe('Search in Library', () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, seeded([NIGHT, EMPTY]));
+  });
+
+  test('the playing song found there opens Now Playing: it neither restarts nor starts its list again', async ({ page }) => {
+    await page.goto('/');
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-list').getByTestId('track-play').nth(1).click();
+    await expect(page.getByTestId('mini-title')).toHaveText('Song 2');
+    const setQueues = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+    const before = await setQueues();
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    await page.getByTestId('search-input').fill('Song 2');
+    await page.waitForTimeout(550);
+    await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 2', { exact: true }).click();
+    await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+    expect(await setQueues()).toBe(before);
   });
 
   test('finds the songs in your playlists too', async ({ page }) => {

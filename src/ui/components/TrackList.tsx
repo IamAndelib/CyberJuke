@@ -77,11 +77,14 @@ export function Tracks({
 }) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey);
   const play = useRowPlayer(tracks, ctx, { queue, within, play: playTrack });
+  // A hit that plays its own way (Here on Library or Radio: the list it comes from) isn't from `ctx`'s list:
+  // the playing song keeps the old rule there (Now Playing), never re-listed or restarted.
+  const rowList = playTrack ? undefined : listKey(ctx);
   return (
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={listKey(ctx)} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={rowList} onPlay={play} />
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}
