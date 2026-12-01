@@ -105,7 +105,7 @@ export function movesOf(sec: UpNextSections, shuffled: boolean, it: UpItem): { k
 }
 
 /**
- * Moves `it` to `to`'s place (a drag, an arrow key, or ⋯'s Move up and Move down): it glows there and a
+ * Moves `it` to `to`'s place (a drag, an arrow key, or the handle's menu's Move up and Move down): it glows there and a
  * screen reader hears where. Focus goes to its `button` at its new place, if that row's button had it,
  * or after the menu (`button` 'main'), to the row.
  */
@@ -306,7 +306,7 @@ export function UpNext() {
                 onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind), haptic))}
                 onTouchMove={holdStill}
                 onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
-                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
+                onClick={() => openMenu(it.track, it, null, true)}
                 data-role="grip"
                 data-testid="upnext-drag"
               >

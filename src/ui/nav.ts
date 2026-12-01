@@ -99,13 +99,17 @@ export const menuRow = signal<UpItem | null>(null);
 /** The playlist page the open menu was opened on (a row held, or its ⋯), if any: it offers Remove from that playlist. */
 export const menuPlaylist = signal<string | null>(null);
 
+/** The open menu was opened by a tap on a row's drag handle (Up next's, or Edit tracks'): only then it offers Move up and Move down, for TalkBack, which can't drag. */
+export const menuFromGrip = signal(false);
+
 /**
  * Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯);
- * `playlist` when it was opened on that playlist's page.
+ * `playlist` when it was opened on that playlist's page; `fromGrip` when a tap on the row's drag handle opened it.
  */
-export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null): void {
+export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null, fromGrip = false): void {
   menuRow.value = row;
   menuPlaylist.value = playlist;
+  menuFromGrip.value = fromGrip;
   menuTrack.value = track;
 }
 /** Artist chooser (a track credits several artists), opened from Now Playing. */

@@ -28,7 +28,7 @@ import { block } from '../../stores/block';
 import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -948,12 +948,14 @@ export function TrackMenu() {
   // It removes the row held, else the first waiting copy.
   const waiting = playing ? undefined : sec.queued.find((u) => u.track.id === t?.id);
   const removable = row ?? waiting;
-  // A held row moves one place from here too (TalkBack: its handle's tap opens this menu), as a drag would.
-  const moves = row ? movesOf(sec, shuffleOn.value, row) : null;
+  // Opened by a tap on a row's drag handle (TalkBack, which can't drag), it moves the row one place, as a drag would;
+  // focus then goes back to the handle. Held or from ⋯, the handle is enough: no Move up or Move down.
+  const fromGrip = menuFromGrip.value;
+  const moves = row && fromGrip ? movesOf(sec, shuffleOn.value, row) : null;
   const up = moves?.items[moves.at - 1];
   const down = moves?.items[moves.at + 1];
   const move = (to: UpItem) => {
-    if (row && moves) moveRow(row, to, moves.kind, held?.fromGrip ? 'grip' : 'main');
+    if (row && moves) moveRow(row, to, moves.kind, 'grip');
     close();
   };
   // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu
@@ -974,8 +976,8 @@ export function TrackMenu() {
   };
   // Opened on one of your playlists' pages (a row held, or its ⋯): Remove from it, with Undo, as Edit tracks' ✕.
   const pl = menuPlaylist.value && t && playlistHas(menuPlaylist.value, t.id) ? playlistShown(menuPlaylist.value) : null;
-  // While its tracks are edited (the handle's tap opens this menu: TalkBack), Move up and Move down move it there.
-  const at = pl && playlistEditing.value === pl.id ? pl.tracks.findIndex((x) => x.id === t?.id) : -1;
+  // While its tracks are edited, a tap on the handle opens this menu (TalkBack): Move up and Move down move it there.
+  const at = pl && fromGrip && playlistEditing.value === pl.id ? pl.tracks.findIndex((x) => x.id === t?.id) : -1;
   const moveBy = (by: -1 | 1) => {
     if (pl && t) moveInPlaylist(pl.id, t.id, by);
     close();

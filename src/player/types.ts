@@ -41,8 +41,6 @@ export interface UpItem {
   index: number;
   /** The playing song, from Now Playing's ⋯: its menu offers neither Add to queue nor a Remove (D29). */
   playing?: boolean;
-  /** Its menu was opened from its drag handle: after Move up or Move down, focus goes back to the handle. */
-  fromGrip?: boolean;
 }
 
 /** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */

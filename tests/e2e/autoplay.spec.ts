@@ -1417,10 +1417,13 @@ test('held on any Up next row, a song offers a Remove too (from Up next, or from
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   // A suggestion in Up next (U3): Remove from Up next, with Add to queue still there (it moves it, QB2).
-  await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first());
+  await hold(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(1));
   await expect(menu.getByTestId('menu-remove-queue')).toHaveText('Remove from Up next');
   await expect(menu).not.toContainText('Play next');
   await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
+  // Held, no Move up or Move down: the handle drags it, and a tap on the handle offers them (TalkBack).
+  await expect(menu.getByTestId('menu-move-up')).toHaveCount(0);
+  await expect(menu.getByTestId('menu-move-down')).toHaveCount(0);
   await page.locator('.sheet-cancel button').click();
   await expect(menu).toBeHidden();
   // The added song's row, queued by you (QB1): Remove from queue, and Undo puts it back in the run (QB5).
