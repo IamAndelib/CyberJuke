@@ -1,5 +1,5 @@
-- A song you add to the queue that's already in Up next moves up instead of playing twice
+- A track you add to the queue that's already in Up next moves up instead of playing twice
 - Shuffle, Repeat and Autoplay work as in most music apps; stations and Shuffle keep going, and Autoplay off means off
-- Hold any song in Up next to remove it
+- Hold any track in Up next to remove it
 - Undo after deleting a playlist
 - Many smaller fixes
