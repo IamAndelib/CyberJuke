@@ -51,7 +51,7 @@
 - Up next's rows have a handle (≡) instead of ↑ ↓: drag it to move the song within its heading, and the title gets more room. A tap on the handle opens the song's menu, which now has **Move up** and **Move down** (for TalkBack too); from a keyboard, ↑ ↓ on the handle move it.
 - Now Playing's ⋯ for the song playing no longer offers **Add to queue**: it is playing already.
 - In Up next, the songs after one you tapped on Home or in Search are headed **Next: similar tracks**, which is what they are, instead of "Next from: Home · Latest". A list's still say "Next from: <list>", and a station's or Home's Shuffle's theirs.
-- When Up next says "Autoplay is off.", a **[Turn on]** beside it turns Settings → Autoplay back on, and suggestions or similar tracks load as usual.
+- When Up next says "Autoplay is off.", a **[Turn on]** beside it turns Settings → Autoplay back on, and suggestions or similar tracks load as usual. The line ends there, without the tip about Add to queue.
 - Up next's heading says **Repeat one** ("Up next · Repeat one") instead of "Repeat track", as the Repeat button and the notification do.
 - With Shuffle on, the songs under Queued by you keep their handle in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled songs show only ✕.
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the song's title in the player when none is left, where a double tap plays or pauses nothing by surprise.

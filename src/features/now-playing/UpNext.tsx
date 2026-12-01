@@ -367,7 +367,7 @@ export function UpNext() {
       {total === 0 && repeat !== 'all' && (
         <div class="dim small upnext-empty">
           {settings.value.autoplay ? (
-            'Nothing queued.'
+            'Nothing queued. ⋯ → Add to queue plays a track next.'
           ) : (
             <>
               Autoplay is off.{' '}
@@ -384,8 +384,7 @@ export function UpNext() {
                 [Turn on]
               </button>
             </>
-          )}{' '}
-          ⋯ → Add to queue plays a track next.
+          )}
         </div>
       )}
     </section>

@@ -585,7 +585,8 @@ test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) 
   await expect(page.getByTestId('np-title')).toHaveText(titles[7]);
   expect((await expectStable(() => queueState(page), 1500)).autoplay).toEqual([]);
   await expect(page.getByTestId('upnext-row')).toHaveCount(0);
-  await expect(page.getByTestId('up-next')).toContainText('Autoplay is off. [Turn on] ⋯ → Add to queue plays a track next.');
+  // Just that and [Turn on]: no hint about Add to queue after it.
+  await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveText('Autoplay is off. [Turn on]');
   expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(0);
   await expect(page.getByTestId('np-next')).toBeDisabled();
 });
