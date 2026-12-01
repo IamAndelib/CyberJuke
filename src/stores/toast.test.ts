@@ -43,8 +43,8 @@ describe('a held toast', () => {
     try {
       for (const t of toasts.peek()) dismissToast(t.id);
       const id = toast('Removed from Liked', 'long', { label: 'Undo', run: () => {} });
-      // 1 s of its 6 s left.
-      vi.advanceTimersByTime(5000);
+      // 1 s of its 4 s left.
+      vi.advanceTimersByTime(3000);
       holdToast(id);
       vi.advanceTimersByTime(10_000);
       expect(toasts.value.some((t) => t.id === id)).toBe(true);
@@ -65,28 +65,28 @@ describe('what an Undo holds back', () => {
     let done = 0;
     const action = () => ({ label: 'Undo', run: () => {}, done: () => done++ });
     toast('Removed Music', 'long', action());
-    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(4000);
     expect(done).toBe(1);
     toast('Removed Music', 'long', action());
     toast('Something else');
     expect(done).toBe(2);
     toast('Removed Music', 'long', { ...action(), membersOnly: true });
     dropToastActions((a) => a.membersOnly === true);
-    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(4000);
     expect(done).toBe(3);
     runToastAction(toast('Removed Music', 'long', action()));
-    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(4000);
     expect(done).toBe(3);
     vi.useRealTimers();
   });
 });
 
 describe('how long a toast stays', () => {
-  it('one with a button stays 6 s, long enough to scroll and check before Undo; a plain one 3.2 s', () => {
+  it('one with a button stays 4 s, long enough to scroll and check before Undo; a plain one 3.2 s', () => {
     vi.useFakeTimers();
     try {
       toast('Removed from Liked', undefined, { label: 'Undo', run: () => {} });
-      vi.advanceTimersByTime(5900);
+      vi.advanceTimersByTime(3900);
       expect(toasts.peek()).toHaveLength(1);
       vi.advanceTimersByTime(200);
       expect(toasts.peek()).toHaveLength(0);
@@ -100,10 +100,10 @@ describe('how long a toast stays', () => {
     }
   });
 
-  it('takes a length by name: brief 1.8 s, long 6 s, wait (dismissed when done) 30 s at most', () => {
+  it('takes a length by name: brief 1.8 s, long 4 s, wait (dismissed when done) 30 s at most', () => {
     vi.useFakeTimers();
     try {
-      for (const [length, ms] of [['brief', 1800], ['long', 6000], ['wait', 30_000]] as const) {
+      for (const [length, ms] of [['brief', 1800], ['long', 4000], ['wait', 30_000]] as const) {
         toast('Signed out of Cyberspace', length);
         vi.advanceTimersByTime(ms - 100);
         expect(toasts.peek(), length).toHaveLength(1);

@@ -66,7 +66,7 @@
 - Section headings start with "//", like Up next's labels ("// ALBUMS", "// ACCOUNT"), instead of ">".
 - **Settings → Network → IPv4** explains itself plainly: "If tracks often fail to play, try Always."
 - Signed out, **Settings → Account** shows one button, **Sign in to Cyberspace (optional)**, instead of the whole form; it opens the email and password fields in place.
-- A message with a button, such as **Undo** or **Settings**, stays while you scroll or tap elsewhere, and a little longer (6 seconds), so you can look for what changed and still undo it. It goes when its time is up, when another message comes, or when you use its button. Messages without a button still go as soon as you touch the screen.
+- A message with a button, such as **Undo** or **Settings**, stays its 4 seconds while you scroll or tap elsewhere, so you can look for what changed and still undo it. It goes when its time is up, when another message comes, or when you use its button. Messages without a button still go as soon as you touch the screen.
 - When your Cyberspace login expires, **Settings → Account** says so ("Your Cyberspace login expired. Sign in again to see members-only tracks.") until you sign in again or tap **[Dismiss]**, also after the app restarts, so it isn't missed with the message.
 - Home's **Most saved** is now **Top picks**, and what plays from it says "Playing from Home · Top picks".
 - In **Settings → Storage**, the Recent songs cache is now the **Audio cache**, and the setting that saves liked tracks on any network is **Save liked tracks on mobile data**.

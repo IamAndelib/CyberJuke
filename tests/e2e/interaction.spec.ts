@@ -318,7 +318,7 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
   const toast = page.getByTestId('toast');
   const np = await box(page.getByTestId('now-playing'));
 
-  // An Undo message (6 s).
+  // An Undo message (4 s).
   const removed = async () => {
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
