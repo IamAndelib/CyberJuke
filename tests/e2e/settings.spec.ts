@@ -517,7 +517,10 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
   const before = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el, '::before').content);
   await page.getByTestId('tab-library').click();
   await expect(page.locator('.section-title').first()).toBeVisible();
-  expect(await before('.section-title')).toBe('"// "');
+  // Shown, but with empty alt text: a screen reader says "Playlists", not "slash slash Playlists".
+  expect(await before('.section-title')).toBe('"// " / ""');
+  await expect(page.locator('.section-title').first()).toHaveAccessibleName('Playlists');
   await openSettings(page);
-  expect(await before('.card-title')).toBe('"// "');
+  expect(await before('.card-title')).toBe('"// " / ""');
+  await expect(page.locator('.card-title').first()).toHaveAccessibleName('Account');
 });
