@@ -400,7 +400,7 @@ test('Clear history asks first, away from Play; Undo brings the plays back (M3, 
   // Clear has gone with the plays: focus stays on the page, not lost to the document.
   await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[data-testid="screen-recent"]'))).toBe(true);
   const toast = page.getByTestId('toast').last();
-  await expect(toast).toContainText('Listening history cleared');
+  await expect(toast).toContainText('Recently played cleared');
   await toast.getByTestId('toast-action').click();
   await expect(page.getByTestId('recent-list').getByTestId('track-row')).toHaveCount(2);
 });

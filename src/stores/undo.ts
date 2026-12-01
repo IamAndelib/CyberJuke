@@ -68,11 +68,11 @@ const ARTIST = { is: isFavoriteArtist, add: toggleFavoriteArtist, remove: remove
 export const toggleFavoriteGenreWithUndo = (name: string): boolean => toggleFavoriteWithUndo(name, GENRE);
 export const toggleFavoriteArtistWithUndo = (name: string): boolean => toggleFavoriteWithUndo(name, ARTIST);
 
-/** Clear listening history, with Undo. */
+/** Clear Recently played, with Undo. */
 export function clearHistoryWithUndo(): void {
   const old = clearRecent();
   if (!old.length) return;
-  toast('Listening history cleared', undefined, {
+  toast('Recently played cleared', undefined, {
     label: UNDO,
     run: () => restoreHistory(old),
     ...(old.some((e) => e.track.membersOnly) && { membersOnly: true }),

@@ -146,7 +146,7 @@ test.describe('folders', () => {
 test.describe('a folder with no music', () => {
   test.use({ localOptions: { folders: [musicFolder(0)] } });
 
-  test('[Folders] opens Settings, and its Back, or Android back, comes back to Local', async ({ page }) => {
+  test('[Local music settings] opens Settings, and its Back, or Android back, comes back to Local', async ({ page }) => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');

@@ -174,7 +174,7 @@ test.describe('a playlist', () => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
     const menu = page.getByTestId('pl-menu');
-    await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/, /Edit tracks$/, /Rename$/, /Delete playlist$/]);
+    await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/, /Edit tracks$/, /Rename playlist$/, /Delete playlist$/]);
     await page.getByTestId('list-add-queue').click();
     await expect(page.getByTestId('toast')).toHaveText('Added 3 tracks to queue');
     await expect.poll(async () => (await queue(page)).queued.map((t) => t.title)).toEqual(['Song 1', 'Song 2', 'Song 3']);

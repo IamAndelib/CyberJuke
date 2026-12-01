@@ -71,7 +71,7 @@ test('history saved by older versions moves into a file once, grouped by day; ne
   await openLibrary(page, 'recent');
   const labels = page.getByTestId('history-day-label');
   await expect(labels).toHaveCount(3);
-  const texts = (await labels.allTextContents()).map((t) => t.replace(/\d+$/, '').trim());
+  const texts = (await labels.allTextContents()).map((t) => t.replace(/\d+ tracks?$/, '').trim());
   expect(texts[0]).toMatch(/^today$/i);
   expect(texts[1]).toMatch(/^yesterday$/i);
   expect(texts[2]).toMatch(/^(mon|tue|wed|thu|fri|sat|sun) \d{1,2} [a-z]{3}/i);
