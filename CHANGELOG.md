@@ -70,6 +70,7 @@
 - Search's Global mode says **Search Global** ("Search Global for “…” →").
 - The words are more consistent throughout: "this phone", "Recently played", "Favourites", counts with their unit (a day in Recently played says "2 tracks"), versions with a "v" ("CyberJuke v1.6.0 is available."), titles in curly quotes in messages, a station's info sheet that ends with **[Close]**, and a list that couldn't load says what didn't instead of the server's own message.
 - With TalkBack, every sort and order choice (Home's Latest | Top picks, Genres' and Artists' Popular | A–Z, Liked's and Local's Newest | A–Z) is read as a radio button in a group ("A–Z, radio button, 2 of 2") rather than as a tab.
+- One label for each way a list shows more: an artist page's Jukebox tracks grow in place with **[Show 20 more]** (how many more appear) instead of "[Show all 25]"; **[Show all]** opens a page of its own (an artist's albums, singles…), and **Load more** fetches the next page (Top tracks, Global lists).
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

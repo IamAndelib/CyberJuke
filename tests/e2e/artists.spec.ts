@@ -391,14 +391,14 @@ test('★ on an artist page: adds the artist to Favourites, and unstarring remov
   await expect(page.getByTestId('fav-artists')).toHaveCount(0);
 });
 
-test("an artist page shows the Jukebox's 5 newest first, and all of them a tap away", async ({ page }) => {
+test("an artist page shows the Jukebox's 5 newest first, and the rest a tap away: [Show N more], as the list grows in place", async ({ page }) => {
   await openFirstArtist(page);
   const jukebox = page.getByTestId('artist-jukebox');
   const n = Number((await jukebox.locator('.section-head .dim').textContent())!.split(' ')[0]);
   expect(n).toBeGreaterThan(5);
   await expect(jukebox.getByTestId('track-row')).toHaveCount(5);
   const all = jukebox.getByTestId('artist-jukebox-all');
-  await expect(all).toHaveText(`[Show all ${n}]`);
+  await expect(all).toHaveText(`[Show ${n - 5} more]`);
   await all.focus();
   await page.keyboard.press('Enter');
   await expect(jukebox.getByTestId('track-row')).toHaveCount(n);
