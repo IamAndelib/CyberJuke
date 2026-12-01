@@ -963,7 +963,7 @@ test("a quick drag on Up next's handle, moved before it is held 300 ms, moves no
   const before = await ids();
   const h = (await list.first().boundingBox())!.height;
   // A flick down two and a half rows, with no hold first.
-  await dragHandle(list.nth(1), 2.4 * h, 0);
+  await dragHandle(list.nth(1), 2.4 * h, false);
   await expectStable(ids, 600);
   expect(await ids()).toEqual(before);
   expect((await queueState(page)).list.slice(0, 4).map((x) => x.id)).toEqual(before.slice(0, 4));
@@ -1059,7 +1059,7 @@ test("held (a finger's slight tremble included), Up next's handle drags its row 
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
   // A real finger is never quite still: a 3px tremble at once, well within the hold's 8px.
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(3) });
-  await page.waitForTimeout(HELD_MS);
+  await expect(page.locator('.row.dragging')).toHaveCount(1);
   for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(3 + (2.4 * h * i) / 12) });
   // Mid-drag, the list stays where it was under the finger.
   expect(await scrollTop()).toBe(top0);
@@ -1121,7 +1121,7 @@ async function holdHandle(page: Page, row: Locator, y1: number) {
   const y0 = b.y + b.height / 2;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
-  await page.waitForTimeout(HELD_MS);
+  await expect(page.locator('.row.dragging')).toHaveCount(1);
   for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * i) / 10, id: 1 }] });
   return cdp;
 }

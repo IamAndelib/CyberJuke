@@ -345,9 +345,9 @@ export const HELD_MS = HOLD_MS + 100;
 
 /**
  * Drags an Up next row's handle `dy` px with a finger, from the middle of the view, where the list
- * doesn't scroll along: held still `holdMs` first (enough to pick the row up), then moved in steps and lifted.
+ * doesn't scroll along: `held` still until the row is picked up, else moved at once; moved in steps and lifted.
  */
-export async function dragHandle(row: Locator, dy: number, holdMs = HELD_MS): Promise<void> {
+export async function dragHandle(row: Locator, dy: number, held = true): Promise<void> {
   const page = row.page();
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const b = (await row.getByTestId('upnext-drag').boundingBox())!;
@@ -355,7 +355,7 @@ export async function dragHandle(row: Locator, dy: number, holdMs = HELD_MS): Pr
   const y0 = b.y + b.height / 2;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
-  if (holdMs) await page.waitForTimeout(holdMs);
+  if (held) await expect(page.locator('.row.dragging')).toHaveCount(1);
   for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (dy * i) / 12, id: 1 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
