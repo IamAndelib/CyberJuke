@@ -75,6 +75,19 @@ describe('WebPlayer', () => {
     expect(ids(p)).toEqual(['a', 'x']);
   });
 
+  it("D28: Undo after Autoplay off on a song's radio brings no similar song back; a song you queued comes back", async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a')], 0, { label: 'Search', mode: 'song' });
+    await p.addAutoplay([tr('s1'), tr('s2')], 'a');
+    await p.addToQueue([tr('x')]);
+    const queued = await p.remove(1); // x
+    const similar = await p.remove(1); // s1
+    await p.setAutoplay(false);
+    await p.restore(similar);
+    await p.restore(queued);
+    expect(ids(p)).toEqual(['a', 'x']);
+  });
+
   it('Q3: with nothing playing, Add to queue starts a new list: unshuffled, a list, autoplay following its first song', async () => {
     const p = new WebPlayer();
     await p.playList([tr('a'), tr('b')], 0, { label: 'Home · Latest', mode: 'radio' }, { shuffle: true });

@@ -263,12 +263,13 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /**
      * J2, QB5. MusicQueue.restore: back at its places, a queued song among the queued ones, and the same song current
      * if nothing moved on, with the queued song it made current queued again.
-     * False for an unknown token, and for an autoplay song under repeat all or without [autoplay]
-     * (the Autoplay setting off), which would remove it again.
+     * False for an unknown token, for an autoplay song under repeat all or without [autoplay]
+     * (the Autoplay setting off), which would remove it again, and for a list song without [list] (a
+     * song's radio's similar song with Autoplay off, D28).
      */
-    fun restore(token: Long, autoplay: Boolean = true): Boolean {
+    fun restore(token: Long, autoplay: Boolean = true, list: Boolean = true): Boolean {
         val r = removals.remove(token) ?: return false
-        if (r.kind == Kind.AUTO && (!autoplay || repeatAll)) return false
+        if ((r.kind == Kind.AUTO && (!autoplay || repeatAll)) || (r.kind == Kind.LIST && !list)) return false
         val e = entry(r.item, r.kind)
         val before = currentIndex
         val cur = current

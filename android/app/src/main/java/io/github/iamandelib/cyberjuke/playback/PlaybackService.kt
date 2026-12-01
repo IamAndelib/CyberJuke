@@ -1945,8 +1945,10 @@ class PlaybackService : MediaSessionService() {
                     }
                     QueueCommands.ACTION_RESTORE -> {
                         // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.
+                        // Nor does a song's radio's similar song with Autoplay off (D28).
                         val autoplay = autoplayEnabled && !endless
-                        if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay)) Log.i(TAG, "restore: nothing to put back")
+                        val list = autoplayEnabled || context?.second != "song"
+                        if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay, list)) Log.i(TAG, "restore: nothing to put back")
                     }
                 }
             } catch (e: TooLargeException) {

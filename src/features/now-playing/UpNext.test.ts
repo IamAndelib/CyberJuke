@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { UpItem } from '../../player';
+import type { Signal } from '@preact/signals';
+import type { PlayContext, UpItem } from '../../player';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ value: null }), set: async () => {}, remove: async () => {} } }));
 
@@ -20,6 +21,7 @@ const { removeWithUndo } = await import('./UpNext');
 const { toasts } = await import('../../stores/toast');
 const { glow } = await import('../../stores/glow');
 const { updateSettings } = await import('../../stores/library');
+const playContext = (await import('../../player')).playContext as unknown as Signal<PlayContext | null>;
 
 describe('removeWithUndo', () => {
   it('a ✕ that removed nothing: Undo restores nothing and nothing glows', async () => {
@@ -35,6 +37,18 @@ describe('removeWithUndo', () => {
   it('✕ on a suggestion, then Autoplay off: the Undo goes, as the queue would not put it back', async () => {
     fake.remove.mockResolvedValueOnce(8);
     removeWithUndo({ track: { id: 'c' }, index: 2 } as unknown as UpItem);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(toasts.peek()[0]?.action?.label).toBe('Undo');
+    updateSettings({ autoplay: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(toasts.peek()[0]?.action).toBeUndefined();
+  });
+
+  it("✕ on a song's radio's similar song, then Autoplay off: the Undo goes too, as the queue would not put it back (D28)", async () => {
+    updateSettings({ autoplay: true });
+    playContext.value = { label: 'Search', mode: 'song' };
+    fake.remove.mockResolvedValueOnce(9);
+    removeWithUndo({ track: { id: 'b' }, index: 1 } as unknown as UpItem);
     await new Promise((r) => setTimeout(r, 0));
     expect(toasts.peek()[0]?.action?.label).toBe('Undo');
     updateSettings({ autoplay: false });

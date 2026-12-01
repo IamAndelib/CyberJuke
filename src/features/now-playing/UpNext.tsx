@@ -165,11 +165,13 @@ const upTo = (n: number) => (n >= UP_NEXT_MAX ? `${UP_NEXT_MAX}+` : n);
  */
 export function removeWithUndo(it: UpItem): void {
   const s = player.state.peek();
-  // A suggestion comes back only while Autoplay is on and repeat all off (MusicQueue.restore): else the Undo goes.
+  // A suggestion, or a song's radio's similar song (D28), comes back only while Autoplay is on (and for a
+  // suggestion, repeat all off: MusicQueue.restore): else the Undo goes.
   const auto = s.upNext.some((u) => u.index === it.index && u.auto);
   // A row the queue has moved on from (its track at another place now) stays.
   if (s.queue[it.index]?.id !== it.track.id) return;
   const queued = s.upNext.some((u) => u.index === it.index && u.queued);
+  const similar = !queued && !auto && playContext.peek()?.mode === 'song';
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
   toast(queued ? 'Removed from queue' : 'Removed from Up next', undefined, {
@@ -185,7 +187,8 @@ export function removeWithUndo(it: UpItem): void {
     stale: () =>
       playContext.value !== ctx0 ||
       currentId.value !== s.current?.id ||
-      (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')),
+      (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')) ||
+      (similar && !settings.value.autoplay),
     ...(it.track.membersOnly && { membersOnly: true }),
   });
 }

@@ -495,7 +495,8 @@ export class WebPlayer implements Player {
 
   async restore(removal: number): Promise<void> {
     // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.
-    await this.edit(() => this.q.restore(removal, this.autoplayOn && !endless(this.context)));
+    // Nor does a song's radio's similar song with Autoplay off (D28).
+    await this.edit(() => this.q.restore(removal, this.autoplayOn && !endless(this.context), this.autoplayOn || this.context?.mode !== 'song'));
   }
 
   async addAutoplay(tracks: Track[], seedId: string): Promise<void> {

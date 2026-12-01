@@ -325,14 +325,15 @@ export class MusicQueue<T extends { id: string }> {
   /**
    * J2, QB5. MusicQueue.restore: back at its places, a queued song among the queued ones, and the same song current
    * if nothing moved on, with the queued song it made current queued again. False
-   * for an unknown token, and for an autoplay song under repeat all or without `autoplay` (the
-   * Autoplay setting off), which would remove it again.
+   * for an unknown token, for an autoplay song under repeat all or without `autoplay` (the
+   * Autoplay setting off), which would remove it again, and for a list song without `list` (a song's radio's
+   * similar song with Autoplay off, D28).
    */
-  restore(token: number, autoplay = true): boolean {
+  restore(token: number, autoplay = true, list = true): boolean {
     const r = this.removals.get(token);
     if (!r) return false;
     this.removals.delete(token);
-    if (r.kind === 'auto' && (!autoplay || this.rep === 'all')) return false;
+    if ((r.kind === 'auto' && (!autoplay || this.rep === 'all')) || (r.kind === 'list' && !list)) return false;
     const e = this.entry(r.item, r.kind);
     const before = this.i;
     const current = this.entries[before];

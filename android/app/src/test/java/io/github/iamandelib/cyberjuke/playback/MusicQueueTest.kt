@@ -68,6 +68,18 @@ class MusicQueueTest {
     }
 
     @Test
+    fun aSongsRadiosSimilarSongRemovedDoesNotComeBackAfterAutoplayOff() {
+        // D28: Autoplay off on a song's radio dropped its similar songs; an Undo would bring one back.
+        val q = queue()
+        q.setQueue(range(1, "a"), 0)
+        q.addBatch(range(3, "s"), auto = false)
+        val token = q.removeAt(2) // s1
+        q.dropUpcomingList()
+        assertFalse(q.restore(token, list = false))
+        assertEquals(listOf("a0"), ids(q))
+    }
+
+    @Test
     fun undoAfterAutoplayOffTookSuggestionsBeforeItStillPutsTheSongBackBeforeTheOneThatFollowedIt() {
         val q = queue()
         q.setQueue(range(2, "l") + range(3, "q"), 0)

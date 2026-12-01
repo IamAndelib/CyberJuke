@@ -80,6 +80,16 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toEqual(['l0', 'l1', 'l2']);
   });
 
+  it("D28: a song's radio's similar song removed doesn't come back by Undo after Autoplay off (restore without list)", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('a')], 0);
+    q.addBatch(range(3, 's'), false);
+    const token = q.remove(2); // s1
+    q.dropList();
+    expect(q.restore(token, true, false)).toBe(false);
+    expect(ids(q)).toEqual(['a']);
+  });
+
   it('takes no autoplay batch under repeat all, but still appends list songs', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);
