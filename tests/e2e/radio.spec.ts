@@ -187,7 +187,7 @@ test('a tagline shows whole, on up to two lines', async ({ page }) => {
   expect(await lineCount(tagline)).toBeLessThanOrEqual(2);
 });
 
-test("Now Playing's station card shows its station's band", async ({ page }) => {
+test('Now Playing\'s "On Signal Radio" switches a hidden band\'s filter to its station, and it stays', async ({ page }) => {
   await start(page);
   await openRadio(page);
   await tune(page, 'cipher');
