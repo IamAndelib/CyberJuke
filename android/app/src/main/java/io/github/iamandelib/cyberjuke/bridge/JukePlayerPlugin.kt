@@ -95,8 +95,9 @@ import kotlin.math.roundToInt
  *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
  *   current track is loaded past the position; 0 for a restored session not loaded yet).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
- *   sees at `index` / `from`); if the item there has another id the call rejects with code
- *   STALE_INDEX and nothing changes. Checked in the service, on the player itself.
+ *   sees at `index` / `from`); if the item there has another id, or there is none (past the
+ *   end), the call rejects with code STALE_INDEX and nothing changes. Checked in the service, on
+ *   the player itself, whose count the MediaController's may lag.
  * - removeItem resolves { removal }, an Undo token; restore({ removal }) puts the song back
  *   (J2, [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore]).
  * - removeIds({ ids, autoOnly? }) (K5): removes every item with one of these ids (with autoOnly,
@@ -616,22 +617,18 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c -> sendCommand(call, c, QueueCommands.ADD_TO_QUEUE, args) }
     }
 
-    /** `removeItem({ index, expectId? })` -> `{ removal }`: done in the service, which checks `expectId` (K2). */
+    /** `removeItem({ index, expectId? })` -> `{ removal }`: done in the service, which checks `index` and `expectId` (K2). */
     @PluginMethod
     fun removeItem(call: PluginCall) {
         val index = call.intArg("index") ?: return call.reject("index is required")
         val expectId = stringArg(call, call.getString("expectId"), "expectId") ?: return
+        val args = Bundle().apply {
+            putInt(QueueCommands.ARG_INDEX, index)
+            putExpect(expectId)
+        }
         withController(call) { c ->
-            if (index !in 0 until c.mediaItemCount) {
-                rejectOutOfRange(call, expectId, "index out of range: $index")
-            } else {
-                val args = Bundle().apply {
-                    putInt(QueueCommands.ARG_INDEX, index)
-                    putExpect(expectId)
-                }
-                sendCommand(call, c, QueueCommands.REMOVE, args) { _, result ->
-                    call.resolve(JSObject().apply { put("removal", result.extras.getLong(QueueCommands.ARG_REMOVAL, 0L)) })
-                }
+            sendCommand(call, c, QueueCommands.REMOVE, args) { _, result ->
+                call.resolve(JSObject().apply { put("removal", result.extras.getLong(QueueCommands.ARG_REMOVAL, 0L)) })
             }
         }
     }
@@ -642,19 +639,12 @@ class JukePlayerPlugin : Plugin() {
         val from = call.intArg("from") ?: return call.reject("from is required")
         val to = call.intArg("to") ?: return call.reject("to is required")
         val expectId = stringArg(call, call.getString("expectId"), "expectId") ?: return
-        withController(call) { c ->
-            val n = c.mediaItemCount
-            if (from !in 0 until n || to !in 0 until n) {
-                rejectOutOfRange(call, expectId, "index out of range: from=$from to=$to count=$n")
-            } else {
-                val args = Bundle().apply {
-                    putInt(QueueCommands.ARG_FROM, from)
-                    putInt(QueueCommands.ARG_TO, to)
-                    putExpect(expectId)
-                }
-                sendCommand(call, c, QueueCommands.MOVE, args)
-            }
+        val args = Bundle().apply {
+            putInt(QueueCommands.ARG_FROM, from)
+            putInt(QueueCommands.ARG_TO, to)
+            putExpect(expectId)
         }
+        withController(call) { c -> sendCommand(call, c, QueueCommands.MOVE, args) }
     }
 
     /**
@@ -764,24 +754,20 @@ class JukePlayerPlugin : Plugin() {
         }
     }
 
-    /** `skipToIndex({ index, expectId? })`; the service checks `expectId` (K2). */
+    /** `skipToIndex({ index, expectId? })`; the service checks `index` and `expectId` (K2). */
     @PluginMethod
     fun skipToIndex(call: PluginCall) {
         val index = call.intArg("index") ?: return call.reject("index is required")
         val expectId = stringArg(call, call.getString("expectId"), "expectId") ?: return
+        // In the service (J1): a tapped suggestion moves up to play next; a tapped list row makes the songs before it played.
+        val args = Bundle().apply {
+            putInt(QueueCommands.ARG_INDEX, index)
+            putExpect(expectId)
+        }
         withController(call) { c ->
-            if (index !in 0 until c.mediaItemCount) {
-                rejectOutOfRange(call, expectId, "index out of range: $index")
-            } else {
-                // In the service (J1): a tapped suggestion moves up to play next; a tapped list row makes the songs before it played.
-                val args = Bundle().apply {
-                    putInt(QueueCommands.ARG_INDEX, index)
-                    putExpect(expectId)
-                }
-                sendCommand(call, c, QueueCommands.SKIP_TO, args) { mc, _ ->
-                    if (mc.playbackState == Player.STATE_IDLE && !blocked(mc)) mc.prepare()
-                    call.resolve()
-                }
+            sendCommand(call, c, QueueCommands.SKIP_TO, args) { mc, _ ->
+                if (mc.playbackState == Player.STATE_IDLE && !blocked(mc)) mc.prepare()
+                call.resolve()
             }
         }
     }
@@ -1270,14 +1256,6 @@ class JukePlayerPlugin : Plugin() {
     } catch (e: TooLargeException) {
         call.reject(e.message, QueueCommands.TOO_LARGE)
         null
-    }
-
-    /**
-     * An index past the end: with an `expectId` the caller's list is just stale (the service
-     * trimmed or removed items meanwhile), so STALE_INDEX lets it resync quietly (K2).
-     */
-    private fun rejectOutOfRange(call: PluginCall, expectId: String, message: String) {
-        if (expectId.isNotEmpty()) call.reject(message, QueueCommands.STALE_INDEX) else call.reject(message)
     }
 
     private fun Bundle.putExpect(expectId: String) {
