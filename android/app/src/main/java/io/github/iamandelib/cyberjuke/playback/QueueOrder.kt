@@ -405,11 +405,15 @@ internal class NativeQueue<T>(
         }
         val items = List(stayed.size) { host.itemAt(it) }
         val at = order.indexOf(cur)
-        fun put(from: Int, to: Int, part: List<Int>) {
-            if (part != (from until to).toList()) host.replaceRange(from, to, part.map(items::get), part.map { stayed[it].kind })
+        /** The host's range from [from] holding [held] (indices into [stayed]) becomes [part]. */
+        fun put(from: Int, held: List<Int>, part: List<Int>) {
+            if (part != held) host.replaceRange(from, from + held.size, part.map(items::get), part.map { stayed[it].kind })
         }
-        // After the playing item first: the indices before it stay as they are.
-        put(cur + 1, stayed.size, order.drop(at + 1))
-        put(0, cur, order.take(at))
+        // Before the playing item first, so the playing item is already at its new index ([at]) with at least itself
+        // after it: every timeline between the two holds that index. A change made inside a player callback (Shuffle
+        // is one) reaches the MediaSession only after both, paired with the final index, and an index past a
+        // timeline's end crashes it (PlayerInfo.Builder.build).
+        put(0, (0 until cur).toList(), order.take(at))
+        put(at + 1, (cur + 1 until stayed.size).toList(), order.drop(at + 1))
     }
 }
