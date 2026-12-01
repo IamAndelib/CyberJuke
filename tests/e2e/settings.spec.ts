@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { cssVar, opened, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
+import { cssVar, opened, openNowPlaying, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
 
 /** Settings: themes, NSFW, the new-tracks interval, the IPv4 setting and the card order. */
 
@@ -523,4 +523,10 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
   await openSettings(page);
   expect(await before('.card-title')).toBe('"// " / ""');
   await expect(page.locator('.card-title').first()).toHaveAccessibleName('Account');
+  // Up next's labels the same way.
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.locator('.upnext-label').first()).toBeVisible();
+  expect(await before('.upnext-label')).toBe('"// " / ""');
 });
