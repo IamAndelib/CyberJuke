@@ -499,7 +499,8 @@ test('a focused switch segment shows its ring inside, where the frame does not c
   expect(await seg.evaluate((el) => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineOffset) < 0)).toBe(true);
   // The field's border is the dim text colour (readable), not the faint border colour.
   await page.getByTestId('signin-open').click();
-  // Unfocused (the form opens with focus in the email field).
+  // Unfocused: the form opens with focus in the email field, once it has, take it away.
+  await expect(page.getByTestId('signin-email')).toBeFocused();
   await page.getByTestId('signin-email').blur();
   const [border, dim] = await page.locator('.field-input').first().evaluate((el) => {
     const probe = document.createElement('span');
