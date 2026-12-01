@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
 
-const { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, restoreRecentSearches, setSearchesStorage } = await import('./searches');
+const { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearch, restoreRecentSearches, setSearchesStorage } = await import('./searches');
 
 function memKV(init: Record<string, string> = {}) {
   const data = new Map(Object.entries(init));
@@ -44,5 +44,19 @@ describe('recent searches', () => {
     addRecentSearch('a new');
     restoreRecentSearches(old);
     expect(recentSearches.value).toEqual(['a new', 'b one', 'c two']);
+  });
+
+  it('one removed comes back at its place with restore, and is saved', async () => {
+    const kv = memKV({ recentSearches: JSON.stringify(['a one', 'b two', 'c three']) });
+    setSearchesStorage(kv);
+    await loadRecentSearches();
+    const at = removeRecentSearch('b two');
+    expect(at).toBe(1);
+    expect(recentSearches.value).toEqual(['a one', 'c three']);
+    expect(removeRecentSearch('nothing')).toBe(-1);
+    restoreRecentSearch('b two', at);
+    expect(recentSearches.value).toEqual(['a one', 'b two', 'c three']);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(JSON.parse(kv.data.get('recentSearches')!)).toEqual(['a one', 'b two', 'c three']);
   });
 });

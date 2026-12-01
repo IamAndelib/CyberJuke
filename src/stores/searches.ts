@@ -62,10 +62,20 @@ export function addRecentSearch(q: string): void {
   save();
 }
 
-export function removeRecentSearch(q: string): void {
-  const next = recentSearches.value.filter((x) => x !== q);
-  if (next.length === recentSearches.value.length) return;
-  recentSearches.value = next;
+/** Forgets one search; returns where it was, for Undo (restoreRecentSearch), or -1 when it wasn't there. */
+export function removeRecentSearch(q: string): number {
+  const at = recentSearches.value.indexOf(q);
+  if (at < 0) return at;
+  recentSearches.value = recentSearches.value.filter((x) => x !== q);
+  save();
+  return at;
+}
+
+/** Undo of a removal: the search goes back at its place [at]. */
+export function restoreRecentSearch(q: string, at: number): void {
+  const next = [...recentSearches.value];
+  next.splice(at, 0, q);
+  recentSearches.value = clean(next);
   save();
 }
 

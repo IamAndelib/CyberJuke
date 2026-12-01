@@ -73,6 +73,7 @@
 - One label for each way a list shows more: an artist page's Jukebox tracks grow in place with **[Show 20 more]** (how many more appear) instead of "[Show all 25]"; **[Show all]** opens a page of its own (an artist's albums, singles…), and **Load more** fetches the next page (Top tracks, Global lists).
 - Adding to a playlist ("Added to Night drive", also "Added 10 of 40…" when it fills up) no longer offers **Undo**, as adding to Liked, the queue or Favourites never did: **Undo** is for what you take away. To take a track out again, use the playlist's **Edit tracks**.
 - A playlist you make from **Add to playlist → New playlist** (a track's ⋯, an album's ⋯ or **≡+**) or with Up next's **[Save as playlist]** says "Created Night drive" with **[Open]**, which opens it in Library; you stay where you were. Before, New playlist said "Added to …" with an Undo that emptied it. Library's own **[New playlist]** still opens the new playlist at once.
+- Search's **[Clear all]** under Recent searches asks first ("Clear recent searches?", **Clear 3 searches** or **Cancel**), as Recently played's **[Clear]** does, and **Undo** still brings them back. A single recent search's ✕ now offers **Undo** too ("Removed “neon”"), which puts it back in its place.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
