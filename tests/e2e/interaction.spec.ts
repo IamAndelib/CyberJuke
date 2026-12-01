@@ -318,7 +318,7 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
   const toast = page.getByTestId('toast');
   const np = await box(page.getByTestId('now-playing'));
 
-  // An Undo message (4 s).
+  // An Undo message (6 s).
   const removed = async () => {
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'true');
@@ -368,7 +368,7 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
 
   // With its button, it goes when its time is up.
   await removed();
-  await expect(toast).toHaveCount(0, { timeout: 6000 });
+  await expect(toast).toHaveCount(0, { timeout: 9000 });
 });
 
 test('Clear history asks first, away from Play; Undo brings the plays back (M3, M1)', async ({ page }) => {
