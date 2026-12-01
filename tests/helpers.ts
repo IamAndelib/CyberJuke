@@ -1,7 +1,7 @@
 /** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
-import { HOLD_MS } from '../src/features/now-playing/rowDrag';
+import { HOLD_MS } from '../src/ui/rowDrag';
 
 export { FAKE_TRACK_MS };
 
@@ -334,23 +334,35 @@ export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local
   await page.waitForTimeout(350);
 }
 
+/** A finger held on `target` (left of its middle, clear of any button at its end) until `opens` shows, then lifted: a long press. */
+export async function hold(target: Locator, opens: Locator): Promise<void> {
+  const page = target.page();
+  await target.scrollIntoViewIfNeeded();
+  const b = (await target.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + Math.min(40, b.width / 2), y: b.y + b.height / 2, id: 1 }] });
+  await expect(opens).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 /** An Up next row one place up or down from the keyboard: ↑ or ↓ on its focused handle. */
 export async function nudge(row: Locator, key: 'ArrowUp' | 'ArrowDown'): Promise<void> {
   await row.getByTestId('upnext-drag').focus();
   await row.page().keyboard.press(key);
 }
 
-/** A hold on Up next's handle long enough to pick its row up (rowDrag's HOLD_MS, and a margin). */
+/** A hold on a row's handle long enough to pick its row up (rowDrag's HOLD_MS, and a margin). */
 export const HELD_MS = HOLD_MS + 100;
 
 /**
- * Drags an Up next row's handle `dy` px with a finger, from the middle of the view, where the list
+ * Drags a row's handle (Up next's, a playlist's Edit tracks') `dy` px with a finger, from the middle of the view, where the list
  * doesn't scroll along: `held` still until the row is picked up, else moved at once; moved in steps and lifted.
  */
 export async function dragHandle(row: Locator, dy: number, held = true): Promise<void> {
   const page = row.page();
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const b = (await row.getByTestId('upnext-drag').boundingBox())!;
+  const b = (await row.locator('[data-role="grip"]').boundingBox())!;
   const x = b.x + b.width / 2;
   const y0 = b.y + b.height / 2;
   const cdp = await page.context().newCDPSession(page);

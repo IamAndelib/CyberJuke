@@ -177,12 +177,6 @@ export function addAllToPlaylist(id: string, tracks: readonly Track[], now = Dat
   return added;
 }
 
-/** Takes songs [ids] out of playlist [id] (Undo of adding them). */
-export function removeAllFromPlaylist(id: string, ids: readonly string[]): void {
-  const drop = new Set(ids);
-  if (find(id)?.tracks.some((t) => drop.has(t.id))) update(id, (x) => ({ ...x, tracks: x.tracks.filter((t) => !drop.has(t.id)) }));
-}
-
 /** Takes song [trackId] out of playlist [id]; returns what Undo needs. */
 export function removeFromPlaylist(id: string, trackId: string): Removed<Track> | null {
   const p = find(id);
@@ -200,17 +194,19 @@ export function restoreToPlaylist(id: string, r: Removed<Track>): void {
   update(id, (x) => ({ ...x, tracks: putBack(x.tracks, r, (t) => t.id) }));
 }
 
-/** Moves song [trackId] one place up (-1) or down (+1) among the songs that show. */
-export function moveInPlaylist(id: string, trackId: string, delta: -1 | 1): void {
+/**
+ * Moves song [trackId] [by] places among the songs shown (Edit tracks' handle: a drag, ↑ ↓, Move up and Move down), to
+ * where the song shown there is; the songs between shift one place, a hidden one (members-only, NSFW) with them.
+ */
+export function moveInPlaylist(id: string, trackId: string, by: number): void {
   const shown = playlistShown(id)?.tracks ?? [];
   const at = shown.findIndex((t) => t.id === trackId);
-  const other = shown[at + delta];
-  if (at < 0 || !other) return;
+  const other = shown[at + by];
+  if (at < 0 || !other || other.id === trackId) return;
   update(id, (x) => {
     const tracks = [...x.tracks];
-    const a = tracks.findIndex((t) => t.id === trackId);
-    const b = tracks.findIndex((t) => t.id === other.id);
-    [tracks[a], tracks[b]] = [tracks[b]!, tracks[a]!];
+    const to = tracks.findIndex((t) => t.id === other.id);
+    tracks.splice(to, 0, ...tracks.splice(tracks.findIndex((t) => t.id === trackId), 1));
     return { ...x, tracks };
   });
 }

@@ -275,7 +275,7 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await page.getByTestId('upnext-save').click();
   await page.getByTestId('name-input').fill('Mix');
   await page.getByTestId('name-ok').click();
-  await expect(page.getByTestId('toast').last()).toHaveText('Created Mix');
+  await expect(page.getByTestId('toast').last()).toHaveText('Created Mix[Open]');
   await grab();
   await page.getByTestId('np-close').click();
 
@@ -507,9 +507,9 @@ test('Here on the Artists tab finds artists by name and opens the artist page', 
   await expect(page.getByTestId('here-empty')).toBeVisible();
 });
 
-test('Recent searches: [Clear all] empties the list, Undo brings it back; × removes one', async ({ page }) => {
+test('Recent searches: [Clear all] asks first, then empties the list with Undo; × removes one, also with Undo', async ({ page }) => {
   await page.goto('/');
-  for (const q of ['neon', 'drive']) {
+  for (const q of ['neon', 'drive', 'lumen']) {
     await openSearch(page);
     await page.getByTestId('search-input').fill(q);
     await page.getByTestId('search-input').press('Enter');
@@ -518,16 +518,27 @@ test('Recent searches: [Clear all] empties the list, Undo brings it back; × rem
   await openSearch(page);
   await page.getByTestId('search-input').fill('');
   const items = page.getByTestId('recent-search');
-  await expect(items).toHaveText([/drive/, /neon/]);
+  await expect(items).toHaveText([/lumen/, /drive/, /neon/]);
+  // A whole list asks first, as Recently played's [Clear] does; [Cancel] keeps it.
   await page.getByTestId('recent-clear').click();
+  const confirm = page.getByTestId('confirm-sheet');
+  await expect(confirm).toContainText('Clear recent searches?');
+  await expect(page.getByTestId('confirm-ok')).toHaveText('Clear 3 searches');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(items).toHaveCount(3);
+  await page.getByTestId('recent-clear').click();
+  await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('recent-searches')).toHaveCount(0);
   const t = page.getByTestId('toast').filter({ hasText: 'Recent searches cleared' });
   await t.getByTestId('toast-action').click();
-  await expect(items).toHaveText([/drive/, /neon/]);
-  // One removed with ×: gone at once, no message.
-  await page.getByTestId('recent-search-remove').first().click();
-  await expect(items).toHaveText([/neon/]);
-  await expect(page.getByTestId('toast').filter({ hasText: 'drive' })).toHaveCount(0);
+  await expect(items).toHaveText([/lumen/, /drive/, /neon/]);
+  // One removed with ×: gone at once, and Undo puts it back in its place.
+  await page.getByTestId('recent-search-remove').nth(1).click();
+  await expect(items).toHaveText([/lumen/, /neon/]);
+  const one = page.getByTestId('toast').last();
+  await expect(one).toContainText('Removed “drive”');
+  await one.getByRole('button', { name: 'Undo' }).click();
+  await expect(items).toHaveText([/lumen/, /drive/, /neon/]);
 });
 
 test('clearing the field shows the empty-query view at once, never results for the old query', async ({ page }) => {

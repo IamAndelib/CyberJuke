@@ -139,7 +139,7 @@ function SortRail() {
   return (
     <>
       <RailRow ruled class="home-rail" testid="home-rail">
-        <Rail items={SORTS} value={sort} onChange={(v) => (homeSort.value = v)} label="Order" testid="home-sort" />
+        <Rail items={SORTS} value={sort} onChange={(v) => (homeSort.value = v)} kind="radio" label="Order" testid="home-sort" />
       </RailRow>
       {sort === 'saved' && (
         <RailRow class="range-rail">

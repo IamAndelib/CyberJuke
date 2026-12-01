@@ -90,11 +90,10 @@ if (typeof document !== 'undefined') {
 }
 
 /**
- * P10: long-press opens the row's ⋯ menu, with the phone's hold cue, and the click that
- * ends the press is swallowed. Moving the finger (a scroll) cancels it. No re-renders.
- * Every list's rows use it (Up next's too).
+ * P10: a long press runs `open` (a menu), with the phone's hold cue, and the click that ends the press is swallowed.
+ * Moving the finger (a scroll) cancels it. No re-renders. A tap still does what the element's click does.
  */
-export function longPress(track: Track, row: UpItem | null = null) {
+export function longPressTo(open: () => void) {
   return {
     onPointerDown: (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -106,7 +105,7 @@ export function longPress(track: Track, row: UpItem | null = null) {
           press = null;
           swallowNextClick();
           haptic('hold');
-          openMenu(track, row);
+          open();
         }, LONG_PRESS_MS),
       };
     },
@@ -116,6 +115,9 @@ export function longPress(track: Track, row: UpItem | null = null) {
     onContextMenu: (e: Event) => e.preventDefault(),
   };
 }
+
+/** A track row's long press: its ⋯ menu. Every list's rows use it (Up next's too); `row` and `playlist` as openMenu's. */
+export const longPress = (track: Track, row: UpItem | null = null, playlist: string | null = null) => longPressTo(() => openMenu(track, row, playlist));
 
 /** The playing track's visualiser (on its art, in lists). */
 function Bars() {
@@ -152,8 +154,11 @@ export const TrackRow = memo(function TrackRow({
   dimUnsaved,
   list,
   glow: scope,
+  playlist = null,
 }: {
   track: Track;
+  /** On one of your playlists' pages (its id): its menu offers Remove from that playlist. */
+  playlist?: string | null;
   /** The list it's in (listKey of its play context): the playing song tapped here opens Now Playing only if it's from this list. */
   list?: string;
   /** The list it's in, for the glow on a song Undo puts back (stores/glow); none: never glows. */
@@ -184,7 +189,7 @@ export const TrackRow = memo(function TrackRow({
   // a tap says why (the player refuses it). Only the current row follows the player's state.
   const off = !online.value && !(isCurrent ? currentPlaysOffline.value : isSaved(track, savedOffline.value));
   const unsaved = !!dimUnsaved && !isCurrent && !isSaved(track, savedOffline.value);
-  const press = longPress(track);
+  const press = longPress(track, null, playlist);
   // The label names the row; its meta line (saves, members-only, genre, poster) describes it.
   const metaId = useId();
   const local = isLocal(track);
@@ -234,7 +239,7 @@ export const TrackRow = memo(function TrackRow({
         aria-label={`More options for ${track.title}`}
         aria-haspopup="dialog"
         data-testid="track-more"
-        onClick={() => openMenu(track)}
+        onClick={() => openMenu(track, null, playlist)}
       >
         <Icon name="more" />
       </button>

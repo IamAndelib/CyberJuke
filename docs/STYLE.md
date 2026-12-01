@@ -38,6 +38,8 @@ A toast is a fragment or a single sentence with no final period, the exception t
 
 A text button in a line is in square brackets: [Show all], [Turn on], [Dismiss], [Local music settings]. It names where it goes or what it does, never "[here]".
 
+One label for each way a list shows more: **[Show N more]** when the list grows in place (N is how many more appear: an artist page's Jukebox tracks), **[Show all]** only when it opens a page of its own (an artist page's shelves), and **Load more** only where the next page has to be fetched (Top tracks, the Global lists).
+
 ## 6. Confirm sheets
 
 The title is a question with the thing's name: "Clear Recently played?", "Delete Night drive?". The body says what goes and what stays: "The audio kept for recently played tracks goes. Recently played and saved liked tracks stay." The last button is [Cancel]; a sheet that only informs ends with [Close].

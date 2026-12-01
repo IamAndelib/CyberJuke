@@ -6,12 +6,13 @@ import { musicTracks, type MusicFilter, type MusicItem } from '../../data/ytmusi
 import { catalog } from '../../stores/catalog';
 import { genres } from '../../stores/genres';
 import { artistIndex } from '../../stores/artists';
-import { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearches } from '../../stores/searches';
+import { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearch, restoreRecentSearches } from '../../stores/searches';
 import { toast } from '../../stores/toast';
 import { useFavArtist, useFavGenre } from '../../ui/useFavs';
 import { useChunks } from '../../ui/useChunks';
 import { Icon } from '../../ui/icons';
 import {
+  askConfirm,
   openArtistPage,
   openGenrePage,
   read,
@@ -422,6 +423,25 @@ function placeholder(mode: SearchMode, ctx: SearchContext | null): string {
   return mode === 'global' ? 'Tracks, albums, artists…' : 'Search the Jukebox';
 }
 
+/** M3: the whole list asks first, and Undo can still bring it back, as Recently played's [Clear] does. */
+function confirmClear(): void {
+  askConfirm({
+    title: 'Clear recent searches?',
+    body: 'Everything under Recent searches goes.',
+    confirm: `Clear ${plural(recentSearches.peek().length, 'search', 'searches')}`,
+    run: () => {
+      const old = clearRecentSearches();
+      toast('Recent searches cleared', undefined, { label: 'Undo', run: () => restoreRecentSearches(old) });
+    },
+  });
+}
+
+/** One search's ✕: it goes at once, and Undo puts it back in its place (M1). */
+function removeWithUndo(q: string): void {
+  const r = removeRecentSearch(q);
+  if (r) toast(`Removed “${q}”`, undefined, { label: 'Undo', run: () => restoreRecentSearch(r) });
+}
+
 /** P9: the last few searches, while the field is empty; each with its own clear button. */
 function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
   const items = recentSearches.value;
@@ -434,12 +454,7 @@ function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
           type="button"
           class="link-btn recent-clear"
           // These buttons take themselves away: their press shows first (afterPress).
-          onClick={(e) =>
-            afterPress(e.currentTarget, () => {
-              const old = clearRecentSearches();
-              toast('Recent searches cleared', undefined, { label: 'Undo', run: () => restoreRecentSearches(old) });
-            })
-          }
+          onClick={(e) => afterPress(e.currentTarget, confirmClear)}
           data-testid="recent-clear"
         >
           [Clear all]
@@ -458,7 +473,7 @@ function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
               type="button"
               class="icon-btn recent-x"
               aria-label={`Remove “${q}” from recent searches`}
-              onClick={(e) => afterPress(e.currentTarget, () => removeRecentSearch(q))}
+              onClick={(e) => afterPress(e.currentTarget, () => removeWithUndo(q))}
               data-testid="recent-search-remove"
             >
               <Icon name="close" size={18} />

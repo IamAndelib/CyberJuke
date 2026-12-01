@@ -89,9 +89,16 @@ export const menuTrack = signal<Track | null>(null);
 /** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: a held row's menu offers a Remove for it, from queue under Queued by you, else from Up next (U3); the playing song's neither Add to queue nor a Remove (D29). */
 export const menuRow = signal<UpItem | null>(null);
 
-/** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯). */
-export function openMenu(track: Track, row: UpItem | null = null): void {
+/** The playlist page the open menu was opened on (a row held, or its ⋯), if any: it offers Remove from that playlist. */
+export const menuPlaylist = signal<string | null>(null);
+
+/**
+ * Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯);
+ * `playlist` when it was opened on that playlist's page.
+ */
+export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null): void {
   menuRow.value = row;
+  menuPlaylist.value = playlist;
   menuTrack.value = track;
 }
 /** Artist chooser (a track credits several artists), opened from Now Playing. */
@@ -145,6 +152,8 @@ export const playlistMenuFor = signal<string | null>(null);
 export interface ListMenuRequest {
   title: string;
   kind: 'album' | 'playlist';
+  /** What it is, said while its tracks haven't loaded: "Album", "Single", "EP", "Playlist". */
+  label: string;
   tracks: Track[];
   cover?: string;
   /** With pages still to load: all of them, loaded first (`complete` false when a page failed). */
@@ -153,7 +162,7 @@ export interface ListMenuRequest {
 
 export const listMenuFor = signal<ListMenuRequest | null>(null);
 
-/** The playlist whose songs are being edited (↑ ↓ ✕), if any: Back ends that before leaving its page. */
+/** The playlist whose tracks are being edited (Edit tracks: ✕ and the drag handle), if any: Back ends that before leaving its page. */
 export const playlistEditing = signal<string | null>(null);
 
 /**
@@ -317,13 +326,22 @@ export function openUserPlaylist(id: string): void {
   pushPage({ kind: 'userPlaylist', id });
 }
 
-/** Library → Local, from anywhere (Now Playing's "On this phone"): over Library's list, so Back goes there. */
-export function openLocalList(): void {
+/**
+ * A page of Library's, from anywhere: from another tab over Library's list, so Back goes there; on the Library tab
+ * already, over the page showing, so Back returns to it.
+ */
+function openInLibrary(page: Page): void {
   closeOverlays();
-  popToRoot('library');
+  if (tab.value !== 'library') popToRoot('library');
   tab.value = 'library';
-  pushPage({ kind: 'local' });
+  pushPage(page);
 }
+
+/** Library → Local, from anywhere (Now Playing's "On this phone"). */
+export const openLocalList = (): void => openInLibrary({ kind: 'local' });
+
+/** One of your playlists on the Library tab, from anywhere ("Created X"'s [Open]). */
+export const openPlaylistInLibrary = (id: string): void => openInLibrary({ kind: 'userPlaylist', id });
 
 /** The station the Radio tab scrolls to and focuses once it shows (openStation); the Radio tab clears it. */
 export const stationToShow = signal<string | null>(null);

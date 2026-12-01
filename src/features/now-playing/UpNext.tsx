@@ -7,7 +7,8 @@ import { settings, updateSettings } from '../../stores/library';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { glow, glowRow, type Glow } from '../../stores/glow';
 import { toast } from '../../stores/toast';
-import { PLAYLISTS_MAX, PLAYLIST_MAX_SONGS, createPlaylist } from '../../stores/playlists';
+import { PLAYLIST_MAX_SONGS } from '../../stores/playlists';
+import { createPlaylistWith } from '../../ui/components/AddToPlaylistSheet';
 import { askName } from '../../ui/nav';
 import { Icon } from '../../ui/icons';
 import { afterPress } from '../../ui/press';
@@ -16,7 +17,7 @@ import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
 import { longPress } from '../../ui/components/TrackRow';
 import { openMenu } from '../../ui/nav';
-import { dragRow, holdStill } from './rowDrag';
+import { dragRow, holdStill } from '../../ui/rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
@@ -147,11 +148,7 @@ function saveQueue(): void {
     title: 'New playlist',
     note: `With ${plural(songs.length, 'track')}`,
     confirm: 'Create',
-    run: (name) => {
-      const r = createPlaylist(name, songs);
-      if (r.result === 'created') toast(`Created ${name}`);
-      else if (r.result === 'full') toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
-    },
+    run: (name) => createPlaylistWith(name, songs),
   });
 }
 
@@ -298,7 +295,7 @@ export function UpNext() {
             {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
             {items.length > 1 && (!shuffle || kind === 'queued') ? (
               <button
-                class="icon-btn upnext-grip"
+                class="icon-btn grip"
                 aria-label={`Move ${it.track.title}`}
                 aria-haspopup="dialog"
                 onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind), haptic))}

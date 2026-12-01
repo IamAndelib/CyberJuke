@@ -280,6 +280,8 @@ export interface MusicClient {
   search(query: string, filter: MusicFilter): Promise<MusicPage>;
   more(next: string): Promise<MusicPage>;
   playlist(url: string): Promise<AlbumPage>;
+  /** Drops an album or playlist's first page from the cache: a pull to refresh asks for it again. */
+  forget(url: string): void;
   /** Artist candidates for a name. */
   artist(name: string): Promise<MusicItem[]>;
   /** `fresh`: skip the cache (a "See all" token was evicted native-side; get new ones). */
@@ -319,6 +321,7 @@ export function createMusicClient(deps: MusicClientDeps): MusicClient {
     search: (query, filter) => call(sKey(query, filter), (p) => p.search({ query: query.trim(), filter }).then(parseMusicPage)),
     more: (next) => call(`m|${next}`, (p) => p.more({ next }).then(parseMusicPage)),
     playlist: (url) => call(`p|${url}`, (p) => p.playlist({ url }).then(parseAlbumPage)),
+    forget: (url) => void cache.delete(`p|${url}`),
     artist: (name) => call(`a|${artistKey(name)}`, (p) => p.artist({ name: name.trim() }).then((r) => parseMusicItems((r as { items?: unknown } | null)?.items))),
     artistPage: (channelId, fresh) =>
       (fresh && cache.delete(`ap|${channelId}`), call(`ap|${channelId}`, (p) => p.artistPage({ channelId }).then(parseArtistPage))),

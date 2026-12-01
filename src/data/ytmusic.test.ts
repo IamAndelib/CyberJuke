@@ -317,4 +317,15 @@ describe('discography shelves', () => {
     await c.artistReleases('tok');
     expect(plugin.artistReleases).toHaveBeenCalledTimes(1);
   });
+
+  it('caches an album; forget (a pull to refresh) has the next read ask again', async () => {
+    const plugin = { playlist: vi.fn(async () => ({ title: 'A', subtitle: '', items: [] })) } as unknown as Plugin;
+    const c = m.createMusicClient({ plugin: () => plugin });
+    await c.playlist('u');
+    await c.playlist('u');
+    expect(plugin.playlist).toHaveBeenCalledTimes(1);
+    c.forget('u');
+    await c.playlist('u');
+    expect(plugin.playlist).toHaveBeenCalledTimes(2);
+  });
 });
