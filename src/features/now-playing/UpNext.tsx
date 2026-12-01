@@ -15,7 +15,7 @@ import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
 import { longPress } from '../../ui/components/TrackRow';
 import { openMenu } from '../../ui/nav';
-import { dragRow } from './rowDrag';
+import { dragRow, holdStill } from './rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
@@ -301,6 +301,7 @@ export function UpNext() {
                 aria-label={`Move ${it.track.title}`}
                 aria-haspopup="dialog"
                 onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
+                onTouchMove={holdStill}
                 onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
                 onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
                 data-role="grip"

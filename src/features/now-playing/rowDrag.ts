@@ -3,11 +3,11 @@
  * within its run (the rows under one heading), the rows it passes step aside, and letting go moves it
  * there. Pointer events, with `touch-action: pan-y` on the handle: until the pick-up a swipe from it
  * scrolls the list as anywhere else (the browser's scroll cancels the pointer, and with it the hold).
- * Once picked up, the handle captures the pointer and a non-passive touchmove listener keeps the list
- * still under the finger, so the sheet doesn't swipe closed either; near the scroller's top or bottom
- * edge the list scrolls along. The pattern of Android's ItemTouchHelper (a long press starts the drag)
- * and dnd-kit's TouchSensor with a delay constraint, without the animation: the rows move with the
- * finger and nothing else animates.
+ * Once picked up, the handle captures the pointer and its non-passive touchmove listener (holdStill)
+ * keeps the list still under the finger, so the sheet doesn't swipe closed either; near the scroller's
+ * top or bottom edge the list scrolls along. The pattern of Android's ItemTouchHelper (a long press
+ * starts the drag) and dnd-kit's TouchSensor with a delay constraint, without the animation: the rows
+ * move with the finger and nothing else animates.
  */
 
 /**
@@ -24,6 +24,15 @@ const EDGE_PX = 56;
 const MAX_SPEED_PX = 14;
 /** The moved rows are new elements once Up next shows the move; if it never does (refused), they settle back. */
 const SETTLE_MS = 1000;
+
+/**
+ * The handle's touchmove, registered with the handle (non-passive): once its row is picked up, the list
+ * stays still under the finger. There from the start, it has Chrome treat the touch's moves as cancelable
+ * from its touchstart on, whatever else listens around it (the sheet's swipe to close).
+ */
+export function holdStill(t: TouchEvent): void {
+  if ((t.currentTarget as Element).closest('li')?.classList.contains('dragging')) t.preventDefault();
+}
 
 /**
  * Where a dragged row lands in its run (row centres `mids`, the dragged one at `from`) when its centre is
@@ -104,8 +113,6 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     layout();
     frame = requestAnimationFrame(scroll);
   };
-  // Picked up, the list stays still under the finger: the handle lets a swipe scroll it (pan-y) until then.
-  const still = (t: TouchEvent) => t.preventDefault();
   const follow = () => {
     layout();
     if (!frame) frame = requestAnimationFrame(scroll);
@@ -121,7 +128,6 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     }
     dragging = true;
     li.classList.add('dragging');
-    window.addEventListener('touchmove', still, { passive: false });
     // Picked up: a haptic cue would go here.
     follow();
   };
@@ -145,7 +151,6 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     over = true;
     clearTimeout(hold);
     listen(false);
-    window.removeEventListener('touchmove', still);
     cancelAnimationFrame(frame);
     frame = 0;
     li.classList.remove('dragging');
