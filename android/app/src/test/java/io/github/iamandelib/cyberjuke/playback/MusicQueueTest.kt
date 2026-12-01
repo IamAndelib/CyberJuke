@@ -68,6 +68,20 @@ class MusicQueueTest {
     }
 
     @Test
+    fun aShuffledDropListThatMovesThePlayedSongsClearsPendingUndoTokens() {
+        // D28: their places no longer hold once the played songs move to the front.
+        val q = queue()
+        q.setQueue(range(5, "l"), 2)
+        q.toggleShuffle()
+        q.addToQueue(listOf("x", "y"))
+        val token = q.removeAt(2) // y
+        q.currentIndex = 1 // x
+        q.dropUpcomingList()
+        assertFalse(q.restore(token))
+        assertEquals(listOf("l0", "l1", "l2", "x"), ids(q))
+    }
+
+    @Test
     fun aSongsRadiosSimilarSongRemovedDoesNotComeBackAfterAutoplayOff() {
         // D28: Autoplay off on a song's radio dropped its similar songs; an Undo would bring one back.
         val q = queue()

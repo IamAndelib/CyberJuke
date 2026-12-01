@@ -210,7 +210,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      * Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs.
      * Shuffled, those before the top of the shuffled order (SH1: the song Shuffle went on at) in `original` played
      * before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order
-     * after them. Returns how many went.
+     * after them. Pending Undo tokens go then, as their places no longer hold. Returns how many went.
      */
     fun dropUpcomingList(): Int {
         val cur = current ?: return 0
@@ -220,6 +220,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         if (played.isNotEmpty()) {
             entries = original.filter { it.key in played } + entries.take(currentIndex) + cur + ahead.filterNot { it.key in played }
             currentIndex = entries.at(cur)
+            removals.clear()
         }
         return dropEntries(entries.drop(currentIndex + 1).filter { it.kind == Kind.LIST })
     }

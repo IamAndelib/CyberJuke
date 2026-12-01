@@ -270,7 +270,7 @@ export class MusicQueue<T extends { id: string }> {
    * Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs.
    * Shuffled, those before the top of the shuffled order (SH1: the song Shuffle went on at) in `original` played
    * before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order
-   * after them. Returns how many went.
+   * after them. Pending Undo tokens go then, as their places no longer hold. Returns how many went.
    */
   dropList(): number {
     const current = this.entries[this.i];
@@ -282,6 +282,7 @@ export class MusicQueue<T extends { id: string }> {
     if (played.size) {
       this.entries = [...this.original.filter((e) => played.has(e)), ...this.entries.slice(0, this.i), current, ...ahead.filter((e) => !played.has(e))];
       this.i = this.entries.indexOf(current);
+      this.removals.clear();
     }
     return this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'list'));
   }

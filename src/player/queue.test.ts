@@ -80,6 +80,18 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toEqual(['l0', 'l1', 'l2']);
   });
 
+  it('D28: shuffled dropList moving the played songs to the front clears pending Undo tokens, whose places no longer hold', () => {
+    const q = new MusicQueue<{ id: string }>(() => 0.5);
+    q.setList(range(5, 'l'), 2);
+    q.setShuffle(true);
+    q.addToQueue([t('x'), t('y')]);
+    const token = q.remove(2); // y
+    q.next(); // x
+    q.dropList(); // l0 l1 move to the front
+    expect(q.restore(token)).toBe(false);
+    expect(ids(q)).toEqual(['l0', 'l1', 'l2', 'x']);
+  });
+
   it("D28: a song's radio's similar song removed doesn't come back by Undo after Autoplay off (restore without list)", () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList([t('a')], 0);
