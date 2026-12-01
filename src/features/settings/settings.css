@@ -181,9 +181,14 @@
   gap: 10px;
 }
 /* One width rule for a button on a line of its own in a card: a primary action fills the card
-   (Sign in, Buy me a coffee); any other keeps its own width, at the left (Clear cache, Add folder). */
-.setting.stack > .btn:not(.primary) {
+   (Sign in, Buy me a coffee); any other keeps its own width, at the left (Clear cache, Add folder,
+   Sign out). */
+.card :is(.setting.stack, .signin) > .btn:not(.primary) {
   align-self: flex-start;
+}
+.card :is(.setting.stack, .signin) > .btn.primary,
+.card > .btn.primary {
+  width: 100%;
 }
 .seg-grid {
   display: grid;
@@ -267,7 +272,6 @@
   margin: 2px 0 12px;
 }
 .signin-submit {
-  width: 100%;
   margin: 2px 0 12px;
 }
 .signin-note {
@@ -278,9 +282,6 @@
   display: inline-block;
   padding: 12px 0;
   margin: -12px 0;
-}
-.account-in .btn {
-  align-self: flex-start;
 }
 .account-in .setting-name {
   overflow-wrap: anywhere;
@@ -299,7 +300,6 @@
 
 /* Support's Ko-fi button: the card's full width, one line. */
 .support-btn {
-  width: 100%;
   min-height: 52px;
   font-size: 16px;
   white-space: nowrap;
