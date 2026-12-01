@@ -369,7 +369,7 @@ test.describe('a login the server no longer takes', () => {
     await page.getByTestId('tab-home').click();
     await expect(page.getByTestId('toast')).toContainText('Your Cyberspace login expired');
     await openSettings(page);
-    await expect(page.getByTestId('login-expired')).toHaveText('Your Cyberspace login expired. Sign in again to see members-only tracks. [Dismiss]');
+    await expect(page.getByTestId('login-expired')).toHaveText('Your Cyberspace login expired. Sign in again. [Dismiss]');
   }
 
   test('Settings → Account says so, also after leaving Settings, until signing in again', async ({ page }) => {

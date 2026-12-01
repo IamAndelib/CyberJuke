@@ -507,10 +507,15 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   const toggle = page.getByTestId('autoplay-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
-  await expect(settings).toContainText("When a list ends, similar tracks keep playing. Off: a track you tap on Home or in Search plays alone, and lists stop at their end. Stations and Shuffle the Jukebox always keep going.");
+  await expect(page.locator('#autoplay-desc')).toHaveText('When a list ends, similar tracks keep playing.');
   for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }
+  // Every description is one short line (STYLE.md §10), the sign-in form's too; the connection line is a readout.
+  await page.getByTestId('signin-open').click();
+  const descs = await settings.locator('.setting-desc:not(.net-status)').allTextContents();
+  expect(descs.length).toBeGreaterThan(10);
+  expect(descs.filter((d) => d.trim().length > 60)).toEqual([]);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await page.reload();

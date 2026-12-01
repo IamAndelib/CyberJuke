@@ -320,7 +320,7 @@ function SignInForm() {
     <form class="signin" onSubmit={submit} noValidate data-testid="signin-form">
       <div class="setting-name">Sign in to Cyberspace</div>
       <p class="setting-desc signin-lead">
-        Optional. Signed in, the Jukebox also shows members-only shared tracks, marked <span class="mtag">[members]</span>.
+        Also shows members-only shared tracks, marked <span class="mtag">[members]</span>.
       </p>
       <div class="field">
         <label class="field-label" for="signin-email">
@@ -459,7 +459,7 @@ function LoginExpired() {
   };
   return (
     <p class="setting-desc login-expired" role="status" data-testid="login-expired">
-      Your Cyberspace login expired. Sign in again to see members-only tracks.{' '}
+      Your Cyberspace login expired. Sign in again.{' '}
       <button class="link-btn" onClick={dismiss} data-testid="login-expired-dismiss">
         [Dismiss]
       </button>
@@ -546,7 +546,7 @@ function UpdateBanner() {
       <div class="setting">
         <div class="setting-text">
           <div class="setting-name">CyberJuke v{r.version} is available</div>
-          <div class="setting-desc">You have v{app.value.version}. Download and install it to update.</div>
+          <div class="setting-desc">You have v{app.value.version}.</div>
         </div>
         <button class="btn primary" onClick={() => openExternal(r.url)} data-testid="update-download">
           Download
@@ -674,7 +674,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Autoplay</div>
             <div class="setting-desc" id="autoplay-desc">
-              When a list ends, similar tracks keep playing. Off: a track you tap on Home or in Search plays alone, and lists stop at their end. Stations and Shuffle the Jukebox always keep going.
+              When a list ends, similar tracks keep playing.
             </div>
           </div>
           <Toggle on={s.autoplay} onChange={(v) => updateSettings({ autoplay: v })} label="Autoplay" describedBy="autoplay-desc" testid="autoplay-toggle" />

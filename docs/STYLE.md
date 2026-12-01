@@ -58,7 +58,7 @@ The offline and error states keep the terminal's words: [ NO CARRIER ], "Line's 
 
 ## 10. Voice
 
-Plain and short, speaking to the reader as "you": "Only when you refresh", "Your password goes only to Cyberspace." Full sentences end with a period (toasts aside, §4); labels and headings never do, even when they read as a sentence: the update banner's heading is "CyberJuke v1.6.0 is available", its status line "CyberJuke v1.6.0 is available." Versions have a "v".
+Plain and short, speaking to the reader as "you": "Only when you refresh", "Your password goes only to Cyberspace." Full sentences end with a period (toasts aside, §4); labels and headings never do, even when they read as a sentence: the update banner's heading is "CyberJuke v1.6.0 is available", its status line "CyberJuke v1.6.0 is available." Versions have a "v". Settings descriptions: one short line; say what it does, not every case.
 
 ## 11. Screen-reader labels
 
