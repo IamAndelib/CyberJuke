@@ -13,6 +13,7 @@
  * songs saved on the phone (playable). The player decides whether they are suggestions
  * (a list) or the queue's own songs (endless, S2), and drops a batch it no longer wants.
  */
+import { signal, type ReadonlySignal } from '@preact/signals';
 import { whenIdle } from '../core/idle';
 import { shuffled } from '../core/shuffle';
 import { audioKey, isGlobal, isLocal, type Track } from '../data/model';
@@ -45,6 +46,11 @@ function shufflePool(label: string | undefined, catalog: readonly Track[]): read
   const genre = shuffleGenre(label);
   return genre === undefined ? null : genre === null ? catalog : catalog.filter((t) => t.genre === genre);
 }
+
+const filling = signal(false);
+
+/** A refill is running: true while one is in flight, false once it is over, whether it added tracks, none or failed. */
+export const autoplayFilling: ReadonlySignal<boolean> = filling;
 
 export interface AutoplayDeps {
   player: Player;
@@ -211,8 +217,10 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
         const next = again;
         again = null;
         if (next) void fill(...next);
+        filling.value = inflight !== null;
       });
     inflight = p;
+    filling.value = true;
     return p;
   }
 

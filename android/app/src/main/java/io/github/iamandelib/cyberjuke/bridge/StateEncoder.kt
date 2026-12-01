@@ -7,14 +7,17 @@ import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import io.github.iamandelib.cyberjuke.net.NetBlock
 import io.github.iamandelib.cyberjuke.playback.AudioCache
+import io.github.iamandelib.cyberjuke.playback.MusicQueue
 import io.github.iamandelib.cyberjuke.playback.QueueCommands
 import io.github.iamandelib.cyberjuke.playback.QueueInfo
+import io.github.iamandelib.cyberjuke.playback.kindOf
 import org.json.JSONObject
 
 /**
  * The JukePlayer `state` event (NativeState in the TS contract) from a player: position,
- * the list, and Up next with each entry's kind (l = a list song, q = queued by you, a = autoplay) and index in the
- * list (K1). The list order is the play order (NativeQueue). Main thread only (the player's).
+ * the list with each entry's kind ([putQueue]), and Up next with each entry's kind (l = a list song, q = queued by
+ * you, a = autoplay) and index in the list (K1). The list order is the play order (NativeQueue). Main thread only
+ * (the player's).
  */
 internal object StateEncoder {
     /** Up next lists at most this many entries. */
@@ -79,7 +82,7 @@ internal object StateEncoder {
         state.put("upNextIds", JSArray(upNext))
         state.put("upNextKinds", kinds.toString())
         state.put("upNextIndex", upNextIndex)
-        state.put("wrapIndex", StateEvents.wrapIndex(index, count) { c.getMediaItemAt(it).mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true })
+        putQueue(state, count, QueueInfo.filling) { kindOf(c.getMediaItemAt(it)) }
         val ctx = QueueInfo.context
         if (ctx != null && count > 0) {
             val o = JSObject()
@@ -106,4 +109,15 @@ internal object StateEncoder {
         )
         return state
     }
+
+    /**
+     * `queueKinds`, one letter per entry of the [count] in the list, by [kindAt]: l = a list song, q = queued by you,
+     * o = a queued one playing (QB4), a = autoplay; and `filling`: more is on its way (the radio's next page).
+     */
+    fun putQueue(state: JSONObject, count: Int, filling: Boolean, kindAt: (Int) -> MusicQueue.Kind) {
+        state.put("queueKinds", String(CharArray(count) { LETTERS.getValue(kindAt(it)) }))
+        state.put("filling", filling)
+    }
+
+    private val LETTERS = mapOf(MusicQueue.Kind.LIST to 'l', MusicQueue.Kind.QUEUED to 'q', MusicQueue.Kind.ONCE to 'o', MusicQueue.Kind.AUTO to 'a')
 }

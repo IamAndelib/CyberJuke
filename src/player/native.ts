@@ -39,10 +39,13 @@ export interface NativeState {
    */
   upNextIndex: number[];
   /**
-   * Where repeat all's wrap goes: the first index that isn't a played queued song but the playing one
-   * (QB4: the wrap leaves those out). Absent from older natives: 0.
+   * One letter per queue entry, in play order (always sent, also with queueIdsUnchanged): l = a list
+   * song, q = queued by you (QB1), o = a queued track playing (it leaves the queue once another plays,
+   * QB4), a = autoplay. A state whose kinds don't fit the queue is dropped (parseNativeState).
    */
-  wrapIndex?: number;
+  queueKinds: string;
+  /** Native is loading more for its own Global radio (RadioFeeder): a page is on its way. */
+  filling: boolean;
   /** The context the current list was started with (C2), null before the first. */
   context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */

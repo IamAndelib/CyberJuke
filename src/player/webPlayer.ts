@@ -2,7 +2,7 @@
  * Browser player for development and e2e tests: a hidden YouTube IFrame player
  * driven by the pure MusicQueue model.
  */
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import type { Track } from '../data/model';
 import { block } from '../stores/block';
 import { toast } from '../stores/toast';
@@ -14,6 +14,7 @@ import { localAudioUrl } from '../data/local';
 /** A track played by the audio element: a Jukebox MP3 by its link, a local song by the fake's route (tests). */
 const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
 import { trackErrorText, type TrackErrorFacts } from './errorText';
+import { autoplayFilling } from './autoplay';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
@@ -116,6 +117,12 @@ export class WebPlayer implements Player {
     exposeForTests('__cyberjukeTrackError', (e: TrackErrorFacts) => toast(trackErrorText(e, this.q.current?.title ?? UNTITLED, isLocalTrack(this.q.current))));
     // e2e: how much audio native would report loaded ahead (0: the track the app reopens on).
     exposeForTests('__cyberjukeBufferedAhead', (ms: number) => this.publish({ bufferedAheadMs: ms }));
+    // More is on its way from the page's refill (player/autoplay).
+    effect(() => {
+      const filling = autoplayFilling.value;
+      const s = this.s.peek();
+      if (s.filling !== filling) this.s.value = { ...s, filling };
+    });
   }
 
   /** How much of the loaded video is past the playhead, in ms (native's bufferedAheadMs). */
@@ -190,7 +197,7 @@ export class WebPlayer implements Player {
       shuffle: this.q.shuffle,
       repeat: this.q.repeat,
       upNext: this.q.upNextItems().map(({ item, ...u }) => ({ track: item, ...u })),
-      wrapIndex: this.q.wrapIndex,
+      queueKinds: this.q.kinds,
       context: this.context,
       seed: this.seed,
       currentAuto: index >= 0 && this.q.isAuto(index),

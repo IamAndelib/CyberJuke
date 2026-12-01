@@ -23,7 +23,7 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toHaveLength(KEEP_PLAYED + 1);
   });
 
-  it('repeat all wraps to the top: a played queued song at the top left as the next one began (wrapIndex, QB4)', () => {
+  it('repeat all wraps to the top: a played queued song at the top left as the next one began (QB4)', () => {
     const q = new MusicQueue<{ id: string }>(() => 0.5);
     q.setList(range(4, 'l'), 0);
     q.addToQueue([t('X')]);
@@ -31,11 +31,19 @@ describe('MusicQueue', () => {
     expect(q.current?.id).toBe('X');
     q.setShuffle(true);
     expect(q.index).toBe(0);
-    expect(q.wrapIndex).toBe(0);
     q.next();
     expect(ids(q)).not.toContain('X');
-    expect(q.wrapIndex).toBe(0);
-    expect(q.items[q.wrapIndex]).toBe(q.current);
+    expect(q.items[0]).toBe(q.current);
+  });
+
+  it("says each entry's kind: a list song, queued, the played queued one playing, autoplay", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList(range(2, 'l'), 0);
+    q.addToQueue([t('X'), t('Y')]);
+    q.addBatch([t('Z')], true);
+    expect(q.kinds).toEqual(['l', 'q', 'q', 'l', 'a']);
+    q.next();
+    expect(q.kinds).toEqual(['l', 'o', 'q', 'l', 'a']);
   });
 
   it('keeps the last 20 Undo tokens', () => {

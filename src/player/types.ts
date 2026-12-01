@@ -124,6 +124,12 @@ export function moreCanCome(o: { seed: Track | null; repeat: RepeatMode; ctx: Pl
   return o.autoplay || o.ctx?.mode === 'radio';
 }
 
+/**
+ * A queue entry's kind: l a list song, q queued by you (QB1), o a queued track that is playing (it leaves the
+ * queue once another plays, QB4), a autoplay.
+ */
+export type QueueKind = 'l' | 'q' | 'o' | 'a';
+
 export interface PlayerState {
   /** The whole queue in play order (history, the current track, Up next). */
   queue: Track[];
@@ -141,8 +147,10 @@ export interface PlayerState {
   repeat: RepeatMode;
   /** The next tracks in play order (at most UP_NEXT_MAX). */
   upNext: UpNextItem[];
-  /** Where repeat all's wrap goes, in `queue` (QB4: past the played queued songs it leaves out). */
-  wrapIndex: number;
+  /** Each `queue` entry's kind, one per entry (QueueKind). */
+  queueKinds: QueueKind[];
+  /** More tracks are on their way: native's Global radio or the page's own refill (player/autoplay). */
+  filling: boolean;
   /** The context of the current list (same object until it changes); null before the first. */
   context: PlayContext | null;
   /** The track autoplay follows: the started track, or the autoplay track tapped. */
@@ -175,7 +183,8 @@ export const EMPTY_STATE: PlayerState = {
   shuffle: false,
   repeat: 'off',
   upNext: [],
-  wrapIndex: 0,
+  queueKinds: [],
+  filling: false,
   context: null,
   seed: null,
   currentAuto: false,

@@ -69,16 +69,6 @@ class StateEventsTest {
     }
 
     @Test
-    fun theWrapGoesPastThePlayedQueuedSongsAtTheTopButThePlayingOne() {
-        // x and y played queued songs at the top (QB4): the wrap goes to the first other, here 2.
-        assertEquals(2, StateEvents.wrapIndex(3, 5) { it < 2 })
-        // The playing one counts, even played and queued.
-        assertEquals(1, StateEvents.wrapIndex(1, 5) { it < 2 })
-        assertEquals(0, StateEvents.wrapIndex(2, 3) { false })
-        assertEquals(0, StateEvents.wrapIndex(-1, 0) { true })
-    }
-
-    @Test
     fun upNextSaysWhichSongsAreQueuedByYou() {
         assertEquals('q', StateEvents.kindLetter(auto = false, queued = true))
         assertEquals('a', StateEvents.kindLetter(auto = true, queued = false))

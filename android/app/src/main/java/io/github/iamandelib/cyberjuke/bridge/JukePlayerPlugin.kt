@@ -91,7 +91,8 @@ import kotlin.math.roundToInt
  *   and starts autoplay over from the started track (a Global one gets its radio natively,
  *   refilled in the service).
  * - state also carries `upNextKinds` (one letter per upNextIds entry: l = a list song,
- *   q = queued by you (QB6), a = autoplay), `wrapIndex` (where repeat all's wrap goes: past the played queued songs it leaves out), `upNextIndex` (K1: each
+ *   q = queued by you (QB6), a = autoplay), `queueKinds` (one letter per list entry: the same and o = a queued
+ *   song playing), `filling` (the radio's next page is on its way), `upNextIndex` (K1: each
  *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
  *   current track is loaded past the position; 0 for a restored session not loaded yet).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
@@ -211,6 +212,9 @@ class JukePlayerPlugin : Plugin() {
         }
     }
 
+    // `filling` changed: a radio page that added nothing changes no item, so no player event carries it.
+    private val fillingListener = Runnable { main.post { controller?.let { emitState(it) } } }
+
     // The network's validation flipped: `waitingForNetwork` may have, and no player event carries it.
     private val onlineListener = AudioCache.OnlineListener {
         main.post { controller?.let { emitState(it) } }
@@ -294,6 +298,7 @@ class JukePlayerPlugin : Plugin() {
         PlayerBus.addBroken(brokenListener)
         NetBlock.add(blockListener)
         QueueInfo.addLow(queueLowListener)
+        QueueInfo.addFilling(fillingListener)
         main.post {
             // No page listens yet (it asks getBlockState): armed, so the block's end still is.
             val (until, reason) = NetBlock.active()
@@ -375,6 +380,7 @@ class JukePlayerPlugin : Plugin() {
         PlayerBus.removeBroken(brokenListener)
         NetBlock.remove(blockListener)
         QueueInfo.removeLow(queueLowListener)
+        QueueInfo.removeFilling(fillingListener)
         main.post {
             main.removeCallbacks(ticker)
             main.removeCallbacks(unblockTimer)

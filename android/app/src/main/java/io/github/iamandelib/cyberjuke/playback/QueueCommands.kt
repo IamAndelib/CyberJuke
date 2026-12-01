@@ -146,6 +146,24 @@ internal object QueueInfo {
     @Volatile
     var seedId: String? = null
 
+    /**
+     * The radio's next page is on its way ([RadioFeeder]): Up next says more is loading. A change tells the
+     * [addFilling] listeners, as no player event carries it (a page that adds nothing changes no item).
+     */
+    @Volatile
+    var filling = false
+        set(value) {
+            if (field == value) return
+            field = value
+            fillingListeners.forEach { it.run() }
+        }
+
+    private val fillingListeners = CopyOnWriteArraySet<Runnable>()
+
+    fun addFilling(l: Runnable) = fillingListeners.add(l)
+
+    fun removeFilling(l: Runnable) = fillingListeners.remove(l)
+
     fun interface QueueLowListener {
         /** Autoplay has [left] items to go and the web side should add more after [seedId]. */
         fun onQueueLow(left: Int, seedId: String?)

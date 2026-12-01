@@ -133,14 +133,14 @@ export const repeatMode = computed(() => state.value.repeat);
 /** The current track's length (0 until known). */
 export const durationMs = computed(() => state.value.durationMs);
 /**
- * Under Repeat all, the song the wrap plays (wrapIndex: past the played queued songs it leaves out)
- * once Up next reaches the end of the list, not cut off at its rows; else null.
+ * Under Repeat all, the song the wrap plays (the top of the list) once Up next reaches the end of
+ * the list, not cut off at its rows; else null.
  */
 export const wrapsTo = computed<Track | null>(() => {
   const s = state.value;
   if (s.repeat !== 'all') return null;
   const last = s.upNext.at(-1)?.index ?? s.index;
-  return last === s.queue.length - 1 ? (s.queue[s.wrapIndex] ?? null) : null;
+  return last === s.queue.length - 1 ? (s.queue[0] ?? null) : null;
 });
 /** "Next" does something: a track after this one, or repeat wraps around. */
 export const canSkipNext = computed(() => state.value.upNext.length > 0 || state.value.repeat === 'all');

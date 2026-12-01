@@ -12,6 +12,7 @@
 import { UP_NEXT_MAX } from '../core/guards';
 import { shuffled } from '../core/shuffle';
 import type { RepeatMode } from './native';
+import type { QueueKind } from './types';
 
 /** Played entries kept behind the current one by trimHistory. */
 export const KEEP_PLAYED = 50;
@@ -24,6 +25,7 @@ const UNDO_MAX = 20;
  * Metrolist's generated sources (AUTO_MIX, RECOMMENDED).
  */
 type Kind = 'list' | 'queued' | 'once' | 'auto';
+const LETTER: Record<Kind, QueueKind> = { list: 'l', queued: 'q', once: 'o', auto: 'a' };
 
 /** An entry is known by identity: the same song can be in the queue twice. */
 interface Entry<T> {
@@ -94,12 +96,9 @@ export class MusicQueue<T extends { id: string }> {
   get ahead(): number {
     return this.entries.length - 1 - this.i;
   }
-  /**
-   * Where repeat all's wrap goes: the first entry that isn't a played queued song but the current one
-   * (QB4: only the current one can be). -1 when empty.
-   */
-  get wrapIndex(): number {
-    return this.entries.findIndex((e, k) => e.kind !== 'once' || k === this.i);
+  /** Each entry's kind as the player state says it (PlayerState.queueKinds). */
+  get kinds(): QueueKind[] {
+    return this.entries.map((e) => LETTER[e.kind]);
   }
   /** Autoplay entries after the current one. */
   get autoAhead(): number {
