@@ -86,7 +86,7 @@ async function playAlbum(page: Page): Promise<string[]> {
   return titles;
 }
 
-test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs under \"Next: similar tracks\", with no Autoplay row (S2)", async ({ page }) => {
+test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs under \"Similar tracks\", with no Autoplay row (S2)", async ({ page }) => {
   await start(page);
   // The most used genre, so the catalog has plenty alike (a rare genre widens sooner).
   const chip = page.getByTestId('genre-chip').first();
@@ -113,7 +113,7 @@ test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's 
 
   await openNowPlaying(page);
   // A song's radio: its songs are similar ones, not more of the feed it was tapped in.
-  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next: similar tracks');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks');
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first().locator('.row-title')).toHaveText(q.list[0].title);
@@ -199,7 +199,7 @@ test('an album shows its suggestions under Autoplay from its first song, and pla
   // Just "Autoplay" (U3), as Now Playing says while one plays.
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveText('Autoplay');
   await expect(page.locator('[data-testid="upnext-row"][data-section="autoplay"]').first().locator('.row-title')).toHaveText(q.autoplay[0].title);
-  await expect(page.getByTestId('upnext-list-label')).toContainText('Next from:');
+  await expect(page.getByTestId('upnext-list-label')).toContainText('Next from ');
   // List rows can be reordered: Remove, then the handle at the row's edge, 44x48 and side by side, so the title gets the room.
   const listRow = page.locator('[data-testid="upnext-row"][data-section="list"]').nth(1);
   const [grip, remove] = await Promise.all(['upnext-drag', 'upnext-remove'].map((id) => listRow.getByTestId(id).boundingBox()));
@@ -604,7 +604,7 @@ test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autopl
   await turnOn.focus();
   await page.keyboard.press('Enter');
   // Its similar songs load, as they do with Autoplay on.
-  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next: similar tracks');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks');
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first()).toBeVisible();
   await expect(turnOn).toHaveCount(0);
   // Focus doesn't drop to the page as the line goes: it lands on the song's title.
@@ -700,7 +700,7 @@ test('Add to queue says "Added to queue"; a song ahead in the list moves into Qu
   await openNowPlaying(page);
   // The headings in order: Queued by you, Next from the genre, Autoplay.
   const labels = page.locator('[data-testid="up-next"] li.upnext-label');
-  await expect(labels).toHaveText(['Queued by you', /^Next from: /, 'Autoplay']);
+  await expect(labels).toHaveText(['Queued by you', /^Next from /, 'Autoplay']);
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(0)).toHaveAttribute('data-track-id', a.id);
   await expect(rows.nth(1)).toHaveAttribute('data-track-id', b.id);

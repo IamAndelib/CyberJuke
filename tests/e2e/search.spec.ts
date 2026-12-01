@@ -174,7 +174,7 @@ test('Global search runs from the first letter, debounced; no "at least 2 letter
   expect(after).toEqual([['search', 'qrst', 'songs']]);
 });
 
-test('a Global track shows "From Global search"; no visible text names YouTube or says "song"', async ({ page }) => {
+test('a Global track shows "From Global"; no visible text names YouTube or says "song"', async ({ page }) => {
   const seen: string[] = [];
   const grab = async () => seen.push(await page.evaluate(() => document.body.innerText));
   await start(page);
@@ -190,9 +190,9 @@ test('a Global track shows "From Global search"; no visible text names YouTube o
   await results.getByTestId('track-play').nth(2).click();
   await page.getByTestId('search-close').click();
   await page.getByTestId('mini-open').click();
-  await expect(page.getByTestId('np-global')).toHaveText('From Global search');
+  await expect(page.getByTestId('np-global')).toHaveText('From Global');
   // Nowhere to go: a plain caption, not a card or a button.
-  await expect(page.getByRole('button', { name: /From Global search/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /From Global/ })).toHaveCount(0);
   expect(await page.getByTestId('np-global').evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual(['P', 'none', true]);
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);

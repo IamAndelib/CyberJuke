@@ -725,7 +725,7 @@ test('a long unbroken word wraps inside a message and inside an Up next heading'
   await expect(toast).toBeVisible();
   expect(await inside(toast)).toBe(true);
 
-  // An artist named so: Up next says "Next from: <name>".
+  // An artist named so: Up next says "Next from <name>".
   await openSearch(page);
   await page.getByTestId('mode-global').click();
   await page.getByTestId('search-input').fill(word);

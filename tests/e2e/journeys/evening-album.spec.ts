@@ -29,7 +29,7 @@ test('an album plays through by itself, one track skipped: Up next shrinks, Rece
   await openNowPlaying(page);
   const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await expect(listRows).toHaveCount(7);
-  await expect(page.getByTestId('upnext-list-label')).toContainText('Next from:');
+  await expect(page.getByTestId('upnext-list-label')).toContainText('Next from ');
   await page.getByTestId('np-close').click();
   // Left alone (the screen off), each track ends by itself; a look at Now Playing between two.
   // The second track is gone from YouTube: the player says so once and moves on.

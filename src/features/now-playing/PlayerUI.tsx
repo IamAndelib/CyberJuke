@@ -218,7 +218,7 @@ function MiniBar({ track: t }: { track: Track }) {
   return (
     <div class="mini" ref={bar} data-testid="mini-player">
       <MiniProgress />
-      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}. Open player`} data-testid="mini-open">
+      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}. Open Now Playing`} data-testid="mini-open">
         <Art track={t} size="sm" />
         <span class="mini-text">
           <MiniTitle text={t.title} />
@@ -589,7 +589,7 @@ export function NowPlaying() {
       class={'np' + (open ? ' open' : '')}
       role="dialog"
       aria-modal="true"
-      aria-label="Now playing"
+      aria-label="Now Playing"
       aria-hidden={!open}
       inert={!open}
       data-testid="now-playing"
@@ -672,7 +672,7 @@ function NowPlayingContent() {
             <SourceCard text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`} to="open Local in Library" icon="folder" onOpen={openLocalList} testid="np-local" />
           ) : isGlobal(t) ? (
             <p class="np-source" data-testid="np-global">
-              From Global search
+              From Global
             </p>
           ) : isSignal(t) ? (
             <SignalSource track={t} />
@@ -755,7 +755,7 @@ function NpControls() {
 }
 
 /**
- * The header, pinned at the top while the sheet scrolls: ✕, "Now playing", its line (NpFrom) and ⋯.
+ * The header, pinned at the top while the sheet scrolls: ✕, "Now Playing", its line (NpFrom) and ⋯.
  * Once the song's title has scrolled under it, it sits over the rows (a line under it) and its line
  * names the song. It writes its height to the scroller's --np-head-h (the scroll padding that keeps
  * focus clear of it) and watches the title against its bottom edge, measured again whenever its
@@ -793,11 +793,11 @@ function NpHead({ track }: { track: Track }) {
   }, []);
   return (
     <header ref={head} class={'np-head' + (under ? ' over' : '')}>
-      <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close player" data-testid="np-close">
+      <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close Now Playing" data-testid="np-close">
         <Icon name="down" />
       </button>
       <div class="np-head-title">
-        <span class="np-kicker">Now playing</span>
+        <span class="np-kicker">Now Playing</span>
         <NpFrom track={under ? track : null} />
       </div>
       <button class="icon-btn" onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">

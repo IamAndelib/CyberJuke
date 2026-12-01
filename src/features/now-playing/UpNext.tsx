@@ -124,7 +124,7 @@ function RowBody({ track }: { track: Track }) {
         {isLocal(track) && (
           <div class="row-meta">
             <span class="tag" data-testid="local-tag">
-              On phone
+              On this phone
             </span>
           </div>
         )}
@@ -148,7 +148,7 @@ function saveQueue(): void {
     confirm: 'Create',
     run: (name) => {
       const r = createPlaylist(name, songs);
-      if (r.result === 'created') toast(`Saved as ${name}`);
+      if (r.result === 'created') toast(`Created ${name}`);
       else if (r.result === 'full') toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
     },
   });
@@ -199,7 +199,7 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
 /**
  * Now Playing → Up next, under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
- * first ("Queued by you", QB6), the list ("Next from: <source>", or "Next: similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
+ * first ("Queued by you", QB6), the list ("Next from <source>", or "Similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
  * Repeat all, the list's end closes with the song the wrap plays. A row's handle (⋮⋮, after ✕) moves it under its
  * heading (a queued one within Queued by you, QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys;
@@ -274,7 +274,7 @@ export function UpNext() {
             aria-disabled={offClass(it.track) ? true : undefined}
             {...longPress(it.track, it)}
             onClick={(e) => afterPress(e.currentTarget, () => player.skipTo(it.index, it.track.id))}
-            aria-label={`Play ${it.track.title}${{ queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
+            aria-label={`Play ${it.track.title} by ${it.track.artist}${{ queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
           >
             <RowBody track={it.track} />
           </button>
@@ -316,7 +316,7 @@ export function UpNext() {
     });
 
   // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
-  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Next: similar tracks' : ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
+  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Similar tracks' : ctx?.label ? `Next from ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const g = glow.value;
@@ -368,7 +368,7 @@ export function UpNext() {
       {total === 0 && repeat !== 'all' && (
         <div class="dim small upnext-empty">
           {settings.value.autoplay ? (
-            'Nothing queued. ⋯ → Add to queue plays a track next.'
+            'Nothing up next. ⋯ → Add to queue plays a track next.'
           ) : (
             <>
               Autoplay is off.{' '}
@@ -423,7 +423,7 @@ export function ToPlaying() {
   return (
     <div class="totop-dock" ref={dock}>
       <div class={'totop' + (above ? ' on' : '')}>
-        <button class="pixel-btn totop-btn" aria-label="Back to the player" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
+        <button class="pixel-btn totop-btn" aria-label="Back to the top of Now Playing" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
           <Icon name="up" size={24} />
         </button>
         <div class="pixel-shadow" aria-hidden="true" />

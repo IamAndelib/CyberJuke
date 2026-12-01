@@ -396,7 +396,7 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('name-sheet')).toContainText(/With \d+ tracks/);
     await page.getByTestId('name-input').fill('Saved queue');
     await page.getByTestId('name-ok').click();
-    await expect(page.getByTestId('toast').last()).toContainText('Saved as Saved queue');
+    await expect(page.getByTestId('toast').last()).toContainText('Created Saved queue');
     const file = await saved(page);
     const ids = (file.playlists[0].tracks as { id: string }[]).map((t) => t.id);
     expect(ids[0]).toBe(q.current.id);
@@ -418,7 +418,7 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('name-sheet')).toContainText('With 198 tracks');
     await page.getByTestId('name-input').fill('Everything');
     await page.getByTestId('name-ok').click();
-    await expect(page.getByTestId('toast').last()).toContainText('Saved as Everything');
+    await expect(page.getByTestId('toast').last()).toContainText('Created Everything');
     const made = ((await saved(page)).playlists as { name: string; tracks: { title: string }[] }[]).find((p) => p.name === 'Everything')!;
     // In list order from the one tapped: the two songs above it aren't in Up next, so they aren't saved.
     expect(made.tracks).toHaveLength(198);
@@ -448,7 +448,7 @@ test.describe('adding songs', () => {
     await page.getByTestId('upnext-save').click();
     await page.getByTestId('name-input').fill('Shuffled');
     await page.getByTestId('name-ok').click();
-    await expect(page.getByTestId('toast').last()).toContainText('Saved as Shuffled');
+    await expect(page.getByTestId('toast').last()).toContainText('Created Shuffled');
     const file = await saved(page);
     const made = (file.playlists as { name: string; tracks: { id: string }[] }[]).find((p) => p.name === 'Shuffled')!;
     // The playing song, then the rest in play order: 140 songs, past the 50 rows Up next shows.

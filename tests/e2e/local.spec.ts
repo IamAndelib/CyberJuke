@@ -38,7 +38,7 @@ test.describe('turning it on', () => {
     await openLibrary(page, 'local');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await expect(page.getByTestId('screen-local').locator('.list-foot.end')).toHaveText('— end of tape —');
-    // In Local itself no "On phone" tag; the album is on the meta line.
+    // In Local itself no "On this phone" tag; the album is on the meta line.
     await expect(page.getByTestId('local-list').getByTestId('local-tag')).toHaveCount(0);
     await expect(page.getByTestId('local-list').getByTestId('track-row').first()).toContainText('Attic');
     // Albums: a grid of covers, A–Z; an album plays in track order; its artist opens the artist.
@@ -350,7 +350,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('np-artist')).toHaveCount(0);
   });
 
-  test('a liked local song is tagged "On phone" in Liked and plays offline; Here searches Local', async ({ page, backend }) => {
+  test('a liked local song is tagged "On this phone" in Liked and plays offline; Here searches Local', async ({ page, backend }) => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
@@ -364,7 +364,7 @@ test.describe('playing', () => {
     await openLibrary(page, 'liked');
     const row = page.getByTestId('liked-list').getByTestId('track-row');
     await expect(row.getByTestId('track-title')).toHaveText(['Music song A']);
-    await expect(row.getByTestId('local-tag')).toHaveText('On phone');
+    await expect(row.getByTestId('local-tag')).toHaveText('On this phone');
     await setOffline(page, backend, true);
     await expect(row).not.toHaveClass(/\boff\b/);
     await row.getByTestId('track-play').click();

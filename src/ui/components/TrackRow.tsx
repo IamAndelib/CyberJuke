@@ -161,7 +161,7 @@ export const TrackRow = memo(function TrackRow({
   hideGenre?: boolean;
   /** On its album's own page: a local song's album isn't repeated on its row. */
   hideAlbum?: boolean;
-  /** A row of Library → Local itself: its songs need no "On phone" tag there. */
+  /** A row of Library → Local itself: its songs need no "On this phone" tag there. */
   inLocal?: boolean;
   /** Show the post's save count (Most saved). */
   showSaves?: boolean;
@@ -218,7 +218,7 @@ export const TrackRow = memo(function TrackRow({
                 {track.saves ?? 0}
               </span>
             )}
-            {local && !inLocal && <span class="tag" data-testid="local-tag">On phone</span>}
+            {local && !inLocal && <span class="tag" data-testid="local-tag">On this phone</span>}
             {album && <span class="by">{album}</span>}
             {track.membersOnly && <MembersTag />}
             {track.genre && !hideGenre && <span class="tag genre">{track.genre}</span>}

@@ -393,7 +393,7 @@ test('Now Playing: a button back to the player shows once its buttons scroll off
   await expect(btn).toBeHidden();
   await toBottom();
   await expect(btn).toBeVisible();
-  await expect(btn).toHaveAttribute('aria-label', 'Back to the player');
+  await expect(btn).toHaveAttribute('aria-label', 'Back to the top of Now Playing');
   const b = await box(btn);
   expect(b.width).toBeCloseTo(48, 1);
   expect(b.height).toBeCloseTo(48, 1);
