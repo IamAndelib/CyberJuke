@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { dragHandle, expectStable, fakeYt, musicCalls, nudge, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { dragHandle, expectStable, HELD_MS, fakeYt, musicCalls, nudge, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -953,6 +953,73 @@ test("Up next's handle drags a list row within its run, and the queue follows; s
   await expect(list.getByTestId('upnext-drag')).toHaveCount(0);
 });
 
+test("a quick drag on Up next's handle, moved before it is held 300 ms, moves nothing and opens no menu (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const before = await ids();
+  const h = (await list.first().boundingBox())!.height;
+  // A flick down two and a half rows, with no hold first.
+  await dragHandle(list.nth(1), 2.4 * h, 0);
+  await expectStable(ids, 600);
+  expect(await ids()).toEqual(before);
+  expect((await queueState(page)).list.slice(0, 4).map((x) => x.id)).toEqual(before.slice(0, 4));
+  await expect(page.locator('[data-testid="upnext-row"][style*="translate"]')).toHaveCount(0);
+  await expect(page.locator('.row.dragging')).toHaveCount(0);
+  await expect(page.getByTestId('track-menu')).toBeHidden();
+});
+
+test("a short tap on Up next's handle, even with a slight wiggle, opens the row's menu with Move up and Move down (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const before = await ids();
+  await list.nth(1).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await list.nth(1).getByTestId('upnext-drag').boundingBox())!;
+  const at = (dy: number) => [{ x: b.x + b.width / 2, y: b.y + b.height / 2 + dy, id: 1 }];
+  // A finger's tap: down, a 6px slip, and up at once.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(6) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await expect(menu.getByTestId('menu-move-up')).toBeVisible();
+  await expect(menu.getByTestId('menu-move-down')).toBeVisible();
+  expect(await ids()).toEqual(before);
+});
+
+test("held 300 ms, Up next's handle picks its row up at once, and dragged then, the row moves (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const b0 = await ids();
+  const h = (await list.first().boundingBox())!.height;
+  await list.nth(1).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await list.nth(1).getByTestId('upnext-drag').boundingBox())!;
+  const at = (dy: number) => [{ x: b.x + b.width / 2, y: b.y + b.height / 2 + dy, id: 1 }];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  // Held still: the row is picked up (raised, outlined) before the finger moves.
+  await page.waitForTimeout(HELD_MS);
+  await expect(page.locator('.row.dragging')).toHaveAttribute('data-track-id', b0[1]!);
+  for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at((2.4 * h * i) / 12) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect.poll(ids).toEqual([b0[0], b0[2], b0[3], b0[1], ...b0.slice(4)]);
+  await expect(page.getByTestId('track-menu')).toBeHidden();
+});
+
 test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a tap on the handle opens the row's menu with Move up and Move down (TalkBack)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
@@ -996,7 +1063,7 @@ test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a 
   await expect(menu.getByTestId('menu-move-up')).toHaveCount(0);
 });
 
-/** A finger on `row`'s handle, moved down to `y1` in steps and held there; returns the CDP session to lift it with. */
+/** A finger on `row`'s handle, held to pick the row up, moved to `y1` in steps and held there; returns the CDP session to lift it with. */
 async function holdHandle(page: Page, row: Locator, y1: number) {
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const b = (await row.getByTestId('upnext-drag').boundingBox())!;
@@ -1004,6 +1071,7 @@ async function holdHandle(page: Page, row: Locator, y1: number) {
   const y0 = b.y + b.height / 2;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
+  await page.waitForTimeout(HELD_MS);
   for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + ((y1 - y0) * i) / 10, id: 1 }] });
   return cdp;
 }
@@ -1112,7 +1180,8 @@ test("a second finger on another handle during a drag does nothing: only the fir
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(a, 0, 1)] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(a, 0, 1), at(b, 0, 2)] });
-  // The first finger stays put; the second drags its row two places down.
+  // Both held long enough to pick a row up. The first finger stays put; the second drags its row two places down.
+  await page.waitForTimeout(HELD_MS);
   for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(a, 0, 1), at(b, (2.4 * b.height * i) / 10, 2)] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();

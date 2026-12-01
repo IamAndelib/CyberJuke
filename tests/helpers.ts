@@ -1,6 +1,7 @@
 /** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
+import { HOLD_MS } from '../src/features/now-playing/rowDrag';
 
 export { FAKE_TRACK_MS };
 
@@ -339,9 +340,23 @@ export async function nudge(row: Locator, key: 'ArrowUp' | 'ArrowDown'): Promise
   await row.page().keyboard.press(key);
 }
 
-/** Drags an Up next row's handle `dy` px with a finger (touchDrag), from the middle of the view, where the list doesn't scroll along. */
-export async function dragHandle(row: Locator, dy: number): Promise<void> {
+/** A hold on Up next's handle long enough to pick its row up (rowDrag's HOLD_MS, and a margin). */
+export const HELD_MS = HOLD_MS + 100;
+
+/**
+ * Drags an Up next row's handle `dy` px with a finger, from the middle of the view, where the list
+ * doesn't scroll along: held still `holdMs` first (enough to pick the row up), then moved in steps and lifted.
+ */
+export async function dragHandle(row: Locator, dy: number, holdMs = HELD_MS): Promise<void> {
+  const page = row.page();
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const b = (await row.getByTestId('upnext-drag').boundingBox())!;
-  await touchDrag(row.page(), b.x + b.width / 2, b.y + b.height / 2, b.y + b.height / 2 + dy, 0);
+  const x = b.x + b.width / 2;
+  const y0 = b.y + b.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
+  if (holdMs) await page.waitForTimeout(holdMs);
+  for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (dy * i) / 12, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
 }

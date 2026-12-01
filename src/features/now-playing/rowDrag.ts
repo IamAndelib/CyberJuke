@@ -1,14 +1,20 @@
 /**
- * Up next's drag handle (⋮⋮): the row follows the finger within its run (the rows under one heading),
- * the rows it passes step aside, and letting go moves it there. Pointer events with the handle's
- * pointer captured and `touch-action: none` on it, so the list doesn't scroll and the sheet doesn't
- * swipe closed under the finger; near the scroller's top or bottom edge the list scrolls along.
- * The pattern of Android's ItemTouchHelper and react-movable, without the animation: the rows move
+ * Up next's drag handle (⋮⋮): held still a moment, the row is picked up; then it follows the finger
+ * within its run (the rows under one heading), the rows it passes step aside, and letting go moves it
+ * there. Pointer events with `touch-action: none` on the handle and its pointer captured once the row
+ * is picked up, so the list doesn't scroll and the sheet doesn't swipe closed under the finger; near
+ * the scroller's top or bottom edge the list scrolls along. The pattern of Android's ItemTouchHelper
+ * (a long press starts the drag) and dnd-kit's delay constraint, without the animation: the rows move
  * with the finger and nothing else animates.
  */
 
-/** A drag starts once the finger has moved this far (less is a tap: the handle's click). */
-const SLOP_PX = 4;
+/**
+ * The row is picked up once the pointer has been held this long on the handle within HOLD_SLOP_PX of
+ * where it went down, so a brush or a swipe over the handle moves nothing. Lifted sooner, unmoved, it
+ * is a tap: the handle's click (the row's menu). Moved further sooner, it is neither.
+ */
+export const HOLD_MS = 300;
+const HOLD_SLOP_PX = 8;
 /** Within this of the scroller's visible top or bottom, the list scrolls, faster nearer the edge. */
 const EDGE_PX = 56;
 const MAX_SPEED_PX = 14;
@@ -33,11 +39,12 @@ function runOf(li: HTMLElement): HTMLElement[] {
 }
 
 /**
- * From a pointerdown on a row's handle: drags the row within its run, and calls `drop` with its new
- * place in the run when let go somewhere else. A drag swallows the click it would end in. One finger
- * drags (the first); a drag cut short (the pointer cancelled or its capture lost, or the row gone from
- * Up next, as when its song starts playing) ends where it started. Returns a cancel for the caller (Up next
- * changing under it), which does nothing once the drag is over.
+ * From a pointerdown on a row's handle: once held (HOLD_MS), drags the row within its run, and calls `drop`
+ * with its new place in the run when let go somewhere else. A drag, or a move before the hold, swallows the
+ * click it would end in. One finger drags (the first); a drag cut short (the pointer cancelled or its
+ * capture lost, or the row gone from Up next, as when its song starts playing) ends where it started.
+ * Returns a cancel for the caller (Up next changing under it, also during the hold), which does nothing
+ * once the drag is over.
  */
 export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void {
   const none = () => {};
@@ -59,16 +66,12 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
   let y = y0;
   let to = from;
   let dragging = false;
+  /** Moved off before the hold: no drag, and no tap either. */
+  let moved = false;
   let over = false;
   let frame = 0;
   /** How far the row is from its place now, within its run. */
   let dy = 0;
-  try {
-    handle.setPointerCapture(e.pointerId);
-  } catch {
-    // Not a live pointer (one an accessibility service made up): no drag.
-    return none;
-  }
 
   const place = (rows: HTMLElement[], dy: number) =>
     rows.forEach((r, k) => {
@@ -95,17 +98,33 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     layout();
     frame = requestAnimationFrame(scroll);
   };
+  const follow = () => {
+    layout();
+    if (!frame) frame = requestAnimationFrame(scroll);
+  };
+  // Held: the row is picked up where the finger is. The handle takes the pointer only now.
+  const pickUp = () => {
+    if (!li.isConnected) return cancel();
+    try {
+      handle.setPointerCapture(e.pointerId);
+    } catch {
+      // Not a live pointer (one an accessibility service made up): no drag.
+      return cancel();
+    }
+    dragging = true;
+    li.classList.add('dragging');
+    // Picked up: a haptic cue would go here.
+    follow();
+  };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
     if (!li.isConnected) return cancel();
     y = ev.clientY;
-    if (!dragging && Math.abs(y - y0) < SLOP_PX) return;
-    if (!dragging) {
-      dragging = true;
-      li.classList.add('dragging');
+    if (dragging) follow();
+    else if (Math.hypot(ev.clientX - e.clientX, y - y0) > HOLD_SLOP_PX) {
+      moved = true;
+      clearTimeout(hold);
     }
-    layout();
-    if (!frame) frame = requestAnimationFrame(scroll);
   };
   // On the window: the handle may leave the page mid-drag (its row re-rendered), and its events with it.
   const listen = (on: boolean) => {
@@ -116,6 +135,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
   /** The drag is over: no more scrolling or listening. Returns whether it was a drag rather than a tap. */
   const stop = () => {
     over = true;
+    clearTimeout(hold);
     listen(false);
     cancelAnimationFrame(frame);
     frame = 0;
@@ -127,17 +147,22 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     settle();
   };
   const end = (ev: PointerEvent) => {
-    if (ev.pointerId !== e.pointerId || !stop()) return;
-    // The click a mouse drag ends in is no tap.
+    if (ev.pointerId !== e.pointerId) return;
+    const dragged = stop();
+    // Lifted before the hold, unmoved: a tap, and its click opens the row's menu.
+    if (!dragged && !moved) return;
+    // The click a drag, or a move before the hold, ends in is no tap.
     const swallow = (c: Event) => c.stopImmediatePropagation();
     handle.addEventListener('click', swallow, { capture: true, once: true });
     setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
     // Moved only when lifted somewhere else with its row still in Up next.
-    if (ev.type === 'pointerup' && to !== from && li.isConnected) {
+    if (dragged && ev.type === 'pointerup' && to !== from && li.isConnected) {
+      // Dropped: a haptic cue would go here.
       drop(to);
       setTimeout(settle, SETTLE_MS);
     } else settle();
   };
+  const hold = setTimeout(pickUp, HOLD_MS);
   listen(true);
   return () => {
     if (!over) cancel();
