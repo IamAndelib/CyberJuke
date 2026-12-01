@@ -267,6 +267,27 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
+   * Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs.
+   * Shuffled, those before the top of the shuffled order (SH1: the song Shuffle went on at) in `original` played
+   * before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order
+   * after them. Pending Undo tokens go then, as their places no longer hold. Returns how many went.
+   */
+  dropList(): number {
+    const current = this.entries[this.i];
+    if (!current) return 0;
+    const top = this.original.indexOf(this.entries[0]);
+    const before = new Set(this.original.slice(0, Math.max(0, top)));
+    const ahead = this.entries.slice(this.i + 1);
+    const played = new Set(ahead.filter((e) => e.kind === 'list' && before.has(e)));
+    if (played.size) {
+      this.entries = [...this.original.filter((e) => played.has(e)), ...this.entries.slice(0, this.i), current, ...ahead.filter((e) => !played.has(e))];
+      this.i = this.entries.indexOf(current);
+      this.removals.clear();
+    }
+    return this.drop(this.entries.slice(this.i + 1).filter((e) => e.kind === 'list'));
+  }
+
+  /**
    * J3, QB5. A queued song stays among the queued ones, and another song stays out of them: they are put back right
    * after the current one. Returns whether the queue changed: a move they put back is none.
    */
@@ -307,14 +328,15 @@ export class MusicQueue<T extends { id: string }> {
   /**
    * J2, QB5. MusicQueue.restore: back at its places, a queued song among the queued ones, and the same song current
    * if nothing moved on, with the queued song it made current queued again. False
-   * for an unknown token, and for an autoplay song under repeat all or without `autoplay` (the
-   * Autoplay setting off), which would remove it again.
+   * for an unknown token, for an autoplay song under repeat all or without `autoplay` (the
+   * Autoplay setting off), which would remove it again, and for a list song without `list` (a song's radio's
+   * similar song with Autoplay off, D28).
    */
-  restore(token: number, autoplay = true): boolean {
+  restore(token: number, autoplay = true, list = true): boolean {
     const r = this.removals.get(token);
     if (!r) return false;
     this.removals.delete(token);
-    if (r.kind === 'auto' && (!autoplay || this.rep === 'all')) return false;
+    if ((r.kind === 'auto' && (!autoplay || this.rep === 'all')) || (r.kind === 'list' && !list)) return false;
     const e = this.entry(r.item, r.kind);
     const before = this.i;
     const current = this.entries[before];

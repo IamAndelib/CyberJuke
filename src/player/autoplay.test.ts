@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
 import { createAutoplay, shuffleLabel, type AutoplayDeps } from './autoplay';
-import { AUTOPLAY_BATCH, AUTOPLAY_RESERVE, EMPTY_STATE, type Player, type PlayerState, type QueueLow } from './types';
+import { AUTOPLAY_BATCH, AUTOPLAY_RESERVE, EMPTY_STATE, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
 
 const track = (id: string, p: Partial<Track> = {}): Track => ({
   id,
@@ -41,6 +41,7 @@ function setup(state: Partial<PlayerState>, more: Partial<AutoplayDeps> = {}) {
     showNsfw: () => false,
     signedIn: () => false,
     blocked: () => false,
+    autoplay: () => true,
     radio,
     rng: () => 0.5,
     ...more,
@@ -80,7 +81,7 @@ describe('autoplay', () => {
     vi.stubGlobal('document', doc);
     try {
       const list = Array.from({ length: 7 }, (_, i) => track(`c${i}`, { artist: `A${i}` }));
-      const at = (mode: 'radio' | 'list', repeat: 'off' | 'one' = 'off') => setup({ current: list[0], seed: list[0], index: 0, queue: list, upNext: list.slice(1).map((t, k) => ({ track: t, index: k + 1 })), context: { label: 'Home · Latest', mode }, repeat });
+      const at = (mode: PlayContext['mode'], repeat: 'off' | 'one' = 'off') => setup({ current: list[0], seed: list[0], index: 0, queue: list, upNext: list.slice(1).map((t, k) => ({ track: t, index: k + 1 })), context: { label: 'Home · Latest', mode }, repeat });
       const radio = at('radio');
       // As the web player does: each batch shows in its state at once.
       vi.mocked(radio.player.addAutoplay).mockImplementation(async (tracks: Track[], seedId: string) => {
@@ -90,6 +91,8 @@ describe('autoplay', () => {
       });
       const one = at('radio', 'one');
       const album = at('list');
+      // D28: a song's radio with Autoplay off plays the song alone.
+      const song = setup({ ...album.s.value, context: { label: 'Home · Latest', mode: 'song' } }, { autoplay: () => false });
       doc.dispatchEvent(new Event('visibilitychange'));
       expect(radio.added).toHaveLength(0);
       doc.visibilityState = 'hidden';
@@ -100,6 +103,7 @@ describe('autoplay', () => {
       expect(one.added).toHaveLength(0);
       // A list has its suggestions from its start (A1): nothing more for the background.
       expect(album.added.map(([ids]) => ids.length)).toEqual([]);
+      expect(song.added).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();
     }

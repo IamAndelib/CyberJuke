@@ -54,6 +54,40 @@ describe('WebPlayer', () => {
     expect(ids(p)).toEqual(['a', 'x', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
   });
 
+  it("D28: a song's radio with Autoplay off plays the song alone; on, it asks for more (A2); off again, its similar songs go and the queued ones stay", async () => {
+    const tick = () => new Promise((r) => setTimeout(r));
+    const p = new WebPlayer();
+    const low = vi.fn();
+    p.onQueueLow(low);
+    await p.setAutoplay(false);
+    await p.playList([tr('a')], 0, { label: 'Home · Latest', mode: 'song' });
+    await tick();
+    expect(low).not.toHaveBeenCalled();
+    await p.addAutoplay([tr('s1')], 'a');
+    expect(ids(p)).toEqual(['a']);
+    await p.setAutoplay(true);
+    await tick();
+    expect(low).toHaveBeenCalledTimes(1);
+    await p.addAutoplay([tr('s1'), tr('s2')], 'a');
+    await p.addToQueue([tr('x')]);
+    expect(p.state.peek().upNext.map((u) => [u.track.id, u.auto ?? false])).toEqual([['x', false], ['s1', false], ['s2', false]]);
+    await p.setAutoplay(false);
+    expect(ids(p)).toEqual(['a', 'x']);
+  });
+
+  it("D28: Undo after Autoplay off on a song's radio brings no similar song back; a song you queued comes back", async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a')], 0, { label: 'Search', mode: 'song' });
+    await p.addAutoplay([tr('s1'), tr('s2')], 'a');
+    await p.addToQueue([tr('x')]);
+    const queued = await p.remove(1); // x
+    const similar = await p.remove(1); // s1
+    await p.setAutoplay(false);
+    await p.restore(similar);
+    await p.restore(queued);
+    expect(ids(p)).toEqual(['a', 'x']);
+  });
+
   it('Q3: with nothing playing, Add to queue starts a new list: unshuffled, a list, autoplay following its first song', async () => {
     const p = new WebPlayer();
     await p.playList([tr('a'), tr('b')], 0, { label: 'Home · Latest', mode: 'radio' }, { shuffle: true });

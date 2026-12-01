@@ -58,6 +58,50 @@ describe('MusicQueue', () => {
     expect(q.dropAuto()).toBe(0);
   });
 
+  it("D28: dropList, Autoplay off on a song's radio: its upcoming list songs go; the queued ones, the playing one and the played ones stay", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('a')], 0);
+    q.addBatch(range(3, 's'), false); // a s0 s1 s2
+    q.addToQueue([t('x')]); // a x s0 s1 s2
+    q.skipTo(2); // a s0 x s1 s2
+    expect(q.dropList()).toBe(2);
+    expect(ids(q)).toEqual(['a', 's0', 'x']);
+    expect(q.current?.id).toBe('s0');
+    expect(q.originalIds()).toEqual(['a', 's0', 'x']);
+  });
+
+  it("D28: dropList while shuffled keeps the songs played before (list order) as history, and drops only those not yet played", () => {
+    const q = new MusicQueue<{ id: string }>(() => 0.5);
+    q.setList(range(5, 'l'), 2); // l0 l1 [l2] l3 l4
+    q.setShuffle(true); // l2, then l0 l1 l3 l4 mixed
+    expect(q.dropList()).toBe(2);
+    expect(ids(q)).toEqual(['l0', 'l1', 'l2']);
+    expect(q.current?.id).toBe('l2');
+    expect(q.originalIds()).toEqual(['l0', 'l1', 'l2']);
+  });
+
+  it('D28: shuffled dropList moving the played songs to the front clears pending Undo tokens, whose places no longer hold', () => {
+    const q = new MusicQueue<{ id: string }>(() => 0.5);
+    q.setList(range(5, 'l'), 2);
+    q.setShuffle(true);
+    q.addToQueue([t('x'), t('y')]);
+    const token = q.remove(2); // y
+    q.next(); // x
+    q.dropList(); // l0 l1 move to the front
+    expect(q.restore(token)).toBe(false);
+    expect(ids(q)).toEqual(['l0', 'l1', 'l2', 'x']);
+  });
+
+  it("D28: a song's radio's similar song removed doesn't come back by Undo after Autoplay off (restore without list)", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('a')], 0);
+    q.addBatch(range(3, 's'), false);
+    const token = q.remove(2); // s1
+    q.dropList();
+    expect(q.restore(token, true, false)).toBe(false);
+    expect(ids(q)).toEqual(['a']);
+  });
+
   it('takes no autoplay batch under repeat all, but still appends list songs', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);

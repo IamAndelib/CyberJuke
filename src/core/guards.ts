@@ -101,7 +101,7 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     upNextKinds: upNextIds.map((_, i) => (kinds[i] === 'a' || kinds[i] === 'q' ? kinds[i] : 'l')).join(''),
     upNextIndex,
     wrapIndex: typeof x.wrapIndex === 'number' && Number.isInteger(x.wrapIndex) && x.wrapIndex >= 0 && x.wrapIndex < queueIds.length ? x.wrapIndex : 0,
-    context: ctx ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' ? 'radio' : 'list' } : null,
+    context: ctx ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' || ctx.mode === 'song' ? ctx.mode : 'list' } : null,
     seedId: isStr(x.seedId) && x.seedId ? x.seedId : null,
     currentAuto: x.currentAuto === true,
     waitingForNetwork: x.waitingForNetwork === true,

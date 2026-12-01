@@ -46,7 +46,8 @@ describe('playAll', () => {
     const tracks = [tr('a'), tr('b'), tr('c')];
     const radio = { label: 'Home · Latest', mode: 'radio' } as const;
     await playFrom(tracks, 1, radio);
-    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, radio);
+    // D28: a song's radio, which keeps going only while Autoplay is on.
+    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { label: 'Home · Latest', mode: 'song' });
     await playFrom(tracks, 1, ctx);
     expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx);
     await playAll(tracks, { shuffle: false, ctx: radio });

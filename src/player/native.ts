@@ -44,7 +44,7 @@ export interface NativeState {
    */
   wrapIndex?: number;
   /** The context the current list was started with (C2), null before the first. */
-  context: { label: string; mode: 'radio' | 'list' } | null;
+  context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */
   seedId: string | null;
   /** The current track was added by autoplay. Absent from older natives: false. */
@@ -86,13 +86,14 @@ interface JukePlayerPlugin {
    * one gets its radio natively). Unshuffled, or with `shuffle` (a Shuffle button) shuffled with the
    * start track first (SH1).
    */
-  setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'list' } }): Promise<void>;
+  setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'song' | 'list' } }): Promise<void>;
   /**
    * More songs for `seedId` (after queueLow): suggestions on a list, the queue's own songs on an endless one
-   * (context mode `radio`, S2); dropped if the seed changed or the queue no longer wants more (Stations.wantsMore).
+   * (context mode `radio`, or `song` while Autoplay is on: S2, D28); dropped if the seed changed or the queue no
+   * longer wants more (Stations.wantsMore).
    */
   addAutoplay(o: { tracks: NativeTrack[]; seedId: string }): Promise<void>;
-  /** The Autoplay setting; off drops the autoplay tracks still to come. */
+  /** The Autoplay setting; off drops a list's suggestions still to come, or a song's radio's similar songs (D28), and nothing of a station or Home's Shuffle (Stations.dropOnAutoplayOff). */
   setAutoplay(o: { enabled: boolean }): Promise<void>;
   /**
    * Add to queue (QB1, QB2): at the bottom of Queued by you, right after the current song and the songs queued

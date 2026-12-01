@@ -366,7 +366,7 @@ test('Clear history asks first, away from Play; Undo brings the plays back (M3, 
 test('lists play with their context: Home is a radio, a genre plays its whole list, Play turns shuffle off (P2, P3, P8)', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
-  await expect.poll(async () => (await queues(page)).at(-1)?.context).toEqual({ label: 'Home · Latest', mode: 'radio' });
+  await expect.poll(async () => (await queues(page)).at(-1)?.context).toEqual({ label: 'Home · Latest', mode: 'song' });
 
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-grid').locator('[data-testid="genre-tile"][data-genre="pop"]').click();

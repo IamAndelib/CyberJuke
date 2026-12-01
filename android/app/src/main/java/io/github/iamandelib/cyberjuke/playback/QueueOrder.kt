@@ -229,9 +229,11 @@ internal class NativeQueue<T>(
 
     /**
      * J2: Undo by [remove]'s token; false when it is unknown (a new list started since) or an
-     * autoplay song that can't come back (repeat all, or [autoplay] false: the setting is off).
+     * autoplay song that can't come back (repeat all, or [autoplay] false: the setting is off), or a list song
+     * with [list] false (a song's radio's similar song with Autoplay off, D28).
      */
-    fun restore(token: Long, autoplay: Boolean = true): Boolean = edit(false, settles = true) { model.restore(token, autoplay) }
+    fun restore(token: Long, autoplay: Boolean = true, list: Boolean = true): Boolean =
+        edit(false, settles = true) { model.restore(token, autoplay, list) }
 
     /** What [removeIds] did: [stopped] when the playing song went and nothing after it stayed. */
     data class Removal(val removed: Int, val stopped: Boolean)
@@ -250,6 +252,9 @@ internal class NativeQueue<T>(
 
     /** A3: removes the autoplay songs still to come; returns how many went. */
     fun dropUpcomingAuto(): Int = edit(0) { model.dropUpcomingAuto() }
+
+    /** D28: removes a song's radio's similar songs still to come; returns how many went. */
+    fun dropUpcomingList(): Int = edit(0) { model.dropUpcomingList() }
 
     /** Songs after the playing one. */
     fun ahead(): Int = (model.entries.size - model.currentIndex - 1).coerceAtLeast(0)

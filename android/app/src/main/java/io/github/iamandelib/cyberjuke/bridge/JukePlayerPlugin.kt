@@ -553,7 +553,10 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c -> sendCommand(call, c, QueueCommands.ADD_AUTOPLAY, args) }
     }
 
-    /** `setAutoplay({ enabled })`: the Autoplay setting (C3). Off drops a list's suggestions to come (A3). */
+    /**
+     * `setAutoplay({ enabled })`: the Autoplay setting (C3). Off drops a list's suggestions to come (A3), or a song's
+     * radio's similar songs (D28), and nothing of a station or Home's Shuffle (Stations.dropOnAutoplayOff).
+     */
     @PluginMethod
     fun setAutoplay(call: PluginCall) {
         val enabled = call.getBoolean("enabled") ?: return call.reject("enabled is required")

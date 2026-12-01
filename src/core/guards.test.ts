@@ -57,6 +57,8 @@ describe('parseNativeState', () => {
     expect(st?.upNextKinds).toBe('ll');
     expect(st?.context).toEqual({ label: '', mode: 'list' });
     expect(st?.seedId).toBeNull();
+    // D28: a song's radio keeps its mode.
+    expect(parseNativeState({ index: -1, context: { label: 'Search', mode: 'song' } })?.context).toEqual({ label: 'Search', mode: 'song' });
   });
 
   it('a q kind is a song queued by you (QB6), as 1.4.0 sent it', () => {
