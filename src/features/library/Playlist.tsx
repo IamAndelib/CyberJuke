@@ -56,7 +56,7 @@ function EditRow({ id, name, track, at, cancelDrag }: { id: string; name: string
           onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => moveInPlaylist(id, track.id, to - at), haptic))}
           onTouchMove={holdStill}
           onKeyDown={onKey}
-          onClick={() => openMenu(track, null, id)}
+          onClick={() => openMenu(track, null, id, true)}
           data-role="grip"
           data-testid="pl-drag"
         >

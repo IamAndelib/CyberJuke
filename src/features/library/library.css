@@ -120,11 +120,6 @@
   padding: 0 8px;
 }
 
-/* Liked: how many of its tracks play offline, under its order. */
-.liked-offline {
-  margin: 0;
-  padding: 2px var(--gutter) 6px;
-}
 /* A list's count (Local's), and its order on the right (Newest | A–Z, Most tracks | A–Z). */
 .local-order {
   display: flex;

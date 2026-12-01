@@ -347,6 +347,16 @@ test('fast scroller: 24px to grab, a tap does nothing, the thumb is kept out of 
   await expect.poll(async () => (await exclusions()).at(-1)).toBeNull();
 });
 
+/** How many times the accessibility tree (what TalkBack reads) has `text` as a text node under `selector`'s first match. */
+async function axCopies(page: Page, selector: string, text: string): Promise<number> {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { nodes } = await cdp.send('Accessibility.queryAXTree', { nodeId, accessibleName: text, role: 'StaticText' });
+  await cdp.detach();
+  return nodes.length;
+}
+
 // ---- Mini player and Now Playing ------------------------------------------------------
 
 test('a long title scrolls in the mini player and Now Playing; short ones and reduced motion keep the ellipsis', async ({ page }) => {
@@ -379,6 +389,9 @@ test('a long title scrolls in the mini player and Now Playing; short ones and re
   await openNowPlaying(page);
   await expect(page.getByTestId('np-title')).toHaveText(title);
   await expect(page.getByTestId('np-title').locator('.marquee')).toHaveClass(/\brun\b/);
+  // TalkBack reads it once: the loop's copy (::after) is drawn, with no text for it.
+  expect(await page.getByTestId('np-title').locator('.marquee-text').evaluate((el) => getComputedStyle(el, '::after').content)).toContain(title);
+  expect(await axCopies(page, '[data-testid="np-title"]', title)).toBe(1);
   // Under Now Playing the mini player's title holds still.
   await expect(mini.locator('.marquee')).not.toHaveClass(/\brun\b/);
   await page.getByTestId('np-close').click();
@@ -397,6 +410,44 @@ test('a long title scrolls in the mini player and Now Playing; short ones and re
   await nextFrame(page);
   await expect(mini.locator('.marquee')).not.toHaveClass(/\brun\b/);
   expect(await mini.locator('.marquee').evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+});
+
+test("a long title scrolls in a track menu's header, as in Now Playing; a short one stays still, and screen readers get it once", async ({ page }) => {
+  // A small phone: a long video title doesn't fit beside the cover.
+  await page.setViewportSize({ width: 360, height: 780 });
+  await start(page);
+  const long = page.getByTestId('track-row').filter({ hasText: '(Official Video)' }).first();
+  await expect
+    .poll(async () => {
+      if (await long.count()) return true;
+      await scrollTo(page, 'screen-home', 1e6);
+      return false;
+    })
+    .toBe(true);
+  const title = (await long.getByTestId('track-title').textContent())!.trim();
+  const menu = page.getByTestId('track-menu');
+  const head = menu.locator('.sheet-head .row-title');
+  await long.getByTestId('track-more').click();
+  await expect(menu).toBeVisible();
+  await expect(head).toHaveText(title);
+  await expect(head.locator('.marquee')).toHaveClass(/\brun\b/);
+  // The loop's copy isn't in the DOM's text nor read by TalkBack, the menu is still "Track options", and the artist line doesn't move.
+  await expect(head.locator('.marquee-text')).toHaveText(title);
+  expect(await axCopies(page, '[data-testid="track-menu"] .sheet-head', title)).toBe(1);
+  await expect(menu).toHaveAccessibleName('Track options');
+  await expect(menu.locator('.sheet-head .row-artist .marquee')).toHaveCount(0);
+  await page.locator('.sheet-cancel button').click();
+  await expect(menu).toBeHidden();
+  // Closed, it stops.
+  await expect(menu.locator('.marquee.run')).toHaveCount(0);
+
+  // A title that fits holds still.
+  const titles = await page.getByTestId('track-title').allTextContents();
+  const i = titles.reduce((best, t, j) => (t.trim().length < titles[best].trim().length ? j : best), 0);
+  await page.getByTestId('track-more').nth(i).click();
+  await expect(head).toHaveText(titles[i].trim());
+  await nextFrame(page);
+  await expect(head.locator('.marquee')).not.toHaveClass(/\brun\b/);
 });
 
 /** Now Playing scrolled to the bottom of Up next, or back to the top. */

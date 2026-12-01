@@ -24,13 +24,12 @@ import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
 import { savedLiked } from '../../stores/savedOffline';
-import { savedLineText } from '../../ui/savedLine';
-import { connection, online } from '../../core/network';
+import { likedCountText } from '../../ui/likedCount';
 
 const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
@@ -39,9 +38,7 @@ const RECENT_LIST = listKey(RECENT_CTX);
 
 /** Library's list, from anywhere (the offline line, at the top and in Now Playing, and the offline toast's button). */
 export function openLibrary(): void {
-  nowPlayingOpen.value = false;
-  popToRoot('library');
-  selectTab('library');
+  jumpToTab('library', () => popToRoot('library'));
 }
 
 /** M3: clearing history asks first, and can still be undone from the toast. It counts what the tab counts. */
@@ -213,30 +210,14 @@ function Playlists() {
   );
 }
 
-/** An empty list's next step (Liked, Recently played, a playlist): Home, where the Jukebox's tracks are. */
+/** An empty list's next step (Liked, Recently played, a playlist): Home, where the Jukebox's tracks are; Back returns. */
 export function BrowseJukebox() {
   return (
     <div>
-      <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
+      <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, () => jumpToTab('home'))} data-testid="browse-jukebox">
         Browse the Jukebox
       </button>
     </div>
-  );
-}
-
-/** Under Liked's count: how many of its songs play offline, and what happens to the rest (savedLineText). Those not saved yet are faded below. */
-function SavedLine() {
-  const text = savedLineText({
-    n: likedShown.value.length,
-    done: savedLiked.value.length,
-    online: online.value,
-    connection: connection.value,
-    mobileData: settings.value.downloadOnMobileData,
-  });
-  return (
-    <p class="dim small liked-offline" data-testid="liked-offline">
-      {text}
-    </p>
   );
 }
 
@@ -253,7 +234,8 @@ export function LikedPage() {
     <Screen
       testid="screen-liked"
       title="Liked"
-      subtitle={plural(tracks.length, 'track')}
+      // How many play offline, until all do; those not saved yet are faded below.
+      subtitle={likedCountText(tracks.length, savedLiked.value.length)}
       left={<BackButton testid="liked-back" />}
       scrollKey={`library:liked:${likedOrder.value}`}
       azScroller={az && tracks.length > 0 ? 'beside' : false}
@@ -262,7 +244,6 @@ export function LikedPage() {
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
           <OrderRow prefix="liked" first="newest" order={likedOrder as Signal<string>} />
-          <SavedLine />
         </>
       )}
       {tracks.length > 0 && az ? (

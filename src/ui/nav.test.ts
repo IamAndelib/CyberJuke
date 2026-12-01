@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, goBack, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openNowPlayingWhen, openSettings, openUserPlaylist, playlistEditing, popToRoot, selectTab, stacks, tab, topEntry } from './nav';
+import { artistChoice, canGoBack, confirmRequest, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
 import type { Track } from '../data/model';
 
 describe('openNowPlayingWhen (notification tap)', () => {
@@ -152,5 +152,121 @@ describe('Back while editing a playlist', () => {
     expect(topEntry.value).toBe(page);
     expect(goBack()).toBe(true);
     expect(topEntry.value).toBeNull();
+  });
+});
+
+describe('Back after an in-app jump to another tab', () => {
+  const reset = () => {
+    for (const t of ['home', 'genres', 'artists', 'library', 'radio'] as const) popToRoot(t);
+    selectTab('home');
+  };
+  afterEach(reset);
+
+  /** On `from`, with a page open (so "as it was" means that page). */
+  const at = (from: Tab) => {
+    reset();
+    selectTab(from);
+    if (from === 'library') openUserPlaylist('empty');
+    else openArtistPage('A');
+    return topEntry.value;
+  };
+
+  // Each jump, from where, and the pages it opens on the target (Back from there returns at once, as the page's ← does).
+  const jumps: [string, Tab, () => void, number][] = [
+    ['Browse the Jukebox', 'library', () => jumpToTab('home'), 0],
+    ['Library from the offline line', 'genres', () => jumpToTab('library', () => popToRoot('library')), 0],
+    ['On Signal Radio', 'library', () => openStation('ym-1'), 0],
+    ['On this phone (Library → Local)', 'home', openLocalList, 1],
+    ["Created X's [Open]", 'artists', () => openPlaylistInLibrary('p1'), 1],
+  ];
+
+  it('one Back from where it landed (a page on Library too) returns to the tab and the page it came from: Android back, Escape, the page’s ←', () => {
+    for (const [what, from, jump, pages] of jumps) {
+      for (const back of [() => goBack(), () => goBack(false), pageBack]) {
+        const page = at(from);
+        jump();
+        const to = tab.value;
+        expect(to, what).not.toBe(from);
+        expect(stacks.value[to], what).toHaveLength(pages);
+        expect(canGoBack.value, what).toBe(true);
+        back();
+        expect(tab.value, what).toBe(from);
+        expect(topEntry.value, what).toBe(page);
+        // The tab it took you to is back at its root, as the jump found it: the page it landed on closed.
+        expect(stacks.value[to], what).toHaveLength(0);
+      }
+    }
+  });
+
+  it('pops a page opened over the one it landed on first, then returns', () => {
+    const page = at('home');
+    openPlaylistInLibrary('p1');
+    openLocalList();
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('library');
+    expect(topEntry.value?.page).toEqual({ kind: 'userPlaylist', id: 'p1' });
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('home');
+    expect(topEntry.value).toBe(page);
+  });
+
+  it('pops the pages opened on the target first, then returns', () => {
+    const page = at('library');
+    jumpToTab('home');
+    openArtistPage('B');
+    openGenrePage('Rock');
+    expect(goBack()).toBe(true);
+    expect(topEntry.value?.page).toEqual({ kind: 'artist', name: 'B' });
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('home');
+    expect(topEntry.value).toBeNull();
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('library');
+    expect(topEntry.value).toBe(page);
+  });
+
+  it('goes back through several jumps in turn', () => {
+    const page = at('library');
+    jumpToTab('home');
+    openStation('ym-1');
+    goBack();
+    expect(tab.value).toBe('home');
+    goBack();
+    expect(tab.value).toBe('library');
+    expect(topEntry.value).toBe(page);
+  });
+
+  it('is forgotten on a tab-bar tap, which keeps today’s rule (a tab’s root → Home → leave the app)', () => {
+    at('library');
+    jumpToTab('home');
+    // The tab you're on, tapped.
+    selectTab('home');
+    expect(canGoBack.value).toBe(false);
+    expect(goBack()).toBe(false);
+    at('library');
+    jumpToTab('home');
+    selectTab('genres');
+    selectTab('home');
+    expect(canGoBack.value).toBe(false);
+  });
+
+  it('forgets the return once the page it landed on has closed without Back (Delete playlist): a page opened after pops as usual', () => {
+    at('home');
+    openPlaylistInLibrary('p1');
+    popPage();
+    openLibraryPage('liked');
+    pageBack();
+    expect(tab.value).toBe('library');
+    expect(topEntry.value).toBeNull();
+    // Forgotten: Library's list is a tab's root as any other.
+    expect(goBack(false)).toBe(false);
+  });
+
+  it('leaves a jump within the tab you are on as a page opened there (Back pops it)', () => {
+    const page = at('library');
+    openPlaylistInLibrary('p1');
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('library');
+    expect(topEntry.value).toBe(page);
   });
 });

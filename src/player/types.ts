@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
-import type { Track } from '../data/model';
+import { isGlobal, isLocal, type Track } from '../data/model';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
 import type { RepeatMode } from './native';
 import { UP_NEXT_MAX } from '../core/guards';
@@ -41,8 +41,6 @@ export interface UpItem {
   index: number;
   /** The playing song, from Now Playing's ⋯: its menu offers neither Add to queue nor a Remove (D29). */
   playing?: boolean;
-  /** Its menu was opened from its drag handle: after Move up or Move down, focus goes back to the handle. */
-  fromGrip?: boolean;
 }
 
 /** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */
@@ -112,6 +110,18 @@ export const AUTOPLAY_RESERVE = UP_NEXT_MAX;
 export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatMode; ctx: PlayContext | null; autoplay: boolean; reserve?: boolean }): boolean {
   const feeds = o.ctx?.mode === 'radio' || (o.ctx?.mode === 'song' && o.autoplay);
   return o.repeat === 'off' && (feeds ? o.ahead < (o.reserve ? AUTOPLAY_RESERVE : AUTOPLAY_LOW + 1) : o.autoplay && o.autoAhead < AUTOPLAY_MIN_AHEAD);
+}
+
+/**
+ * Whether more can still come after an empty Up next (player/autoplay): a list's suggestions or a song's
+ * radio while Autoplay is on, a station's or Home's Shuffle's next tracks whatever the setting. Not with
+ * Repeat on, after a song of the phone's own (a local list ends like an album), offline, or for a Global
+ * song while YouTube is limiting requests (Y1). Up next says "Loading…" only then, so it never waits for nothing.
+ */
+export function moreCanCome(o: { seed: Track | null; repeat: RepeatMode; ctx: PlayContext | null; autoplay: boolean; online: boolean; blocked: boolean }): boolean {
+  const s = o.seed;
+  if (!s || o.repeat !== 'off' || isLocal(s) || !o.online || (isGlobal(s) && o.blocked)) return false;
+  return o.autoplay || o.ctx?.mode === 'radio';
 }
 
 export interface PlayerState {

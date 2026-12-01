@@ -195,6 +195,7 @@ const RETIRED = [
   /Next from:/,
   /Next: similar/,
   /Members-only post/,
+  /Nothing up next/,
 ];
 
 /** Everything on the page a person reads or a screen reader says: its text, and its labels, placeholders and titles. */
@@ -333,13 +334,14 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await grab();
   await page.getByTestId('confirm-cancel').click();
 
-  // Offline, the one saved liked track plays alone: Up next has nothing next.
+  // Offline, the one saved liked track plays alone: Up next has nothing next, and nothing can come.
   await openLibrary(page, 'liked');
   await saved(page, [liked.ytId]);
   await setOffline(page, backend, true);
   await page.getByTestId('liked-list').getByTestId('track-play').first().click();
   await openNowPlaying(page);
-  await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveText('Nothing up next. ⋯ → Add to queue plays a track next.');
+  await expect(page.getByTestId('upnext-row')).toHaveCount(0);
+  await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveCount(0);
   await grab();
   noRetired(seen);
 });

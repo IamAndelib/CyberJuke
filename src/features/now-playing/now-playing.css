@@ -46,9 +46,10 @@
   display: inline-block;
   will-change: transform;
 }
-/* The repeat after a gap, so the loop is seamless (not in the DOM's text). */
+/* The repeat after a gap, so the loop is seamless (not in the DOM's text). Its alternative text is
+   empty ("/ ''"), so screen readers don't read the title twice. */
 .marquee.run .marquee-text::after {
-  content: attr(data-text);
+  content: attr(data-text) / '';
   padding-left: var(--marquee-gap);
 }
 /* Animations off, the marquee stays still: Now Playing's title and artist wrap to two lines

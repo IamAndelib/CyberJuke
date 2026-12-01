@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, dragHandle, hold, lineCount, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, backCalls, dragHandle, hold, lineCount, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -363,11 +363,27 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('screen-library')).toBeVisible();
   });
 
-  test('an empty playlist offers Browse the Jukebox, which opens Home', async ({ page }) => {
+  test('an empty playlist offers Browse the Jukebox, which opens Home; Android back returns to the playlist', async ({ page }) => {
     await openPlaylist(page, 'Road trip');
     await page.getByTestId('pl-empty').getByTestId('browse-jukebox').click();
     await expect(page.getByTestId('screen-home')).toBeVisible();
     await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    // Native hands back to the page (it doesn't close the app), and back is where you were.
+    await expect.poll(async () => (await backCalls(page)).at(-1)).toBe(true);
+    await androidBack(page);
+    await expect(page.getByTestId('screen-playlist')).toBeVisible();
+    await expect(page.getByTestId('screen-playlist')).toContainText('Road trip');
+    await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    // Then on as usual: Library's list, then Home.
+    await androidBack(page);
+    await expect(page.getByTestId('screen-library')).toBeVisible();
+    await androidBack(page);
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    // A tab-bar tap keeps today's rule: Home is Home's root, and back leaves the app.
+    await openPlaylist(page, 'Road trip');
+    await page.getByTestId('pl-empty').getByTestId('browse-jukebox').click();
+    await page.getByTestId('tab-home').click();
+    await expect.poll(async () => (await backCalls(page)).at(-1)).toBe(false);
   });
 
   test('Here searches the playlist; an empty one says how to add songs', async ({ page }) => {
@@ -490,8 +506,18 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('pl-title')).toHaveText('Road trip');
     await expect(titles(page)).toHaveText([title]);
+    // Edit tracks, then ←: back where you were, and Library is back at its list, the editing over.
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-edit').click();
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(1);
     await page.getByTestId('playlist-back').click();
-    await expect(page.getByTestId('lib-playlist')).toHaveText([/Road trip1 track/]);
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    await page.getByTestId('tab-library').click();
+    await expect(page.getByTestId('screen-library')).toBeVisible();
+    await expect(page.getByTestId('screen-playlist')).toHaveCount(0);
+    await page.getByTestId('lib-playlist').filter({ hasText: 'Road trip' }).click();
+    await expect(page.getByTestId('pl-title')).toHaveText('Road trip');
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
   });
 
   test('[Open] from a page on the Library tab opens the playlist over it, and Back returns there', async ({ page }) => {
