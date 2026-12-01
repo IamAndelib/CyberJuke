@@ -601,27 +601,27 @@ test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autopl
   const turnOn = page.getByTestId('upnext-autoplay-on');
   await expect(turnOn).toHaveText('[Turn on]');
   await expect(turnOn).toHaveAccessibleName('Turn on Autoplay');
-  // Every text the empty line shows from here on.
+  // Every text the empty line shows from here on, and whether its spinner is hidden from screen readers (it may go at once).
   await page.evaluate(() => {
     const seen: string[] = [];
     (window as unknown as { __emptyLine: string[] }).__emptyLine = seen;
     const up = document.querySelector('[data-testid="up-next"]')!;
     const note = () => {
-      const text = up.querySelector('.upnext-empty')?.textContent?.trim();
+      const line = up.querySelector('.upnext-empty');
+      const text = line && `${line.textContent?.trim()}${line.querySelector('.spinner') ? ` [spinner aria-hidden=${line.querySelector('.spinner')!.getAttribute('aria-hidden')}]` : ''}`;
       if (text && seen.at(-1) !== text) seen.push(text);
     };
     new MutationObserver(note).observe(up, { childList: true, subtree: true, characterData: true });
   });
   await turnOn.focus();
   await page.keyboard.press('Enter');
-  // While they load, "Loading…" with the spinner (hidden from screen readers), never a hint that nothing is next.
-  await expect(page.getByTestId('upnext-loading').locator('.spinner')).toHaveAttribute('aria-hidden', 'true');
   // Its similar songs load, as they do with Autoplay on.
   await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks');
   await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first()).toBeVisible();
   await expect(turnOn).toHaveCount(0);
   await expect(page.locator('.upnext-empty')).toHaveCount(0);
-  expect(await page.evaluate(() => (window as unknown as { __emptyLine: string[] }).__emptyLine)).toEqual(['Loading…']);
+  // Meanwhile "Loading…" with the spinner, hidden from screen readers; never a hint that nothing is next.
+  expect(await page.evaluate(() => (window as unknown as { __emptyLine: string[] }).__emptyLine)).toEqual(['Loading… [spinner aria-hidden=true]']);
   // Focus doesn't drop to the page as the line goes: it lands on the song's title.
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('np-title');
   await page.getByTestId('np-close').click();
