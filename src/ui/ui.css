@@ -144,14 +144,18 @@
   padding: 10px var(--gutter) 2px;
   min-height: 44px;
 }
+/* A heading wraps on a narrow phone rather than being cut; its count beside it stays on one line. */
 .section-title {
+  min-width: 0;
   font-family: var(--font-display);
   font-size: 15px;
   text-transform: uppercase;
   letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+.section-head > .dim.small {
+  flex: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .section-title::before {
   content: '// ' / '';

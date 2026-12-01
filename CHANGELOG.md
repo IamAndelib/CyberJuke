@@ -90,6 +90,7 @@
 - Offline, **Next** finds a saved track even when it is further on than the 50 tracks Up next shows, instead of refusing.
 - **Add to queue** tapped the moment the app reopens adds the track to what it reopened with. Before, it could replace all of that with just that track.
 - Offline, **Add to queue** on a track that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
+- On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and the count beside it ("25 tracks") stays on one line.
 
 ## [1.4.0] - 2026-11-04
 

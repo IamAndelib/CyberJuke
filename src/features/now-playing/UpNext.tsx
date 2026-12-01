@@ -322,7 +322,7 @@ export function UpNext() {
   return (
     <section ref={root} class="upnext" data-testid="up-next">
       <div class="section-head upnext-head">
-        <h3 class="section-title upnext-heading" data-testid="upnext-title">
+        <h3 class="section-title" data-testid="upnext-title">
           Up next
           {(shuffle || repeat !== 'off') && (
             <>
@@ -334,7 +334,7 @@ export function UpNext() {
             </>
           )}
         </h3>
-        {total > 0 && <span class="dim small upnext-left">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
+        {total > 0 && <span class="dim small">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
       </div>
       {current && (
         <div class="upnext-save">

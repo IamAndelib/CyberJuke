@@ -561,3 +561,23 @@ test.describe('an album that has more pages than are loaded', () => {
     expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
   });
 });
+
+test('at 360 px a section heading wraps rather than being cut, and its count stays on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openFirstArtist(page);
+  const heads = page.getByTestId('screen-artist').locator('.section-head');
+  const shared = heads.filter({ hasText: 'Shared on the Jukebox' });
+  await expect(shared.locator('.dim.small')).toHaveText(/^\d+ tracks?$/);
+  await expect(heads.filter({ hasText: 'Albums' })).toBeVisible();
+  const cut = await heads.evaluateAll((els) =>
+    els.flatMap((el) => {
+      const t = el.querySelector('.section-title') as HTMLElement;
+      const c = el.querySelector(':scope > .dim.small');
+      const r = document.createRange();
+      if (c) r.selectNodeContents(c);
+      const lines = c ? new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size : 1;
+      return [...(t.scrollWidth > t.clientWidth + 1 ? [`cut: ${t.textContent}`] : []), ...(lines > 1 ? [`count wraps: ${c!.textContent}`] : [])];
+    }),
+  );
+  expect(cut).toEqual([]);
+});

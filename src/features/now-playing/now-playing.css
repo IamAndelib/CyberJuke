@@ -448,20 +448,12 @@
   align-items: baseline;
   gap: 16px;
 }
-.upnext-heading {
-  min-width: 0;
-  white-space: normal;
-  overflow: visible;
-}
 .upnext-modes {
   display: inline-block;
   font-size: 11px;
   letter-spacing: 0.5px;
   color: var(--color-fg-dim);
   white-space: nowrap;
-}
-.upnext-left {
-  flex: none;
 }
 .upnext-empty {
   padding: 4px var(--gutter) 12px;
