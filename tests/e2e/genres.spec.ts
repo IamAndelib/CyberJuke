@@ -230,3 +230,30 @@ test("a genre page keeps the songs on the phone when Cyberspace's page fails, wi
   await expect(retry).toHaveCount(0);
   await expect(rows.first()).toBeVisible();
 });
+
+test('a page opened from the keyboard takes focus at its title, and Back gives focus back to the tile that opened it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('tab-genres').click();
+  const grid = page.getByTestId('genre-grid');
+  await expect.poll(() => grid.getByTestId('genre-tile').count()).toBeGreaterThan(3);
+  // Tab to the second tile (past the first tile's star).
+  await grid.getByTestId('genre-tile').first().focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const tile = grid.getByTestId('genre-tile').nth(1);
+  await expect(tile).toBeFocused();
+  const genre = (await tile.getAttribute('data-genre'))!;
+  await page.keyboard.press('Enter');
+  const title = page.getByTestId('screen-genre').locator('h1.topbar-title');
+  await expect(title).toHaveText(new RegExp(genre, 'i'));
+  await expect(title).toBeFocused();
+  // Back (Escape on the web, as Android back): the tile has focus again, not the top of the page.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('screen-genre')).toHaveCount(0);
+  await expect(grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`)).toBeFocused();
+  // The page's own Back arrow does the same.
+  await page.keyboard.press('Enter');
+  await expect(title).toBeFocused();
+  await page.getByTestId('genre-back').click();
+  await expect(grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`)).toBeFocused();
+});

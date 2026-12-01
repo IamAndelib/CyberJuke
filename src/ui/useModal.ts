@@ -6,6 +6,8 @@ const BEHIND = '.app, .np';
 
 /** What had focus as the last sheet opened (a row's ⋯, a held row). */
 let opener: HTMLElement | null = null;
+/** What opened the open sheet: a page opened from the sheet (More by) gives focus back to it on Back. */
+export const sheetOpener = (): HTMLElement | null => opener;
 /** Where focus goes as the open sheet closes, instead of back to its opener (refocusNextRow). */
 let focusNext: HTMLElement | null = null;
 

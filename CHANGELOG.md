@@ -83,6 +83,7 @@
 - Local's **Tracks | Albums | Artists** is the same slim row as the kinds in Global search (songs | albums | artists | playlists), instead of a boxed switch of its own: one look for choosing what kind of thing a list shows.
 - Every row that opens a page ends in the same small arrow (›): Global search's albums, playlists and artists, and Search's genres and artists, as Library's lists do.
 - When something from Global can't load, it's laid out like every other error: **[ NO SIGNAL ]**, a title ("Global isn't answering"), what went wrong, then **Retry**.
+- With TalkBack or a keyboard, a page that opens starts at its name ("Synthwave"), also from a menu's **More by …**, and **Back** puts you back on the tile, row or ⋯ that opened it instead of at the top of the screen.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

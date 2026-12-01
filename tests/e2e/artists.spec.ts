@@ -597,3 +597,19 @@ test('at 360 px a section heading wraps rather than being cut, and its count sta
   );
   expect(cut).toEqual([]);
 });
+
+test('"More by <artist>" in a track\'s ⋯ lands focus on the artist page\'s title, as any page that opens', async ({ page }) => {
+  await start(page);
+  const row = page.getByTestId('screen-home').getByTestId('track-row').first();
+  await row.getByTestId('track-more').focus();
+  await page.keyboard.press('Enter');
+  // The menu has taken focus (its first item) before we move on to More by.
+  await expect(page.getByTestId('menu-add-queue')).toBeFocused();
+  const more = page.getByTestId('menu-more-by').first();
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-artist').locator('h1.topbar-title')).toBeFocused();
+  // Back: the ⋯ the menu was opened from.
+  await page.keyboard.press('Escape');
+  await expect(row.getByTestId('track-more')).toBeFocused();
+});
