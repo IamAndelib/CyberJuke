@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, dragHandle, expectStable, openNowPlaying, start, touchTap } from '../helpers';
+import { box, dragHandle, expectStable, nextFrame, openNowPlaying, start, touchTap } from '../helpers';
 
 /**
  * The touch cues (ui/haptics.ts): what the page asks Android for, recorded by the test build. On a
@@ -57,4 +57,55 @@ test("Up next's drag gives a cue when the row is picked up and when it is droppe
   await dragHandle(list.nth(1), 2.4 * h);
   await expect(list.nth(1)).not.toHaveAttribute('data-track-id', before!);
   expect(await haptics(page)).toEqual(['pickUp', 'pickUp', 'drop']);
+});
+
+test('dragging the A–Z scroller ticks once each time the letter changes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('grid-sort-az').click();
+  const screen = page.getByTestId('screen-artists');
+  const n = Number(/\d+/.exec((await screen.locator('.topbar-sub').textContent())!)![0]);
+  await expect(screen.getByTestId('artist-tile')).toHaveCount(n);
+  // Scrolling past letters, not dragging the scroller: no tick.
+  for (const f of [0.3, 0.6, 0]) {
+    await screen.evaluate((el, frac) => el.scrollTo(0, el.scrollHeight * frac), f);
+    await nextFrame(page);
+    await nextFrame(page);
+  }
+  await screen.evaluate((el) => el.scrollBy(0, 1));
+  const thumb = screen.getByTestId('scroll-thumb');
+  await expect(screen.getByTestId('scrollbar')).toHaveClass(/draggable/);
+  const tb = await box(thumb);
+  const x = tb.x + tb.width / 2;
+  const y0 = tb.y + 10;
+  // Where the finger goes for the list's top line to be in the middle of the 2nd, 3rd and 4th letters.
+  const stops = await screen.evaluate(
+    (el, grab) => {
+      const head = el.querySelector<HTMLElement>(':scope > .topbar')!.offsetHeight;
+      const base = el.getBoundingClientRect().top - el.scrollTop;
+      const secs = [...el.querySelectorAll<HTMLElement>('.az-section')].filter((s) => s.offsetParent);
+      const tops = secs.map((s) => s.getBoundingClientRect().top - base);
+      const track = el.querySelector('.sb-track')!.getBoundingClientRect();
+      const span = track.height - el.querySelector<HTMLElement>('.sb-thumb')!.offsetHeight;
+      const max = el.scrollHeight - el.clientHeight;
+      return [1, 2, 3].map((k) => ({
+        letter: secs[k].dataset.letter!,
+        y: track.top + grab + (((tops[k] + tops[k + 1]) / 2 - head - 8) / max) * span,
+      }));
+    },
+    y0 - tb.y,
+  );
+  expect(await haptics(page)).toEqual([]);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
+  for (const { letter, y } of stops) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
+    await expect(screen.locator('.az-pop-letter')).toHaveText(letter);
+  }
+  // Moving within a letter: no tick.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: stops[2].y + 1, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expectStable(() => haptics(page), 300);
+  expect(await haptics(page)).toEqual(['tick', 'tick', 'tick']);
 });
