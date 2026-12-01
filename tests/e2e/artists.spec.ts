@@ -459,6 +459,18 @@ test("an album's ⋯ adds all its tracks to the queue, in order, or to a playlis
   await expect(page.getByTestId('lib-playlist').filter({ hasText: 'Album night' })).toContainText('8 tracks');
 });
 
+test('pull to refresh on a Global album asks for the album again, as on an artist page', async ({ page }) => {
+  await openFirstArtist(page);
+  await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+  const album = page.getByTestId('screen-album');
+  await expect(album.getByTestId('track-row')).toHaveCount(8);
+  const asked = async () => (await musicCalls(page)).filter((c) => c[0] === 'playlist').length;
+  const before = await asked();
+  await touchDrag(page, 200, 220, 620, 400);
+  await expect.poll(asked).toBeGreaterThan(before);
+  await expect(album.getByTestId('track-row')).toHaveCount(8);
+});
+
 test.describe('an album that has more pages than are loaded', () => {
   test.use({ musicOptions: { albumPages: 3 } });
   test('⋯ → Add to queue loads the rest first and queues all of it, in order', async ({ page }) => {

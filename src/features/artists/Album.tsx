@@ -15,6 +15,7 @@ import { BRIDGE_MAX_ITEMS } from '../../player/native';
 import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
 import { Icon } from '../../ui/icons';
+import { sayRefreshFailed } from '../../ui/refresh';
 
 interface AlbumMeta {
   title: string;
@@ -62,6 +63,10 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
       left={
         <BackButton testid="album-back" />
       }
+      onRefresh={async () => {
+        music.forget(album.url);
+        sayRefreshFailed(await feed.refresh());
+      }}
       right={
         <button
           class="icon-btn"
