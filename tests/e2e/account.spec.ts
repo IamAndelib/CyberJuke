@@ -46,8 +46,16 @@ test('signed out: the Account card offers sign-in; nothing is members-only', asy
   }
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
-  await page.getByTestId('signin-reveal').click();
+  // A toggle: one name and one label, its state in aria-pressed.
+  const reveal = page.getByTestId('signin-reveal');
+  await expect(reveal).toHaveAttribute('aria-label', 'Show password');
+  await expect(reveal).toHaveAttribute('aria-pressed', 'false');
+  await expect(reveal).toHaveText('[Show]');
+  await reveal.click();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
+  await expect(reveal).toHaveAttribute('aria-label', 'Show password');
+  await expect(reveal).toHaveAttribute('aria-pressed', 'true');
+  await expect(reveal).toHaveText('[Show]');
   // Signed out, no request ever carries a token.
   expect(backend.calls.members).toBe(0);
   expect(backend.calls.public).toBeGreaterThan(0);

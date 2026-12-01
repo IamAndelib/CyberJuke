@@ -92,6 +92,7 @@
 - Settings' buttons follow one rule: the main action of a card spans it (**Sign in**, **Buy me a coffee**), and any other is as wide as its label, at the left (**Clear cache**, **Add folder**, **Sign in to Cyberspace (optional)**).
 - Settings' switches say **Off** and **On**, as Crossfade's **Off** does, instead of OFF and ON.
 - In Now Playing, the genre under the title looks like Home's genre chips, as tapping it opens the genre, instead of like the plain genre labels in lists.
+- With TalkBack, **Settings → Account**'s **[Show]** beside the password is "Show password" and says whether it's on, instead of turning into [Hide]; it lights up while the password shows.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.

@@ -364,12 +364,13 @@ function SignInForm() {
           <button
             type="button"
             class="field-reveal"
+            // A toggle: one name and label, its state in aria-pressed (lit while the password shows).
             aria-pressed={show}
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label="Show password"
             onClick={() => setShow(!show)}
             data-testid="signin-reveal"
           >
-            {show ? '[Hide]' : '[Show]'}
+            [Show]
           </button>
         </span>
       </div>
