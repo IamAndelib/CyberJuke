@@ -261,3 +261,18 @@ test('a page opened from the keyboard takes focus at its title, and Back gives f
   await page.getByTestId('genre-back').click();
   await expect(grid.locator(`[data-testid="genre-tile"][data-genre="${genre}"]`)).toBeFocused();
 });
+
+test('Back after starring a genre on its page, which moves its tile, gives focus to the Genres title, not to nothing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('tab-genres').click();
+  const grid = page.getByTestId('genre-grid');
+  await expect.poll(() => grid.getByTestId('genre-tile').count()).toBeGreaterThan(3);
+  await grid.getByTestId('genre-tile').nth(1).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-genre').locator('h1.topbar-title')).toBeFocused();
+  // ★: the tile that opened the page moves up into Favourites (a new one; the old one is gone).
+  await page.getByTestId('genre-page-fav').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('screen-genre')).toHaveCount(0);
+  await expect(page.getByTestId('screen-genres').locator('h1.topbar-title')).toBeFocused();
+});

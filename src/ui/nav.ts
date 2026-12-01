@@ -284,17 +284,18 @@ function focused(): HTMLElement | null {
 const FOCUS_FRAMES = 20;
 
 /**
- * Once the page on top of tab `t` shows (TalkBack, a keyboard): focus `el`, or by default the
- * page's title, as the new page opens; once it's no longer inert (a menu closing holds the app
- * inert a moment). Not what has gone.
+ * Once the page on top of tab `t` shows (TalkBack, a keyboard): focus `el`, once it's no longer
+ * inert (a menu closing holds the app inert a moment). Without one, or when it has gone or stays
+ * out of reach (in Now Playing, closed now), the page's title: focus never drops to nothing.
  */
-function focusPage(t: Tab, el?: HTMLElement | null, frames = FOCUS_FRAMES): void {
+function focusPage(t: Tab, el: HTMLElement | null = null, frames = FOCUS_FRAMES): void {
   if (typeof requestAnimationFrame === 'undefined') return;
   requestAnimationFrame(() => {
-    const target = el === undefined ? document.querySelector<HTMLElement>(`[data-pane="${t}"] > .page.top h1.topbar-title`) : el;
-    if (!target?.isConnected) return;
+    const target = el?.isConnected ? el : document.querySelector<HTMLElement>(`[data-pane="${t}"] > .page.top h1.topbar-title`);
+    if (!target) return;
     if (!target.closest('[inert]')) target.focus({ preventScroll: true });
     else if (frames > 0) focusPage(t, el, frames - 1);
+    else if (el) focusPage(t);
   });
 }
 

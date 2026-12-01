@@ -889,3 +889,15 @@ test("Now Playing's ♥ lines up with Repeat below it, as far from the edge as t
   const right = (id: string) => page.getByTestId(id).locator('svg').evaluate((el) => Math.round(el.getBoundingClientRect().right));
   await expect.poll(() => right('np-like')).toBe(await right('np-repeat'));
 });
+
+test('Back from a page opened in Now Playing (its artist) gives focus to the page underneath, not to nothing', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await page.getByTestId('np-artist').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-artist').locator('h1.topbar-title')).toBeFocused();
+  // What opened it is in Now Playing, closed now: focus goes to Home's title instead.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('screen-home').locator('h1.topbar-title')).toBeFocused();
+});
