@@ -36,7 +36,7 @@ export const OFFLINE = {
   /** Home's Shuffle while offline with liked songs saved: they play. */
   heroKicker: 'No carrier',
   heroLiked: 'Shuffle liked tracks',
-  heroLikedSub: 'Saved on the phone · plays offline',
+  heroLikedSub: 'Saved on this phone · plays offline',
   /** A pull to refresh while offline. */
   pullAgain: 'No carrier. Connect, then refresh.',
   lyrics: "No carrier. Lyrics load when you're back online.",
@@ -48,7 +48,7 @@ export function stillPlays(liked: boolean, local: boolean): string | null {
 }
 
 /** Offline, a song that couldn't load was passed over for the next saved one. */
-export const skippedOffline = (title: string): string => `No carrier. Skipped "${title}": not saved on the phone.`;
+export const skippedOffline = (title: string): string => `No carrier. Skipped “${title}”: not saved on this phone.`;
 
 /** Offline, a page of Global's (an album, a playlist, a list) that can't load: what it would load. */
 export const loadThis = (what: string): string => `Connect to the internet to load this ${what}.`;
@@ -57,4 +57,4 @@ export const loadThis = (what: string): string => `Connect to the internet to lo
 export const loadByArtist = (what: string): string => `Connect to the internet to load ${what} by this artist.`;
 
 /** The connection dropped mid-track; the player picks up by itself once it's back. */
-export const signalLost = (title: string): string => `Signal lost. "${title}" picks up when you're back.`;
+export const signalLost = (title: string): string => `Signal lost. “${title}” picks up when you're back.`;

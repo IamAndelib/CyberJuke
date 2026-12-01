@@ -548,7 +548,7 @@ function Unreachable() {
       {unreachableFolders.value.map((f) => (
         <div key={f.id} class="local-gone" role="status" data-testid="local-gone">
           <span>
-            Can't reach "{f.name}".{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
+            Can't reach “{f.name}”.{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
           </span>
           <button class="link-btn" onClick={() => void addFolder(f.id)} data-testid="local-gone-again">
             [Choose it again]
@@ -651,7 +651,7 @@ export function LocalPage() {
 function GonePage({ testid }: { testid: string }) {
   return (
     <Screen testid={testid} title="Local" subtitle="On this phone" left={<BackButton testid="local-back" />}>
-      <EmptyState title="Not on the phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
+      <EmptyState title="Not on this phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
     </Screen>
   );
 }

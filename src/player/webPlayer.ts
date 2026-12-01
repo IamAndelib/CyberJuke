@@ -161,7 +161,7 @@ export class WebPlayer implements Player {
       this.advance(true);
     });
     on('error', () => {
-      toast(`Skipped "${this.q.current?.title ?? UNTITLED}": unavailable`);
+      toast(`Skipped “${this.q.current?.title ?? UNTITLED}”: unavailable`);
       this.advance(false, true);
     });
     this.audio = a;
@@ -298,7 +298,7 @@ export class WebPlayer implements Player {
   private onYtError(code: number): void {
     const t = this.q.current;
     if (fileUrl(t)) return;
-    const name = t ? `"${t.title}"` : 'track';
+    const name = t ? `“${t.title}”` : 'track';
     if (SKIP_ERROR_CODES.has(code) || code === 2 || code === 5) {
       toast(`Skipped ${name}: unavailable`);
       this.advance(false, true);

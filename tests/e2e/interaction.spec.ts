@@ -690,7 +690,7 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
         spare: t.getBoundingClientRect().width - extra - Math.max(...rects.map((r) => r.width)),
       };
     });
-  const long = 'Signal lost. "A Rather Long Track Title (Extended Club Mix)" picks up when you\'re back.';
+  const long = 'Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you\'re back.';
 
   await page.evaluate((text) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(text, 10_000), long);
   await expect(toast).toHaveText(long);

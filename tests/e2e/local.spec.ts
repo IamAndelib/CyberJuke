@@ -173,7 +173,7 @@ test.describe('a folder out of reach', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
-    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach "SD card › Albums". Its 2 tracks are hidden.');
+    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach “SD card › Albums”. Its 2 tracks are hidden.');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await openSettings(page);
     await expect(page.getByTestId('local-folder').nth(1)).toContainText("Can't reach this folder");

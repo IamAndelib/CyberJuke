@@ -43,7 +43,7 @@ test('an album plays through by itself, one track skipped: Up next shrinks, Rece
     await expect(listRows).toHaveCount(7 - i);
     await page.getByTestId('np-close').click();
   }
-  expect(await toastsSeen(page)).toEqual([`Skipped "${titles[1]}": unavailable`]);
+  expect(await toastsSeen(page)).toEqual([`Skipped “${titles[1]}”: unavailable`]);
 
   // Recently played: the four tracks heard, newest first.
   await page.getByTestId('tab-library').click();

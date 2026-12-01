@@ -532,13 +532,13 @@ describe('NativePlayer: starting a list', () => {
       emit('trackError', { trackId: 'A', message: 'IO_NETWORK_CONNECTION_FAILED', ...e });
       return toasts.value.at(-1)?.text;
     };
-    expect(said({ skipped: false, kind: 'network', resumes: true })).toBe('Signal lost. "Title A" picks up when you\'re back.');
+    expect(said({ skipped: false, kind: 'network', resumes: true })).toBe('Signal lost. “Title A” picks up when you\'re back.');
     expect(said({ skipped: false, kind: 'network', resumes: false })).toBe("Signal lost. Press play once you're back online.");
-    expect(said({ skipped: false, kind: 'track', resumes: false })).toBe('Can\'t play "Title A"');
-    expect(said({ skipped: true, kind: 'track', resumes: false })).toBe('Skipped "Title A": unavailable');
+    expect(said({ skipped: false, kind: 'track', resumes: false })).toBe('Can\'t play “Title A”');
+    expect(said({ skipped: true, kind: 'track', resumes: false })).toBe('Skipped “Title A”: unavailable');
     // An older native without the fields: about the track, as before.
-    expect(said({ skipped: false })).toBe('Can\'t play "Title A"');
-    expect(said({ skipped: true })).toBe('Skipped "Title A": unavailable');
+    expect(said({ skipped: false })).toBe('Can\'t play “Title A”');
+    expect(said({ skipped: true })).toBe('Skipped “Title A”: unavailable');
   });
 
   it(`sends at most ${BRIDGE_MAX_ITEMS} tracks, around the start one, and no string longer than native takes (K6)`, async () => {
