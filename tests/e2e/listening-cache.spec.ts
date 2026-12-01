@@ -387,3 +387,20 @@ test('Liked says how many of its tracks play offline and what happens to the res
   await expect(line).toHaveText('All 3 tracks saved to play offline');
   await expect(page.getByTestId('liked-list').locator('.row.off')).toHaveCount(0);
 });
+
+test('offline, the playing song tapped in another list still opens Now Playing: no new list that could not load', async ({ page, backend }) => {
+  await seedStorage(page, { 'CapacitorStorage.liked': LIKED });
+  await page.goto('/');
+  await openLibrary(page, 'liked');
+  await saved(page, ['abcdefghij1']);
+  await page.getByTestId('liked-list').getByTestId('track-play').nth(1).click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Track l2');
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  await openLibrary(page, 'recent');
+  await setOffline(page, backend, true);
+  const before = (await queues(page)).length;
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await queues(page)).toHaveLength(before);
+  await expect(page.getByTestId('mini-title')).toHaveText('Track l2');
+});

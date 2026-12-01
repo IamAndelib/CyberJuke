@@ -22,13 +22,14 @@ let lastRowTap = { id: '', at: 0 };
 
 /**
  * A tap on a row: ignored right after a tap on the same row; on the track that's already
- * current, from this list, it resumes (paused) or opens Now Playing (playing), never restarts;
+ * current, from this list (or offline, from any), it resumes (paused) or opens Now Playing (playing), never restarts;
  * otherwise it plays (the current track from another list: that list, from it, where it is).
  */
 function tapRow(track: Track, list: string | undefined, play: () => void, now = performance.now()): void {
   if (lastRowTap.id === track.id && now - lastRowTap.at < ROW_DOUBLE_TAP_MS) return;
   lastRowTap = { id: track.id, at: now };
-  if (currentId.peek() === track.id && (list == null || list === listKey(playContext.peek()))) {
+  // Offline, a new list from it couldn't load (savedQueue, or no re-prepare): the old way, any list.
+  if (currentId.peek() === track.id && (list == null || !online.peek() || list === listKey(playContext.peek()))) {
     if (isPlaying.peek()) nowPlayingOpen.value = true;
     else void player.play();
     return;
