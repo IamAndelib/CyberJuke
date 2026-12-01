@@ -110,7 +110,9 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind:
     if (!li.isConnected) return cancel();
     if (!scroller) return;
     const box = scroller.getBoundingClientRect();
-    const top = box.top + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0);
+    // The visible top is under what's pinned there: Now Playing's header (its scroll padding), a page's top bar.
+    const bar = scroller.querySelector(':scope > .topbar')?.getBoundingClientRect().bottom ?? 0;
+    const top = Math.max(box.top + (parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0), bar);
     const into = y < top + EDGE_PX ? y - (top + EDGE_PX) : y > box.bottom - EDGE_PX ? y - (box.bottom - EDGE_PX) : 0;
     if (!(into > 0 && dy < max) && !(into < 0 && dy > min)) return;
     scroller.scrollTop += Math.max(-MAX_SPEED_PX, Math.min(MAX_SPEED_PX, (into / EDGE_PX) * MAX_SPEED_PX));

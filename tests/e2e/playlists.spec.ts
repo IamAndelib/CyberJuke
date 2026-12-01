@@ -336,6 +336,37 @@ test.describe('a playlist', () => {
   });
 });
 
+test.describe('a long playlist being edited', () => {
+  // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
+  const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}`, title: `Track ${n}` });
+  const LONG = { id: 'pl40', name: 'Forty', created: 3, updated: 3, tracks: Array.from({ length: 40 }, (_, n) => song(n)) };
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, seeded([LONG]));
+    await page.goto('/');
+  });
+
+  test('a row held and taken up to just under the top bar scrolls the list up (the edge is under the bar)', async ({ page }) => {
+    await openPlaylist(page, 'Forty');
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-edit').click();
+    const screen = page.getByTestId('screen-playlist');
+    await screen.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const end = await screen.evaluate((el) => el.scrollTop);
+    expect(end).toBeGreaterThan(500);
+    const bar = (await screen.locator('.topbar').boundingBox())!;
+    const handle = (await page.getByTestId('pl-edit-row').last().getByTestId('pl-drag').boundingBox())!;
+    const x = handle.x + handle.width / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: handle.y + handle.height / 2, id: 1 }] });
+    await expect(page.locator('.row.dragging')).toHaveCount(1);
+    const target = bar.y + bar.height + 12;
+    for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: handle.y + ((target - handle.y) * i) / 12, id: 1 }] });
+    await expect.poll(() => screen.evaluate((el) => el.scrollTop)).toBeLessThan(end - 200);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+  });
+});
+
 test.describe('Search in Library', () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, seeded([NIGHT, EMPTY]));
