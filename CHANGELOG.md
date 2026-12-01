@@ -17,6 +17,7 @@
 - Holding a track, picking one up in Up next and scrubbing A–Z give a light touch cue, following your phone's Touch feedback setting.
 - Pull down on a Global album or playlist page to refresh it, as on an artist page: it asks Global for the album again.
 - Press and hold a track on one of your playlists, or tap its ⋯, and its menu offers **Remove from <playlist>** ("Remove from Night drive"), with **Undo**, without going into Edit tracks.
+- Press and hold an album or playlist anywhere, a cover on an artist page, a Global album or playlist in Search, or one of your playlists in Library (a row or a tile), and its ⋯ menu opens, as on its page: **Add to queue** and **Add to playlist** (a Global one loads its tracks first), and for your own playlists **Edit tracks**, **Rename** and **Delete playlist** too. A tap still opens it.
 
 ### Changed
 - Tapping the track that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other track there does, and the track goes on from where it was instead of starting over. In the list it's playing from, and in any list while offline, the tap still opens Now Playing, or resumes it when paused.

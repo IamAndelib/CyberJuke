@@ -12,7 +12,7 @@ import { AZHead } from '../../ui/components/GridSort';
 import { Rail } from '../../ui/components/Rail';
 import { Cover } from '../../ui/components/Music';
 import { addFolder, localFolderList, localLoading, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
-import { SkeletonRows } from '../../ui/components/TrackRow';
+import { SkeletonRows, TrackRow, longPressTo } from '../../ui/components/TrackRow';
 import { arrowChoice } from '../../ui/arrowChoice';
 import { dayKey, groupByDay } from '../../stores/history';
 import { takeSections, useChunks } from '../../ui/useChunks';
@@ -21,12 +21,11 @@ import { Icon, type IconName } from '../../ui/icons';
 import { BackButton } from '../../ui/components/BackButton';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { playFrom } from '../../ui/playAll';
-import { TrackRow } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
@@ -76,14 +75,15 @@ const ListTile = ({ icon }: { icon: IconName }) => (
 
 /**
  * One of Library's lists or playlists, a tap opens its page: a row (its picture, name and count,
- * a chevron) or, in the grid, a tile (the picture over the name and count).
+ * a chevron) or, in the grid, a tile (the picture over the name and count). A playlist held opens its ⋯ (`onHold`).
  */
-function LibItem({ art, title, sub, onOpen, testid, nameTestid }: { art: ComponentChildren; title: string; sub: ComponentChildren; onOpen: () => void; testid: string; nameTestid?: string }) {
+function LibItem({ art, title, sub, onOpen, onHold, testid, nameTestid }: { art: ComponentChildren; title: string; sub: ComponentChildren; onOpen: () => void; onHold?: () => void; testid: string; nameTestid?: string }) {
   const open = (e: MouseEvent) => afterPress(e.currentTarget as HTMLElement, onOpen);
+  const held = onHold && longPressTo(onHold);
   if (libraryLayout.value === 'grid')
     return (
       <li>
-        <button class="shelf-btn release-btn lib-cell" onClick={open} data-testid={testid}>
+        <button class="shelf-btn release-btn lib-cell" {...held} onClick={open} data-testid={testid}>
           {art}
           <span class="shelf-title" data-testid={nameTestid}>
             {title}
@@ -94,7 +94,7 @@ function LibItem({ art, title, sub, onOpen, testid, nameTestid }: { art: Compone
     );
   return (
     <li class="row lib-row">
-      <button class="row-main" onClick={open} data-testid={testid}>
+      <button class="row-main" {...held} onClick={open} data-testid={testid}>
         <div class="row-art">{art}</div>
         <div class="row-text">
           <div class="row-title" data-testid={nameTestid}>
@@ -194,6 +194,7 @@ function Playlists() {
               title={p.name}
               sub={plural(p.tracks.length, 'track')}
               onOpen={() => openUserPlaylist(p.id)}
+              onHold={() => (playlistMenuFor.value = p.id)}
               testid="lib-playlist"
               nameTestid="lib-playlist-name"
             />

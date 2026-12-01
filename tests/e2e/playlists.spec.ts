@@ -190,6 +190,32 @@ test.describe('a playlist', () => {
     await expect(remove).toHaveCount(0);
   });
 
+  test("holding a playlist in Library, a row or a tile, opens its ⋯ menu; a tap still opens it, and Edit tracks opens it to edit", async ({ page }) => {
+    await page.getByTestId('tab-library').click();
+    const night = page.getByTestId('lib-playlist').filter({ hasText: 'Night drive' });
+    const menu = page.getByTestId('pl-menu');
+    await hold(night, menu);
+    await expect(menu.locator('.sheet-head .row-title')).toHaveText('Night drive');
+    await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/, /Edit tracks$/, /Rename playlist$/, /Delete playlist$/]);
+    // Releasing the finger taps nothing in the menu, nor opens the playlist under it.
+    await expect(menu).toBeVisible();
+    await expect(page.getByTestId('screen-playlist')).toHaveCount(0);
+    await page.getByTestId('pl-edit').click();
+    await expect(page.getByTestId('pl-title')).toHaveText('Night drive');
+    await expect(page.getByTestId('pl-edit-row')).toHaveCount(3);
+    await page.getByTestId('pl-done').click();
+    await page.getByTestId('playlist-back').click();
+    // As tiles too.
+    await page.getByTestId('lib-layout').click();
+    await hold(page.getByTestId('lib-playlist').filter({ hasText: 'Road trip' }), menu);
+    await expect(menu.locator('.sheet-head .row-title')).toHaveText('Road trip');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await page.waitForTimeout(350);
+    await page.getByTestId('lib-playlist').filter({ hasText: 'Night drive' }).click();
+    await expect(page.getByTestId('pl-title')).toHaveText('Night drive');
+  });
+
   test('Rename takes a new name (not an empty one); Delete asks first, then the playlist goes with Undo, which brings it back with its songs', async ({ page }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();

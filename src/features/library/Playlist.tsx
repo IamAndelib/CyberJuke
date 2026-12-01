@@ -12,7 +12,7 @@ import { Screen } from '../../ui/components/Screen';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { ListActions } from '../../ui/components/ListMenu';
 import { Icon } from '../../ui/icons';
-import { askConfirm, askName, openMenu, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, openMenu, openUserPlaylist, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
 import { dragRow, holdStill } from '../../ui/rowDrag';
 import { haptic } from '../../ui/haptics';
 import { list } from '../../ui/playAll';
@@ -180,6 +180,8 @@ export function PlaylistMenu() {
                 class="sheet-item"
                 onClick={() => {
                   close();
+                  // Held in Library: its page first (on it already, nothing changes).
+                  openUserPlaylist(r.id);
                   editing.value = r.id;
                 }}
                 data-testid="pl-edit"
@@ -208,6 +210,7 @@ export function PlaylistMenu() {
                   confirm: 'Delete playlist',
                   run: () => {
                     const gone = deletePlaylist(r.id);
+                    // From its page, back to Library (held in Library, at its root, nothing to pop).
                     popPage();
                     if (gone) toast(`Deleted ${r.name}`, undefined, { label: 'Undo', run: () => restorePlaylist(gone) });
                   },

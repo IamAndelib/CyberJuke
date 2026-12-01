@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { expectStable, musicCalls, openSearch, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
+import { expectStable, hold, musicCalls, openSearch, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
@@ -168,6 +168,15 @@ test.describe('an album that can\'t be read', () => {
     await openFirstArtist(page);
     await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
     await expect(page.getByTestId('screen-album').getByTestId('global-error')).toContainText("Couldn't load this album.");
+  });
+  test('held on its cover, its menu says it couldn\'t load it, and adds nothing', async ({ page }) => {
+    await openFirstArtist(page);
+    const card = page.getByTestId('artist-albums').getByTestId('release-card').first();
+    const title = (await card.getByTestId('release-title').textContent())!.trim();
+    await hold(card, page.getByTestId('list-menu'));
+    await page.getByTestId('list-add-queue').click();
+    await expect(page.getByTestId('toast').last()).toHaveText(`Couldn't load “${title}”`);
+    await expect(page.getByTestId('mini-player')).toHaveCount(0);
   });
 });
 
@@ -469,6 +478,51 @@ test('pull to refresh on a Global album asks for the album again, as on an artis
   await touchDrag(page, 200, 220, 620, 400);
   await expect.poll(asked).toBeGreaterThan(before);
   await expect(album.getByTestId('track-row')).toHaveCount(8);
+});
+
+test("holding an album's cover, or a Global album row, opens the album's ⋯ menu, its tracks loaded first; a tap still opens it", async ({ page }) => {
+  await start(page);
+  // Something plays, so Add to queue queues rather than starts.
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+  const card = page.getByTestId('artist-albums').getByTestId('release-card').first();
+  const title = (await card.getByTestId('release-title').textContent())!.trim();
+  const menu = page.getByTestId('list-menu');
+  await hold(card, menu);
+  await expect(menu.locator('.sheet-head .row-title')).toHaveText(title);
+  await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/]);
+  await expect(page.getByTestId('screen-album')).toHaveCount(0);
+  await menu.getByTestId('list-add-queue').click();
+  await expect(page.getByTestId('toast')).toHaveText('Added 8 tracks to queue');
+  // A tap still opens the album.
+  await card.click();
+  await expect(page.getByTestId('screen-album').getByTestId('track-row')).toHaveCount(8);
+  await page.getByTestId('album-back').click();
+
+  // A Global album row in Search.
+  await openSearch(page);
+  await page.getByTestId('mode-global').click();
+  await page.getByTestId('search-input').fill('nebulon');
+  await page.getByTestId('filter-albums').click();
+  const row = page.getByTestId('music-row').first();
+  await expect(row).toBeVisible();
+  const name = (await row.getByTestId('music-title').textContent())!.trim();
+  await hold(row.getByTestId('music-open'), menu);
+  await expect(menu.locator('.sheet-head .row-title')).toHaveText(name);
+  await expect(page.getByTestId('screen-album')).toHaveCount(0);
+  // An artist row has no such menu: holding it does nothing.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('filter-artists').click();
+  const artist = page.getByTestId('music-row').first().getByTestId('music-open');
+  const b = (await artist.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  await page.waitForTimeout(800);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(menu).toBeHidden();
 });
 
 test.describe('an album that has more pages than are loaded', () => {

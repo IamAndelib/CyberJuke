@@ -22,16 +22,18 @@ export function ListActions({ name, tracks, from, all, close }: { name: string; 
     const loading = toast('Loading all its tracks…', 30_000);
     const w = await all();
     dismissToast(loading);
+    // Held on a cover, nothing had loaded: none could (offline, an error).
+    if (!w.tracks.length) toast(`Couldn't load “${name}”`);
     return w;
   };
   return (
     <>
       <button
         class="sheet-item"
-        disabled={!tracks.length}
+        disabled={!tracks.length && !all}
         onClick={async () => {
           const w = await whole();
-          addToQueue(w.tracks, { count: true, loaded: !w.complete });
+          if (w.tracks.length) addToQueue(w.tracks, { count: true, loaded: !w.complete });
         }}
         data-testid="list-add-queue"
       >
@@ -39,10 +41,10 @@ export function ListActions({ name, tracks, from, all, close }: { name: string; 
       </button>
       <button
         class="sheet-item"
-        disabled={!tracks.length}
+        disabled={!tracks.length && !all}
         onClick={async () => {
           const w = await whole();
-          addListToPlaylist(name, w.tracks, from);
+          if (w.tracks.length) addListToPlaylist(name, w.tracks, from);
         }}
         data-testid="list-add-playlist"
       >
@@ -69,7 +71,8 @@ export function ListMenu() {
               <Cover url={r.cover} size="sm" />
               <div class="row-text">
                 <div class="row-title">{r.title}</div>
-                <div class="row-artist">{plural(r.tracks.length, 'track')}</div>
+                {/* Held on a cover, its tracks may not have loaded yet. */}
+                <div class="row-artist">{r.tracks.length || !r.all ? plural(r.tracks.length, 'track') : r.kind === 'album' ? 'Album' : 'Playlist'}</div>
               </div>
             </div>
             <ListActions name={r.title} tracks={r.tracks} all={r.all} close={close} />

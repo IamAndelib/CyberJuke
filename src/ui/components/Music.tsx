@@ -1,7 +1,7 @@
 /**
  * Pieces for Global (YouTube Music) content: square covers, the albums shelf, the
- * artist page's discography shelves and grid, album/playlist/artist result rows, and
- * the error box. Never names the provider.
+ * artist page's discography shelves and grid, album/playlist/artist result rows, an
+ * album's tracks and its ⋯ menu (held on any cover), and the error box. Never names the provider.
  */
 import { ArtFrame } from './Art';
 import type { ComponentChildren } from 'preact';
@@ -28,10 +28,12 @@ import type { LoadError } from '../../core/errors';
 import { online } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 import { plural } from '../../core/text';
-import type { FeedLoader, FeedOptions } from '../../stores/feed';
+import { feeds, loadAll, type FeedLoader, type FeedOptions } from '../../stores/feed';
+import { BRIDGE_MAX_ITEMS } from '../../player/native';
 import { Icon } from '../icons';
 import { OfflineState } from './OfflineGate';
-import { openAlbumPage, openArtistPage, openReleasesPage, type AlbumRef } from '../nav';
+import { listMenuFor, openAlbumPage, openArtistPage, openReleasesPage, type AlbumRef } from '../nav';
+import { longPressTo } from './TrackRow';
 import { afterPress } from '../press';
 
 /** Square cover art (albums, playlists, artists) with the same pixel treatment as track art. */
@@ -44,6 +46,53 @@ export function Cover({ url, size = 'md', round, class: cls }: { url?: string; s
       big={size === 'lg'}
     />
   );
+}
+
+/** An album or playlist page's own name, artist and cover, once loaded (before: the AlbumRef's). */
+interface AlbumMeta {
+  title: string;
+  subtitle: string;
+  thumbnailUrl?: string;
+}
+
+/** The feed of an album's or playlist's tracks: its page reads it, and so does its menu held on a cover. */
+export const albumFeedKey = (album: AlbumRef) => `album:${album.url}`;
+
+/** An album's or playlist's tracks, a page at a time, and its own name, artist and cover. */
+export function albumLoader(album: AlbumRef): FeedLoader<Track, string, AlbumMeta> {
+  // An album's tracks carry its name (not a playlist's: a mix of albums), the same on every
+  // page of it, so the player knows they belong together (Gapless playback and Crossfade).
+  const albumName = album.kind === 'album' ? album.title : undefined;
+  return async (next) => {
+    if (next) {
+      const p = await music.more(next);
+      return { items: musicTracks(p.items, album.subtitle, albumName), cursor: p.next ?? null };
+    }
+    const p = await music.playlist(album.url);
+    // The album's own subtitle may be empty: fall back to what the search said.
+    const subtitle = p.subtitle || album.subtitle;
+    return {
+      items: musicTracks(p.items, subtitle, albumName),
+      cursor: p.next ?? null,
+      meta: { title: p.title || album.title, subtitle, thumbnailUrl: p.thumbnailUrl || album.thumbnailUrl },
+    };
+  };
+}
+
+/**
+ * An album's or playlist's ⋯ (Add to queue, Add to playlist): from its page, or held on its cover or row anywhere.
+ * What hasn't loaded yet (from a cover: all of it) loads first, into the feed its page shows.
+ */
+export function openAlbumMenu(album: AlbumRef): void {
+  const feed = feeds.get(albumFeedKey(album), albumLoader(album), MUSIC_TRACK_OPTS);
+  const s = feed.snapshot;
+  listMenuFor.value = {
+    title: s.meta?.title ?? album.title,
+    kind: album.kind,
+    tracks: s.items,
+    cover: s.meta?.thumbnailUrl ?? album.thumbnailUrl,
+    ...((s.status !== 'ready' || s.hasMore) && { all: () => loadAll(feed, BRIDGE_MAX_ITEMS).then((r) => ({ tracks: r.items, complete: r.complete })) }),
+  };
 }
 
 function albumRef(item: MusicItem, fallbackArtist = ''): AlbumRef {
@@ -62,7 +111,13 @@ export function AlbumShelf({ items, fallbackArtist, testid = 'album-shelf' }: { 
     <ul class="shelf" data-testid={testid}>
       {items.map((it) => (
         <li key={it.url} class="shelf-item">
-          <button class="shelf-btn" onClick={(e) => afterPress(e.currentTarget, () => openAlbumPage(albumRef(it, fallbackArtist)))} data-testid="album-card" aria-label={`Open album ${it.title}`}>
+          <button
+            class="shelf-btn"
+            {...longPressTo(() => openAlbumMenu(albumRef(it, fallbackArtist)))}
+            onClick={(e) => afterPress(e.currentTarget, () => openAlbumPage(albumRef(it, fallbackArtist)))}
+            data-testid="album-card"
+            aria-label={`Open album ${it.title}`}
+          >
             <Cover url={it.thumbnailUrl} size="md" />
             <span class="shelf-title">{it.title}</span>
           </button>
@@ -82,6 +137,7 @@ function ReleaseCard({ release, artist, kind }: { release: Release; artist: stri
   return (
     <button
       class="shelf-btn release-btn"
+      {...longPressTo(() => openAlbumMenu(releaseRef(release, artist, kind)))}
       onClick={(e) => afterPress(e.currentTarget, () => openAlbumPage(releaseRef(release, artist, kind)))}
       data-testid="release-card"
       data-kind={kind}
@@ -170,6 +226,7 @@ export function CoverRow({ items, testid = 'here-releases' }: { items: AlbumRef[
         <li key={r.url} class="shelf-item">
           <button
             class="shelf-btn release-btn"
+            {...longPressTo(() => openAlbumMenu(r))}
             onClick={(e) => afterPress(e.currentTarget, () => openAlbumPage(r))}
             aria-label={`Open ${(r.label ?? (r.kind === 'album' ? 'Album' : 'Playlist')).toLowerCase()} ${r.title}`}
             data-testid="here-release"
@@ -196,6 +253,8 @@ export function MusicRow({ item }: { item: MusicItem }) {
     <li class="row" data-testid="music-row" data-kind={item.kind}>
       <button
         class="row-main"
+        // An album or playlist held: its menu, as on its page (an artist has none).
+        {...(!isArtist && longPressTo(() => openAlbumMenu(albumRef(item))))}
         onClick={(e) =>
           afterPress(e.currentTarget, () => {
             if (!isArtist) return openAlbumPage(albumRef(item));
