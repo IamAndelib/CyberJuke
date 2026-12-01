@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { dropOnAutoplayOff, endless, nextRepeat, sectionsOf, wantsMore, type PlayContext } from './types';
+import { dropOnAutoplayOff, endless, moreCanCome, nextRepeat, sectionsOf, wantsMore, type PlayContext } from './types';
 
 const STATION: PlayContext = { label: 'Signal Radio · CIPHER', mode: 'radio' };
 const SONG: PlayContext = { label: 'Home · Latest', mode: 'song' };
@@ -32,6 +32,32 @@ describe('wantsMore', () => {
     expect(dropOnAutoplayOff(null)).toBe('auto');
     expect(dropOnAutoplayOff(SONG)).toBe('list');
     expect(dropOnAutoplayOff(STATION)).toBeNull();
+  });
+});
+
+describe('moreCanCome (an empty Up next says "Loading…" only then)', () => {
+  const jukebox = { id: 'post1' } as Track;
+  const global = { source: 'ytmusic' } as Track;
+  const local = { source: 'local' } as Track;
+  const ok = { seed: jukebox, repeat: 'off', ctx: LIST, autoplay: true, online: true, blocked: false } as const;
+
+  it('while Autoplay is on, or on a station or Home\'s Shuffle whatever the setting', () => {
+    expect(moreCanCome(ok)).toBe(true);
+    expect(moreCanCome({ ...ok, ctx: SONG })).toBe(true);
+    expect(moreCanCome({ ...ok, seed: global })).toBe(true);
+    expect(moreCanCome({ ...ok, autoplay: false })).toBe(false);
+    expect(moreCanCome({ ...ok, autoplay: false, ctx: STATION })).toBe(true);
+  });
+
+  it('never when nothing can come: no track, Repeat on, a local list, offline, or a Global seed while YouTube is limiting (Y1)', () => {
+    expect(moreCanCome({ ...ok, seed: null })).toBe(false);
+    expect(moreCanCome({ ...ok, repeat: 'one' })).toBe(false);
+    expect(moreCanCome({ ...ok, repeat: 'all' })).toBe(false);
+    expect(moreCanCome({ ...ok, seed: local })).toBe(false);
+    expect(moreCanCome({ ...ok, online: false })).toBe(false);
+    expect(moreCanCome({ ...ok, seed: global, blocked: true })).toBe(false);
+    // The Jukebox's picks come from the catalog on the phone: a limit doesn't stop them.
+    expect(moreCanCome({ ...ok, blocked: true })).toBe(true);
   });
 });
 

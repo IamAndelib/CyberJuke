@@ -74,7 +74,8 @@
 - In **Settings → Storage**, the Recent songs cache is now the **Audio cache**, and the setting that saves liked tracks on any network is **Save liked tracks on mobile data**.
 - Now Playing goes by one name: the mini player opens Now Playing, ˅ closes it, and Up next's arrow takes you back to the top of Now Playing (TalkBack says so too). **Close player** in ⋯ still stops the music.
 - "Playing from …" names every source the same way: "Home · Latest", "Home · Top picks", "Jukebox search", "Global search", "Shuffle the Jukebox".
-- Up next's headings read "Next from <list>", without a colon, and an empty Up next says "Nothing up next."
+- Up next's headings read "Next from <list>", without a colon.
+- With Autoplay on and nothing next yet, Up next says "Loading…", with a spinner, while similar tracks load, instead of "Nothing queued. ⋯ → Add to queue plays a track next."; when nothing more can come (Repeat one, music from this phone, offline), it says nothing.
 - Search's Global mode says **Search Global** ("Search Global for “…” →").
 - The words are more consistent throughout: "this phone", "Recently played", "Favourites", counts with their unit (a day in Recently played says "2 tracks"), versions with a "v" ("CyberJuke v1.6.0 is available."), titles in curly quotes in messages, a station's info sheet that ends with **[Close]**, and a list that couldn't load says what didn't instead of the server's own message.
 - With TalkBack, every sort and order choice (Home's Latest | Top picks, Genres' and Artists' Popular | A–Z, Liked's and Local's Newest | A–Z) is read as a radio button in a group ("A–Z, radio button, 2 of 2") rather than as a tab.

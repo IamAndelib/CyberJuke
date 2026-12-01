@@ -1,8 +1,10 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentIndex, currentTrack, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind, type UpNextSections } from '../../player';
+import { useComputed } from '@preact/signals';
+import { currentId, currentIndex, currentTrack, moreCanCome, player, playContext, repeatMode, shuffleOn, upNextSections, wrapsTo, type UpItem, type UpNextKind, type UpNextSections } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
+import { block } from '../../stores/block';
 import { settings, updateSettings } from '../../stores/library';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { glow, glowRow, type Glow } from '../../stores/glow';
@@ -319,6 +321,11 @@ export function UpNext() {
   // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
   const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Similar tracks' : ctx?.label ? `Next from ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
+  // Whether suggestions (or a station's next tracks) can still come: the empty line says "Loading…" only then.
+  const loading = useComputed(() => {
+    const s = player.state.value;
+    return moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });
+  }).value;
   const current = currentTrack.value;
   const g = glow.value;
   const glowing = movedRow(g?.scope === 'queue' ? g : null, sec.runs.map((r) => r.items));
@@ -366,27 +373,29 @@ export function UpNext() {
           <span aria-hidden="true">↻ </span>Then from the top: {wrapsTo.value.title}
         </div>
       )}
-      {total === 0 && repeat !== 'all' && (
+      {/* While more is on its way; with nothing to come, no line. */}
+      {total === 0 && repeat !== 'all' && settings.value.autoplay && loading && (
+        <div class="dim small upnext-empty" data-testid="upnext-loading">
+          <span class="loading-text">
+            <span class="spinner" aria-hidden="true" /> Loading…
+          </span>
+        </div>
+      )}
+      {total === 0 && repeat !== 'all' && !settings.value.autoplay && (
         <div class="dim small upnext-empty">
-          {settings.value.autoplay ? (
-            'Nothing up next. ⋯ → Add to queue plays a track next.'
-          ) : (
-            <>
-              Autoplay is off.{' '}
-              {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
-              <button
-                class="link-btn"
-                aria-label="Turn on Autoplay"
-                onClick={() => {
-                  updateSettings({ autoplay: true });
-                  focusTitle();
-                }}
-                data-testid="upnext-autoplay-on"
-              >
-                [Turn on]
-              </button>
-            </>
-          )}
+          Autoplay is off.{' '}
+          {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
+          <button
+            class="link-btn"
+            aria-label="Turn on Autoplay"
+            onClick={() => {
+              updateSettings({ autoplay: true });
+              focusTitle();
+            }}
+            data-testid="upnext-autoplay-on"
+          >
+            [Turn on]
+          </button>
         </div>
       )}
     </section>
