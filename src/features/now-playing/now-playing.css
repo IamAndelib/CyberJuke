@@ -429,6 +429,19 @@
 .np-post:is(:active, [data-pressed]) {
   background: var(--press);
 }
+/* A station playing: ‹ its card › (SignalSource). The buttons sit in the gutter, so their
+   arrows line up with the edges above; the card takes the rest and may wrap to two lines. */
+.np-hop {
+  display: flex;
+  align-items: center;
+  margin: 14px calc(var(--gutter) - 14px) 6px;
+}
+.np-hop > .np-post {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
 
 .upnext {
   margin-top: 10px;

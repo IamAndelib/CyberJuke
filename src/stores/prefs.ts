@@ -1,4 +1,4 @@
-/** Small UI preferences (sort orders, Library's layout), persisted in Preferences (core/storage kv). */
+/** Small UI preferences (sort orders, Library's layout, Radio's band), persisted in Preferences (core/storage kv). */
 import { signal, type Signal } from '@preact/signals';
 import { kv } from '../core/storage';
 
@@ -21,6 +21,10 @@ export const localAlbumsOrder = signal<LocalGroupsOrder>('az');
 export const localArtistsOrder = signal<LocalGroupsOrder>('az');
 /** Liked's order: the newest likes first (as kept) or A–Z. */
 export const likedOrder = signal<LocalSongsOrder>('newest');
+
+/** The Radio tab's band: both, or one (player/radio's Band; Scan picks from it). */
+export type RadioBand = 'all' | 'ym' | 'zm';
+export const radioBand = signal<RadioBand>('all');
 
 type LibraryLayout = 'list' | 'grid';
 /** Library's lists and playlists as rows or as tiles. */
@@ -55,3 +59,4 @@ bind(localSongsOrder, 'prefs.localSongsOrder', ['az', 'newest']);
 bind(localAlbumsOrder, 'prefs.localAlbumsOrder', ['az', 'songs']);
 bind(localArtistsOrder, 'prefs.localArtistsOrder', ['az', 'songs']);
 bind(likedOrder, 'prefs.likedOrder', ['newest', 'az']);
+bind(radioBand, 'prefs.radioBand', ['all', 'ym', 'zm']);

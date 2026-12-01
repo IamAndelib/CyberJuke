@@ -34,17 +34,19 @@ import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
-import { stationOfTrackId } from '../../player/radio';
+import { dialNeighbour, stationOfTrackId, stationPlaying } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { addToQueue } from '../../ui/addToQueue';
+import { tuneStation } from '../../ui/playAll';
 import { closePlayer, playerShown } from '../../ui/playerShown';
 import { hasAudio } from '../../core/guards';
+import { online } from '../../core/network';
 import { reducedMotion } from '../../core/motion';
 import { OFFLINE } from '../../core/offlineText';
 import { Art } from '../../ui/components/Art';
 import { SheetCancel } from '../../ui/components/ConfirmSheet';
-import { OfflineLine } from '../../ui/components/OfflineLine';
+import { OFFLINE_REASON_ID, OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
@@ -696,8 +698,11 @@ function NowPlayingContent() {
   );
 }
 
-/** The Radio tab at a station song's station. */
-/** A station song's source: a card to its station on the Radio tab, or a plain line if that station has gone (one liked before). */
+/**
+ * A station song's source: a card to its station on the Radio tab, or a plain line if that station has gone (one liked before).
+ * While the station itself plays (paused too), ‹ › either side tune to the one before or after it on the dial, YM and ZM
+ * together, wrapping round. Its song played from Liked or a playlist has none, so a stray tap can't replace that list.
+ */
 function SignalSource({ track }: { track: Track }) {
   const s = stationOfTrackId(track.id);
   const text = `On Signal Radio · ${track.genre}`;
@@ -707,7 +712,32 @@ function SignalSource({ track }: { track: Track }) {
         {text}
       </p>
     );
-  return <SourceCard text={text} to="open the station on Radio" icon="radio" onOpen={() => openStation(s.id)} testid="np-signal" />;
+  const card = <SourceCard text={text} to="open the station on Radio" icon="radio" onOpen={() => openStation(s.id)} testid="np-signal" />;
+  if (stationPlaying(playContext.value, player.state.value.seed?.id) !== s) return card;
+  // Offline dimmed, as Scan is: tuning in needs the network (a tap says so).
+  const off = !online.value;
+  const hop = (step: 1 | -1) => {
+    const to = dialNeighbour(s, step);
+    return (
+      <button
+        class={'icon-btn' + (off ? ' off' : '')}
+        onClick={() => void tuneStation(to)}
+        aria-label={`${step < 0 ? 'Previous' : 'Next'} station: ${to.callsign}`}
+        aria-disabled={off || undefined}
+        aria-describedby={off ? OFFLINE_REASON_ID : undefined}
+        data-testid={step < 0 ? 'np-station-prev' : 'np-station-next'}
+      >
+        <Icon name={step < 0 ? 'back' : 'chevron'} />
+      </button>
+    );
+  };
+  return (
+    <div class="np-hop">
+      {hop(-1)}
+      {card}
+      {hop(1)}
+    </div>
+  );
 }
 
 /** A card under the controls that opens where the song comes from; its name says where (`to`). */

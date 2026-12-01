@@ -6,6 +6,7 @@ const calls = vi.hoisted(() => [] as string[]);
 const now = vi.hoisted(() => ({ current: null as { id: string } | null, positionMs: 0 }));
 vi.mock('../player', async () => ({
   playableNow: (ts: Track[]) => ts,
+  canStartPlayback: vi.fn(() => true),
   livePosition: (await import('../player/types')).livePosition,
   player: {
     state: { peek: () => ({ ...now, isPlaying: false, isBuffering: false, sampledAt: 0, durationMs: 0 }) },
@@ -21,8 +22,9 @@ vi.mock('../player', async () => ({
   },
 }));
 
-const { playAll, playFrom, playWithin } = await import('./playAll');
-const { player } = await import('../player');
+const { playAll, playFrom, playWithin, tuneStation } = await import('./playAll');
+const { player, canStartPlayback } = await import('../player');
+const { STATIONS, stationLabel, stationTracks } = await import('../player/radio');
 
 const tr = (id: string) => ({ id, ytId: id.repeat(11), title: id, artist: 'X' }) as Track;
 const ctx = { label: 'L', mode: 'list' } as const;
@@ -103,5 +105,28 @@ describe('listKey', () => {
     expect(listKey(null)).toBe('');
     // A song tapped in a feed plays as 'song' (D28): the feed's rows are its list.
     expect(listKey({ label: 'Home · Latest', mode: 'song' })).toBe(listKey({ label: 'Home · Latest', mode: 'radio' }));
+  });
+});
+
+describe('tuneStation', () => {
+  const s = STATIONS[0];
+  beforeEach(() => {
+    vi.mocked(player.playList).mockClear();
+    vi.mocked(canStartPlayback).mockReturnValue(true);
+  });
+
+  it("starts the station's round as a radio, unshuffled by the player", async () => {
+    await tuneStation(s);
+    expect(player.playList).toHaveBeenCalledTimes(1);
+    const [tracks, i, c] = vi.mocked(player.playList).mock.calls[0];
+    expect(i).toBe(0);
+    expect(c).toEqual({ label: stationLabel(s), mode: 'radio' });
+    expect(tracks.map((t) => t.id).sort()).toEqual(stationTracks(s).map((t) => t.id).sort());
+  });
+
+  it('does nothing when playback cannot start', async () => {
+    vi.mocked(canStartPlayback).mockReturnValue(false);
+    await tuneStation(s);
+    expect(player.playList).not.toHaveBeenCalled();
   });
 });

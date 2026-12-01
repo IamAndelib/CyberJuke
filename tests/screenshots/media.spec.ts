@@ -139,6 +139,7 @@ test.describe('README highlights', () => {
     await page.getByTestId('tab-radio').click();
     await page.getByTestId('station-tune').first().click();
     await expect(page.getByTestId('station-on')).toBeVisible();
+    await page.getByTestId('screen-radio').evaluate((el) => el.scrollTo(0, 0));
     await settle(page);
     await shot(page, 'media-10-radio');
   });

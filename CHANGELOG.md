@@ -18,8 +18,12 @@
 - Pull down on a Global album or playlist page to refresh it, as on an artist page: it asks Global for the album again.
 - Press and hold a track on one of your playlists, or tap its ⋯, and its menu offers **Remove from <playlist>** ("Remove from Night drive"), with **Undo**, without going into Edit tracks.
 - Press and hold an album or playlist anywhere, a cover on an artist page, a Global album or playlist in Search, or one of your playlists in Library (a row or a tile), and its ⋯ menu opens, as on its page: **Add to queue** and **Add to playlist** (a Global one loads its tracks first), and for your own playlists **Edit tracks**, **Rename** and **Delete playlist** too. A tap still opens it.
+- On **Radio**, **All | YM | ZM** at the top shows both bands or just one, and it stays as you left it. Now Playing's "On Signal Radio" still finds its station: if you've hidden its band, Radio switches to it.
+- At the top of **Radio**, a card shows the station on air, its frequency and the track playing; tap it to open Now Playing, or to play on when paused. Its round **Scan** button tunes to a random station of the band you're viewing, never the one already on. With nothing on air, the card says "Feeling lucky?" and a tap anywhere on it scans.
+- While a station plays, paused too, Now Playing's "On Signal Radio" card has **‹** and **›** either side: they tune to the station before or after it on the dial, YM and ZM together, going round from the last back to the first. A station's track played from Liked or a playlist shows the card without them, so a stray tap can't replace that list.
 
 ### Changed
+- On **Radio**, a station's tagline shows whole, on up to two lines, instead of ending in "…".
 - Tapping the track that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other track there does, and the track goes on from where it was instead of starting over. In the list it's playing from, and in any list while offline, the tap still opens Now Playing, or resumes it when paused.
 - A tap further down Up next plays that track, and the tracks you queued stay next.
 - **Add to queue** on a track already ahead in Up next, a suggestion too, moves it under Queued by you instead of adding it a second time.

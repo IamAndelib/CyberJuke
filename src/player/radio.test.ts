@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STATIONS, stationById, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTrack, stationTracks } from './radio';
+import { STATIONS, dialNeighbour, pickOther, scanPick, stationById, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTrack, stationTracks } from './radio';
 import { asTrack, isTrackFull } from '../core/guards';
 
 /** A seeded generator, so a run can be repeated. */
@@ -76,5 +76,45 @@ describe('stationQueue', () => {
   it('a station of one track plays it again', () => {
     const one = { ...cipher, id: 'one', tracks: cipher.tracks.slice(0, 1) };
     expect(stationQueue(one, one.tracks[0].ytId).map((t) => t.ytId)).toEqual([one.tracks[0].ytId]);
+  });
+});
+
+describe('scanPick', () => {
+  const ym = STATIONS.filter((s) => s.band === 'ym');
+  const zm = STATIONS.filter((s) => s.band === 'zm');
+
+  it('picks within the band, never the station on air', () => {
+    expect(scanPick('ym', null, () => 0).band).toBe('ym');
+    const r = rng(7);
+    for (let i = 0; i < 50; i++) expect(scanPick('zm', zm[0], r)).not.toBe(zm[0]);
+  });
+
+  it("'all' can land on either band and never on the station on air", () => {
+    const r = rng(3);
+    const bands = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      const p = scanPick('all', ym[0], r);
+      expect(p).not.toBe(ym[0]);
+      bands.add(p.band);
+    }
+    expect(bands).toEqual(new Set(['ym', 'zm']));
+  });
+
+  it('pickOther falls back to the one on air, or the first, when nothing else exists', () => {
+    expect(pickOther(['a'], 'a', () => 0)).toBe('a');
+    expect(pickOther(['a'], null, () => 0.9)).toBe('a');
+    expect(pickOther(['a', 'b', 'c'], 'b', () => 0.99)).toBe('c');
+  });
+});
+
+describe('dialNeighbour', () => {
+  const ym = STATIONS.filter((s) => s.band === 'ym');
+  const zm = STATIONS.filter((s) => s.band === 'zm');
+
+  it('steps along the dial and wraps from band to band', () => {
+    expect(dialNeighbour(ym[ym.length - 1], 1)).toBe(zm[0]);
+    expect(dialNeighbour(zm[zm.length - 1], 1)).toBe(ym[0]);
+    expect(dialNeighbour(ym[0], -1)).toBe(zm[zm.length - 1]);
+    for (const s of STATIONS) expect(dialNeighbour(dialNeighbour(s, 1), -1)).toBe(s);
   });
 });

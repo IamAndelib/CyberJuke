@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, openNowPlaying, openSearch, openSettings, playerCalls, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary, toastsGone } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
@@ -24,8 +24,12 @@ const queueState = (page: Page) => page.evaluate(() => (window as unknown as { _
 
 interface StationData {
   id: string;
+  band: 'ym' | 'zm';
+  freq: number;
+  callsign: string;
+  tagline: string;
   desc: string;
-  tracks: { ytId: string; title: string }[];
+  tracks: { ytId: string; title: string; artist: string }[];
 }
 const STATIONS = (JSON.parse(readFileSync(new URL('../../src/data/radio/stations.json', import.meta.url), 'utf8')) as { stations: StationData[] }).stations;
 const station = (id: string) => STATIONS.find((s) => s.id === id)!;
@@ -35,6 +39,14 @@ async function openRadio(page: Page) {
   await page.getByTestId('tab-radio').click();
   await expect(page.getByTestId('screen-radio')).toBeVisible();
 }
+
+/** The station the queue plays, by its play context (null: none). */
+async function playing(page: Page): Promise<StationData | null> {
+  const label = (await queueState(page)).context?.label;
+  return STATIONS.find((s) => label === `Signal Radio · ${s.callsign}`) ?? null;
+}
+
+const setQueues = async (page: Page) => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
 
 async function tune(page: Page, id: string) {
   await page.locator(`[data-testid="station"][data-station="${id}"]`).getByTestId('station-tune').click();
@@ -133,6 +145,61 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   expect(titlesOf('the-crypt')).toContain((await page.getByTestId('mini-title').textContent())!.trim());
   const crypt = await queueState(page);
   expect([crypt.current, ...crypt.list].every((t) => t!.id.startsWith('sig:the-crypt:'))).toBe(true);
+});
+
+test('the band filter shows All, YM or ZM, and is remembered', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  const rail = page.getByTestId('screen-radio').locator('.topbar').getByTestId('radio-band');
+  await expect(rail).toHaveAttribute('role', 'radiogroup');
+  await expect(rail.getByRole('radio')).toHaveText(['All', 'YM', 'ZM']);
+  const all = page.getByTestId('radio-band-all');
+  const ym = page.getByTestId('radio-band-ym');
+  const zm = page.getByTestId('radio-band-zm');
+  await expect(all).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('station')).toHaveCount(16);
+
+  await ym.click();
+  await expect(ym).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('band-zm')).toHaveCount(0);
+  await expect(page.getByTestId('band-ym').getByTestId('station')).toHaveCount(8);
+  // The band's heading stays.
+  await expect(page.getByTestId('band-ym').locator('.section-head')).toContainText('8 stations');
+
+  await zm.click();
+  await expect(page.getByTestId('band-ym')).toHaveCount(0);
+  await expect(page.getByTestId('band-zm').getByTestId('station')).toHaveCount(8);
+
+  await page.reload();
+  await openRadio(page);
+  await expect(zm).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('band-ym')).toHaveCount(0);
+  await expect(page.getByTestId('band-zm').getByTestId('station')).toHaveCount(8);
+});
+
+test('a tagline shows whole, on up to two lines', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page);
+  await openRadio(page);
+  const tagline = page.locator('[data-testid="station"][data-station="cipher"] .row-artist');
+  await expect(tagline).toHaveText(station('cipher').tagline);
+  expect(await tagline.evaluate((el) => [el.scrollWidth <= el.clientWidth, el.scrollHeight <= el.clientHeight])).toEqual([true, true]);
+  expect(await lineCount(tagline)).toBeLessThanOrEqual(2);
+});
+
+test('Now Playing\'s "On Signal Radio" switches a hidden band\'s filter to its station, and it stays', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'cipher');
+  await page.getByTestId('radio-band-zm').click();
+  await expect(page.getByTestId('band-ym')).toHaveCount(0);
+  await openNowPlaying(page);
+  await page.getByTestId('np-signal').click();
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  // The filter goes to the station's band, and stays there, as if tapped.
+  await expect(page.getByTestId('radio-band-ym')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-testid="station"][data-station="cipher"]').getByTestId('station-tune')).toBeFocused();
+  await expect(page.getByTestId('band-zm')).toHaveCount(0);
 });
 
 test('a station plays on past its rounds, and its tracks are kept like any other', async ({ page }) => {
@@ -299,7 +366,7 @@ test('Here on the Radio tab searches every station track, and plays the one foun
   await found.first().click();
   await expect(page.getByTestId('mini-title')).toHaveText('Vinterväldet');
   // It plays its station, as tuning in does, from that song: a round of the station's tracks, on air on the Radio tab.
-  const s = STATIONS.find((x) => x.tracks.some((t) => t.title === 'Vinterväldet'))! as StationData & { callsign: string };
+  const s = STATIONS.find((x) => x.tracks.some((t) => t.title === 'Vinterväldet'))!;
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toHaveText(`Playing from Signal Radio · ${s.callsign}`);
   const q = await queueState(page);
@@ -308,6 +375,198 @@ test('Here on the Radio tab searches every station track, and plays the one foun
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
+});
+
+test('with nothing on air the card says "Feeling lucky? / Scan the dial / Tunes to a random station", and Scan plays a random station', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  const card = page.getByTestId('radio-card');
+  await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
+  await expect(card.locator('.hero-title')).toHaveText('Scan the dial');
+  await expect(card.locator('.hero-sub')).toHaveText('Tunes to a random station');
+  // Above the bands.
+  expect(await card.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('[data-testid="band-ym"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // Nothing on air: the whole card is Scan, its one button, as Home's is Shuffle.
+  const scan = page.getByRole('button', { name: 'Scan: tune to a random station' });
+  await expect(scan).toHaveAttribute('data-testid', 'radio-scan');
+  await expect(card.getByRole('button')).toHaveCount(1);
+  await expect(scan.locator('.hero-title')).toHaveText('Scan the dial');
+
+  await scan.click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await expect.poll(() => playing(page)).not.toBeNull();
+  const s = (await playing(page))!;
+  const q = await queueState(page);
+  expect(q.context?.mode).toBe('radio');
+  const track = s.tracks.find((t) => q.current?.id === `sig:${s.id}:${t.ytId}`)!;
+  await expect(page.getByTestId('mini-title')).toHaveText(track.title);
+  // On air: the station and what it plays, and its row marked.
+  await expect(card.locator('.hero-kicker')).toHaveText(`On air · ${s.freq.toFixed(1)}`);
+  await expect(card.locator('.hero-title')).toHaveText(s.callsign);
+  await expect(card.locator('.hero-sub')).toHaveText(`${track.title} · ${track.artist}`);
+  await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText(`Playing from Signal Radio · ${s.callsign}`);
+});
+
+test('Scan picks from the band in view and never the one on air', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await page.getByTestId('radio-band-ym').click();
+  await tune(page, 'cipher');
+  let on = 'cipher';
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(550); // past Scan's double-tap guard
+    await page.getByTestId('radio-scan').click();
+    await expect.poll(async () => (await playing(page))?.id).not.toBe(on);
+    const s = (await playing(page))!;
+    expect(s.band).toBe('ym');
+    on = s.id;
+    await expect(page.getByTestId('radio-card').locator('.hero-title')).toHaveText(s.callsign);
+  }
+});
+
+test('a double tap on Scan starts one station', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  const scan = page.getByTestId('radio-scan');
+  await scan.click();
+  await page.waitForTimeout(120);
+  await scan.click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  expect(await expectStable(() => setQueues(page), 800)).toBe(1);
+});
+
+test("the card's text opens Now Playing while playing, and plays when paused", async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'cold-wave');
+  const text = page.getByTestId('radio-onair');
+  await expect(text).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(text).toHaveAttribute('aria-label', /^COLD WAVE, 273\.0, on air, .+ by .+: open Now Playing$/);
+  const first = (await page.getByTestId('mini-title').textContent())!.trim();
+  await page.getByTestId('mini-toggle').click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Play');
+  await expect(text).toHaveAttribute('aria-label', /, paused: tap to play$/);
+  await text.click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  await expect(page.getByTestId('mini-title')).toHaveText(first);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await text.click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await setQueues(page)).toBe(1);
+});
+
+test('offline, Scan and the card change nothing and say No carrier', async ({ page, backend }) => {
+  await start(page);
+  await openRadio(page);
+  const card = page.getByTestId('radio-card');
+  const scan = page.getByTestId('radio-scan');
+  await setOffline(page, backend, true);
+  // Dimmed, as a station row is: it can't start anything, and says why as Home's hero does.
+  await expect(scan).toHaveAttribute('aria-disabled', 'true');
+  await expect(scan).toHaveAttribute('aria-describedby', 'offline-reason');
+  // With nothing on air the whole card is Scan: a tap on its text is one on Scan.
+  await card.locator('.hero-title').click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+  await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
+  expect(await setQueues(page)).toBe(0);
+
+  // On air, then the connection drops: Scan keeps the station.
+  await setOffline(page, backend, false);
+  await tune(page, 'cipher');
+  await setOffline(page, backend, true);
+  await expect(scan).toHaveAttribute('aria-describedby', 'offline-reason');
+  await page.waitForTimeout(550); // past Scan's double-tap guard
+  await scan.click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  expect(await setQueues(page)).toBe(1);
+  await expect(card.locator('.hero-title')).toHaveText('CIPHER');
+});
+
+test('a station track played from Liked leaves the card at "Feeling lucky?"', async ({ page }) => {
+  const s = station('cold-wave');
+  const t = s.tracks[0];
+  const liked = { id: `sig:cold-wave:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText(t.title);
+  await openRadio(page);
+  const card = page.getByTestId('radio-card');
+  await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
+  await expect(card.locator('.hero-title')).toHaveText('Scan the dial');
+  await expect(card.getByRole('button')).toHaveCount(1);
+});
+
+test('while a station plays, ‹ › hop across the dial, YM and ZM together, wrapping round', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  // YM's last station: › goes on to ZM's first, ‹ comes back.
+  await tune(page, 'hackback');
+  await openNowPlaying(page);
+  await expect(page.getByRole('button', { name: 'Previous station: CITY LIGHTS' })).toHaveAttribute('data-testid', 'np-station-prev');
+  await page.getByRole('button', { name: 'Next station: THE CRYPT' }).click();
+  await expect.poll(() => playing(page)).toEqual(station('the-crypt'));
+  await expect(page.getByTestId('np-signal')).toHaveAccessibleName('On Signal Radio · THE CRYPT: open the station on Radio');
+  await expect(page.getByTestId('np-station-next')).toHaveAccessibleName('Next station: MIRRORBALL');
+  await page.getByTestId('np-station-prev').click();
+  await expect.poll(() => playing(page)).toEqual(station('hackback'));
+  expect(await setQueues(page)).toBe(3);
+  // ZM's last: › wraps round to YM's first.
+  await page.keyboard.press('Escape');
+  await tune(page, 'circuit-crush');
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-station-next')).toHaveAccessibleName('Next station: CIPHER');
+  await page.getByTestId('np-station-next').click();
+  await expect.poll(() => playing(page)).toEqual(station('cipher'));
+  await expect(page.getByTestId('np-station-prev')).toHaveAccessibleName('Previous station: CIRCUIT CRUSH');
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+});
+
+test('the ‹ › hop shows only while a station itself plays, paused too, not for its track played from Liked', async ({ page }) => {
+  const s = station('cold-wave');
+  const t = s.tracks[0];
+  const liked = { id: `sig:cold-wave:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText(t.title);
+  await openNowPlaying(page);
+  // Its station's card, but one stray tap can't replace Liked.
+  await expect(page.getByTestId('np-signal')).toHaveAccessibleName('On Signal Radio · COLD WAVE: open the station on Radio');
+  await expect(page.locator('[data-testid^="np-station-"]')).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await openRadio(page);
+  await tune(page, 'cold-wave');
+  await openNowPlaying(page);
+  await page.getByTestId('np-toggle').click();
+  await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Play');
+  await expect(page.getByTestId('np-station-prev')).toHaveAccessibleName('Previous station: DISTORTION FIELD');
+  await expect(page.getByTestId('np-station-next')).toHaveAccessibleName('Next station: NEON STASIS');
+});
+
+test('offline, ‹ › change nothing and say No carrier', async ({ page, backend }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'cipher');
+  await openNowPlaying(page);
+  await setOffline(page, backend, true);
+  const next = page.getByTestId('np-station-next');
+  // Dimmed, as Scan and a station row are: tuning in needs the network.
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('np-station-prev')).toHaveAttribute('aria-disabled', 'true');
+  await next.click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  await toastsGone(page);
+  await page.getByTestId('np-station-prev').click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  expect(await setQueues(page)).toBe(1);
+  expect(await playing(page)).toEqual(station('cipher'));
 });
 
 for (const [width, theme] of [[320, 'dark'], [360, 'dark'], [320, 'c64'], [320, 'brutalist'], [320, 'vt320']] as const) {

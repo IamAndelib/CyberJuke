@@ -9,7 +9,8 @@
  *    order, then with Autoplay on similar ones.
  */
 import type { Track } from '../data/model';
-import { livePosition, playableNow, player, type PlayContext } from '../player';
+import { canStartPlayback, livePosition, playableNow, player, type PlayContext } from '../player';
+import { stationLabel, stationQueue, type Station } from '../player/radio';
 
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 /** A list; `key` (a playlist's or album's id) tells it apart from another of the same name. */
@@ -51,6 +52,12 @@ export async function playAll(all: Track[], { shuffle, ctx }: { shuffle: boolean
   if (!tracks?.length) return;
   if (shuffle) await player.playList(tracks, Math.floor(Math.random() * tracks.length), ctx, { shuffle: true });
   else await player.playList(tracks, 0, ctx);
+}
+
+/** Tune in to a station: a round of it as an endless radio. Offline, canStartPlayback says so. */
+export async function tuneStation(s: Station): Promise<void> {
+  if (!canStartPlayback()) return;
+  await playAll(stationQueue(s), { shuffle: false, ctx: radio(stationLabel(s)) });
 }
 
 /**

@@ -11,6 +11,7 @@
 import data from '../data/radio/stations.json';
 import { artworkUrl, makeTrack, type Track } from '../data/model';
 import { shuffled } from '../core/shuffle';
+import type { RadioBand } from '../stores/prefs';
 
 export type Band = 'ym' | 'zm';
 
@@ -93,3 +94,17 @@ export function stationQueue(s: Station, lastYtId?: string | null, rng: () => nu
   if (lastYtId && round.length > 1 && round[0].ytId === lastYtId) round.push(round.shift()!);
   return round;
 }
+
+/** A random element other than `on`; with no other, `on` (or the first when none is on). */
+export function pickOther<T>(list: readonly T[], on: T | null, rng: () => number): T {
+  const rest = list.filter((x) => x !== on);
+  return rest.length ? rest[Math.floor(rng() * rest.length)] : (on ?? list[0]);
+}
+
+/** Scan: a random station in the band, never the one on air (unless it is the only one). */
+export const scanPick = (band: RadioBand, on: Station | null, rng: () => number = Math.random): Station =>
+  pickOther(band === 'all' ? STATIONS : STATIONS.filter((s) => s.band === band), on, rng);
+
+/** The next station up (1) or down (-1) the dial, YM then ZM, wrapping round. */
+export const dialNeighbour = (s: Station, step: 1 | -1): Station =>
+  STATIONS[(STATIONS.indexOf(s) + step + STATIONS.length) % STATIONS.length];
