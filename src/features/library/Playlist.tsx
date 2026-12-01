@@ -53,7 +53,7 @@ function EditRow({ id, track, first, last }: { id: string; track: Track; first: 
 export function PlaylistPage({ id }: { id: string }) {
   const p = playlistShown(id);
   const isEditing = editing.value === id;
-  useSearchContext({ label: p?.name ?? 'Playlist', tracks: () => playlistShown(id)?.tracks ?? [] });
+  useSearchContext({ label: p?.name ?? 'Playlist', key: `playlist:${id}`, tracks: () => playlistShown(id)?.tracks ?? [] });
   // Leaving the page ends editing.
   useEffect(() => () => void (editing.value === id && (editing.value = null)), [id]);
   // Editing over ([Done], Android back): focus (TalkBack, a keyboard) goes to ⋯, where it began, not lost with the rows.
@@ -70,7 +70,7 @@ export function PlaylistPage({ id }: { id: string }) {
       </Screen>
     );
   const tracks = p.tracks;
-  const ctx = list(p.name);
+  const ctx = list(p.name, `playlist:${id}`);
   return (
     <Screen
       testid="screen-playlist"

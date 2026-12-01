@@ -395,6 +395,8 @@ export function read<T>(src: Source<T>): T {
 export interface SearchContext {
   /** Shown as "Search in <label>". */
   label: string;
+  /** The page's list key (PlayContext.key): a hit plays as that list. */
+  key?: string;
   tracks: Source<Track[]>;
   /** Called when Search shows Here: start loading the rest (e.g. an artist's song list). */
   load?: () => void;

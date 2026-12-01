@@ -301,7 +301,7 @@ export class NativePlayer implements Player {
     const shuffle = opts?.shuffle === true;
     const queue = shuffle ? [tracks[i]] : tracks;
     const index = shuffle ? 0 : i;
-    const context: PlayContext = { label: ctx.label, mode: ctx.mode };
+    const context: PlayContext = { label: ctx.label, mode: ctx.mode, ...(ctx.key && { key: ctx.key }) };
     const positionMs = Math.max(0, Math.round(opts?.positionMs ?? 0));
     this.builtFrom = '';
     this.s.value = {
@@ -325,7 +325,7 @@ export class NativePlayer implements Player {
     };
     this.expect = { id: tracks[i].id, until: performance.now() + EXPECT_MS };
     try {
-      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, ...(positionMs > 0 && { positionMs }), playWhenReady: true, shuffle, context });
+      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, ...(positionMs > 0 && { positionMs }), playWhenReady: true, shuffle, context: { label: ctx.label, mode: ctx.mode } });
     } catch (e) {
       // Native never took the list: show what it actually has again.
       this.expect = null;

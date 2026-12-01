@@ -92,3 +92,13 @@ describe('playWithin (a Here search hit)', () => {
     expect(player.playList).toHaveBeenLastCalledWith(hits, 1, ctx, undefined);
   });
 });
+
+describe('listKey', () => {
+  it('tells apart lists of the same name by their key, else by mode and name', async () => {
+    const { list, listKey } = await import('./playAll');
+    expect(listKey(list('Twins', 'playlist:pa'))).not.toBe(listKey(list('Twins', 'playlist:pb')));
+    expect(listKey(list('Liked'))).toBe('list:Liked');
+    expect(listKey({ label: 'Liked', mode: 'radio' })).not.toBe(listKey(list('Liked')));
+    expect(listKey(null)).toBe('');
+  });
+});

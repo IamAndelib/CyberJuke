@@ -251,7 +251,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
             </span>
           </div>
           {loading && <HereLoading />}
-          <Tracks tracks={hits} ctx={list(ctx.label)} {...(ctx.play ? { play: ctx.play } : { within: () => read(ctx.tracks) })} />
+          <Tracks tracks={hits} ctx={list(ctx.label, ctx.key)} {...(ctx.play ? { play: ctx.play } : { within: () => read(ctx.tracks) })} />
         </>
       )}
       {!hits.length && loading && <HereLoading />}

@@ -125,7 +125,7 @@ function playFromItsList(t: Track): void {
   const has = (l: Track[]) => l.some((x) => x.id === t.id);
   const lists: [Track[], PlayContext][] = [
     [likedOrdered.value, LIKED_CTX],
-    ...playlistsShown.value.map((p): [Track[], PlayContext] => [p.tracks, list(p.name)]),
+    ...playlistsShown.value.map((p): [Track[], PlayContext] => [p.tracks, list(p.name, `playlist:${p.id}`)]),
     [orderedLocal.value, LOCAL_CTX],
     [recentShown.value, RECENT_CTX],
   ];
@@ -660,9 +660,9 @@ function GonePage({ testid }: { testid: string }) {
 export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
   const a = localGroups.value.albums.find((x) => x.key === albumKey);
   const tracks = a ? tracksOf(a.songs) : [];
-  useSearchContext({ label: a?.title ?? 'Local', tracks: () => tracks });
+  useSearchContext({ label: a?.title ?? 'Local', key: a && `localAlbum:${a.key}`, tracks: () => tracks });
   if (!a) return <GonePage testid="screen-local-album" />;
-  const ctx = list(a.title);
+  const ctx = list(a.title, `localAlbum:${a.key}`);
   return (
     <Screen testid="screen-local-album" class="album-screen" title={a.title} subtitle="Album · on this phone" left={<BackButton testid="local-album-back" />} scrollKey={`local-album:${a.key}`}>
       <div class="album-head">
@@ -699,9 +699,9 @@ export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
 export function LocalArtistPage({ artistKey }: { artistKey: string }) {
   const a = localGroups.value.artists.find((x) => x.key === artistKey);
   const tracks = a ? tracksOf(a.songs) : [];
-  useSearchContext({ label: a?.name ?? 'Local', tracks: () => tracks });
+  useSearchContext({ label: a?.name ?? 'Local', key: a && `localArtist:${a.key}`, tracks: () => tracks });
   if (!a) return <GonePage testid="screen-local-artist" />;
-  const ctx = list(a.name);
+  const ctx = list(a.name, `localArtist:${a.key}`);
   return (
     <Screen testid="screen-local-artist" title={a.name} subtitle="Artist · on this phone" left={<BackButton testid="local-artist-back" />} scrollKey={`local-artist:${a.key}`}>
       <PlayShuffle tracks={tracks} ctx={ctx} testid="artist" />

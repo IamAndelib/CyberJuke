@@ -48,8 +48,8 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
   const kindWord = album.kind === 'album' ? 'album' : 'playlist';
   const kindLabel = album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist');
   const tracks = snap.items;
-  useSearchContext({ label: meta.title, tracks: () => tracks });
-  const ctx = list(meta.title);
+  useSearchContext({ label: meta.title, key: `album:${album.url}`, tracks: () => tracks });
+  const ctx = list(meta.title, `album:${album.url}`);
 
   return (
     <Screen

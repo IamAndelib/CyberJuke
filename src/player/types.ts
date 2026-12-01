@@ -28,6 +28,8 @@ export interface UpNextItem {
 export interface PlayContext {
   label: string;
   mode: 'radio' | 'list';
+  /** Tells apart lists of the same name (a playlist, an album: its id), for TrackRow. The page's only: never sent to native. */
+  key?: string;
 }
 
 /** What playList uses when no context is given. */

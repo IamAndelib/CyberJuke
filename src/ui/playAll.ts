@@ -11,7 +11,8 @@ import type { Track } from '../data/model';
 import { livePosition, playableNow, player, type PlayContext } from '../player';
 
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
-export const list = (label: string): PlayContext => ({ label, mode: 'list' });
+/** A list; `key` (a playlist's or album's id) tells it apart from another of the same name. */
+export const list = (label: string, key?: string): PlayContext => (key ? { label, mode: 'list', key } : { label, mode: 'list' });
 
 /**
  * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone. The song
@@ -23,8 +24,8 @@ export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<
   return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, ctx, at) : player.playList(tracks, i, ctx, at);
 }
 
-/** A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?). */
-export const listKey = (ctx: PlayContext | null): string => (ctx ? `${ctx.mode}:${ctx.label}` : '');
+/** A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?): its key, else its mode and name. */
+export const listKey = (ctx: PlayContext | null): string => (ctx ? (ctx.key ?? `${ctx.mode}:${ctx.label}`) : '');
 
 /**
  * A found song (row `i` of `rows`, Here search's hits) plays `all`, the list it was found in,

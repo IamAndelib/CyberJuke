@@ -483,3 +483,25 @@ test.describe('adding songs', () => {
     }
   });
 });
+
+test('two playlists of the same name are two lists: the playing song tapped in the other one starts that one', async ({ page }) => {
+  const A = { id: 'pa', name: 'Twins', created: 2, updated: 2, tracks: [tr(1), tr(2)] };
+  const B = { id: 'pb', name: 'Twins', created: 1, updated: 1, tracks: [tr(1), tr(3)] };
+  await seedStorage(page, seeded([A, B]));
+  await page.goto('/');
+  const setQueues = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('lib-playlist').nth(0).click();
+  await page.waitForTimeout(350);
+  await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Song 1');
+  expect(await setQueues()).toBe(1);
+  await page.getByTestId('playlist-back').click();
+  await page.getByTestId('lib-playlist').nth(1).click();
+  await page.waitForTimeout(550);
+  await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+  await expect.poll(setQueues).toBe(2);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  const next = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: { title: string }[] } }).__cyberjukeQueue().list.map((t) => t.title));
+  expect(next).toEqual(['Song 3']);
+});
