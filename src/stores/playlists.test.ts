@@ -129,6 +129,8 @@ describe('songs in a playlist', () => {
     const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS - 1 }, (_, i) => tr(`s${i}`))));
     addToPlaylistWithUndo(big, [tr('x'), tr('y')]);
     expect(pl.playlistShown(big)?.tracks.at(-1)?.title).toBe('x');
+    // Cut short by the limit: it says how many went in, and why.
+    expect(lastToast().text).toBe('Added 1 of 2 to Big · it\'s full (1,000 tracks at most)');
     addToPlaylistWithUndo(big, [tr('z')]);
     expect(lastToast().text).toContain('Big is full');
   });

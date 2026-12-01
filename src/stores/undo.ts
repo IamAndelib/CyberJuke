@@ -94,9 +94,12 @@ export function addToPlaylistWithUndo(id: string, tracks: readonly Track[]): voi
   const name = playlistName(id);
   if (!playlists.peek().some((p) => p.id === id)) return;
   const added = addAllToPlaylist(id, tracks);
-  if (added.length) toast(`Added to ${name}`, undefined, undoAdd(id, added));
+  const full = `${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks at most`;
+  // Some still not in it: the limit cut it short. How many went in, and why.
+  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${tracks.length} to ${name} · it's full (${full})`, undefined, undoAdd(id, added));
+  else if (added.length) toast(`Added to ${name}`, undefined, undoAdd(id, added));
   else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`, BRIEF_MS);
-  else toast(`${name} is full: ${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks at most`);
+  else toast(`${name} is full: ${full}`);
 }
 
 /**
