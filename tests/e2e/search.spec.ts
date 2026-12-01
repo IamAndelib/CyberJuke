@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
+import { lineCount, musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
@@ -608,4 +608,20 @@ test('Jukebox search offers the artists whose name matches, and one opens their 
   await expect(found.filter({ hasText: artist }).first()).toBeVisible();
   await found.filter({ hasText: artist }).first().click();
   await expect(page.getByTestId('screen-artist').locator('.topbar-title')).toHaveText(artist);
+});
+
+test('at 320 px, [Clear all] stays on one line beside Recent searches', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await start(page);
+  for (const q of ['neon', 'drive']) {
+    await openSearch(page);
+    await page.getByTestId('search-input').fill(q);
+    await page.getByTestId('search-input').press('Enter');
+    await page.getByTestId('search-close').click();
+  }
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('');
+  const clear = page.getByTestId('recent-clear');
+  await expect(clear).toBeVisible();
+  expect(await lineCount(clear)).toBe(1);
 });

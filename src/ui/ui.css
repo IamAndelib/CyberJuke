@@ -148,7 +148,7 @@
   padding: 10px var(--gutter) 2px;
   min-height: 44px;
 }
-/* A heading wraps on a narrow phone rather than being cut; its count beside it stays on one line. */
+/* A heading wraps on a narrow phone rather than being cut. */
 .section-title {
   min-width: 0;
   font-family: var(--font-display);
@@ -157,7 +157,8 @@
   letter-spacing: 1px;
   overflow-wrap: anywhere;
 }
-.section-head > .dim.small {
+/* What sits beside it (a count, [Clear all], [New playlist], [Show all]) keeps its size, on one line. */
+.section-head > :not(.section-title) {
   flex: none;
   white-space: nowrap;
 }
@@ -1300,7 +1301,6 @@
 /* ---- Artist page: discography shelves and the "See all" grid ---------------------- */
 
 .see-all {
-  flex: none;
   font-size: 13px;
   color: var(--color-fg-dim);
 }

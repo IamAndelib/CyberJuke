@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, dragHandle, hold, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, dragHandle, hold, lineCount, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -699,4 +699,14 @@ test('two playlists of the same name are two lists: the playing song tapped in t
   await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
   const next = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: { title: string }[] } }).__cyberjukeQueue().list.map((t) => t.title));
   expect(next).toEqual(['Song 3']);
+});
+
+test('at 320 px, Library\'s [New playlist] stays on one line beside its heading', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await seedStorage(page, seeded([NIGHT]));
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  const link = page.getByTestId('lib-new-playlist');
+  await expect(link).toBeVisible();
+  expect(await lineCount(link)).toBe(1);
 });

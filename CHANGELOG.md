@@ -105,7 +105,7 @@
 - Offline, **Next** finds a saved track even when it is further on than the 50 tracks Up next shows, instead of refusing.
 - **Add to queue** tapped the moment the app reopens adds the track to what it reopened with. Before, it could replace all of that with just that track.
 - Offline, **Add to queue** on a track that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
-- On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and the count beside it ("25 tracks") stays on one line.
+- On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and what sits beside it ("25 tracks", **[Clear all]**, **[New playlist]**) stays on one line.
 - An artist's **[Show all]** page that comes back empty ("No albums found") offers **Retry**, which asks Global again, instead of "Try again later." with nothing to tap.
 - Signed in, a members-only track in Up next shows **[members]**, as it does in every other list.
 
