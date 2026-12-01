@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, playlistEditing, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
+import { artistChoice, canGoBack, confirmRequest, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
 import type { Track } from '../data/model';
 
 describe('openNowPlayingWhen (notification tap)', () => {
@@ -171,7 +171,7 @@ describe('Back after an in-app jump to another tab', () => {
     return topEntry.value;
   };
 
-  // Each jump, from where, and the pages it opens on the target (Back pops those first, as the page's ← does).
+  // Each jump, from where, and the pages it opens on the target (Back from there returns at once, as the page's ← does).
   const jumps: [string, Tab, () => void, number][] = [
     ['Browse the Jukebox', 'library', () => jumpToTab('home'), 0],
     ['Library from the offline line', 'genres', () => jumpToTab('library', () => popToRoot('library')), 0],
@@ -180,25 +180,32 @@ describe('Back after an in-app jump to another tab', () => {
     ["Created X's [Open]", 'artists', () => openPlaylistInLibrary('p1'), 1],
   ];
 
-  it('at the target tab’s root, returns to the tab and the page it came from, on Android back and Escape', () => {
+  it('one Back from where it landed (a page on Library too) returns to the tab and the page it came from: Android back, Escape, the page’s ←', () => {
     for (const [what, from, jump, pages] of jumps) {
-      for (const switchTab of [true, false]) {
+      for (const back of [() => goBack(), () => goBack(false), pageBack]) {
         const page = at(from);
         jump();
         const to = tab.value;
         expect(to, what).not.toBe(from);
         expect(stacks.value[to], what).toHaveLength(pages);
-        for (let i = 0; i < pages; i++) {
-          expect(goBack(switchTab), what).toBe(true);
-          expect(tab.value, what).toBe(to);
-        }
-        expect(topEntry.value, what).toBeNull();
         expect(canGoBack.value, what).toBe(true);
-        expect(goBack(switchTab), what).toBe(true);
+        back();
         expect(tab.value, what).toBe(from);
         expect(topEntry.value, what).toBe(page);
       }
     }
+  });
+
+  it('pops a page opened over the one it landed on first, then returns', () => {
+    const page = at('home');
+    openPlaylistInLibrary('p1');
+    openLocalList();
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('library');
+    expect(topEntry.value?.page).toEqual({ kind: 'userPlaylist', id: 'p1' });
+    expect(goBack()).toBe(true);
+    expect(tab.value).toBe('home');
+    expect(topEntry.value).toBe(page);
   });
 
   it('pops the pages opened on the target first, then returns', () => {
