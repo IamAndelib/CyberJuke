@@ -1,68 +1,9 @@
-/* Home: the brand, the shuffle hero, Latest | Top picks, the new-tracks pill. */
+/* Home: the brand, Latest | Top picks, the new-tracks pill (the shuffle hero's card is in ui.css). */
 
-/* ---- Top bar and the shuffle hero -------------------------------------------------- */
+/* ---- Top bar -------------------------------------------------------------------- */
 
-.hero:is(:active, [data-pressed]) .hero-title {
-  text-shadow: none;
-}
 .brand {
   letter-spacing: 2px;
-}
-
-.hero {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 96px;
-  padding: 16px 16px 16px 18px;
-}
-.hero:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
-  text-shadow: none;
-}
-.hero:is(:active, [data-pressed]) .hero-sub,
-.hero:is(:active, [data-pressed]) .hero-kicker {
-  color: inherit;
-}
-.hero-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.hero-kicker {
-  font-size: 12px;
-  color: var(--color-fg-dim);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-.hero-title {
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1.15;
-}
-.hero-sub {
-  font-size: 13px;
-  color: var(--color-fg-dim);
-}
-.hero-btn {
-  flex: none;
-  width: 60px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--color-fg);
-  color: var(--color-bg);
-  text-shadow: none;
-}
-.hero:is(:active, [data-pressed]) .hero-btn {
-  background: var(--color-bg);
-  color: var(--color-fg);
 }
 
 /* ---- New tracks pill (Home) ------------------------------------------------------- */

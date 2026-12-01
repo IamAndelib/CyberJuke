@@ -1116,6 +1116,70 @@
   right: 8px;
 }
 
+/* ---- Hero card: Home's Shuffle, Radio's on-air card -------------------------------- */
+/* Home's is one button. Radio's holds two: its text (a button on air) and Scan, the round one.
+   Pressed, the card inverts (Home's anywhere, Radio's on its text); Scan shows only its own press. */
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 96px;
+  padding: 16px 16px 16px 18px;
+}
+:is(button.hero:is(:active, [data-pressed]), .hero:has(> .hero-text:is(:active, [data-pressed]))) {
+  background: var(--color-fg);
+  color: var(--color-bg);
+  text-shadow: none;
+}
+:is(button.hero:is(:active, [data-pressed]), .hero:has(> .hero-text:is(:active, [data-pressed]))) .hero-title {
+  text-shadow: none;
+}
+:is(button.hero:is(:active, [data-pressed]), .hero:has(> .hero-text:is(:active, [data-pressed]))) :is(.hero-kicker, .hero-sub) {
+  color: inherit;
+}
+.hero-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hero-kicker {
+  font-size: 12px;
+  color: var(--color-fg-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.15;
+}
+.hero-sub {
+  font-size: 13px;
+  color: var(--color-fg-dim);
+}
+.hero-btn {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-fg);
+  color: var(--color-bg);
+  text-shadow: none;
+}
+:is(button.hero:is(:active, [data-pressed]), .hero:has(> .hero-text:is(:active, [data-pressed]))) .hero-btn,
+button.hero-btn:is(:active, [data-pressed]) {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  box-shadow: inset 0 0 0 var(--border-w) var(--color-fg);
+}
+
 /* ---- A–Z sections ------------------------------------------------------------------ */
 
 .az-head {

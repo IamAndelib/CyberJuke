@@ -1,5 +1,8 @@
 /// <reference types="node" />
-/** Every theme's secondary text stays readable: --color-fg-dim on --color-bg is at least 4.5:1 (WCAG AA). */
+/**
+ * Every theme's secondary text stays readable: --color-fg-dim on --color-bg is at least 4.5:1 (WCAG AA).
+ * So does Radio's on-air tag, --color-bg on --color-accent.
+ */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -54,6 +57,9 @@ describe('theme contrast', () => {
   for (const [name, t] of all) {
     it(`${name}: dim text is at least 4.5:1 on the background`, () => {
       expect(contrast(t['--color-fg-dim'], t['--color-bg'])).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${name}: Radio's on-air tag is at least 4.5:1 (the background on the accent)`, () => {
+      expect(contrast(t['--color-bg'], t['--color-accent'])).toBeGreaterThanOrEqual(4.5);
     });
   }
 });

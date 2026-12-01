@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, openNowPlaying, openSearch, openSettings, playerCalls, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary, toastsGone } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
@@ -24,9 +24,12 @@ const queueState = (page: Page) => page.evaluate(() => (window as unknown as { _
 
 interface StationData {
   id: string;
+  band: 'ym' | 'zm';
+  freq: number;
+  callsign: string;
   tagline: string;
   desc: string;
-  tracks: { ytId: string; title: string }[];
+  tracks: { ytId: string; title: string; artist: string }[];
 }
 const STATIONS = (JSON.parse(readFileSync(new URL('../../src/data/radio/stations.json', import.meta.url), 'utf8')) as { stations: StationData[] }).stations;
 const station = (id: string) => STATIONS.find((s) => s.id === id)!;
@@ -36,6 +39,14 @@ async function openRadio(page: Page) {
   await page.getByTestId('tab-radio').click();
   await expect(page.getByTestId('screen-radio')).toBeVisible();
 }
+
+/** The station the queue plays, by its play context (null: none). */
+async function playing(page: Page): Promise<StationData | null> {
+  const label = (await queueState(page)).context?.label;
+  return STATIONS.find((s) => label === `Signal Radio · ${s.callsign}`) ?? null;
+}
+
+const setQueues = async (page: Page) => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
 
 async function tune(page: Page, id: string) {
   await page.locator(`[data-testid="station"][data-station="${id}"]`).getByTestId('station-tune').click();
@@ -355,7 +366,7 @@ test('Here on the Radio tab searches every station track, and plays the one foun
   await found.first().click();
   await expect(page.getByTestId('mini-title')).toHaveText('Vinterväldet');
   // It plays its station, as tuning in does, from that song: a round of the station's tracks, on air on the Radio tab.
-  const s = STATIONS.find((x) => x.tracks.some((t) => t.title === 'Vinterväldet'))! as StationData & { callsign: string };
+  const s = STATIONS.find((x) => x.tracks.some((t) => t.title === 'Vinterväldet'))!;
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toHaveText(`Playing from Signal Radio · ${s.callsign}`);
   const q = await queueState(page);
@@ -364,6 +375,129 @@ test('Here on the Radio tab searches every station track, and plays the one foun
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
+});
+
+test('with nothing on air the card says "Feeling lucky? / Scan the dial / Tunes to a random station", and Scan plays a random station', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  const card = page.getByTestId('radio-card');
+  await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
+  await expect(card.locator('.hero-title')).toHaveText('Scan the dial');
+  await expect(card.locator('.hero-sub')).toHaveText('Tunes to a random station');
+  // Above the bands.
+  expect(await card.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('[data-testid="band-ym"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // Nothing on air: Scan is its one button.
+  const scan = page.getByRole('button', { name: 'Scan: tune to a random station' });
+  await expect(scan).toHaveAttribute('data-testid', 'radio-scan');
+  await expect(card.getByRole('button')).toHaveCount(1);
+
+  await scan.click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await expect.poll(() => playing(page)).not.toBeNull();
+  const s = (await playing(page))!;
+  const q = await queueState(page);
+  expect(q.context?.mode).toBe('radio');
+  const track = s.tracks.find((t) => q.current?.id === `sig:${s.id}:${t.ytId}`)!;
+  await expect(page.getByTestId('mini-title')).toHaveText(track.title);
+  // On air: the station and what it plays, and its row marked.
+  await expect(card.locator('.hero-kicker')).toHaveText(`On air · ${s.freq.toFixed(1)}`);
+  await expect(card.locator('.hero-title')).toHaveText(s.callsign);
+  await expect(card.locator('.hero-sub')).toHaveText(`${track.title} · ${track.artist}`);
+  await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText(`Playing from Signal Radio · ${s.callsign}`);
+});
+
+test('Scan picks from the band in view and never the one on air', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await page.getByTestId('radio-band-ym').click();
+  await tune(page, 'cipher');
+  let on = 'cipher';
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(550); // past Scan's double-tap guard
+    await page.getByTestId('radio-scan').click();
+    await expect.poll(async () => (await playing(page))?.id).not.toBe(on);
+    const s = (await playing(page))!;
+    expect(s.band).toBe('ym');
+    on = s.id;
+    await expect(page.getByTestId('radio-card').locator('.hero-title')).toHaveText(s.callsign);
+  }
+});
+
+test('a double tap on Scan starts one station', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  const scan = page.getByTestId('radio-scan');
+  await scan.click();
+  await page.waitForTimeout(120);
+  await scan.click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  expect(await expectStable(() => setQueues(page), 800)).toBe(1);
+});
+
+test("the card's text opens Now Playing while playing, and plays when paused", async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'cold-wave');
+  const text = page.getByTestId('radio-onair');
+  await expect(text).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(text).toHaveAttribute('aria-label', /^COLD WAVE, 273\.0, on air, .+ by .+: open Now Playing$/);
+  const first = (await page.getByTestId('mini-title').textContent())!.trim();
+  await page.getByTestId('mini-toggle').click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Play');
+  await expect(text).toHaveAttribute('aria-label', /, paused: tap to play$/);
+  await text.click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  await expect(page.getByTestId('mini-title')).toHaveText(first);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await text.click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await setQueues(page)).toBe(1);
+});
+
+test('offline, Scan and the card change nothing and say No carrier', async ({ page, backend }) => {
+  await start(page);
+  await openRadio(page);
+  const card = page.getByTestId('radio-card');
+  const scan = page.getByTestId('radio-scan');
+  await setOffline(page, backend, true);
+  // Dimmed, as a station row is: it can't start anything.
+  await expect(scan).toHaveAttribute('aria-disabled', 'true');
+  await scan.click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  await toastsGone(page);
+  await card.getByTestId('radio-onair').click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+  await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
+  expect(await setQueues(page)).toBe(0);
+
+  // On air, then the connection drops: Scan keeps the station.
+  await setOffline(page, backend, false);
+  await tune(page, 'cipher');
+  await setOffline(page, backend, true);
+  await page.waitForTimeout(550); // past Scan's double-tap guard
+  await scan.click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  expect(await setQueues(page)).toBe(1);
+  await expect(card.locator('.hero-title')).toHaveText('CIPHER');
+});
+
+test('a station track played from Liked leaves the card at "Feeling lucky?"', async ({ page }) => {
+  const s = station('cold-wave');
+  const t = s.tracks[0];
+  const liked = { id: `sig:cold-wave:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText(t.title);
+  await openRadio(page);
+  const card = page.getByTestId('radio-card');
+  await expect(card.locator('.hero-kicker')).toHaveText('Feeling lucky?');
+  await expect(card.locator('.hero-title')).toHaveText('Scan the dial');
+  await expect(card.getByRole('button')).toHaveCount(1);
 });
 
 for (const [width, theme] of [[320, 'dark'], [360, 'dark'], [320, 'c64'], [320, 'brutalist'], [320, 'vt320']] as const) {

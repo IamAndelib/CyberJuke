@@ -58,10 +58,11 @@ button {
   touch-action: manipulation;
 }
 /* One dim look for what can't be used now, as an offline row's: disabled, or offline with nothing
-   under it that plays (Play, Shuffle, Home's Shuffle; a tap still says why). */
+   under it that plays (Play, Shuffle, Home's Shuffle, Radio's Scan; a tap still says why). */
 button:disabled,
 .btn.off,
-.hero.off > * {
+.hero.off > *,
+.hero > .off {
   opacity: 0.45;
 }
 button:disabled {

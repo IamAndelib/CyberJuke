@@ -1,16 +1,17 @@
 import { useEffect } from 'preact/hooks';
 import { online } from '../../core/network';
-import { canStartPlayback, currentPlaysOffline, isPlaying, player } from '../../player';
+import { canStartPlayback, currentPlaysOffline, isPlaying } from '../../player';
 import { BAND_NAMES, STATIONS, stationById, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
 import { radioBand, type RadioBand } from '../../stores/prefs';
 import { Icon } from '../../ui/icons';
 import { Rail, type RailItem } from '../../ui/components/Rail';
 import { Screen } from '../../ui/components/Screen';
-import { askConfirm, nowPlayingOpen, stationToShow, useSearchContext } from '../../ui/nav';
+import { askConfirm, stationToShow, useSearchContext } from '../../ui/nav';
 import { playAll, radio, tuneStation } from '../../ui/playAll';
 import { plural } from '../../core/text';
-import { onAir } from './onAir';
+import { onAir, tapOnAir } from './onAir';
+import { OnAirCard } from './OnAirCard';
 
 const BANDS: readonly Band[] = ['ym', 'zm'];
 
@@ -30,11 +31,7 @@ const allTracks = () => (allStationTracks ??= STATIONS.flatMap((s) => stationTra
  * so offline a refused play opens nothing). Any other station needs the network.
  */
 function tuneIn(s: Station): void {
-  if (onAir.peek() === s) {
-    if (isPlaying.peek()) nowPlayingOpen.value = true;
-    else void player.play();
-    return;
-  }
+  if (onAir.peek() === s) return tapOnAir();
   // Offline it is refused ("No carrier"), as its dimmed row says, even with a song of it saved.
   void tuneStation(s);
 }
@@ -147,6 +144,7 @@ export function Radio() {
         </div>
       }
     >
+      <OnAirCard />
       {(band === 'all' ? BANDS : [band]).map((b) => {
         const stations = STATIONS.filter((s) => s.band === b);
         return (
