@@ -122,7 +122,7 @@ export function PlaylistPage({ id }: { id: string }) {
         <>
           <PlayShuffle tracks={tracks} ctx={ctx} testid="pl" />
           <div data-testid="pl-list">
-            <Tracks tracks={tracks} ctx={ctx} glow={`playlist:${id}`} chunkKey={`playlist:${id}`} />
+            <Tracks tracks={tracks} ctx={ctx} glow={`playlist:${id}`} playlist={id} chunkKey={`playlist:${id}`} />
           </div>
           <div class="list-foot end">— end of tape —</div>
         </>

@@ -94,7 +94,7 @@ if (typeof document !== 'undefined') {
  * ends the press is swallowed. Moving the finger (a scroll) cancels it. No re-renders.
  * Every list's rows use it (Up next's too).
  */
-export function longPress(track: Track, row: UpItem | null = null) {
+export function longPress(track: Track, row: UpItem | null = null, playlist: string | null = null) {
   return {
     onPointerDown: (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -106,7 +106,7 @@ export function longPress(track: Track, row: UpItem | null = null) {
           press = null;
           swallowNextClick();
           haptic('hold');
-          openMenu(track, row);
+          openMenu(track, row, playlist);
         }, LONG_PRESS_MS),
       };
     },
@@ -152,8 +152,11 @@ export const TrackRow = memo(function TrackRow({
   dimUnsaved,
   list,
   glow: scope,
+  playlist = null,
 }: {
   track: Track;
+  /** On one of your playlists' pages (its id): its menu offers Remove from that playlist. */
+  playlist?: string | null;
   /** The list it's in (listKey of its play context): the playing song tapped here opens Now Playing only if it's from this list. */
   list?: string;
   /** The list it's in, for the glow on a song Undo puts back (stores/glow); none: never glows. */
@@ -184,7 +187,7 @@ export const TrackRow = memo(function TrackRow({
   // a tap says why (the player refuses it). Only the current row follows the player's state.
   const off = !online.value && !(isCurrent ? currentPlaysOffline.value : isSaved(track, savedOffline.value));
   const unsaved = !!dimUnsaved && !isCurrent && !isSaved(track, savedOffline.value);
-  const press = longPress(track);
+  const press = longPress(track, null, playlist);
   // The label names the row; its meta line (saves, members-only, genre, poster) describes it.
   const metaId = useId();
   const local = isLocal(track);
@@ -234,7 +237,7 @@ export const TrackRow = memo(function TrackRow({
         aria-label={`More options for ${track.title}`}
         aria-haspopup="dialog"
         data-testid="track-more"
-        onClick={() => openMenu(track)}
+        onClick={() => openMenu(track, null, playlist)}
       >
         <Icon name="more" />
       </button>

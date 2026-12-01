@@ -25,9 +25,10 @@ import {
   type UpItem,
 } from '../../player';
 import { block } from '../../stores/block';
-import { toggleLikeWithUndo } from '../../stores/undo';
+import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
+import { playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -934,6 +935,8 @@ export function TrackMenu() {
     if (t) addToQueue([t]);
     close();
   };
+  // Opened on one of your playlists' pages (a row held, or its ⋯): Remove from it, with Undo, as Edit tracks' ✕.
+  const pl = menuPlaylist.value && t && playlistHas(menuPlaylist.value, t.id) ? playlistShown(menuPlaylist.value) : null;
   return (
     <div class={'sheet-wrap' + (open ? ' open' : '')} aria-hidden={!open} inert={!open}>
       <div class="scrim" onClick={close} />
@@ -978,6 +981,18 @@ export function TrackMenu() {
             <button class="sheet-item" onClick={() => addToPlaylist(t)} disabled={!known} data-testid="menu-add-playlist">
               <Icon name="playlistAdd" size={20} /> Add to playlist
             </button>
+            {pl && (
+              <button
+                class="sheet-item"
+                onClick={() => {
+                  removeFromPlaylistWithUndo(pl.id, t.id);
+                  close();
+                }}
+                data-testid="menu-remove-playlist"
+              >
+                <Icon name="close" size={20} /> <span class="sheet-text">Remove from {pl.name}</span>
+              </button>
+            )}
             {!local && (
               <button
                 class="sheet-item"

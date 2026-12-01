@@ -57,11 +57,14 @@ export function Tracks({
   inLocal,
   dimUnsaved,
   glow,
+  playlist,
   chunkKey = null,
 }: {
   tracks: Track[];
   /** The list's name for the glow on a song Undo puts back (TrackRow). */
   glow?: string;
+  /** One of your playlists (its id): a row's menu offers Remove from it (TrackRow). */
+  playlist?: string;
   ctx: PlayContext;
   queue?: () => Track[];
   within?: RowPlay['within'];
@@ -84,7 +87,7 @@ export function Tracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={rowList} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} playlist={playlist} list={rowList} onPlay={play} />
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}

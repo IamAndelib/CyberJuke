@@ -334,6 +334,18 @@ export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local
   await page.waitForTimeout(350);
 }
 
+/** A finger held on `target` (left of its middle, clear of any button at its end) until `opens` shows, then lifted: a long press. */
+export async function hold(target: Locator, opens: Locator): Promise<void> {
+  const page = target.page();
+  await target.scrollIntoViewIfNeeded();
+  const b = (await target.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + Math.min(40, b.width / 2), y: b.y + b.height / 2, id: 1 }] });
+  await expect(opens).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 /** An Up next row one place up or down from the keyboard: ↑ or ↓ on its focused handle. */
 export async function nudge(row: Locator, key: 'ArrowUp' | 'ArrowDown'): Promise<void> {
   await row.getByTestId('upnext-drag').focus();

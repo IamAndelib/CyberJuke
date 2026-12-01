@@ -89,9 +89,16 @@ export const menuTrack = signal<Track | null>(null);
 /** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: a held row's menu offers a Remove for it, from queue under Queued by you, else from Up next (U3); the playing song's neither Add to queue nor a Remove (D29). */
 export const menuRow = signal<UpItem | null>(null);
 
-/** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯). */
-export function openMenu(track: Track, row: UpItem | null = null): void {
+/** The playlist page the open menu was opened on (a row held, or its ⋯), if any: it offers Remove from that playlist. */
+export const menuPlaylist = signal<string | null>(null);
+
+/**
+ * Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯);
+ * `playlist` when it was opened on that playlist's page.
+ */
+export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null): void {
   menuRow.value = row;
+  menuPlaylist.value = playlist;
   menuTrack.value = track;
 }
 /** Artist chooser (a track credits several artists), opened from Now Playing. */

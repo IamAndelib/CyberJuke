@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, hold, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -138,6 +138,34 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
     await expect(titles(page)).toHaveText(['Song 3', 'Song 1']);
     await expect.poll(async () => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === 'pn')?.tracks.map((t: { title: string }) => t.title)).toEqual(['Song 3', 'Song 1']);
+  });
+
+  test('a track held on the playlist, or its ⋯, offers "Remove from Night drive", with Undo; elsewhere it does not', async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    const menu = page.getByTestId('track-menu');
+    const remove = menu.getByTestId('menu-remove-playlist');
+    await hold(page.getByTestId('pl-list').getByTestId('track-play').nth(1), menu);
+    await expect(menu.locator('.sheet-head .row-title')).toHaveText('Song 2');
+    await expect(remove).toHaveText('Remove from Night drive');
+    await remove.click();
+    await expect(menu).toBeHidden();
+    await expect(titles(page)).toHaveText(['Song 1', 'Song 3']);
+    const toast = page.getByTestId('toast').last();
+    await expect(toast).toContainText('Removed from Night drive');
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(titles(page)).toHaveText(['Song 1', 'Song 2', 'Song 3']);
+    // Its ⋯ too.
+    await page.getByTestId('pl-list').getByTestId('track-more').first().click();
+    await expect(remove).toHaveText('Remove from Night drive');
+    await remove.click();
+    await expect(titles(page)).toHaveText(['Song 2', 'Song 3']);
+    await expect.poll(async () => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === 'pn')?.tracks.map((t: { title: string }) => t.title)).toEqual(['Song 2', 'Song 3']);
+    // The same track held anywhere else has no Remove from a playlist.
+    await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+    await openNowPlaying(page);
+    await page.getByTestId('np-more').click();
+    await expect(menu).toBeVisible();
+    await expect(remove).toHaveCount(0);
   });
 
   test('Rename takes a new name (not an empty one); Delete asks first, then the playlist goes with Undo, which brings it back with its songs', async ({ page }) => {
