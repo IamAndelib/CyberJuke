@@ -242,7 +242,7 @@ test('Add to queue with nothing playing starts a list with no label (Q3): its su
   await expect(from).toHaveText('Autoplay');
 });
 
-test('a tapped suggestion, then Previous: the album songs stay under the album, Now Playing keeps saying "Playing from", and Undo puts each song back', async ({ page }) => {
+test('a tapped suggestion plays where it is, then Previous goes back to the last album song, Now Playing keeps saying "Playing from", and Undo puts each song back', async ({ page }) => {
   const titles = await playAlbum(page);
   // At the third song five are left: suggestions line up after the album.
   await page.getByTestId('np-next').click();
@@ -250,23 +250,21 @@ test('a tapped suggestion, then Previous: the album songs stay under the album, 
   await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
   const q = await withAutoplay(page, 5);
   await expect(page.getByTestId('np-from')).toHaveText(/^Playing from /);
-  // A tap on the first suggestion plays it; Previous (twice: the first restarts it) goes back.
+  // A tap on the first suggestion plays it where it is (J1); Previous (twice: the first restarts it) goes back to the album's last song.
   await page.locator('[data-testid="upnext-row"][data-section="autoplay"] .row-main').first().click();
   await expect(page.getByTestId('np-title')).toHaveText(q.autoplay[0].title);
   await page.getByTestId('np-prev').click();
   await page.getByTestId('np-prev').click();
-  await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
-  // The suggestion is next, under its own heading; the album's songs after it stay the album's.
+  await expect(page.getByTestId('np-title')).toHaveText(titles.at(-1)!);
+  // The suggestions are next, in their order, under their heading.
   const rows = page.getByTestId('upnext-row');
   await expect(rows.first()).toHaveAttribute('data-track-id', q.autoplay[0].id);
   await expect(rows.first()).toHaveAttribute('data-section', 'autoplay');
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText(titles.slice(3));
-  await expect(page.getByTestId('upnext-list-label')).toHaveCount(1);
-  await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(2);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]')).toHaveCount(0);
   await expect(page.getByTestId('np-from')).toHaveText(/^Playing from /);
-  // ✕ then Undo, on the suggestion and on the album's last song: each comes back as it was, where it was.
+  // ✕ then Undo, on two suggestions: each comes back as it was, where it was.
   const order = await rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`));
-  for (const row of [rows.first(), page.locator('[data-testid="upnext-row"][data-section="list"]').last()]) {
+  for (const row of [rows.first(), rows.nth(1)]) {
     await page.waitForTimeout(350); // past the double-tap guard
     await row.getByTestId('upnext-remove').click();
     await expect(rows).toHaveCount(order.length - 1);

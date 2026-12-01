@@ -97,6 +97,7 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
   - D22 (2026-11-30): a new list started on a song that is also queued plays it once: its queued copies leave Queued by you.
 - QB4. **A queued song plays once** (maintainer's decision, 2026-11-30, D23, replacing "it becomes a list song where it played"). When it starts it leaves Queued by you, but it never joins the list: it is a *played queued* song. Previous right after it goes back to it and plays it again. It is never ahead of the playing song: when it would be (Previous past it, a tap on an earlier song, shuffle on or off, repeat all's wrap), it leaves the queue. Under repeat all, while the last song plays, the played queued songs at the top go already, as the player loads the first song ahead. The maintainer: with repeat all on an album, a song queued in the first run "is also on the second run showed within that album in Next from … we don't want that."
   - History, short: a ruling on D23 had ↓ on a played queued row queue it again; D24 kept played queued songs under Played, at its top, instead of letting them go. Both went with Played (D26).
+  - D31 (2026-12-01, [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md)): the maintainer: follow what the established players do, "we don't wanna invent new rules". A played queued song stays a row where it is, as Metrolist and the others keep it: after a tap or Previous above it, it plays again when reached. Only repeat all's wrap drops it, so D23 stands: while the last song plays, every played queued song but the playing one goes, and one that played as the last song goes as soon as another plays. This replaces "it is never ahead of the playing song" above. Shuffle on mixes it in with the list songs (SH1).
 - QB5. **Editing.** ✕ (and hold → Remove from queue) removes a queued song, and Undo puts it back in Queued by you at its place, if the queue hasn't changed list since. ↑ ↓ move a queued song within Queued by you only.
 - QB6. **Up next** shows a **Queued by you** heading over them, first after the playing song, then "Next from: …" and Autoplay, as in 1.4.0.
 - QB7. **Remembering.** The saved session keeps which songs are queued.
@@ -106,7 +107,7 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
 - J1. **A tap on a row plays it**, and every row stays where it is.
   - After a jump ahead, the songs jumped over are history.
   - After a jump back, everything after the new song is upcoming again.
-  - A tap on an upcoming autoplay song first moves it to `current + 1`, after the queued songs (QB3).
+  - A tap on an upcoming autoplay song plays it where it is, as any row (D31: Metrolist's move to `current + 1` went, [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md)). The suggestions still continue from it (the radio reseeds).
   - Queued songs stay next after any jump (QB3).
 - J2. **✕ removes from both lists.**
   - Removing the playing song plays the next one.

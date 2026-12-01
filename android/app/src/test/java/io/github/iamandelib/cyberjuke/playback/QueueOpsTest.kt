@@ -109,7 +109,7 @@ class QueueOpsTest {
 
     @Test
     fun offlineTheRepeatAllWrapOntoAnUnsavedFirstSongStillDropsAPlayedQueuedSong() {
-        // The wrap lands on a, not saved, and seeks on to b before the queue hears of it: x, played, is after b, so it goes (QB4).
+        // x, played, went while c, the last song, played (QB4); the wrap lands on a, not saved, and seeks on to b.
         val r = rig(listOf("a", "b", "c"), start = 1)
         r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
         r.queue.addToQueue(listOf("x")) // a b x c
@@ -125,7 +125,7 @@ class QueueOpsTest {
 
     @Test
     fun offlineNextOnTheLastSongUnderRepeatAllGoesThroughTheWrapAndDropsAPlayedQueuedSong() {
-        // Next from c goes through a, not saved, on to b (nextSaved): x, played, is after b, so it goes (QB4).
+        // x, played, went while c, the last song, played (QB4); Next from c goes through a, not saved, on to b (nextSaved).
         val r = rig(listOf("a", "b", "c"), start = 1)
         r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
         r.queue.addToQueue(listOf("x")) // a b x c
@@ -141,15 +141,31 @@ class QueueOpsTest {
 
     @Test
     fun offlineNextThroughTheRepeatAllWrapSkipsASavedPlayedQueuedSong() {
-        // a x b c, x queued and played, saved; a isn't: Next from c goes past a and x to b, so x doesn't play again (QB4).
-        val r = rig(listOf("a", "b", "c"))
+        // a x b c d, x queued and played, saved; d and a aren't: Next from c goes past the wrap, a and x to b, so x
+        // doesn't play in the next run (QB4).
+        val r = rig(listOf("a", "b", "c", "d"))
         r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
-        r.queue.addToQueue(listOf("x")) // a x b c
+        r.queue.addToQueue(listOf("x")) // a x b c d
         repeat(3) { r.player.next() }
         assertEquals("c", r.playing)
-        r.unsaved = setOf("a")
+        r.unsaved = setOf("d", "a")
         assertTrue(r.nextSaved())
         assertEquals("b", r.playing)
+        assertEquals(listOf("a", "x", "b", "c", "d"), r.player.ids)
+        r.assertInStep()
+    }
+
+    @Test
+    fun offlineNextLandsOnASavedPlayedQueuedSongAheadInTheList() {
+        // a x b c, x queued and played, then a tap on a: x is ahead in this run, so Next plays it again (QB4); b isn't saved.
+        val r = rig(listOf("a", "b", "c"))
+        r.queue.addToQueue(listOf("x")) // a x b c
+        repeat(2) { r.player.next() }
+        r.queue.skipTo(0)
+        assertEquals("a", r.playing)
+        r.unsaved = setOf("b")
+        assertTrue(r.nextSaved())
+        assertEquals("x", r.playing)
         assertEquals(listOf("a", "x", "b", "c"), r.player.ids)
         r.assertInStep()
     }

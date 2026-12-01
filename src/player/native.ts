@@ -128,8 +128,7 @@ interface JukePlayerPlugin {
   skipToPrevious(): Promise<void>;
   /**
    * J1: a tap on a row plays it, also when paused (the caller sends play), and every row stays
-   * where it is: what it jumps over is history. An upcoming autoplay track moves next first, and
-   * the radio continues from it.
+   * where it is: what it jumps over is history. On an autoplay track the radio continues from it.
    */
   skipToIndex(o: { index: number; expectId?: string }): Promise<void>;
   setShuffle(o: { enabled: boolean }): Promise<void>;

@@ -141,7 +141,7 @@ export interface PlayerState {
   repeat: RepeatMode;
   /** The next tracks in play order (at most UP_NEXT_MAX). */
   upNext: UpNextItem[];
-  /** Where repeat all's wrap goes, in `queue` (QB4: past the played queued songs at the top). */
+  /** Where repeat all's wrap goes, in `queue` (QB4: past the played queued songs it leaves out). */
   wrapIndex: number;
   /** The context of the current list (same object until it changes); null before the first. */
   context: PlayContext | null;

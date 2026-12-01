@@ -91,7 +91,7 @@ import kotlin.math.roundToInt
  *   and starts autoplay over from the started track (a Global one gets its radio natively,
  *   refilled in the service).
  * - state also carries `upNextKinds` (one letter per upNextIds entry: l = a list song,
- *   q = queued by you (QB6), a = autoplay), `wrapIndex` (where repeat all's wrap goes: past the played queued songs at the top), `upNextIndex` (K1: each
+ *   q = queued by you (QB6), a = autoplay), `wrapIndex` (where repeat all's wrap goes: past the played queued songs it leaves out), `upNextIndex` (K1: each
  *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
  *   current track is loaded past the position; 0 for a restored session not loaded yet).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
@@ -759,7 +759,7 @@ class JukePlayerPlugin : Plugin() {
     fun skipToIndex(call: PluginCall) {
         val index = call.intArg("index") ?: return call.reject("index is required")
         val expectId = stringArg(call, call.getString("expectId"), "expectId") ?: return
-        // In the service (J1): a tapped suggestion moves up to play next; a tapped list row makes the songs before it played.
+        // In the service (J1): a tapped row plays where it is, and what it jumps over is played; on a suggestion the radio continues from it.
         val args = Bundle().apply {
             putInt(QueueCommands.ARG_INDEX, index)
             putExpect(expectId)

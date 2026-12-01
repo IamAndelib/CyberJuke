@@ -443,7 +443,7 @@ test('quick taps on the Now Playing heart leave one toast, about the last tap', 
   await expect(toasts).not.toContainText('songs');
 });
 
-test('a tapped suggestion moves up to play, so the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
+test('a tapped suggestion plays where it is, and the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
   await start(page);
   // A genre's list, played to its last song: its suggestions follow (A1).
   await page.getByTestId('tab-genres').click();
@@ -461,7 +461,7 @@ test('a tapped suggestion moves up to play, so the songs you added stay next (J1
     await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
   }
   await openNowPlaying(page);
-  // Jump to a suggestion further down: it moves right after the current song first (J1).
+  // Jump to a suggestion further down: it plays where it is, and the queued songs stay right after it (J1, QB3).
   const target = page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(2);
   const pick = (await target.locator('.row-title').textContent())!.trim();
   await target.locator('.row-main').click();

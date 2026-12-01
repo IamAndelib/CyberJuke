@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 11) { "queue-rules.json is version ${spec.getInt("version")}, not 11" }
+            check(spec.getInt("version") == 12) { "queue-rules.json is version ${spec.getInt("version")}, not 12" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -615,10 +615,11 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             if (to >= 0) p.seekTo(to)
         }
 
-        /** Offline, the next saved song after the playing one, past played queued ones (Player.offlineNext); null online or with none. */
+        /** Offline, the next saved song after the playing one, past played queued ones past the wrap (Player.offlineNext); null online or with none. */
         fun offlineNext(): Int? {
             val off = unsaved ?: return null
-            return OfflineNext.target(player.current, player.count, player::nextOf) { OfflineNext.lands(player.ids[it] !in off, player.kinds[it] == MusicQueue.Kind.ONCE) }
+            val from = player.current
+            return OfflineNext.target(from, player.count, player::nextOf) { OfflineNext.lands(player.ids[it] !in off, player.kinds[it] == MusicQueue.Kind.ONCE, it < from) }
         }
 
         /** PlaybackService.SessionPlayer.nextSaved: offline, Next goes on to the next saved song. */
