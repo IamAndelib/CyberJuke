@@ -1020,6 +1020,35 @@ test("held 300 ms, Up next's handle picks its row up at once, and dragged then, 
   await expect(page.getByTestId('track-menu')).toBeHidden();
 });
 
+test("held (a finger's slight tremble included), Up next's handle drags its row and the list doesn't scroll under it (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 20);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const b0 = await ids();
+  const h = (await list.first().boundingBox())!.height;
+  await list.nth(1).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const scrollTop = () => page.locator('.np-scroll').evaluate((el) => el.scrollTop);
+  const top0 = await scrollTop();
+  const b = (await list.nth(1).getByTestId('upnext-drag').boundingBox())!;
+  const at = (dy: number) => [{ x: b.x + b.width / 2, y: b.y + b.height / 2 + dy, id: 1 }];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  // A real finger is never quite still: a 3px tremble at once, well within the hold's 8px.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(3) });
+  await page.waitForTimeout(HELD_MS);
+  for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(3 + (2.4 * h * i) / 12) });
+  // Mid-drag, the list stays where it was under the finger.
+  expect(await scrollTop()).toBe(top0);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect.poll(ids).toEqual([b0[0], b0[2], b0[3], b0[1], ...b0.slice(4)]);
+  expect(await scrollTop()).toBe(top0);
+  await expect(page.getByTestId('track-menu')).toBeHidden();
+});
+
 test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a tap on the handle opens the row's menu with Move up and Move down (TalkBack)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();

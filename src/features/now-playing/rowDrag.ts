@@ -147,7 +147,9 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     settle();
   };
   const end = (ev: PointerEvent) => {
-    if (ev.pointerId !== e.pointerId) return;
+    // Only the handle losing the pointer ends it: taking it at the pick-up moves it off what the finger
+    // came down on (the icon inside), which says so too, once the finger has trembled (a pointermove).
+    if (ev.pointerId !== e.pointerId || (ev.type === 'lostpointercapture' && ev.target !== handle)) return;
     const dragged = stop();
     // Lifted before the hold, unmoved: a tap, and its click opens the row's menu.
     if (!dragged && !moved) return;
