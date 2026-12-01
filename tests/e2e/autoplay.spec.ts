@@ -996,6 +996,29 @@ test("a short tap on Up next's handle, even with a slight wiggle, opens the row'
   expect(await ids()).toEqual(before);
 });
 
+test("a slow tap on Up next's handle (held still 450 ms, then lifted where it went down) opens the row's menu too (A)", async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 10);
+  await openNowPlaying(page);
+  const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const ids = () => list.evaluateAll((els) => els.map((e) => e.getAttribute('data-track-id')));
+  const before = await ids();
+  await list.nth(1).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await list.nth(1).getByTestId('upnext-drag').boundingBox())!;
+  const at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at });
+  await page.waitForTimeout(450);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await expect(menu.getByTestId('menu-move-up')).toBeVisible();
+  await expect(page.locator('.row.dragging')).toHaveCount(0);
+  expect(await ids()).toEqual(before);
+});
+
 test("held 300 ms, Up next's handle picks its row up at once, and dragged then, the row moves (A)", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();

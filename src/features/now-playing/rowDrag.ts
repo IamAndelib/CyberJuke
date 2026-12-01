@@ -13,7 +13,8 @@
 /**
  * The row is picked up once the pointer has been held this long on the handle within HOLD_SLOP_PX of
  * where it went down, so a brush over the handle moves nothing, and a swipe scrolls. Lifted sooner, unmoved, it
- * is a tap: the handle's click (the row's menu). Moved further sooner, it is neither.
+ * is a tap: the handle's click (the row's menu), and so is one held, picked up and lifted without having
+ * gone further (a slow tap). Moved further before the hold, it is neither.
  */
 export const HOLD_MS = 300;
 const HOLD_SLOP_PX = 8;
@@ -68,8 +69,8 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
   let y = y0;
   let to = from;
   let dragging = false;
-  /** Moved off before the hold: no drag, and no tap either. */
-  let moved = false;
+  /** Gone further than HOLD_SLOP_PX from where it went down: before the hold no drag and no tap, after it a drag. */
+  let far = false;
   let over = false;
   let frame = 0;
   /** How far the row is from its place now, within its run. */
@@ -125,11 +126,9 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     if (ev.pointerId !== e.pointerId) return;
     if (!li.isConnected) return cancel();
     y = ev.clientY;
+    far ||= Math.hypot(ev.clientX - e.clientX, y - y0) > HOLD_SLOP_PX;
     if (dragging) follow();
-    else if (Math.hypot(ev.clientX - e.clientX, y - y0) > HOLD_SLOP_PX) {
-      moved = true;
-      clearTimeout(hold);
-    }
+    else if (far) clearTimeout(hold);
   };
   // On the window: the handle may leave the page mid-drag (its row re-rendered), and its events with it.
   const listen = (on: boolean) => {
@@ -158,13 +157,16 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void): () => void
     if (ev.pointerId !== e.pointerId || (ev.type === 'lostpointercapture' && ev.target !== handle)) return;
     const dragged = stop();
     // Lifted before the hold, unmoved: a tap, and its click opens the row's menu.
-    if (!dragged && !moved) return;
+    if (!dragged && !far) return;
+    // Picked up and lifted where it went down: a slow tap, the same. Its click, if the browser makes one
+    // after a press this long, is swallowed below.
+    if (dragged && !far && ev.type === 'pointerup') handle.click();
     // The click a drag, or a move before the hold, ends in is no tap.
     const swallow = (c: Event) => c.stopImmediatePropagation();
     handle.addEventListener('click', swallow, { capture: true, once: true });
     setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
     // Moved only when lifted somewhere else with its row still in Up next.
-    if (dragged && ev.type === 'pointerup' && to !== from && li.isConnected) {
+    if (dragged && far && ev.type === 'pointerup' && to !== from && li.isConnected) {
       // Dropped: a haptic cue would go here.
       drop(to);
       setTimeout(settle, SETTLE_MS);
