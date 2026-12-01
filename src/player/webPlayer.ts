@@ -17,7 +17,7 @@ import { trackErrorText, type TrackErrorFacts } from './errorText';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { allowedRepeat, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
+import { allowedRepeat, dropOnAutoplayOff, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
 
 /* Minimal typings for the parts of the IFrame API we use. */
 interface YTPlayer {
@@ -508,9 +508,9 @@ export class WebPlayer implements Player {
 
   async setAutoplay(enabled: boolean): Promise<void> {
     this.autoplayOn = enabled;
-    // A3: a list's suggestions go, and a song's radio its similar songs (D28); a station or Home's Shuffle is never touched.
-    if (!enabled && this.context?.mode === 'song') this.q.dropList();
-    else if (!enabled && !endless(this.context)) this.q.dropAuto();
+    const drop = enabled ? null : dropOnAutoplayOff(this.context);
+    if (drop === 'list') this.q.dropList();
+    else if (drop === 'auto') this.q.dropAuto();
     this.publish();
   }
 

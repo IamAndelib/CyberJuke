@@ -1231,11 +1231,19 @@ class PlaybackService : MediaSessionService() {
         autoplayEnabled = enabled
         PlayerPrefsStore.setAutoplay(this, enabled)
         lowKey = null
-        // A3: a list's suggestions go, and a song's radio its similar songs (D28), with a radio page on the way;
-        // a station or Home's Shuffle is never touched.
-        if (!enabled && context?.second != "radio") {
-            radio.stop()
-            if (context?.second == "song") queue.dropUpcomingList() else queue.dropUpcomingAuto()
+        // A3, D28: what goes (Stations.dropOnAutoplayOff), with a radio page on the way.
+        if (!enabled) {
+            when (Stations.dropOnAutoplayOff(context?.second)) {
+                Stations.AutoplayOffDrop.NONE -> Unit
+                Stations.AutoplayOffDrop.AUTO -> {
+                    radio.stop()
+                    queue.dropUpcomingAuto()
+                }
+                Stations.AutoplayOffDrop.LIST -> {
+                    radio.stop()
+                    queue.dropUpcomingList()
+                }
+            }
         }
         queueChanged()
     }

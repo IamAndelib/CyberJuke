@@ -30,11 +30,21 @@ class QueueInfoTest {
         assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = true))
         assertEquals(false, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = false))
         assertEquals(false, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = false, reserve = true))
+        assertEquals(true, Stations.wantsMore(ahead = 6, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "song", autoplay = true, reserve = true))
         assertEquals(true, Stations.wantsMore(ahead = 0, autoAhead = 0, repeatMode = Player.REPEAT_MODE_OFF, mode = "radio", autoplay = false))
         // Endless whatever the setting: Repeat goes off, one, off (R1). The page's mode comes through; anything else is a list.
         assertEquals(true, Stations.endless("song"))
         assertEquals("song", Stations.mode("song"))
         assertEquals("list", Stations.mode("x"))
+    }
+
+    @Test
+    fun autoplayOffDropsWhatEachModeLinesUp() {
+        // A3: a list's suggestions; D28: a song's radio's similar songs; a station or Home's Shuffle: nothing.
+        assertEquals(Stations.AutoplayOffDrop.AUTO, Stations.dropOnAutoplayOff("list"))
+        assertEquals(Stations.AutoplayOffDrop.AUTO, Stations.dropOnAutoplayOff(null))
+        assertEquals(Stations.AutoplayOffDrop.LIST, Stations.dropOnAutoplayOff("song"))
+        assertEquals(Stations.AutoplayOffDrop.NONE, Stations.dropOnAutoplayOff("radio"))
     }
 
     @Test

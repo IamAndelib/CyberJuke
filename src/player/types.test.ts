@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { endless, nextRepeat, sectionsOf, wantsMore, type PlayContext } from './types';
+import { dropOnAutoplayOff, endless, nextRepeat, sectionsOf, wantsMore, type PlayContext } from './types';
 
 const STATION: PlayContext = { label: 'Signal Radio · CIPHER', mode: 'radio' };
 const SONG: PlayContext = { label: 'Home · Latest', mode: 'song' };
@@ -22,8 +22,16 @@ describe('wantsMore', () => {
     expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: false })).toBe(false);
     expect(wantsMore({ ahead: 6, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: false, reserve: true })).toBe(false);
     expect(wantsMore({ ahead: 0, autoAhead: 0, repeat: 'off', ctx: STATION, autoplay: false })).toBe(true);
+    expect(wantsMore({ ahead: 6, autoAhead: 0, repeat: 'off', ctx: SONG, autoplay: true, reserve: true })).toBe(true);
     // Still endless with Autoplay off: Repeat goes off ↔ one (R1).
     expect(endless(SONG)).toBe(true);
+  });
+
+  it('A3, D28: Autoplay off drops a list\'s suggestions, a song\'s radio its similar songs, and nothing of a station or Home\'s Shuffle', () => {
+    expect(dropOnAutoplayOff(LIST)).toBe('auto');
+    expect(dropOnAutoplayOff(null)).toBe('auto');
+    expect(dropOnAutoplayOff(SONG)).toBe('list');
+    expect(dropOnAutoplayOff(STATION)).toBeNull();
   });
 });
 

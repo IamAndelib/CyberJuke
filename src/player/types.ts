@@ -79,6 +79,9 @@ export interface QueueLow {
 /** S2: an endless queue (a song's radio, a station, Home's Shuffle): its songs are list songs, and Repeat goes off ↔ one (R1). */
 export const endless = (ctx: PlayContext | null): boolean => ctx?.mode === 'radio' || ctx?.mode === 'song';
 
+/** What Autoplay turned off drops (Stations.dropOnAutoplayOff): a list's suggestions (A3), a song's radio's similar songs (D28), nothing of a station or Home's Shuffle. */
+export const dropOnAutoplayOff = (ctx: PlayContext | null): 'auto' | 'list' | null => (ctx?.mode === 'radio' ? null : ctx?.mode === 'song' ? 'list' : 'auto');
+
 /** R1: an endless queue has no Repeat all, as most music apps offer it for albums and playlists only: it is off there (ModeButtons.allowedRepeat). */
 export const allowedRepeat = (mode: RepeatMode, endless: boolean): RepeatMode => (endless && mode === 'all' ? 'off' : mode);
 

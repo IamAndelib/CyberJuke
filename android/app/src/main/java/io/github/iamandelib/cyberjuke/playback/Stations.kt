@@ -23,6 +23,16 @@ internal object Stations {
     /** A context mode from the page or a saved session: "radio" (a station, Home's Shuffle), "song" (a song's radio, D28), else "list". */
     fun mode(mode: String?): String = mode?.takeIf { it == "radio" || it == "song" } ?: "list"
 
+    /** What turning Autoplay off drops: a list's suggestions (A3), a song's radio's similar songs (D28), nothing of a station or Home's Shuffle. */
+    enum class AutoplayOffDrop { NONE, AUTO, LIST }
+
+    /** What turning Autoplay off drops in a queue of context [mode] (web player/types.ts dropOnAutoplayOff, the same rule). */
+    fun dropOnAutoplayOff(mode: String?): AutoplayOffDrop = when (mode) {
+        "radio" -> AutoplayOffDrop.NONE
+        "song" -> AutoplayOffDrop.LIST
+        else -> AutoplayOffDrop.AUTO
+    }
+
     /** S2: an endless queue ([mode] "radio" or "song"): its songs are list songs, and Repeat goes off, one, off (R1). */
     fun endless(mode: String?): Boolean = mode == "radio" || mode == "song"
 
