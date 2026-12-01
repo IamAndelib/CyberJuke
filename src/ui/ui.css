@@ -50,6 +50,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* A page that opens puts focus here for a screen reader's sake (nav.ts): a heading isn't a control, so no ring. */
+.topbar-title:focus-visible {
+  outline: none;
+}
 /* Too long for its line at full size (Screen.tsx TopbarTitle): a little smaller, still one line. */
 .topbar-title.fit {
   font-size: 17px;

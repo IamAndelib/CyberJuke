@@ -251,6 +251,8 @@ test('a page opened from the keyboard takes focus at its title, and Back gives f
   const title = page.getByTestId('screen-genre').locator('h1.topbar-title');
   await expect(title).toHaveText(new RegExp(genre, 'i'));
   await expect(title).toBeFocused();
+  // Focus is there for a screen reader's sake: a heading isn't a control, so no ring.
+  expect(await title.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none');
   // Back (Escape on the web, as Android back): the tile has focus again, not the top of the page.
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('screen-genre')).toHaveCount(0);
