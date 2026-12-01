@@ -236,7 +236,7 @@ for (const { name, open, target } of [
     target: (p: Page) => p.getByTestId('search-clear'),
   },
   {
-    name: '"Search globally" under no results',
+    name: '"Search Global" under no results',
     open: async (p: Page) => {
       await start(p);
       await openSearch(p);
@@ -245,12 +245,12 @@ for (const { name, open, target } of [
     target: (p: Page) => p.getByTestId('search-bridge'),
   },
   {
-    name: "empty Liked's [Browse the Jukebox]",
+    name: "empty Liked's Browse the Jukebox",
     open: async (p: Page) => {
       await start(p);
       await openLibrary(p, 'liked');
     },
-    target: (p: Page) => p.getByRole('button', { name: '[Browse the Jukebox]' }),
+    target: (p: Page) => p.getByRole('button', { name: 'Browse the Jukebox' }),
   },
 ]) {
   test(`a quick tap on ${name} paints its press before it goes`, async ({ page }) => {
@@ -360,7 +360,7 @@ test('pressed text buttons keep the rounded corners of the rest of the UI', asyn
       el.setAttribute('data-pressed', '');
       return getComputedStyle(el).borderTopLeftRadius;
     });
-  // [show] beside the password, and a text button (See all).
+  // [Show] beside the password, and a text button (See all).
   await page.getByTestId('open-settings').click();
   await page.getByTestId('signin-open').click();
   expect(await pressedRadius(page.getByTestId('signin-reveal'))).toBe(radius);

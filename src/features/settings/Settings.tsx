@@ -195,8 +195,8 @@ function ListeningCacheSetting() {
   // M3: it asks first.
   const clear = () =>
     askConfirm({
-      title: 'Clear the recent tracks cache?',
-      body: 'The recent tracks kept on the phone go. Saved liked tracks stay, and still play offline.',
+      title: 'Clear the Audio cache?',
+      body: 'The audio kept for recently played tracks goes. Recently played and saved liked tracks stay.',
       confirm: 'Clear cache',
       run: () =>
         clearListeningCache().then(
@@ -208,7 +208,7 @@ function ListeningCacheSetting() {
     <div class="setting stack" data-testid="listening-cache">
       <div class="setting-text">
         <div class="setting-name" id="cache-label">
-          Recent tracks cache
+          Audio cache
         </div>
         <div class="setting-desc" id="cache-desc">
           Keeps music playing when the signal drops.
@@ -230,7 +230,7 @@ function ListeningCacheSetting() {
           </button>
         ))}
       </div>
-      <button class="btn cache-clear" onClick={clear} data-testid="cache-clear">
+      <button class="btn" onClick={clear} data-testid="cache-clear">
         Clear cache
       </button>
     </div>
@@ -282,7 +282,7 @@ const signInError = signal<string | null>(null);
 /** Signed out, Account shows one button until it's tapped; then the form, until signed in. */
 const signInOpen = signal(false);
 
-/** Settings → Account, signed out: "Sign in with Cyberspace". The password is never kept. */
+/** Settings → Account, signed out: "Sign in to Cyberspace". The password is never kept. */
 function SignInForm() {
   const email = signInEmail.value;
   const busy = signInBusy.value;
@@ -308,7 +308,7 @@ function SignInForm() {
         user.saved
           ? `Signed in as ${user.name}`
           : `Signed in as ${user.name} for this session only: the login couldn't be saved on this phone`,
-        user.saved ? 2400 : 5000,
+        user.saved ? 'brief' : 'long',
       );
     } catch (err) {
       signInError.value = err instanceof AuthError ? err.message : authErrorText('UNKNOWN');
@@ -318,7 +318,7 @@ function SignInForm() {
   };
   return (
     <form class="signin" onSubmit={submit} noValidate data-testid="signin-form">
-      <div class="setting-name">Sign in with Cyberspace</div>
+      <div class="setting-name">Sign in to Cyberspace</div>
       <p class="setting-desc signin-lead">
         Optional. Signed in, the Jukebox also shows members-only shared tracks, marked <span class="mtag">[members]</span>.
       </p>
@@ -350,7 +350,7 @@ function SignInForm() {
           <input
             id="signin-password"
             class="field-input"
-            // "text" while [show] is on; typed as one variant for Preact's input unions.
+            // "text" while [Show] is on; typed as one variant for Preact's input unions.
             type={(show ? 'text' : 'password') as 'password'}
             name="password"
             autocomplete="current-password"
@@ -364,12 +364,13 @@ function SignInForm() {
           <button
             type="button"
             class="field-reveal"
+            // A toggle: one name and label, its state in aria-pressed (lit while the password shows).
             aria-pressed={show}
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label="Show password"
             onClick={() => setShow(!show)}
             data-testid="signin-reveal"
           >
-            {show ? '[hide]' : '[show]'}
+            [Show]
           </button>
         </span>
       </div>
@@ -399,7 +400,7 @@ function SignedIn({ name }: { name: string }) {
     setBusy(true);
     try {
       await auth.signOut();
-      toast('Signed out of Cyberspace', 2000);
+      toast('Signed out of Cyberspace', 'brief');
     } finally {
       setBusy(false);
     }
@@ -544,8 +545,8 @@ function UpdateBanner() {
     <section class="card update-banner" role="status" data-testid="update-banner">
       <div class="setting">
         <div class="setting-text">
-          <div class="setting-name">CyberJuke {r.version} is out</div>
-          <div class="setting-desc">You have {app.value.version}. Download and install it to update.</div>
+          <div class="setting-name">CyberJuke v{r.version} is available</div>
+          <div class="setting-desc">You have v{app.value.version}. Download and install it to update.</div>
         </div>
         <button class="btn primary" onClick={() => openExternal(r.url)} data-testid="update-download">
           Download
@@ -578,9 +579,9 @@ function Updates() {
       : checkFailed.value
         ? "Couldn't check. Try again later."
         : r
-          ? `CyberJuke ${r.version} is available.`
+          ? `CyberJuke v${r.version} is available.`
           : last.checkedAt
-            ? `Up to date (${a.version}). ${checkedText(last.checkedAt)}.`
+            ? `Up to date (v${a.version}). ${checkedText(last.checkedAt)}.`
             : 'Not checked yet.';
   return (
     <section class="card" data-testid="updates">
@@ -588,7 +589,7 @@ function Updates() {
       <div class="setting">
         <div class="setting-text">
           <div class="setting-name">Check for updates automatically</div>
-          <div class="setting-desc">Checks once every 24h.</div>
+          <div class="setting-desc">Checks once a day.</div>
         </div>
         <Toggle on={s.checkUpdates} onChange={(v) => updateSettings({ checkUpdates: v })} label="Check for updates automatically" testid="updates-auto" />
       </div>
@@ -673,7 +674,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Autoplay</div>
             <div class="setting-desc" id="autoplay-desc">
-              When a list ends, similar tracks keep playing. Off: a track you tap plays alone, and lists stop at their end. Stations and Home's Shuffle always keep going.
+              When a list ends, similar tracks keep playing. Off: a track you tap on Home or in Search plays alone, and lists stop at their end. Stations and Shuffle the Jukebox always keep going.
             </div>
           </div>
           <Toggle on={s.autoplay} onChange={(v) => updateSettings({ autoplay: v })} label="Autoplay" describedBy="autoplay-desc" testid="autoplay-toggle" />
@@ -711,12 +712,12 @@ export function Settings() {
         <ListeningCacheSetting />
         <div class="setting">
           <div class="setting-text">
-            <div class="setting-name">Download using mobile data</div>
+            <div class="setting-name">Save liked tracks on mobile data</div>
             <div class="setting-desc" id="mobile-data-desc">
-              Saves liked tracks on mobile data too.
+              Off: they save on Wi-Fi only.
             </div>
           </div>
-          <Toggle on={s.downloadOnMobileData} onChange={(v) => updateSettings({ downloadOnMobileData: v })} label="Download using mobile data" describedBy="mobile-data-desc" testid="mobile-data-toggle" />
+          <Toggle on={s.downloadOnMobileData} onChange={(v) => updateSettings({ downloadOnMobileData: v })} label="Save liked tracks on mobile data" describedBy="mobile-data-desc" testid="mobile-data-toggle" />
         </div>
       </section>
 
@@ -784,8 +785,8 @@ export function Settings() {
             plays as Signal Radio, bundled with the app.
           </p>
           <p data-testid="about-metrolist">
-            <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A> (GPL-3.0): the queue (shuffle and Undo) follows
-            its model.
+            <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A> (GPL-3.0): the player's queue model, with its
+            shuffle and Undo.
           </p>
           <p data-testid="about-musicbrainz">
             <A href="https://musicbrainz.org">MusicBrainz</A> and <A href="https://listenbrainz.org">ListenBrainz</A> (CC0): artist

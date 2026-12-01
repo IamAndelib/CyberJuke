@@ -61,7 +61,7 @@ export function GenreGrid() {
         <FavGenres />
         {/* The catalog failed: said so even over the genres seen on Home meanwhile (a part). */}
         {status === 'error' && !complete && (
-          <ErrorState offline={!!catalog.error.value?.offline} message="Couldn't load genres." onRetry={() => void catalog.refresh()} />
+          <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load genres" onRetry={() => void catalog.refresh()} />
         )}
         {list.length ? (
           <GenreTiles list={list} sort={sort} />

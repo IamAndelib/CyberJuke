@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures';
+import { expect, musicFolder, test } from '../fixtures';
 import { cssVar, opened, openNowPlaying, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
 
 /** Settings: themes, NSFW, the new-tracks interval, the IPv4 setting and the card order. */
@@ -127,7 +127,7 @@ test('"Check for new tracks" interval is a setting that persists', async ({ page
   await openSettings(page);
   const group = page.getByTestId('check-every');
   await expect(page.getByTestId('check-every-15')).toHaveAttribute('aria-checked', 'true');
-  await expect(group.getByRole('radio')).toHaveText(['5 min', '15 min', '30 min', '1 hour', 'Only when I refresh']);
+  await expect(group.getByRole('radio')).toHaveText(['5 min', '15 min', '30 min', '1 hour', 'Only when you refresh']);
   await page.getByTestId('check-every-0').click();
   await expect(page.getByTestId('check-every-0')).toHaveAttribute('aria-checked', 'true');
   await page.reload();
@@ -300,7 +300,7 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   const card = (title: string) => settings.locator('section.card').filter({ has: page.locator('.card-title', { hasText: new RegExp(`^${title}$`) }) });
   await expect(card('Playback').locator('.setting-name')).toHaveText(['Audio quality', 'Autoplay', 'Gapless playback', 'Crossfade']);
   await expect(card('Content').locator('.setting-name')).toHaveText(['Show NSFW tracks', 'Check for new tracks']);
-  await expect(card('Storage').locator('.setting-name')).toHaveText(['Recent tracks cache', 'Download using mobile data']);
+  await expect(card('Storage').locator('.setting-name')).toHaveText(['Audio cache', 'Save liked tracks on mobile data']);
   await expect(card('Network').locator('.setting-name')).toHaveText(['IPv4']);
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
@@ -378,13 +378,14 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
   const card = page.getByTestId('updates');
   // Opt-in: off until turned on, so nothing has asked GitHub.
   await expect(card.getByTestId('updates-auto')).toHaveAttribute('aria-checked', 'false');
-  await expect(card).toContainText('Checks once every 24h.');
+  await expect(card).toContainText('Checks once a day.');
   await expect(card.getByTestId('updates-status')).toHaveText('Not checked yet.');
   await expect(page.getByTestId('settings-update-dot')).toHaveCount(0);
 
   await card.getByTestId('updates-check').click();
-  await expect(card.getByTestId('updates-status')).toHaveText('CyberJuke 99.0.0 is available.');
-  await expect(page.getByTestId('update-banner')).toContainText('CyberJuke 99.0.0 is out');
+  await expect(card.getByTestId('updates-status')).toHaveText('CyberJuke v99.0.0 is available.');
+  // A heading: no period.
+  await expect(page.getByTestId('update-banner').locator('.setting-name')).toHaveText('CyberJuke v99.0.0 is available');
   await expect(page.getByTestId('update-download')).toBeVisible();
   // The dot is on Home's Settings button.
   await page.getByTestId('settings-back').click();
@@ -403,7 +404,7 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
   await waitForTracks(page);
   await openSettings(page);
   await page.getByTestId('updates').getByTestId('updates-check').click();
-  await expect(page.getByTestId('updates-status')).toHaveText(/^Up to date \(\d+\.\d+\.\d+\)\. Checked \S+ \S+, \d{1,2}:\d{2}( [AP]M)?\.$/);
+  await expect(page.getByTestId('updates-status')).toHaveText(/^Up to date \(v\d+\.\d+\.\d+\)\. Checked \S+ \S+, \d{1,2}:\d{2}( [AP]M)?\.$/);
   await expect(page.getByTestId('update-banner')).toHaveCount(0);
   await expect(page.getByTestId('settings-update-dot')).toHaveCount(0);
 
@@ -530,4 +531,42 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
   await openNowPlaying(page);
   await expect(page.locator('.upnext-label').first()).toBeVisible();
   expect(await before('.upnext-label')).toBe('"// " / ""');
+});
+
+test.describe('with local music on', () => {
+  test.use({ localOptions: { folders: [musicFolder()] } });
+  test('Settings buttons follow one width rule: a primary action fills its card, an outlined one keeps its own width at the left', async ({ page }) => {
+    await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', localMusic: true, version: 3 } });
+    await page.goto('/');
+    await openSettings(page);
+    /** Whether the button is stretched to its card's content box (not just as wide as its label), and starts at its left. */
+    const fit = (testid: string) =>
+      page.getByTestId(testid).evaluate((el) => {
+        const card = el.closest('.card')!;
+        const c = getComputedStyle(card);
+        const r = card.getBoundingClientRect();
+        const left = r.left + parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth);
+        const width = r.width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth);
+        const b = el.getBoundingClientRect();
+        (el as HTMLElement).style.width = 'max-content';
+        const label = el.getBoundingClientRect().width;
+        (el as HTMLElement).style.width = '';
+        return { stretched: Math.abs(b.width - width) <= 1 && label < width - 1, atLeft: Math.abs(b.left - left) <= 1 };
+      });
+    for (const id of ['cache-clear', 'local-add-folder', 'signin-open']) expect(await fit(id), id).toEqual({ stretched: false, atLeft: true });
+    expect(await fit('support-coffee')).toEqual({ stretched: true, atLeft: true });
+    await page.getByTestId('signin-open').click();
+    expect(await fit('signin-submit')).toEqual({ stretched: true, atLeft: true });
+  });
+});
+
+test('a switch says On and Off in sentence case, as Crossfade’s Off does', async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  const toggle = page.getByTestId('nsfw-toggle');
+  await expect(toggle.locator('.toggle-opt.off')).toHaveText('Off');
+  await expect(toggle.locator('.toggle-opt.on')).toHaveText('On');
+  await expect(page.getByTestId('crossfade-0')).toHaveText('Off');
+  // The words as written: no CSS turns them to capitals.
+  expect(await toggle.evaluate((el) => getComputedStyle(el.querySelector('.toggle-opt')!).textTransform)).toBe('none');
 });

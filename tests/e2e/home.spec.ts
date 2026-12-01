@@ -2,7 +2,7 @@ import { expect, test } from '../fixtures';
 import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
-/** Home: the Latest feed, genre chips, Most saved, the new-tracks pill and the CI autoplay hook. */
+/** Home: the Latest feed, genre chips, Top picks, the new-tracks pill and the CI autoplay hook. */
 
 test('tracks load on Home', async ({ page }) => {
   await start(page);
@@ -11,7 +11,7 @@ test('tracks load on Home', async ({ page }) => {
   const titles = await page.getByTestId('track-title').allTextContents();
   expect(titles.every((t) => t.trim().length > 0)).toBe(true);
   await expect(rows.first()).toContainText('posted by @');
-  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   // Home has no Play all (genre pages and Library keep theirs).
   await expect(page.getByTestId('home-play-all')).toHaveCount(0);
   // Signed out: no members-only, banned or deleted posts.
@@ -73,12 +73,13 @@ test('?autoplay=latest starts the newest track (CI hook, test builds only)', asy
   await expect(page.getByTestId('mini-title')).toHaveText(first);
 });
 
-test('Latest | Most saved and the range are Rails', async ({ page }) => {
+test('Latest | Top picks and the range are Rails, each a radio group for a screen reader', async ({ page }) => {
   await start(page);
-  await expect(page.getByTestId('home-sort')).toHaveAttribute('role', 'tablist');
+  await expect(page.getByTestId('home-sort')).toHaveAttribute('role', 'radiogroup');
+  await expect(page.getByTestId('home-sort').getByRole('radio')).toHaveCount(2);
   await expect(page.getByTestId('saved-range')).toHaveCount(0);
   await page.getByTestId('sort-saved').click();
-  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('saved-range')).toHaveAttribute('role', 'radiogroup');
   await expect(page.getByTestId('range-month')).toHaveAttribute('aria-checked', 'true');
   await page.getByTestId('range-all').click();
@@ -87,7 +88,21 @@ test('Latest | Most saved and the range are Rails', async ({ page }) => {
   await expect(page.locator('.sort-tab, .segmented.range')).toHaveCount(0);
 });
 
-test('Most saved, all time, lists tracks by descending saves', async ({ page }) => {
+test('Top picks with no saves this month says so, and its next step, all time, is a primary button', async ({ page }) => {
+  // A few years on: none of the Jukebox's posts is from the last month.
+  await page.clock.install({ time: new Date('2031-01-15T12:00:00Z') });
+  await start(page);
+  await page.getByTestId('sort-saved').click();
+  await expect(page.getByTestId('screen-home').getByTestId('empty')).toContainText('No saves this month yet');
+  const all = page.getByTestId('saved-all-time');
+  await expect(all).toHaveText('Show all time');
+  await expect(all).toHaveClass(/\bbtn primary\b/);
+  await all.click();
+  await expect(page.getByTestId('range-all')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('saved-list').getByTestId('track-row').first()).toBeVisible();
+});
+
+test('Top picks, all time, lists tracks by descending saves', async ({ page }) => {
   await start(page);
   await page.getByTestId('sort-saved').click();
   await page.getByTestId('range-all').click();
@@ -102,7 +117,7 @@ test('Most saved, all time, lists tracks by descending saves', async ({ page }) 
   // The sort survives a tab switch.
   await page.getByTestId('tab-library').click();
   await page.getByTestId('tab-home').click();
-  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('the search button sits above the tab bar, then above the mini player; hidden in Settings', async ({ page }) => {
@@ -150,6 +165,8 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
   const pill = page.getByTestId('new-tracks-pill');
   // The NSFW post isn't counted while NSFW is hidden.
   await expect(pill).toHaveText(/3 new tracks/);
+  // It shows at once: no slide or fade (the app has no animations).
+  expect(await pill.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   expect((await page.getByTestId('track-title').first().innerText()).trim()).toBe(first);
   expect(latestFetches).toBe(before);
   // Offline it can't load them: hidden until the connection is back, and still there then.
@@ -158,15 +175,25 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
   await setOffline(page, backend, false);
   await expect(pill).toHaveText(/3 new tracks/);
 
+  // Tapped, it goes at once once the list refreshes: never a fading pill left on screen.
+  await page.evaluate(() => {
+    const w = window as unknown as { __pillFaded: boolean };
+    w.__pillFaded = false;
+    new MutationObserver(() => {
+      const el = document.querySelector('[data-testid="new-tracks-pill"]');
+      if (el && (el.classList.contains('out') || getComputedStyle(el).transitionDuration !== '0s')) w.__pillFaded = true;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   await pill.click();
   await expect(pill).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pillFaded: boolean }).__pillFaded)).toBe(false);
   await expect.poll(() => page.getByTestId('screen-home').evaluate((el) => el.scrollTop)).toBeLessThan(5);
   await expect.poll(() => latestFetches).toBeGreaterThan(before);
   await waitForTracks(page);
   await toastsGone(page);
 });
 
-test('the new-tracks pill on Most saved or a genre chip shows Latest from every genre, where the new posts are', async ({ page }) => {
+test('the new-tracks pill on Top picks or a genre chip shows Latest from every genre, where the new posts are', async ({ page }) => {
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
@@ -189,13 +216,13 @@ test('the new-tracks pill on Most saved or a genre chip shows Latest from every 
   await expect(pill).toHaveText(/1 new track/);
   await pill.click();
   await expect(pill).toHaveCount(0);
-  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
   await waitForTracks(page);
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
 });
 
-test('pulling to refresh refreshes what you see, a genre or Most saved, also while new posts are waiting; the pill still takes you to them', async ({ page }) => {
+test('pulling to refresh refreshes what you see, a genre or Top picks, also while new posts are waiting; the pill still takes you to them', async ({ page }) => {
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
@@ -222,18 +249,18 @@ test('pulling to refresh refreshes what you see, a genre or Most saved, also whi
   await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(pill).toHaveText(/1 new track/);
-  // On Most saved too.
+  // On Top picks too.
   await page.getByTestId('sort-saved').click();
   await expect(page.getByTestId('saved-list')).toBeVisible();
   await touchDrag(page, 200, 320, 720, 400);
   await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
-  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(pill).toHaveText(/1 new track/);
   // The pill takes you where the new posts are: Latest from every genre.
   await pill.click();
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   await expect(pill).toHaveCount(0);
   await waitForTracks(page);
 });
@@ -271,7 +298,7 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect(hero).toContainText(`Random picks from ${genre}`);
   await hero.click();
   await expect.poll(async () => (await queue()).list.length).toBeGreaterThan(0);
-  expect((await queue()).context?.label).toBe(`Jukebox shuffle · ${genre}`);
+  expect((await queue()).context?.label).toBe(`Shuffle the Jukebox · ${genre}`);
   // S2: it starts with 25 random songs.
   const started = (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => (c[1] as { n: number }).n);
   expect(started).toEqual([AUTOPLAY_BATCH]);
@@ -286,7 +313,7 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect.poll(async () => (await queue()).list.length, { message: 'more of the genre after the list' }).toBeGreaterThan(4);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   const q = await queue();
-  expect(q.context).toEqual({ label: `Jukebox shuffle · ${genre}`, mode: 'radio' });
+  expect(q.context).toEqual({ label: `Shuffle the Jukebox · ${genre}`, mode: 'radio' });
   expect(q.autoplay).toEqual([]);
   expect(q.list.every((t) => t.genre === genre)).toBe(true);
   await page.getByTestId('np-close').click();

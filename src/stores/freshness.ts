@@ -5,7 +5,7 @@
  * until the pill (or pull-to-refresh) is tapped.
  *
  * When it runs: every `intervalMs()` while the app is in the foreground, on resume and
- * on coming back online. Never in the background. "Only when I refresh" (interval
+ * on coming back online. Never in the background. "Only when you refresh" (interval
  * null) turns the timer and the resume/online checks off.
  *
  * The request: the Jukebox query with a createdAt-only field mask,

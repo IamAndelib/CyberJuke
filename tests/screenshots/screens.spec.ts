@@ -395,7 +395,7 @@ for (const theme of THEMES) {
     test(`messages, offline and Settings (${theme}, ${width}px)`, async ({ page, backend }) => {
       await open(page, theme, width);
       const tag = `${theme}-${width}`;
-      await showToast(page, 'Signal lost. "A Rather Long Track Title (Extended Club Mix)" picks up when you\'re back.');
+      await showToast(page, 'Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you\'re back.');
       await settle(page);
       await shot(page, `msg-long-${tag}`);
       await showToast(page, 'Removed from Liked', true);

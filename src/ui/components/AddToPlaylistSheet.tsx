@@ -1,17 +1,29 @@
 import { useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
-import { playlistHas, playlists, playlistsShown } from '../../stores/playlists';
-import { addToPlaylistWithUndo, createWithSongsWithUndo } from '../../stores/undo';
+import { PLAYLISTS_MAX, createPlaylist, playlistHas, playlistShown, playlists, playlistsShown } from '../../stores/playlists';
+import { toast } from '../../stores/toast';
+import { addToPlaylistWithToast } from '../../stores/undo';
 import { Icon } from '../icons';
-import { addToPlaylistFor, askName, menuTrack, type AddRequest } from '../nav';
+import { addToPlaylistFor, askName, menuTrack, openPlaylistInLibrary, type AddRequest } from '../nav';
 import { useModal, useSheetContent } from '../useModal';
 import { plural } from '../../core/text';
 import { SheetCancel } from './ConfirmSheet';
 import { Mosaic } from './Mosaic';
 
-/** New playlist with the request's songs in it: you stay where you are, and Undo takes them out (the playlist stays). */
+/**
+ * A new playlist named [name] holding [tracks], made from a menu or Up next: you stay where you are, and "Created
+ * Night drive" offers [Open], its page on the Library tab. (Library's own New playlist opens the page at once.)
+ */
+export function createPlaylistWith(name: string, tracks: readonly Track[]): void {
+  const r = createPlaylist(name, tracks);
+  if (r.result === 'full') toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
+  if (r.result !== 'created') return;
+  toast(`Created ${playlistShown(r.id)?.name ?? name}`, undefined, { label: 'Open', run: () => openPlaylistInLibrary(r.id) });
+}
+
+/** New playlist with the request's songs in it. */
 function newPlaylistWith(r: AddRequest): void {
-  askName({ title: 'New playlist', note: `With ${r.label}`, confirm: 'Create', run: (name) => void createWithSongsWithUndo(name, r.tracks) });
+  askName({ title: 'New playlist', note: `With ${r.label}`, confirm: 'Create', run: (name) => createPlaylistWith(name, r.tracks) });
 }
 
 /** Add to playlist for `r`: the sheet, or with no playlists yet, New playlist at once. */
@@ -76,7 +88,7 @@ export function AddToPlaylistSheet() {
                     disabled={off}
                     onClick={() => {
                       close();
-                      addToPlaylistWithUndo(p.id, r.tracks);
+                      addToPlaylistWithToast(p.id, r.tracks);
                     }}
                     data-testid="pl-pick"
                   >

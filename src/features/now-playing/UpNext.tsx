@@ -7,15 +7,17 @@ import { settings, updateSettings } from '../../stores/library';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { glow, glowRow, type Glow } from '../../stores/glow';
 import { toast } from '../../stores/toast';
-import { PLAYLISTS_MAX, PLAYLIST_MAX_SONGS, createPlaylist } from '../../stores/playlists';
+import { PLAYLIST_MAX_SONGS } from '../../stores/playlists';
+import { createPlaylistWith } from '../../ui/components/AddToPlaylistSheet';
 import { askName } from '../../ui/nav';
 import { Icon } from '../../ui/icons';
 import { afterPress } from '../../ui/press';
+import { haptic } from '../../ui/haptics';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { Art } from '../../ui/components/Art';
-import { longPress } from '../../ui/components/TrackRow';
+import { MembersTag, longPress } from '../../ui/components/TrackRow';
 import { openMenu } from '../../ui/nav';
-import { dragRow } from './rowDrag';
+import { dragRow, holdStill } from '../../ui/rowDrag';
 import { UP_NEXT_MAX } from '../../core/guards';
 import { plural } from '../../core/text';
 
@@ -121,11 +123,14 @@ function RowBody({ track }: { track: Track }) {
       <div class="row-text">
         <div class="row-title">{track.title}</div>
         <div class="row-artist">{track.artist}</div>
-        {isLocal(track) && (
+        {(isLocal(track) || track.membersOnly) && (
           <div class="row-meta">
-            <span class="tag" data-testid="local-tag">
-              On phone
-            </span>
+            {isLocal(track) && (
+              <span class="tag" data-testid="local-tag">
+                On this phone
+              </span>
+            )}
+            {track.membersOnly && <MembersTag />}
           </div>
         )}
       </div>
@@ -146,11 +151,7 @@ function saveQueue(): void {
     title: 'New playlist',
     note: `With ${plural(songs.length, 'track')}`,
     confirm: 'Create',
-    run: (name) => {
-      const r = createPlaylist(name, songs);
-      if (r.result === 'created') toast(`Saved as ${name}`);
-      else if (r.result === 'full') toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
-    },
+    run: (name) => createPlaylistWith(name, songs),
   });
 }
 
@@ -199,9 +200,9 @@ const offClass = (t: Track) => (!online.value && !isSaved(t, savedOffline.value)
 /**
  * Now Playing → Up next, under the player, top to bottom as it plays (Spotify's Queue), each
  * song under its own kind's heading (AP1), one each time the kind changes: the songs queued by you,
- * first ("Queued by you", QB6), the list ("Next from: <source>", or "Next: similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
+ * first ("Queued by you", QB6), the list ("Next from <source>", or "Similar tracks" for a song's radio), autoplay ("Autoplay", U3). The
  * playing song is the player above, and what played is in Library → Recently played (D26). Under
- * Repeat all, the list's end closes with the song the wrap plays. A row's handle (≡) moves it under its
+ * Repeat all, the list's end closes with the song the wrap plays. A row's handle (⋮⋮, after ✕) moves it under its
  * heading (a queued one within Queued by you, QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys;
  * a tap on it opens the row's menu, with Move up and Move down (TalkBack). ✕ removes a row, and held, a row offers
  * Remove from queue (Queued by you) or Remove from Up next (any other row) (U3, J2); both offer Undo.
@@ -274,26 +275,11 @@ export function UpNext() {
             aria-disabled={offClass(it.track) ? true : undefined}
             {...longPress(it.track, it)}
             onClick={(e) => afterPress(e.currentTarget, () => player.skipTo(it.index, it.track.id))}
-            aria-label={`Play ${it.track.title}${{ queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
+            aria-label={`Play ${it.track.title} by ${it.track.artist}${{ queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
           >
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
-            {items.length > 1 && (!shuffle || kind === 'queued') ? (
-              <button
-                class="icon-btn upnext-grip"
-                aria-label={`Move ${it.track.title}`}
-                aria-haspopup="dialog"
-                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind)))}
-                onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
-                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
-                data-role="grip"
-                data-testid="upnext-drag"
-              >
-                <Icon name="grip" size={20} />
-              </button>
-            ) : null}
             <button
               class="icon-btn"
               aria-label={`Remove ${it.track.title} from ${kind === 'queued' ? 'queue' : 'Up next'}`}
@@ -309,13 +295,29 @@ export function UpNext() {
             >
               <Icon name="close" size={20} />
             </button>
+            {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
+            {items.length > 1 && (!shuffle || kind === 'queued') ? (
+              <button
+                class="icon-btn grip"
+                aria-label={`Move ${it.track.title}`}
+                aria-haspopup="dialog"
+                onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind), haptic))}
+                onTouchMove={holdStill}
+                onKeyDown={(e) => onGripKey(e, it, kind, items, k)}
+                onClick={() => openMenu(it.track, { ...it, fromGrip: true })}
+                data-role="grip"
+                data-testid="upnext-drag"
+              >
+                <Icon name="grip" size={20} />
+              </button>
+            ) : null}
           </div>
         </li>
       );
     });
 
   // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
-  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Next: similar tracks' : ctx?.label ? `Next from: ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
+  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Similar tracks' : ctx?.label ? `Next from ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
   const current = currentTrack.value;
   const g = glow.value;
@@ -323,7 +325,7 @@ export function UpNext() {
   return (
     <section ref={root} class="upnext" data-testid="up-next">
       <div class="section-head upnext-head">
-        <h3 class="section-title upnext-heading" data-testid="upnext-title">
+        <h3 class="section-title" data-testid="upnext-title">
           Up next
           {(shuffle || repeat !== 'off') && (
             <>
@@ -335,7 +337,7 @@ export function UpNext() {
             </>
           )}
         </h3>
-        {total > 0 && <span class="dim small upnext-left">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
+        {total > 0 && <span class="dim small">{`${upTo(total)} ${total === 1 ? 'track' : 'tracks'}`}</span>}
       </div>
       {current && (
         <div class="upnext-save">
@@ -367,7 +369,7 @@ export function UpNext() {
       {total === 0 && repeat !== 'all' && (
         <div class="dim small upnext-empty">
           {settings.value.autoplay ? (
-            'Nothing queued.'
+            'Nothing up next. ⋯ → Add to queue plays a track next.'
           ) : (
             <>
               Autoplay is off.{' '}
@@ -384,8 +386,7 @@ export function UpNext() {
                 [Turn on]
               </button>
             </>
-          )}{' '}
-          ⋯ → Add to queue plays a track next.
+          )}
         </div>
       )}
     </section>
@@ -423,7 +424,7 @@ export function ToPlaying() {
   return (
     <div class="totop-dock" ref={dock}>
       <div class={'totop' + (above ? ' on' : '')}>
-        <button class="pixel-btn totop-btn" aria-label="Back to the player" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
+        <button class="pixel-btn totop-btn" aria-label="Back to the top of Now Playing" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
           <Icon name="up" size={24} />
         </button>
         <div class="pixel-shadow" aria-hidden="true" />

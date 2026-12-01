@@ -39,7 +39,7 @@ describe('musicItemToTrack', () => {
   it('cleans " - Topic", falls back for missing artist/title, and reads the id from the url', () => {
     const t = m.musicItemToTrack({ kind: 'song', title: ' ', subtitle: 'Band - Topic', url: 'https://music.youtube.com/watch?v=ABCDEFGHIJK' })!;
     expect(t.ytId).toBe('ABCDEFGHIJK');
-    expect(t.title).toBe('Untitled');
+    expect(t.title).toBe('Unknown track');
     expect(t.artist).toBe('Band');
     expect(m.musicItemToTrack(song('abcdefghijk', { subtitle: '' }), 'Fallback')!.artist).toBe('Fallback');
   });
@@ -84,7 +84,7 @@ describe('errors', () => {
 
   it('never names the provider in UI text', () => {
     for (const code of ['BOT_CHECK', 'NETWORK', 'UNAVAILABLE'] as const) expect(m.musicErrorText({ code })).not.toMatch(/youtube/i);
-    expect(m.musicErrorText({ code: 'BOT_CHECK' })).toBe("Global search isn't available on this network right now, try again later");
+    expect(m.musicErrorText({ code: 'BOT_CHECK' })).toBe("Global search isn't available on this network right now. Try again later.");
   });
 });
 
@@ -316,5 +316,19 @@ describe('discography shelves', () => {
     expect(await c.artistReleases('tok')).toHaveLength(1);
     await c.artistReleases('tok');
     expect(plugin.artistReleases).toHaveBeenCalledTimes(1);
+    // A Retry asks again, even for a token it has (an artist's shelf token can stay the same).
+    await c.artistReleases('tok', true);
+    expect(plugin.artistReleases).toHaveBeenCalledTimes(2);
+  });
+
+  it('caches an album; forget (a pull to refresh) has the next read ask again', async () => {
+    const plugin = { playlist: vi.fn(async () => ({ title: 'A', subtitle: '', items: [] })) } as unknown as Plugin;
+    const c = m.createMusicClient({ plugin: () => plugin });
+    await c.playlist('u');
+    await c.playlist('u');
+    expect(plugin.playlist).toHaveBeenCalledTimes(1);
+    c.forget('u');
+    await c.playlist('u');
+    expect(plugin.playlist).toHaveBeenCalledTimes(2);
   });
 });

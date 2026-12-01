@@ -146,7 +146,7 @@ const B = {
     '.#..#..#..#.',
     '.###....###.',
   ],
-  /** Saves on Cyberspace (bookmarks), as in "Most saved". */
+  /** Saves on Cyberspace (bookmarks), as in "Top picks". */
   bookmark: [
     '............',
     '..########..',
@@ -583,19 +583,19 @@ const B = {
     '..########..',
     '............',
   ],
-  /** Three lines: Up next's drag handle. */
+  /** Six dots, two columns of three (⋯'s dots, stood up and doubled): Up next's drag handle. */
   grip: [
     '............',
+    '...##..##...',
+    '...##..##...',
     '............',
     '............',
-    '.##########.',
+    '...##..##...',
+    '...##..##...',
     '............',
     '............',
-    '.##########.',
-    '............',
-    '............',
-    '.##########.',
-    '............',
+    '...##..##...',
+    '...##..##...',
     '............',
   ],
   /** Up and down, side by side: Edit songs (reorder). */

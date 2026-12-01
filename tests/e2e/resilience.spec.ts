@@ -77,7 +77,7 @@ test('"YouTube changed something" links to the releases and can be dismissed', a
   await start(page);
   await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
   const banner = page.getByTestId('broken-banner');
-  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is out.');
+  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is available.');
   await page.getByTestId('broken-releases').click();
   expect(await opened(page)).toEqual(['https://github.com/IamAndelib/CyberJuke/releases']);
   await page.getByTestId('broken-dismiss').click();
@@ -155,10 +155,12 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
   await page.getByTestId('tab-genres').click();
   const genres = page.getByTestId('screen-genres');
   await expect(genres.getByTestId('offline')).toHaveText(NO_CARRIER);
-  await expect(genres.getByTestId('offline')).toHaveClass(/\bappear\b/);
+  // At once: no fade in (the app has no animations).
+  expect(await genres.getByTestId('offline').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   await expect(genres.getByTestId('genre-tile')).toHaveCount(0);
   await expectCentred(page, 'screen-genres');
-  // Redial while still offline: still no carrier.
+  // Redial while still offline: still no carrier. A screen reader hears what it does.
+  await expect(genres.getByTestId('retry')).toHaveAccessibleName('Redial, try again');
   await genres.getByTestId('retry').click();
   await expect(genres.getByTestId('retry')).toHaveAttribute('aria-busy', 'false');
   await expect(genres.getByTestId('offline')).toBeVisible();
@@ -213,7 +215,8 @@ test('offline, an open genre page and artist page keep their rows, dimmed; a tap
   await expect(genre.getByTestId('offline')).toHaveCount(0);
   // Play sits where the tile was: a tap this soon would be the tile's double tap (M9).
   await page.waitForTimeout(350); // past the double-tap guard
-  await genre.getByTestId('genre-play-all').click();
+  // Off (aria-disabled), but tapped anyway it says why (Playwright clicks what's aria-disabled only with force).
+  await genre.getByTestId('genre-play-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
   await rows.nth(1).getByTestId('track-play').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
@@ -314,7 +317,7 @@ test('offline, the paused track resumes; Shuffle says to connect and leaves the 
   await expect(page.getByTestId('toast')).toHaveCount(0);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-label', 'Play');
-  await page.getByTestId('shuffle-all').click();
+  await page.getByTestId('shuffle-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
   await expect(page.getByTestId('shuffle-all')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('mini-title')).toHaveText(title!);
@@ -343,7 +346,7 @@ test('offline, Library stays, its rows dimmed; a tap says to connect', async ({ 
   // Tapped anyway (Playwright clicks what's aria-disabled only with force).
   await rows.first().getByTestId('track-play').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
-  await page.getByTestId('lib-play-all').click();
+  await page.getByTestId('lib-play-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
   expect((await playerCalls(page)).filter((c) => c[0] === 'setQueue')).toHaveLength(0);

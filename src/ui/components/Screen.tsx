@@ -92,7 +92,7 @@ export function Screen({
   const [showTop, setShowTop] = useState(false);
   const keyRef = useRef(scrollKey);
   // scrollTop per scrollKey, for as long as this screen is mounted: its own keys come back where
-  // they were (Home's Latest and Most saved, Library's sections; Back and tabs keep the screen),
+  // they were (Home's Latest and Top picks, Library's sections; Back and tabs keep the screen),
   // and a new open of a page starts at the top (Spotify, YouTube Music).
   const positions = useRef(new Map<string, number>()).current;
   const refresh = useRef(onRefresh);
@@ -392,7 +392,8 @@ function TopbarTitle({ children }: { children: ComponentChildren }) {
     return () => ro.disconnect();
   }, [text]);
   return (
-    <h1 class="topbar-title" ref={ref}>
+    // tabIndex -1: a page that opens takes focus here (nav.ts), so TalkBack starts at its name.
+    <h1 class="topbar-title" ref={ref} tabIndex={-1}>
       {children}
     </h1>
   );

@@ -25,9 +25,10 @@ import {
   type UpItem,
 } from '../../player';
 import { block } from '../../stores/block';
-import { toggleLikeWithUndo } from '../../stores/undo';
+import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
+import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -48,7 +49,7 @@ import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
 import { ToPlaying, UpNext, moveRow, movesOf, refocusAfterMenu, removeWithUndo } from './UpNext';
-import { useModal, useSheetContent } from '../../ui/useModal';
+import { refocusNextRow, useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
 import { afterPress } from '../../ui/press';
@@ -218,7 +219,7 @@ function MiniBar({ track: t }: { track: Track }) {
   return (
     <div class="mini" ref={bar} data-testid="mini-player">
       <MiniProgress />
-      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}. Open player`} data-testid="mini-open">
+      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}. Open Now Playing`} data-testid="mini-open">
         <Art track={t} size="sm" />
         <span class="mini-text">
           <MiniTitle text={t.title} />
@@ -460,7 +461,7 @@ function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
       if (!nowPlayingOpen.value || e.touches.length !== 1) return;
       const target = e.target as HTMLElement;
       const onHandle = !!target.closest('.np-grab');
-      if (!onHandle && target.closest('.seek, input, .lyr-scroll, .upnext-grip')) return;
+      if (!onHandle && target.closest('.seek, input, .lyr-scroll, .grip')) return;
       if (!onHandle && (scroller()?.scrollTop ?? 0) > 0) return;
       const p = e.touches[0];
       start = { x: p.clientX, y: p.clientY };
@@ -589,7 +590,7 @@ export function NowPlaying() {
       class={'np' + (open ? ' open' : '')}
       role="dialog"
       aria-modal="true"
-      aria-label="Now playing"
+      aria-label="Now Playing"
       aria-hidden={!open}
       inert={!open}
       data-testid="now-playing"
@@ -623,14 +624,15 @@ function NowPlayingContent() {
                   <Art track={t} size="fill" />
                 </button>
               )}
+              {/* A toggle: its label stays, lit while the lyrics show (as Shuffle is); its name holds that label. */}
               <button
-                class="np-flip"
+                class={'np-flip' + (showLyrics ? ' on' : '')}
                 onClick={() => (lyricsOpen.value = !showLyrics)}
                 aria-pressed={showLyrics}
-                aria-label={showLyrics ? 'Show album art' : 'Show lyrics'}
+                aria-label="Lyrics"
                 data-testid="np-lyrics-toggle"
               >
-                {showLyrics ? '[art]' : '[lyrics]'}
+                [lyrics]
               </button>
             </div>
             <div class="dos-shadow" aria-hidden="true" />
@@ -656,7 +658,7 @@ function NowPlayingContent() {
                 {t.membersOnly && <MembersTag class="np-members" />}
                 {/* A station track's "genre" is its station's callsign, shown below instead. */}
                 {t.genre && !isSignal(t) && (
-                  <button class="tag np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">
+                  <button class="chip np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">
                     <span class="np-genre-text">{t.genre}</span>
                   </button>
                 )}
@@ -672,7 +674,7 @@ function NowPlayingContent() {
             <SourceCard text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`} to="open Local in Library" icon="folder" onOpen={openLocalList} testid="np-local" />
           ) : isGlobal(t) ? (
             <p class="np-source" data-testid="np-global">
-              From Global search
+              From Global
             </p>
           ) : isSignal(t) ? (
             <SignalSource track={t} />
@@ -727,7 +729,7 @@ function NpControls() {
       <button
         class={'icon-btn toggle-icon' + (shuffle ? ' on' : '')}
         aria-pressed={shuffle}
-        aria-label={shuffle ? 'Shuffle on' : 'Shuffle off'}
+        aria-label="Shuffle"
         onClick={() => player.setShuffle(!shuffle)}
         data-testid="np-shuffle"
       >
@@ -742,7 +744,7 @@ function NpControls() {
       <NextButton size={36} class="icon-btn big" testid="np-next" />
       <button
         class={'icon-btn toggle-icon' + (repeat !== 'off' ? ' on' : '')}
-        aria-pressed={repeat !== 'off'}
+        // Three states, not a toggle: its name says which (no aria-pressed).
         aria-label={REPEAT_LABEL[repeat]}
         onClick={() => player.setRepeat(nextRepeat(repeat, endless(playContext.value)))}
         data-testid="np-repeat"
@@ -755,7 +757,7 @@ function NpControls() {
 }
 
 /**
- * The header, pinned at the top while the sheet scrolls: ✕, "Now playing", its line (NpFrom) and ⋯.
+ * The header, pinned at the top while the sheet scrolls: ✕, "Now Playing", its line (NpFrom) and ⋯.
  * Once the song's title has scrolled under it, it sits over the rows (a line under it) and its line
  * names the song. It writes its height to the scroller's --np-head-h (the scroll padding that keeps
  * focus clear of it) and watches the title against its bottom edge, measured again whenever its
@@ -793,14 +795,20 @@ function NpHead({ track }: { track: Track }) {
   }, []);
   return (
     <header ref={head} class={'np-head' + (under ? ' over' : '')}>
-      <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close player" data-testid="np-close">
+      <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close Now Playing" data-testid="np-close">
         <Icon name="down" />
       </button>
       <div class="np-head-title">
-        <span class="np-kicker">Now playing</span>
+        <span class="np-kicker">Now Playing</span>
         <NpFrom track={under ? track : null} />
       </div>
-      <button class="icon-btn" onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })} aria-label="More options" data-testid="np-more">
+      <button
+        class="icon-btn"
+        onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })}
+        aria-label={`More options for ${track.title}`}
+        aria-haspopup="dialog"
+        data-testid="np-more"
+      >
         <Icon name="more" />
       </button>
     </header>
@@ -934,6 +942,14 @@ export function TrackMenu() {
     if (t) addToQueue([t]);
     close();
   };
+  // Opened on one of your playlists' pages (a row held, or its ⋯): Remove from it, with Undo, as Edit tracks' ✕.
+  const pl = menuPlaylist.value && t && playlistHas(menuPlaylist.value, t.id) ? playlistShown(menuPlaylist.value) : null;
+  // While its tracks are edited (the handle's tap opens this menu: TalkBack), Move up and Move down move it there.
+  const at = pl && playlistEditing.value === pl.id ? pl.tracks.findIndex((x) => x.id === t?.id) : -1;
+  const moveBy = (by: -1 | 1) => {
+    if (pl && t) moveInPlaylist(pl.id, t.id, by);
+    close();
+  };
   return (
     <div class={'sheet-wrap' + (open ? ' open' : '')} aria-hidden={!open} inert={!open}>
       <div class="scrim" onClick={close} />
@@ -965,19 +981,32 @@ export function TrackMenu() {
                 <Icon name="close" size={20} /> {sec.queued.includes(removable) ? 'Remove from queue' : 'Remove from Up next'}
               </button>
             )}
-            {up && (
-              <button class="sheet-item" onClick={() => move(up)} data-testid="menu-move-up">
+            {(up || at > 0) && (
+              <button class="sheet-item" onClick={() => (up ? move(up) : moveBy(-1))} data-testid="menu-move-up">
                 <Icon name="up" size={20} /> Move up
               </button>
             )}
-            {down && (
-              <button class="sheet-item" onClick={() => move(down)} data-testid="menu-move-down">
+            {(down || (pl && at >= 0 && at < pl.tracks.length - 1)) && (
+              <button class="sheet-item" onClick={() => (down ? move(down) : moveBy(1))} data-testid="menu-move-down">
                 <Icon name="down" size={20} /> Move down
               </button>
             )}
             <button class="sheet-item" onClick={() => addToPlaylist(t)} disabled={!known} data-testid="menu-add-playlist">
               <Icon name="playlistAdd" size={20} /> Add to playlist
             </button>
+            {pl && (
+              <button
+                class="sheet-item"
+                onClick={() => {
+                  refocusNextRow();
+                  removeFromPlaylistWithUndo(pl.id, t.id);
+                  close();
+                }}
+                data-testid="menu-remove-playlist"
+              >
+                <Icon name="close" size={20} /> <span class="sheet-text">Remove from {pl.name}</span>
+              </button>
+            )}
             {!local && (
               <button
                 class="sheet-item"

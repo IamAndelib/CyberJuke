@@ -38,9 +38,14 @@ test.describe('turning it on', () => {
     await openLibrary(page, 'local');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await expect(page.getByTestId('screen-local').locator('.list-foot.end')).toHaveText('— end of tape —');
-    // In Local itself no "On phone" tag; the album is on the meta line.
+    // In Local itself no "On this phone" tag; the album is on the meta line.
     await expect(page.getByTestId('local-list').getByTestId('local-tag')).toHaveCount(0);
     await expect(page.getByTestId('local-list').getByTestId('track-row').first()).toContainText('Attic');
+    // Tracks | Albums | Artists is the filter rail Search's Global kinds use: one switch for which kind to list.
+    const views = page.getByTestId('local-view');
+    await expect(views).toHaveClass(/\brail rail-filter\b/);
+    await expect(views).toHaveAttribute('role', 'radiogroup');
+    await expect(page.locator('.segmented')).toHaveCount(0);
     // Albums: a grid of covers, A–Z; an album plays in track order; its artist opens the artist.
     await page.getByTestId('local-view-albums').click();
     await expect(page.getByTestId('local-albums').getByTestId('local-album')).toHaveText(['AtticAna Tape · 2001', 'BasementZed Loop · 2009', 'Unknown album1 track']);
@@ -146,11 +151,15 @@ test.describe('folders', () => {
 test.describe('a folder with no music', () => {
   test.use({ localOptions: { folders: [musicFolder(0)] } });
 
-  test('[Folders] opens Settings, and its Back, or Android back, comes back to Local', async ({ page }) => {
+  test('[Local music settings] opens Settings, and its Back, or Android back, comes back to Local', async ({ page }) => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
     await expect(page.getByTestId('local-none')).toBeVisible();
+    // Its main next step a primary button, as every empty state's; Settings a [link] under it.
+    await expect(page.getByTestId('local-none-add')).toHaveText('Add folder');
+    await expect(page.getByTestId('local-none-add')).toHaveClass(/\bbtn primary\b/);
+    await expect(page.getByTestId('local-none-folders')).toHaveClass(/\blink-btn\b/);
     await page.getByTestId('local-none-folders').click();
     await expect(page.getByTestId('screen-settings')).toBeVisible();
     await page.getByTestId('settings-back').click();
@@ -173,7 +182,7 @@ test.describe('a folder out of reach', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
-    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach "SD card › Albums". Its 2 tracks are hidden.');
+    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach “SD card › Albums”. Its 2 tracks are hidden.');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await openSettings(page);
     await expect(page.getByTestId('local-folder').nth(1)).toContainText("Can't reach this folder");
@@ -288,7 +297,7 @@ test.describe('an artist found nowhere', () => {
     // Nobody to star; TalkBack reads one plain sentence, not the printout.
     await expect(page.getByTestId('artist-page-fav')).toHaveCount(0);
     await expect(nf.locator('.nf-term')).toHaveAttribute('aria-hidden', 'true');
-    await expect(nf.locator('.sr-only')).toHaveText(`No artist named "${UPLOADER}" on the Jukebox or on Global.`);
+    await expect(nf.locator('.sr-only')).toHaveText(`No artist named “${UPLOADER}” on the Jukebox or on Global.`);
   });
 });
 
@@ -350,7 +359,7 @@ test.describe('playing', () => {
     await expect(page.getByTestId('np-artist')).toHaveCount(0);
   });
 
-  test('a liked local song is tagged "On phone" in Liked and plays offline; Here searches Local', async ({ page, backend }) => {
+  test('a liked local song is tagged "On this phone" in Liked and plays offline; Here searches Local', async ({ page, backend }) => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
@@ -364,7 +373,7 @@ test.describe('playing', () => {
     await openLibrary(page, 'liked');
     const row = page.getByTestId('liked-list').getByTestId('track-row');
     await expect(row.getByTestId('track-title')).toHaveText(['Music song A']);
-    await expect(row.getByTestId('local-tag')).toHaveText('On phone');
+    await expect(row.getByTestId('local-tag')).toHaveText('On this phone');
     await setOffline(page, backend, true);
     await expect(row).not.toHaveClass(/\boff\b/);
     await row.getByTestId('track-play').click();

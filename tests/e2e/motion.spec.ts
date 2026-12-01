@@ -646,7 +646,7 @@ test("paused, Now Playing's ⋯ offers Close player (no swipe needed, TalkBack t
   await expect(page.getByTestId('mini-player')).toBeVisible();
 });
 
-test('Next is off at the end of the queue in both players; repeat is a toggle; 48px targets; 12px text', async ({ page }) => {
+test('Next is off at the end of the queue in both players; Repeat steps through its modes; 48px targets; 12px text', async ({ page }) => {
   await start(page);
   // The last row: whatever comes after it, both Next buttons agree.
   await page.getByTestId('track-play').last().click();
@@ -655,14 +655,14 @@ test('Next is off at the end of the queue in both players; repeat is a toggle; 4
   await openNowPlaying(page);
   expect(await page.getByTestId('np-next').isDisabled()).toBe(miniOff);
   const repeat = page.getByTestId('np-repeat');
-  await expect(repeat).toHaveAttribute('aria-pressed', 'false');
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat off');
   await repeat.click();
-  await expect(repeat).toHaveAttribute('aria-pressed', 'true');
   // R1: a Home song's radio has no Repeat all, so its button goes off ↔ one.
   await expect(repeat).toHaveAttribute('data-mode', 'one');
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat one');
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'off');
-  await expect(repeat).toHaveAttribute('aria-pressed', 'false');
+  await expect(repeat).toHaveAttribute('aria-label', 'Repeat off');
 
   // The seek bar's touch area and the [lyrics] toggle are 48px.
   expect((await box(page.getByTestId('seek'))).height).toBeCloseTo(48, 1);

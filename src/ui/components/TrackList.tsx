@@ -10,8 +10,10 @@ import { listKey, playAll, playFrom, playWithin } from '../playAll';
 import type { PlayContext } from '../../player';
 import { SkeletonRows, TrackRow } from './TrackRow';
 import { OfflineState } from './OfflineGate';
+import { OFFLINE_REASON_ID } from './OfflineLine';
 import { afterPress } from '../press';
 import { online } from '../../core/network';
+import { savedOffline, savedTracks } from '../../stores/savedOffline';
 import { OFFLINE } from '../../core/offlineText';
 
 
@@ -57,11 +59,14 @@ export function Tracks({
   inLocal,
   dimUnsaved,
   glow,
+  playlist,
   chunkKey = null,
 }: {
   tracks: Track[];
   /** The list's name for the glow on a song Undo puts back (TrackRow). */
   glow?: string;
+  /** One of your playlists (its id): a row's menu offers Remove from it (TrackRow). */
+  playlist?: string;
   ctx: PlayContext;
   queue?: () => Track[];
   within?: RowPlay['within'];
@@ -84,7 +89,7 @@ export function Tracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={rowList} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} playlist={playlist} list={rowList} onPlay={play} />
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}
@@ -123,16 +128,16 @@ export function EmptyState({ title, children, testid = 'empty' }: { title: strin
   );
 }
 
-/** A load that failed, with Retry; for lost connection, the offline state (Redial retries). */
-export function ErrorState({ offline, message, onRetry }: { offline: boolean; message: string; onRetry: () => void }) {
+/** A load that failed, with Retry; for lost connection, the offline state (Redial retries). `title` says what didn't load, never the raw error. */
+export function ErrorState({ offline, title = "Couldn't load the Jukebox", onRetry }: { offline: boolean; title?: string; onRetry: () => void }) {
   if (offline) return <OfflineState onRedial={onRetry} alert />;
   return (
     <div class="state" data-testid="error" role="alert">
       <div class="state-glyph" aria-hidden="true">
         [ ERROR ]
       </div>
-      <div class="state-title">Couldn't load the Jukebox</div>
-      <div class="state-body">{message}</div>
+      <div class="state-title">{title}</div>
+      <div class="state-body">Cyberspace isn't answering right now. Try again in a moment.</div>
       <button class="btn" onClick={onRetry} data-testid="retry">
         <Icon name="refresh" size={18} /> Retry
       </button>
@@ -142,8 +147,7 @@ export function ErrorState({ offline, message, onRetry }: { offline: boolean; me
 
 /** The Jukebox catalog couldn't load (or we're offline): say so, with Retry. */
 export function CatalogError() {
-  const err = catalog.error.value ?? { message: "Couldn't load the Jukebox.", offline: false };
-  return <ErrorState {...err} onRetry={() => void catalog.refresh()} />;
+  return <ErrorState offline={!!catalog.error.value?.offline} onRetry={() => void catalog.refresh()} />;
 }
 
 /**
@@ -191,7 +195,7 @@ export function PagedTracks({
   }, [tracks.length, hasMore, status, failed, offline, loadMore, chunks.more]);
 
   if (status === 'loading') return <SkeletonRows />;
-  if (status === 'error' && error) return <ErrorState {...error} onRetry={paged.retry} />;
+  if (status === 'error' && error) return <ErrorState offline={error.offline} onRetry={paged.retry} />;
   if (!tracks.length && !hasMore) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
 
   return (
@@ -244,12 +248,14 @@ export function PlayShuffle({
 }) {
   const get = () => (typeof tracks === 'function' ? tracks() : tracks);
   const none = disabled ?? !get().length;
+  // Offline with none of them saved, nothing plays: they look off, and a tap still says why (playAll).
+  const off = !none && !online.value && !savedTracks(get(), savedOffline.value).length;
   return (
     <div class="actions">
-      <button class="btn primary" disabled={none} onClick={() => playAll(get(), { shuffle: false, ctx })} data-testid={playTestid}>
+      <button class={'btn primary' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => playAll(get(), { shuffle: false, ctx })} data-testid={playTestid}>
         <Icon name="play" size={18} /> Play
       </button>
-      <button class="btn" disabled={none} onClick={() => playAll(get(), { shuffle: true, ctx })} data-testid={shuffleTestid}>
+      <button class={'btn' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => playAll(get(), { shuffle: true, ctx })} data-testid={shuffleTestid}>
         <Icon name="shuffle" size={18} /> Shuffle
       </button>
     </div>

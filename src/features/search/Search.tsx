@@ -6,12 +6,13 @@ import { musicTracks, type MusicFilter, type MusicItem } from '../../data/ytmusi
 import { catalog } from '../../stores/catalog';
 import { genres } from '../../stores/genres';
 import { artistIndex } from '../../stores/artists';
-import { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearches } from '../../stores/searches';
+import { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearch, restoreRecentSearches } from '../../stores/searches';
 import { toast } from '../../stores/toast';
 import { useFavArtist, useFavGenre } from '../../ui/useFavs';
 import { useChunks } from '../../ui/useChunks';
 import { Icon } from '../../ui/icons';
 import {
+  askConfirm,
   openArtistPage,
   openGenrePage,
   read,
@@ -41,12 +42,12 @@ import { whenIdle } from '../../core/idle';
 
 const DEBOUNCE_MS = 120;
 const GLOBAL_DEBOUNCE_MS = 400;
-/** Fewer Jukebox results than this shows the "Search globally" line. */
+/** Fewer Jukebox results than this shows the "Search Global" line. */
 const BRIDGE_BELOW = 5;
 
 /** Jukebox results start a radio from the tapped track (C2); Here plays the place's list. */
-const SEARCH_CTX = radio('Search');
-const GLOBAL_CTX = radio('Global');
+const SEARCH_CTX = radio('Jukebox search');
+const GLOBAL_CTX = radio('Global search');
 const globalFilter = signal<MusicFilter>('songs');
 /** Rebuilt only when the catalog (or the NSFW filter) changes. */
 const index = computed(() => buildIndex(catalog.tracks.value));
@@ -82,7 +83,7 @@ function Bridge({ q, to = 'global' }: { q: string; to?: 'jukebox' | 'global' }) 
   return (
     <div class="bridge">
       <button class="link-btn bridge-btn" onClick={(e) => afterPress(e.currentTarget, () => (searchMode.value = to))} data-testid={to === 'global' ? 'search-bridge' : 'here-bridge'}>
-        {to === 'global' ? 'Search globally' : 'Search the whole Jukebox'} for “{q.trim()}” →
+        {to === 'global' ? 'Search Global' : 'Search the whole Jukebox'} for “{q.trim()}” →
       </button>
     </div>
   );
@@ -131,9 +132,7 @@ function PlaceRow({ place }: { place: Place }) {
             {plural(place.count, 'track')}
           </span>
         )}
-        <span class="place-go" aria-hidden="true">
-          &gt;
-        </span>
+        <Icon name="chevron" size={16} class="place-go" />
       </button>
     </li>
   );
@@ -422,6 +421,25 @@ function placeholder(mode: SearchMode, ctx: SearchContext | null): string {
   return mode === 'global' ? 'Tracks, albums, artists…' : 'Search the Jukebox';
 }
 
+/** M3: the whole list asks first, and Undo can still bring it back, as Recently played's [Clear] does. */
+function confirmClear(): void {
+  askConfirm({
+    title: 'Clear recent searches?',
+    body: 'Everything under Recent searches goes.',
+    confirm: `Clear ${plural(recentSearches.peek().length, 'search', 'searches')}`,
+    run: () => {
+      const old = clearRecentSearches();
+      toast('Recent searches cleared', undefined, { label: 'Undo', run: () => restoreRecentSearches(old) });
+    },
+  });
+}
+
+/** One search's ✕: it goes at once, and Undo puts it back in its place (M1). */
+function removeWithUndo(q: string): void {
+  const r = removeRecentSearch(q);
+  if (r) toast(`Removed “${q}”`, undefined, { label: 'Undo', run: () => restoreRecentSearch(r) });
+}
+
 /** P9: the last few searches, while the field is empty; each with its own clear button. */
 function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
   const items = recentSearches.value;
@@ -434,12 +452,7 @@ function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
           type="button"
           class="link-btn recent-clear"
           // These buttons take themselves away: their press shows first (afterPress).
-          onClick={(e) =>
-            afterPress(e.currentTarget, () => {
-              const old = clearRecentSearches();
-              toast('Recent searches cleared', undefined, { label: 'Undo', run: () => restoreRecentSearches(old) });
-            })
-          }
+          onClick={(e) => afterPress(e.currentTarget, confirmClear)}
           data-testid="recent-clear"
         >
           [Clear all]
@@ -458,7 +471,7 @@ function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
               type="button"
               class="icon-btn recent-x"
               aria-label={`Remove “${q}” from recent searches`}
-              onClick={(e) => afterPress(e.currentTarget, () => removeRecentSearch(q))}
+              onClick={(e) => afterPress(e.currentTarget, () => removeWithUndo(q))}
               data-testid="recent-search-remove"
             >
               <Icon name="close" size={18} />
@@ -479,7 +492,7 @@ export function Search() {
   // Here only exists with a context.
   const mode: SearchMode = searchMode.value === 'here' && !ctx ? 'jukebox' : searchMode.value;
   const debounced = useDebounced(q, mode === 'global' ? GLOBAL_DEBOUNCE_MS : DEBOUNCE_MS, mode);
-  const label = mode === 'global' ? 'Search globally' : placeholder(mode, ctx);
+  const label = mode === 'global' ? 'Search Global' : placeholder(mode, ctx);
 
   useEffect(() => {
     const el = input.current;
@@ -506,7 +519,7 @@ export function Search() {
     <header class="topbar search-bar">
       <div class="search-row">
         <div class="topbar-left">
-          <BackButton testid="search-close" label="Close search" />
+          <BackButton testid="search-close" />
         </div>
         <label class="search-field">
           <span class="search-prompt" aria-hidden="true">
@@ -573,7 +586,7 @@ export function Search() {
     <Screen class="search" role="dialog" label="Search" testid="search" bar={bar} scrollKey={key}>
       {mode === 'global' && (
         // Its own row under the header: beside the scope rail it ran off a narrow phone.
-        <RailRow class="search-filters">
+        <RailRow class="filter-row">
           <Rail
             items={FILTERS}
             value={globalFilter.value}

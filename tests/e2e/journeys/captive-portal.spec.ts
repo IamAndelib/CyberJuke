@@ -28,7 +28,7 @@ test('behind a Wi-Fi login page the lists say no carrier, the music waits; once 
   // The buffer runs out: native says the signal is lost, and waits.
   await fakeYt(page, 'stall');
   await trackError(page, { kind: 'network', resumes: true });
-  await expect(page.getByTestId('toast')).toHaveText(`Signal lost. "${title}" picks up when you're back.`);
+  await expect(page.getByTestId('toast')).toHaveText(`Signal lost. “${title}” picks up when you're back.`);
   await waitingForNetwork(page, true);
   await expect(page.getByTestId('mini-waiting')).toHaveText('Waiting for carrier…');
 

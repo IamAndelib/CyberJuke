@@ -17,13 +17,16 @@ import { offlinePlays } from '../../stores/local';
  * with its text already in it. With `announceBack` (the app's bar, which is always there),
  * coming back online is said too, for BACK_ONLINE_MS, to the screen reader only.
  */
-export function OfflineLine({ class: cls, testid, announceBack }: { class: string; testid: string; announceBack?: boolean }) {
+/** The app's offline line, by id: what can't play offline points to it (aria-describedby), so its reason is heard. */
+export const OFFLINE_REASON_ID = 'offline-reason';
+
+export function OfflineLine({ class: cls, testid, announceBack, id }: { class: string; testid: string; announceBack?: boolean; id?: string }) {
   const back = useBackOnline(!!announceBack);
   return (
     <div class="offline-status" role="status" data-testid={`${testid}-status`}>
       {back && <span class="sr-only">{OFFLINE.backOnline}</span>}
       {!online.value && (
-        <div class={`offline-line ${cls}`} data-testid={testid}>
+        <div class={`offline-line ${cls}`} id={id} data-testid={testid}>
           {offlinePlays.value ? (
             <button type="button" class="offline-link" onClick={goToLibrary} data-testid={`${testid}-library`}>
               {OFFLINE.bannerPlays(offlinePlays.value)}

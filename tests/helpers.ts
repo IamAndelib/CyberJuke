@@ -1,6 +1,7 @@
 /** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
+import { HOLD_MS } from '../src/ui/rowDrag';
 
 export { FAKE_TRACK_MS };
 
@@ -60,6 +61,14 @@ export async function openSettings(page: Page): Promise<void> {
   await page.getByTestId('open-settings').click();
   await expect(settings).toBeVisible();
 }
+
+/** How many lines an element's text takes (its text's line boxes): 1 when it doesn't wrap. */
+export const lineCount = (l: Locator) =>
+  l.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+  });
 
 /** Two animation frames: layout, observers and rAF work from the last change have run. */
 export async function nextFrame(page: Page): Promise<void> {
@@ -333,15 +342,41 @@ export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local
   await page.waitForTimeout(350);
 }
 
+/** A finger held on `target` (left of its middle, clear of any button at its end) until `opens` shows, then lifted: a long press. */
+export async function hold(target: Locator, opens: Locator): Promise<void> {
+  const page = target.page();
+  await target.scrollIntoViewIfNeeded();
+  const b = (await target.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + Math.min(40, b.width / 2), y: b.y + b.height / 2, id: 1 }] });
+  await expect(opens).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 /** An Up next row one place up or down from the keyboard: ↑ or ↓ on its focused handle. */
 export async function nudge(row: Locator, key: 'ArrowUp' | 'ArrowDown'): Promise<void> {
   await row.getByTestId('upnext-drag').focus();
   await row.page().keyboard.press(key);
 }
 
-/** Drags an Up next row's handle `dy` px with a finger (touchDrag), from the middle of the view, where the list doesn't scroll along. */
-export async function dragHandle(row: Locator, dy: number): Promise<void> {
+/** A hold on a row's handle long enough to pick its row up (rowDrag's HOLD_MS, and a margin). */
+export const HELD_MS = HOLD_MS + 100;
+
+/**
+ * Drags a row's handle (Up next's, a playlist's Edit tracks') `dy` px with a finger, from the middle of the view, where the list
+ * doesn't scroll along: `held` still until the row is picked up, else moved at once; moved in steps and lifted.
+ */
+export async function dragHandle(row: Locator, dy: number, held = true): Promise<void> {
+  const page = row.page();
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const b = (await row.getByTestId('upnext-drag').boundingBox())!;
-  await touchDrag(row.page(), b.x + b.width / 2, b.y + b.height / 2, b.y + b.height / 2 + dy, 0);
+  const b = (await row.locator('[data-role="grip"]').boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y0 = b.y + b.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });
+  if (held) await expect(page.locator('.row.dragging')).toHaveCount(1);
+  for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (dy * i) / 12, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
 }

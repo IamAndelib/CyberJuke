@@ -1,10 +1,10 @@
 import { expect, test } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { expectStable, musicCalls, openSearch, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
+import { expectStable, hold, musicCalls, openSearch, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
-const BOT_TEXT = "Global search isn't available on this network right now, try again later";
+const BOT_TEXT = "Global search isn't available on this network right now. Try again later.";
 const y = async (l: Locator) => (await l.boundingBox())!.y;
 
 async function openFirstArtist(page: Page): Promise<string> {
@@ -34,7 +34,7 @@ test('the Artists tab lists artists; a heart adds Favorite artists, which surviv
   // By name: the tile moves when starred.
   const inGrid = grid.locator(`[data-testid="artist-cell"][data-artist="${artist}"]`);
   await inGrid.getByTestId('artist-fav').click();
-  await expect(page.getByTestId('toast').last()).toHaveText(`${artist} added to Favourites`);
+  await expect(page.getByTestId('toast').last()).toHaveText(`Added ${artist} to Favourites`);
   // It moves up into ★ Favourites at once (no copy left in the grid), and stays after a restart.
   const favs = page.getByTestId('fav-artists');
   await expect(favs.getByTestId('artist-tile')).toHaveText([artist]);
@@ -46,7 +46,7 @@ test('the Artists tab lists artists; a heart adds Favorite artists, which surviv
   await expect(inGrid).toHaveCount(0);
   await favs.getByTestId('artist-fav').click();
   await expect(favs).toHaveCount(0);
-  await expect(page.getByTestId('toast').last()).toContainText(`${artist} removed from Favourites`);
+  await expect(page.getByTestId('toast').last()).toContainText(`Removed ${artist} from Favourites`);
   // Back in its place in the grid.
   await expect(inGrid.getByTestId('artist-fav')).toHaveAttribute('aria-pressed', 'false');
   await expect(grid.getByTestId('artist-cell').nth(1)).toHaveAttribute('data-artist', artist);
@@ -130,6 +130,8 @@ test.describe('an expired See all token', () => {
     await page.getByTestId('artist-albums').getByTestId('see-all').click();
     const err = page.getByTestId('releases-error');
     await expect(err).toContainText("Couldn't load this list.");
+    // The error state's layout: glyph, title, body, action, as ErrorState's and the offline state's.
+    await expect(err.locator('.state-title')).toHaveText("Global isn't answering");
     await expect(err).not.toContainText(/youtube/i);
     await page.getByTestId('global-retry').click();
     await expect(page.getByTestId('screen-releases').getByTestId('release-card')).toHaveCount(6);
@@ -168,6 +170,15 @@ test.describe('an album that can\'t be read', () => {
     await openFirstArtist(page);
     await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
     await expect(page.getByTestId('screen-album').getByTestId('global-error')).toContainText("Couldn't load this album.");
+  });
+  test('held on its cover, its menu says it couldn\'t load it, and adds nothing', async ({ page }) => {
+    await openFirstArtist(page);
+    const card = page.getByTestId('artist-albums').getByTestId('release-card').first();
+    const title = (await card.getByTestId('release-title').textContent())!.trim();
+    await hold(card, page.getByTestId('list-menu'));
+    await page.getByTestId('list-add-queue').click();
+    await expect(page.getByTestId('toast').last()).toHaveText(`Couldn't load “${title}”`);
+    await expect(page.getByTestId('mini-player')).toHaveCount(0);
   });
 });
 
@@ -391,14 +402,14 @@ test('★ on an artist page: adds the artist to Favourites, and unstarring remov
   await expect(page.getByTestId('fav-artists')).toHaveCount(0);
 });
 
-test("an artist page shows the Jukebox's 5 newest first, and all of them a tap away", async ({ page }) => {
+test("an artist page shows the Jukebox's 5 newest first, and the rest a tap away: [Show N more], as the list grows in place", async ({ page }) => {
   await openFirstArtist(page);
   const jukebox = page.getByTestId('artist-jukebox');
   const n = Number((await jukebox.locator('.section-head .dim').textContent())!.split(' ')[0]);
   expect(n).toBeGreaterThan(5);
   await expect(jukebox.getByTestId('track-row')).toHaveCount(5);
   const all = jukebox.getByTestId('artist-jukebox-all');
-  await expect(all).toHaveText(`[Show all ${n}]`);
+  await expect(all).toHaveText(`[Show ${n - 5} more]`);
   await all.focus();
   await page.keyboard.press('Enter');
   await expect(jukebox.getByTestId('track-row')).toHaveCount(n);
@@ -454,9 +465,82 @@ test("an album's ⋯ adds all its tracks to the queue, in order, or to a playlis
   await expect(page.getByTestId('name-sheet')).toContainText(`With ${title} · 8 tracks`);
   await page.getByTestId('name-input').fill('Album night');
   await page.getByTestId('name-ok').click();
-  await expect(page.getByTestId('toast')).toContainText('Added to Album night');
+  await expect(page.getByTestId('toast')).toContainText('Created Album night');
   await page.getByTestId('tab-library').click();
   await expect(page.getByTestId('lib-playlist').filter({ hasText: 'Album night' })).toContainText('8 tracks');
+});
+
+test('pull to refresh on a Global album asks for the album again, as on an artist page', async ({ page }) => {
+  await openFirstArtist(page);
+  await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+  const album = page.getByTestId('screen-album');
+  await expect(album.getByTestId('track-row')).toHaveCount(8);
+  const asked = async () => (await musicCalls(page)).filter((c) => c[0] === 'playlist').length;
+  const before = await asked();
+  await touchDrag(page, 200, 220, 620, 400);
+  await expect.poll(asked).toBeGreaterThan(before);
+  await expect(album.getByTestId('track-row')).toHaveCount(8);
+});
+
+test("a cover held before its tracks load names what it is (Single, EP); offline its menu says it needs the connection, and adds nothing", async ({ page, backend }) => {
+  await openFirstArtist(page);
+  const menu = page.getByTestId('list-menu');
+  await hold(page.getByTestId('artist-singles').getByTestId('release-card').first(), menu);
+  await expect(menu.locator('.sheet-head .row-artist')).toHaveText('Single');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await hold(page.getByTestId('artist-albums').getByTestId('release-card').first(), menu);
+  await expect(menu.locator('.sheet-head .row-artist')).toHaveText('Album');
+  // (Held first: the test's touch session would undo the browser's offline emulation.)
+  await setOffline(page, backend, true);
+  await expect(menu.locator('.sheet-head .row-artist')).toHaveText('Connect to the internet to load this album.');
+  await expect(menu.getByTestId('list-add-queue')).toBeDisabled();
+  await expect(menu.getByTestId('list-add-playlist')).toBeDisabled();
+});
+
+test("holding an album's cover, or a Global album row, opens the album's ⋯ menu, its tracks loaded first; a tap still opens it", async ({ page }) => {
+  await start(page);
+  // Something plays, so Add to queue queues rather than starts.
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+  const card = page.getByTestId('artist-albums').getByTestId('release-card').first();
+  const title = (await card.getByTestId('release-title').textContent())!.trim();
+  const menu = page.getByTestId('list-menu');
+  await hold(card, menu);
+  await expect(menu.locator('.sheet-head .row-title')).toHaveText(title);
+  await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/]);
+  await expect(page.getByTestId('screen-album')).toHaveCount(0);
+  await menu.getByTestId('list-add-queue').click();
+  await expect(page.getByTestId('toast')).toHaveText('Added 8 tracks to queue');
+  // A tap still opens the album.
+  await card.click();
+  await expect(page.getByTestId('screen-album').getByTestId('track-row')).toHaveCount(8);
+  await page.getByTestId('album-back').click();
+
+  // A Global album row in Search.
+  await openSearch(page);
+  await page.getByTestId('mode-global').click();
+  await page.getByTestId('search-input').fill('nebulon');
+  await page.getByTestId('filter-albums').click();
+  const row = page.getByTestId('music-row').first();
+  await expect(row).toBeVisible();
+  const name = (await row.getByTestId('music-title').textContent())!.trim();
+  await hold(row.getByTestId('music-open'), menu);
+  await expect(menu.locator('.sheet-head .row-title')).toHaveText(name);
+  await expect(page.getByTestId('screen-album')).toHaveCount(0);
+  // An artist row has no such menu: holding it does nothing.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('filter-artists').click();
+  const artist = page.getByTestId('music-row').first().getByTestId('music-open');
+  const b = (await artist.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
+  await page.waitForTimeout(800);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await expect(menu).toBeHidden();
 });
 
 test.describe('an album that has more pages than are loaded', () => {
@@ -478,4 +562,60 @@ test.describe('an album that has more pages than are loaded', () => {
     await expect.poll(async () => (await queued()).length).toBe(24);
     expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
   });
+});
+
+test.describe('a See all that comes back empty', () => {
+  test.use({ musicOptions: { emptyReleases: true } });
+  test('says so and offers Retry, which reloads the artist page', async ({ page }) => {
+    await openFirstArtist(page);
+    await page.getByTestId('artist-albums').getByTestId('see-all').click();
+    const screen = page.getByTestId('screen-releases');
+    await expect(screen.getByTestId('empty')).toContainText('No albums found');
+    // Not "Try again later" with nothing to try: Retry, as a list that failed has.
+    await expect(screen.getByTestId('empty')).not.toContainText('Try again later');
+    await screen.getByTestId('releases-retry').click();
+    await expect(screen.getByTestId('release-card')).toHaveCount(6);
+  });
+});
+
+test('a See all page\'s back arrow is "Back", as every page\'s', async ({ page }) => {
+  await openFirstArtist(page);
+  await page.getByTestId('artist-albums').getByTestId('see-all').click();
+  await expect(page.getByTestId('releases-back')).toHaveAttribute('aria-label', 'Back');
+});
+
+test('at 360 px a section heading wraps rather than being cut, and its count stays on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openFirstArtist(page);
+  const heads = page.getByTestId('screen-artist').locator('.section-head');
+  const shared = heads.filter({ hasText: 'Shared on the Jukebox' });
+  await expect(shared.locator('.dim.small')).toHaveText(/^\d+ tracks?$/);
+  await expect(heads.filter({ hasText: 'Albums' })).toBeVisible();
+  const cut = await heads.evaluateAll((els) =>
+    els.flatMap((el) => {
+      const t = el.querySelector('.section-title') as HTMLElement;
+      const c = el.querySelector(':scope > .dim.small');
+      const r = document.createRange();
+      if (c) r.selectNodeContents(c);
+      const lines = c ? new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size : 1;
+      return [...(t.scrollWidth > t.clientWidth + 1 ? [`cut: ${t.textContent}`] : []), ...(lines > 1 ? [`count wraps: ${c!.textContent}`] : [])];
+    }),
+  );
+  expect(cut).toEqual([]);
+});
+
+test('"More by <artist>" in a track\'s ⋯ lands focus on the artist page\'s title, as any page that opens', async ({ page }) => {
+  await start(page);
+  const row = page.getByTestId('screen-home').getByTestId('track-row').first();
+  await row.getByTestId('track-more').focus();
+  await page.keyboard.press('Enter');
+  // The menu has taken focus (its first item) before we move on to More by.
+  await expect(page.getByTestId('menu-add-queue')).toBeFocused();
+  const more = page.getByTestId('menu-more-by').first();
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('screen-artist').locator('h1.topbar-title')).toBeFocused();
+  // Back: the ⋯ the menu was opened from.
+  await page.keyboard.press('Escape');
+  await expect(row.getByTestId('track-more')).toBeFocused();
 });

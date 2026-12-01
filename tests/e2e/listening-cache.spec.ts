@@ -122,7 +122,8 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await expect(banner).toHaveText(BANNER);
   await expect(page.getByTestId('offline-banner-library')).toHaveCount(0);
   await page.getByTestId('tab-home').click();
-  await page.getByTestId('shuffle-all').click();
+  // Dimmed (aria-disabled) with nothing saved; tapped anyway, it says why.
+  await page.getByTestId('shuffle-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP);
   await expect(page.getByTestId('toast-action')).toHaveCount(0);
 });
@@ -270,10 +271,10 @@ test('offline, Now Playing says so too: with liked songs saved its line opens Li
 test('Clear cache takes only the recent songs: saved liked songs stay, offline too', async ({ page, backend }) => {
   await start(page);
   await openSettings(page);
-  const body = 'The recent tracks kept on the phone go. Saved liked tracks stay, and still play offline.';
+  const body = 'The audio kept for recently played tracks goes. Recently played and saved liked tracks stay.';
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
-  await expect(sheet).toContainText('Clear the recent tracks cache?');
+  await expect(sheet).toContainText('Clear the Audio cache?');
   await expect(sheet).toContainText(body);
   await page.getByTestId('confirm-cancel').click();
   // Offline it no longer says nothing will play: the saved songs are untouched.
@@ -284,19 +285,19 @@ test('Clear cache takes only the recent songs: saved liked songs stay, offline t
 });
 
 
-test('Settings → Recent songs cache: 256 MB by default, three sizes sent to the player and kept, Clear cache, and Download using mobile data', async ({ page }) => {
+test('Settings → Audio cache: 256 MB by default, three sizes sent to the player and kept, Clear cache, and Save liked tracks on mobile data', async ({ page }) => {
   await page.goto('/');
   const sent = async () => (await playerCalls(page)).filter((c) => c[0] === 'setCacheLimit').map((c) => c[1]);
   await expect.poll(sent).toEqual([{ mb: 256 }]);
   await openSettings(page);
   const setting = page.getByTestId('listening-cache');
-  await expect(setting).toContainText('Recent tracks cache');
+  await expect(setting).toContainText('Audio cache');
   await expect(setting).toContainText('Keeps music playing when the signal drops.');
   // Saved liked songs are looked after by the app: no line about them here.
   await expect(setting).not.toContainText(/saved liked/i);
   // How much is in use is never shown.
   await expect(setting).not.toContainText(/in use/i);
-  const group = page.getByRole('radiogroup', { name: 'Recent tracks cache' });
+  const group = page.getByRole('radiogroup', { name: 'Audio cache' });
   await expect(group.getByRole('radio')).toHaveText(['128 MB', '256 MB', '512 MB']);
   await expect(page.getByTestId('cache-256')).toHaveAttribute('aria-checked', 'true');
   // One Tab stop; the arrow keys move the choice.
@@ -312,7 +313,7 @@ test('Settings → Recent songs cache: 256 MB by default, three sizes sent to th
   const clears = async () => (await playerCalls(page)).filter((c) => c[0] === 'clearCache').length;
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
-  await expect(sheet).toContainText('Clear the recent tracks cache?');
+  await expect(sheet).toContainText('Clear the Audio cache?');
   await expect(page.getByTestId('confirm-ok')).toHaveText('Clear cache');
   await page.getByTestId('confirm-cancel').click();
   await expect(sheet).toBeHidden();
@@ -327,13 +328,13 @@ test('Settings → Recent songs cache: 256 MB by default, three sizes sent to th
   await openSettings(page);
   await expect(page.getByTestId('cache-128')).toHaveAttribute('aria-checked', 'true');
 
-  // Download using mobile data: off by default (liked songs are saved on Wi-Fi only), sent to
+  // Save liked tracks on mobile data: off by default (liked songs are saved on Wi-Fi only), sent to
   // the player, and kept.
   const mobileData = async () => (await playerCalls(page)).filter((c) => c[0] === 'setDownloadOnMobileData').map((c) => c[1]);
   const toggle = page.getByTestId('mobile-data-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(toggle).toHaveAccessibleName('Download using mobile data');
-  await expect(toggle).toHaveAccessibleDescription('Saves liked tracks on mobile data too.');
+  await expect(toggle).toHaveAccessibleName('Save liked tracks on mobile data');
+  await expect(toggle).toHaveAccessibleDescription('Off: they save on Wi-Fi only.');
   await expect.poll(mobileData).toEqual([{ enabled: false }]);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -355,7 +356,7 @@ test('Liked says how many of its tracks play offline and what happens to the res
   await expect(line).toHaveText('0 of 3 tracks saved to play offline · saving the rest now');
   await saved(page, ['abcdefghij1', 'abcdefghij3']);
   await expect(line).toHaveText('2 of 3 tracks saved to play offline · saving the rest now');
-  // On mobile data, with Download using mobile data off: they wait for Wi-Fi.
+  // On mobile data, with Save liked tracks on mobile data off: they wait for Wi-Fi.
   await connection('cellular');
   await expect(line).toHaveText('2 of 3 tracks saved to play offline · the rest save on Wi-Fi');
   // The one not saved yet is faded, as offline, but still plays: it isn't disabled.
@@ -374,7 +375,7 @@ test('Liked says how many of its tracks play offline and what happens to the res
   await expect(page.getByTestId('recent-list').getByTestId('track-row').first()).toBeVisible();
   await expect(page.getByTestId('recent-list').locator('.row.off')).toHaveCount(0);
 
-  // With Download using mobile data on, they save on any connection.
+  // With Save liked tracks on mobile data on, they save on any connection.
   await openSettings(page);
   await page.getByTestId('mobile-data-toggle').click();
   await openLibrary(page, 'liked');

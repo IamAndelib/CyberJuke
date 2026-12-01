@@ -46,7 +46,7 @@ export const CHECK_EVERY_LABELS: Record<CheckEvery, string> = {
   15: '15 min',
   30: '30 min',
   60: '1 hour',
-  0: 'Only when I refresh',
+  0: 'Only when you refresh',
 };
 
 export interface Settings {
@@ -76,7 +76,7 @@ export interface Settings {
    */
   gapless: boolean;
   /**
-   * Download using mobile data: liked songs are saved for offline on any network. Off (the
+   * Save liked tracks on mobile data: liked songs are saved for offline on any network. Off (the
    * default), only on Wi-Fi; what plays is kept in the listening cache either way. Native only.
    */
   downloadOnMobileData: boolean;
@@ -90,7 +90,7 @@ export interface Settings {
 
 export type Ipv4Mode = 'auto' | 'always' | 'off';
 export type LocalView = 'songs' | 'albums' | 'artists';
-export const LOCAL_VIEWS: readonly LocalView[] = ['songs', 'albums', 'artists'];
+const LOCAL_VIEWS: readonly LocalView[] = ['songs', 'albums', 'artists'];
 export const IPV4_MODES: readonly Ipv4Mode[] = ['auto', 'always', 'off'];
 
 /**
@@ -307,7 +307,7 @@ export async function loadSettings(): Promise<void> {
   if (!CROSSFADES.includes(merged.crossfadeMs)) merged.crossfadeMs = DEFAULT_SETTINGS.crossfadeMs;
   // Saved before Gapless playback (or unknown): on.
   merged.gapless = merged.gapless !== false;
-  // Saved before Download using mobile data (or unknown): off.
+  // Saved before Save liked tracks on mobile data (or unknown): off.
   merged.downloadOnMobileData = merged.downloadOnMobileData === true;
   // Saved before Local music (or unknown): off, showing its songs.
   merged.localMusic = merged.localMusic === true;

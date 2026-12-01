@@ -4,6 +4,23 @@ import { holdInert, isHeldInert, releaseInert } from './inert';
 /** What sits behind a sheet: the app and, when it is up, Now Playing. */
 const BEHIND = '.app, .np';
 
+/** What had focus as the last sheet opened (a row's ⋯, a held row). */
+let opener: HTMLElement | null = null;
+/** What opened the open sheet: a page opened from the sheet (More by) gives focus back to it on Back. */
+export const sheetOpener = (): HTMLElement | null => opener;
+/** Where focus goes as the open sheet closes, instead of back to its opener (refocusNextRow). */
+let focusNext: HTMLElement | null = null;
+
+/**
+ * The open sheet's action is taking away the row it was opened from (Remove from a playlist): once the sheet closes,
+ * focus goes to the next row (else the one before), as after ✕ in Up next, not to the top of the page. Call it
+ * before the row goes.
+ */
+export function refocusNextRow(): void {
+  const li = opener?.closest('li');
+  focusNext = (li?.nextElementSibling ?? li?.previousElementSibling)?.querySelector<HTMLElement>('.row-main') ?? null;
+}
+
 /**
  * A sheet that is modal for real while [open]:
  * - what's behind it is inert (no taps, no focus, no scrolling it from under the sheet);
@@ -20,6 +37,7 @@ export function useModal(open: boolean, sheet: { current: HTMLElement | null }, 
     if (!open) return;
     const el = sheet.current;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener = before;
     // Its page or sheet, in case the sheet's action removes it (Library → Clear history, a row of Up next).
     const page = before?.closest<HTMLElement>('.screen, [role="dialog"]') ?? null;
     // What's behind is held inert by this sheet too (not what markup makes inert): it is
@@ -37,7 +55,9 @@ export function useModal(open: boolean, sheet: { current: HTMLElement | null }, 
     return () => {
       cancelAnimationFrame(frame);
       for (const b of made) releaseInert(b, owner);
-      giveFocusBack(el, before, page);
+      const to = focusNext;
+      focusNext = null;
+      giveFocusBack(el, to ?? before, page);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `sheet` is a stable ref; only opening and closing matter.
   }, [open]);
@@ -51,7 +71,7 @@ const FOCUS_BACK_FRAMES = 20;
  * isn't inert, unless the user has put focus somewhere else meanwhile.
  */
 function giveFocusBack(sheet: HTMLElement | null, before: HTMLElement | null, page: HTMLElement | null, frames = FOCUS_BACK_FRAMES): void {
-  // In a sheet, its own place for focus first (Now Playing: the song's title, not Close player).
+  // In a sheet, its own place for focus first (Now Playing: the song's title, not Close Now Playing).
   const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus], [data-refocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
   const target = before?.isConnected ? before : page?.isConnected ? first(page) : null;
   if (!target) return;

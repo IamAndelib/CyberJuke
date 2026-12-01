@@ -352,12 +352,24 @@ describe('autoplay', () => {
     expect(new Set(added[0][0])).toEqual(new Set(rock.slice(10).map((t) => t.id)));
   });
 
-  it("Home's Jukebox shuffle goes on with random songs from the whole catalog, past the variety rules of similar picks", async () => {
+  it("Shuffle the Jukebox goes on with random songs from the whole catalog, past the variety rules of similar picks", async () => {
     // One artist only: similar picks would hold back on playing them all in a row.
     const cat = Array.from({ length: AUTOPLAY_BATCH + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
     const { ap, added } = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: shuffleLabel(null), mode: 'radio' } }, { catalog: () => cat });
     await ap.fill({ left: 0, seedId: 'a0' });
     expect(new Set(added[0][0])).toEqual(new Set(cat.slice(1).map((t) => t.id)));
+  });
+
+  it('a shuffle restored from before its rename ("Jukebox shuffle") still draws from its pool, the whole Jukebox or its genre', async () => {
+    const rock = Array.from({ length: 30 }, (_, i) => track(`r${i}`, { genre: 'rock', artist: 'A' }));
+    const house = Array.from({ length: 30 }, (_, i) => track(`h${i}`, { genre: 'house', artist: 'A' }));
+    const genre = setup({ current: rock[0], seed: rock[0], index: 0, queue: rock.slice(0, 10), context: { label: 'Jukebox shuffle · rock', mode: 'radio' } }, { catalog: () => [...rock, ...house] });
+    await genre.ap.fill({ left: 0, seedId: 'r0' });
+    expect(new Set(genre.added[0][0])).toEqual(new Set(rock.slice(10).map((t) => t.id)));
+    const cat = Array.from({ length: AUTOPLAY_BATCH + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
+    const all = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: 'Jukebox shuffle', mode: 'radio' } }, { catalog: () => cat });
+    await all.ap.fill({ left: 0, seedId: 'a0' });
+    expect(new Set(all.added[0][0])).toEqual(new Set(cat.slice(1).map((t) => t.id)));
   });
 
   it("once a shuffle's whole pool is queued, another round of it, without the song just queued (and no members-only songs signed out)", async () => {

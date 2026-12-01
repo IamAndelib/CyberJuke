@@ -1,7 +1,7 @@
 /**
  * Every way the UI starts a list goes through here, with a play context saying where it came
  * from and how it continues:
- *  - 'radio', an endless queue (S2): a song tapped in a feed or results (Home, Most saved,
+ *  - 'radio', an endless queue (S2): a song tapped in a feed or results (Home, Top picks,
  *    Search, Global) plays as its radio (mode 'song'), the rest of the list not queued, and keeps
  *    going only while Autoplay is on (D28); a station's round and Home's Shuffle play whole and
  *    keep loading more, whatever the Autoplay setting;

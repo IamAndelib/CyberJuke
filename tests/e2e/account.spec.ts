@@ -2,7 +2,7 @@ import { AUTH_USER, AUTH_USER_B, BANNED_POST, expect, MEMBERS_POSTS, test } from
 import type { Page, Route } from '@playwright/test';
 import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary } from '../helpers';
 
-/** Optional "Sign in with Cyberspace": members-only posts, errors, token refresh, sign-out. */
+/** Optional "Sign in to Cyberspace": members-only posts, errors, token refresh, sign-out. */
 
 /** Signed out, Account shows one button; it opens the form in place. */
 async function openSignIn(page: Page) {
@@ -37,7 +37,7 @@ test('signed out: the Account card offers sign-in; nothing is members-only', asy
   await open.click();
   // Opened in place, ready to type.
   await expect(open).toHaveCount(0);
-  await expect(card).toContainText('Sign in with Cyberspace');
+  await expect(card).toContainText('Sign in to Cyberspace');
   await expect(page.getByTestId('signin-email')).toBeFocused();
   await expect(page.getByTestId('signin-note')).toHaveText('Your password goes only to Cyberspace.');
   await expect(card.getByRole('link', { name: 'Create one on cyberspace.online' })).toBeVisible();
@@ -46,8 +46,16 @@ test('signed out: the Account card offers sign-in; nothing is members-only', asy
   }
   await expect(page.getByLabel('Email')).toBeVisible();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
-  await page.getByTestId('signin-reveal').click();
+  // A toggle: one name and one label, its state in aria-pressed.
+  const reveal = page.getByTestId('signin-reveal');
+  await expect(reveal).toHaveAttribute('aria-label', 'Show password');
+  await expect(reveal).toHaveAttribute('aria-pressed', 'false');
+  await expect(reveal).toHaveText('[Show]');
+  await reveal.click();
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
+  await expect(reveal).toHaveAttribute('aria-label', 'Show password');
+  await expect(reveal).toHaveAttribute('aria-pressed', 'true');
+  await expect(reveal).toHaveText('[Show]');
   // Signed out, no request ever carries a token.
   expect(backend.calls.members).toBe(0);
   expect(backend.calls.public).toBeGreaterThan(0);
@@ -84,7 +92,8 @@ test('signing in shows [members] posts in Latest, search and Now Playing; signin
   await page.getByTestId('menu-like').click();
   await row.getByTestId('track-play').click();
   await page.getByTestId('mini-open').click();
-  await expect(page.getByTestId('now-playing').getByTestId('members-tag')).toBeVisible();
+  // The playing track's own tag, under its title (Up next's rows have theirs).
+  await expect(page.getByTestId('now-playing').locator('.np-tags').getByTestId('members-tag')).toBeVisible();
   await page.getByTestId('np-lyrics-toggle').click();
   await expect(page.getByTestId('np-lyrics')).not.toHaveAttribute('data-kind', 'loading');
   await page.getByTestId('np-close').click();
@@ -418,4 +427,19 @@ test('a sign-in still out when Settings is closed: reopened, it shows it going, 
   await expect(page.getByTestId('signin-error')).toBeVisible();
   await expect(page.getByTestId('signin-submit')).toHaveAttribute('aria-busy', 'false');
   expect(backend.calls.signIn).toBe(1);
+});
+
+test('signed in, Up next tags a members-only track [members], as every other list does', async ({ page }) => {
+  await start(page);
+  await signIn(page);
+  await expect(page.getByTestId('signed-in')).toBeVisible();
+  await page.getByTestId('tab-home').click();
+  await waitForTracks(page);
+  // A public track plays; a members-only one is queued after it.
+  await page.getByTestId('screen-home').getByTestId('track-row').nth(MEMBERS_POSTS.length).getByTestId('track-play').click();
+  await homeRow(page, MEMBERS_POSTS[0].title).getByTestId('track-more').click();
+  await page.getByTestId('menu-add-queue').click();
+  await page.getByTestId('mini-open').click();
+  const queued = page.getByTestId('upnext-row').filter({ hasText: MEMBERS_POSTS[0].title });
+  await expect(queued.getByTestId('members-tag')).toHaveText('[members]');
 });

@@ -18,6 +18,7 @@ import type { Track } from '../data/model';
 import type { CreditedArtist } from '../data/artists';
 import type { UpItem } from '../player';
 import type { ReleaseKind } from '../data/ytmusic';
+import { sheetOpener } from './useModal';
 
 export type Tab = 'home' | 'radio' | 'genres' | 'artists' | 'library' | 'settings';
 const TABS: readonly Tab[] = ['home', 'genres', 'artists', 'library', 'radio', 'settings'];
@@ -68,6 +69,8 @@ export interface StackEntry {
   openedAt: number;
   /** Where the tap that opened it went down (for the double-tap guard), if it was a tap. */
   tap: { x: number; y: number } | null;
+  /** What had focus when it opened (a tile, the ⋯ whose menu opened it): Back gives focus back to it. */
+  opener: HTMLElement | null;
 }
 
 const EMPTY_STACKS: Record<Tab, StackEntry[]> = { home: [], radio: [], genres: [], artists: [], library: [], settings: [] };
@@ -89,9 +92,16 @@ export const menuTrack = signal<Track | null>(null);
 /** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: a held row's menu offers a Remove for it, from queue under Queued by you, else from Up next (U3); the playing song's neither Add to queue nor a Remove (D29). */
 export const menuRow = signal<UpItem | null>(null);
 
-/** Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯). */
-export function openMenu(track: Track, row: UpItem | null = null): void {
+/** The playlist page the open menu was opened on (a row held, or its ⋯), if any: it offers Remove from that playlist. */
+export const menuPlaylist = signal<string | null>(null);
+
+/**
+ * Opens `track`'s menu; `row` when it was held on a row of Now Playing's Up next, or is the playing song (Now Playing's ⋯);
+ * `playlist` when it was opened on that playlist's page.
+ */
+export function openMenu(track: Track, row: UpItem | null = null, playlist: string | null = null): void {
   menuRow.value = row;
+  menuPlaylist.value = playlist;
   menuTrack.value = track;
 }
 /** Artist chooser (a track credits several artists), opened from Now Playing. */
@@ -104,7 +114,7 @@ export interface ConfirmRequest {
   /** The confirming button's label, e.g. "Clear 12 tracks". */
   confirm: string;
   run: () => void | Promise<void>;
-  /** Information with an action (a station's info), not a warning: a plain dialog, its action first. */
+  /** Information with an action (a station's info), not a warning: a plain dialog, its action first, then [Close]. */
   info?: boolean;
 }
 export const confirmRequest = signal<ConfirmRequest | null>(null);
@@ -144,6 +154,9 @@ export const playlistMenuFor = signal<string | null>(null);
 /** An album's ⋯ sheet (Add to queue, Add to playlist): its name, cover and tracks. */
 export interface ListMenuRequest {
   title: string;
+  kind: 'album' | 'playlist';
+  /** What it is, said while its tracks haven't loaded: "Album", "Single", "EP", "Playlist". */
+  label: string;
   tracks: Track[];
   cover?: string;
   /** With pages still to load: all of them, loaded first (`complete` false when a page failed). */
@@ -152,7 +165,7 @@ export interface ListMenuRequest {
 
 export const listMenuFor = signal<ListMenuRequest | null>(null);
 
-/** The playlist whose songs are being edited (↑ ↓ ✕), if any: Back ends that before leaving its page. */
+/** The playlist whose tracks are being edited (Edit tracks: ✕ and the drag handle), if any: Back ends that before leaving its page. */
 export const playlistEditing = signal<string | null>(null);
 
 /**
@@ -257,8 +270,38 @@ function closeOverlays(): void {
   nowPlayingOpen.value = false;
 }
 
-/** Open a page on top of the current tab (closing Now Playing and menus first). */
+// ---- Focus -------------------------------------------------------------------------
+
+/** What has focus now, to give back after Back; a menu's item stands for what opened the menu (a row's ⋯). */
+function focused(): HTMLElement | null {
+  if (typeof document === 'undefined') return null;
+  const a = document.activeElement;
+  if (!(a instanceof HTMLElement) || a === document.body) return null;
+  return a.closest('.sheet') ? sheetOpener() : a;
+}
+
+/** Frames to wait for a closing menu to stop holding the app inert. */
+const FOCUS_FRAMES = 20;
+
+/**
+ * Once the page on top of tab `t` shows (TalkBack, a keyboard): focus `el`, once it's no longer
+ * inert (a menu closing holds the app inert a moment). Without one, or when it has gone or stays
+ * out of reach (in Now Playing, closed now), the page's title: focus never drops to nothing.
+ */
+function focusPage(t: Tab, el: HTMLElement | null = null, frames = FOCUS_FRAMES): void {
+  if (typeof requestAnimationFrame === 'undefined') return;
+  requestAnimationFrame(() => {
+    const target = el?.isConnected ? el : document.querySelector<HTMLElement>(`[data-pane="${t}"] > .page.top h1.topbar-title`);
+    if (!target) return;
+    if (!target.closest('[inert]')) target.focus({ preventScroll: true });
+    else if (frames > 0) focusPage(t, el, frames - 1);
+    else if (el) focusPage(t);
+  });
+}
+
+/** Open a page on top of the current tab (closing Now Playing and menus first); focus goes to its title. */
 function pushPage(page: Page): void {
+  const opener = focused();
   closeOverlays();
   const t = tab.value;
   let cur = stacks.value[t];
@@ -275,14 +318,16 @@ function pushPage(page: Page): void {
     stacks.value = next;
     cur = next[t];
   }
-  setStack(t, [...cur, { id: nextEntryId++, page, openedAt: now, tap }]);
+  setStack(t, [...cur, { id: nextEntryId++, page, openedAt: now, tap, opener }]);
+  focusPage(t);
 }
 
-/** Close the page on top of the current tab. Returns false at the tab's root. */
+/** Close the page on top of the current tab; focus goes back to what opened it. Returns false at the tab's root. */
 export function popPage(): boolean {
   const cur = stack.value;
   if (!cur.length) return false;
   setStack(tab.value, cur.slice(0, -1));
+  focusPage(tab.value, cur.at(-1)!.opener);
   return true;
 }
 
@@ -316,13 +361,22 @@ export function openUserPlaylist(id: string): void {
   pushPage({ kind: 'userPlaylist', id });
 }
 
-/** Library → Local, from anywhere (Now Playing's "On this phone"): over Library's list, so Back goes there. */
-export function openLocalList(): void {
+/**
+ * A page of Library's, from anywhere: from another tab over Library's list, so Back goes there; on the Library tab
+ * already, over the page showing, so Back returns to it.
+ */
+function openInLibrary(page: Page): void {
   closeOverlays();
-  popToRoot('library');
+  if (tab.value !== 'library') popToRoot('library');
   tab.value = 'library';
-  pushPage({ kind: 'local' });
+  pushPage(page);
 }
+
+/** Library → Local, from anywhere (Now Playing's "On this phone"). */
+export const openLocalList = (): void => openInLibrary({ kind: 'local' });
+
+/** One of your playlists on the Library tab, from anywhere ("Created X"'s [Open]). */
+export const openPlaylistInLibrary = (id: string): void => openInLibrary({ kind: 'userPlaylist', id });
 
 /** The station the Radio tab scrolls to and focuses once it shows (openStation); the Radio tab clears it. */
 export const stationToShow = signal<string | null>(null);

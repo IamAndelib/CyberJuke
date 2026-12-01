@@ -98,7 +98,7 @@ test('an MP3 that is gone from latex.gg is skipped with a note', async ({ page }
   await start(page);
   const row = await findInSearch(page, first.title);
   await row.getByTestId('track-play').click();
-  await expect(page.getByTestId('toast').last()).toHaveText(`Skipped "${first.title}": unavailable`);
+  await expect(page.getByTestId('toast').last()).toHaveText(`Skipped “${first.title}”: unavailable`);
 });
 
 test('a liked MP3 is saved for offline by its file name: offline it stays bright and starts, an unsaved one is dimmed', async ({ page, backend }) => {

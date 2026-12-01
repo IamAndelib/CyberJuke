@@ -51,7 +51,7 @@ function ShelfSkeleton() {
   );
 }
 
-/** The Jukebox's tracks an artist page shows before [Show all]. */
+/** The Jukebox's tracks an artist page shows before [Show N more]. */
 const JUKEBOX_FIRST = 5;
 
 /** Section test ids per shelf. */
@@ -69,7 +69,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
   const catalogReady = catalog.tracks.value.length > 0;
   const catalogFailed = !catalogReady && catalog.status.value === 'error';
   const ctx = listCtx(name);
-  // The newest few, then all of them a tap away, so Top songs and the albums aren't buried (Spotify's "Popular").
+  // The newest few, then the rest a tap away ([Show N more]: the list grows in place), so Top songs and the albums aren't buried (Spotify's "Popular").
   const [allJukebox, setAllJukebox] = useState(false);
 
   const page = useFeed(feedKey.artistPage(key), artistPageLoader(name), MUSIC_TRACK_OPTS);
@@ -123,7 +123,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
                         }}
                         data-testid="artist-jukebox-all"
                       >
-                        [Show all {jukebox.length}]
+                        [Show {jukebox.length - JUKEBOX_FIRST} more]
                       </button>
                     </div>
                   )}
@@ -190,7 +190,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
 function NotFound({ name }: { name: string }) {
   return (
     <div class="nf" role="status" data-testid="artist-404">
-      <p class="sr-only">{`No artist named "${name}" on the Jukebox or on Global.`}</p>
+      <p class="sr-only">{`No artist named “${name}” on the Jukebox or on Global.`}</p>
       <div class="nf-big" aria-hidden="true">
         404
       </div>

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
 
-const { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, restoreRecentSearches, setSearchesStorage } = await import('./searches');
+const { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearch, restoreRecentSearches, setSearchesStorage } = await import('./searches');
 
 function memKV(init: Record<string, string> = {}) {
   const data = new Map(Object.entries(init));
@@ -44,5 +44,28 @@ describe('recent searches', () => {
     addRecentSearch('a new');
     restoreRecentSearches(old);
     expect(recentSearches.value).toEqual(['a new', 'b one', 'c two']);
+  });
+
+  it('one removed comes back at its place with restore, and is saved', async () => {
+    const kv = memKV({ recentSearches: JSON.stringify(['a one', 'b two', 'c three']) });
+    setSearchesStorage(kv);
+    await loadRecentSearches();
+    const r = removeRecentSearch('b two')!;
+    expect(recentSearches.value).toEqual(['a one', 'c three']);
+    expect(removeRecentSearch('nothing')).toBeNull();
+    restoreRecentSearch(r);
+    expect(recentSearches.value).toEqual(['a one', 'b two', 'c three']);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(JSON.parse(kv.data.get('recentSearches')!)).toEqual(['a one', 'b two', 'c three']);
+  });
+
+  it('Undo after a new search: back between its neighbours, and only the oldest past the 5 goes', async () => {
+    setSearchesStorage(memKV({ recentSearches: JSON.stringify(['a', 'b', 'c', 'd', 'e'].map((x) => `${x}${x}`)) }));
+    await loadRecentSearches();
+    const r = removeRecentSearch('bb')!;
+    addRecentSearch('ff');
+    expect(recentSearches.value).toEqual(['ff', 'aa', 'cc', 'dd', 'ee']);
+    restoreRecentSearch(r);
+    expect(recentSearches.value).toEqual(['ff', 'aa', 'bb', 'cc', 'dd']);
   });
 });

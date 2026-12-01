@@ -15,7 +15,7 @@ const SORTS: RailItem<GridSort>[] = [
 export function GridSortRail({ sort, testid }: { sort: Signal<GridSort>; testid: string }) {
   return (
     <div class="rail-slot">
-      <Rail items={SORTS} value={sort.value} onChange={(v) => (sort.value = v)} label="Order" testid={testid} />
+      <Rail items={SORTS} value={sort.value} onChange={(v) => (sort.value = v)} kind="radio" label="Order" testid={testid} />
     </div>
   );
 }

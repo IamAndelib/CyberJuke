@@ -1,9 +1,10 @@
 import { expect, test } from '../fixtures';
-import { musicCalls, openNowPlaying, openSearch, openSettings, scrollTo, start, waitForTracks, openLibrary } from '../helpers';
+import type { Page } from '@playwright/test';
+import { lineCount, musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
-const BOT_TEXT = "Global search isn't available on this network right now, try again later";
+const BOT_TEXT = "Global search isn't available on this network right now. Try again later.";
 
 test('search opens straight to the latest tracks, in chunks, with no hint text', async ({ page }) => {
   await start(page);
@@ -64,6 +65,8 @@ test('search header: lean, same height in both modes, underline on the rule, 44p
   await page.goto('/');
   await openSearch(page);
   const header = page.getByTestId('search').locator('header.search-bar');
+  // Its arrow goes back, as every page's does, and is named so.
+  await expect(page.getByTestId('search-close')).toHaveAttribute('aria-label', 'Back');
   const jukebox = (await header.boundingBox())!;
   expect(jukebox.height).toBeLessThanOrEqual(96);
   expect(await page.locator('.search-field').evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
@@ -112,7 +115,7 @@ test('Search opens on Jukebox; Global shows every filter; the bridge appears for
   await page.getByTestId('search-input').fill('qzxv nebulon');
   await expect(page.getByTestId('search-empty')).toBeVisible();
   const bridge = page.getByTestId('search-bridge');
-  await expect(bridge).toHaveText('Search globally for “qzxv nebulon” →');
+  await expect(bridge).toHaveText('Search Global for “qzxv nebulon” →');
   await bridge.click();
   await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('filter-songs')).toHaveAttribute('aria-checked', 'true');
@@ -130,6 +133,11 @@ test('Search opens on Jukebox; Global shows every filter; the bridge appears for
   }
   // Counts read right, one track too.
   await expect(page.getByTestId('music-row').nth(0)).toContainText('42 tracks');
+  // Each opens a page: the chevron at 16 px, as Library's rows and Here's places have.
+  const go = page.getByTestId('music-row').first().locator('.row-go svg');
+  await expect(go).toHaveAttribute('data-icon', 'chevron');
+  await expect(go).toHaveAttribute('width', '16');
+  await expect(go).not.toHaveClass(/\bflip\b/);
   await expect(page.getByTestId('music-row').nth(1)).toContainText(/· 1 track$/);
   await page.getByTestId('music-open').first().click();
   await expect(page.getByTestId('screen-album').getByTestId('track-row').first()).toBeVisible();
@@ -174,9 +182,35 @@ test('Global search runs from the first letter, debounced; no "at least 2 letter
   expect(after).toEqual([['search', 'qrst', 'songs']]);
 });
 
-test('a Global track shows "From Global search"; no visible text names YouTube or says "song"', async ({ page }) => {
+/** Words the app no longer uses (docs/STYLE.md); shown or only spoken, none may come back. */
+const RETIRED = [
+  /Most saved/i,
+  /Recent tracks cache/i,
+  /Search globally/i,
+  /Nothing queued\./i,
+  /Saved as /,
+  /Jukebox shuffle/i,
+  /Download using mobile data/,
+  /listening history/i,
+  /Next from:/,
+  /Next: similar/,
+  /Members-only post/,
+];
+
+/** Everything on the page a person reads or a screen reader says: its text, and its labels, placeholders and titles. */
+const wordsOn = (page: Page) =>
+  page.evaluate(() => {
+    const said = [...document.body.querySelectorAll('*')].flatMap((el) => ['aria-label', 'placeholder', 'title', 'aria-valuetext'].map((a) => el.getAttribute(a) ?? ''));
+    return [document.body.innerText, ...said.filter(Boolean)].join('\n');
+  });
+
+const noRetired = (seen: string[]) => {
+  for (const text of seen) for (const word of RETIRED) expect(text).not.toMatch(word);
+};
+
+test('a Global track shows "From Global"; no visible text names YouTube or says "song", or uses a retired term', async ({ page }) => {
   const seen: string[] = [];
-  const grab = async () => seen.push(await page.evaluate(() => document.body.innerText));
+  const grab = async () => seen.push(await wordsOn(page));
   await start(page);
   await grab();
   await openSearch(page);
@@ -190,9 +224,9 @@ test('a Global track shows "From Global search"; no visible text names YouTube o
   await results.getByTestId('track-play').nth(2).click();
   await page.getByTestId('search-close').click();
   await page.getByTestId('mini-open').click();
-  await expect(page.getByTestId('np-global')).toHaveText('From Global search');
+  await expect(page.getByTestId('np-global')).toHaveText('From Global');
   // Nowhere to go: a plain caption, not a card or a button.
-  await expect(page.getByRole('button', { name: /From Global search/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /From Global/ })).toHaveCount(0);
   expect(await page.getByTestId('np-global').evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual(['P', 'none', true]);
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
@@ -219,6 +253,95 @@ test('a Global track shows "From Global search"; no visible text names YouTube o
   for (const text of seen) expect(text).not.toMatch(/youtube/i);
   // One word for each thing: tracks, not songs (no title here has the word).
   for (const text of seen) expect(text).not.toMatch(/\bsongs?\b/i);
+  noRetired(seen);
+});
+
+test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, Created, Audio cache, Nothing up next', async ({ page, backend }) => {
+  const liked = { id: 'l1', ytId: 'abcdefghij1', title: 'Track l1', artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
+  const seen: string[] = [];
+  const grab = async () => seen.push(await wordsOn(page));
+  await start(page);
+  await grab();
+  await page.getByTestId('sort-saved').click();
+  await expect(page.getByTestId('saved-list').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('saved-list').getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText('Playing from Home · Top picks');
+  await grab();
+  await page.getByTestId('np-close').click();
+  await page.getByTestId('sort-latest').click();
+
+  // Home's Shuffle: Now Playing and Up next name it; saving Up next says what it made.
+  await page.getByTestId('shuffle-all').click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toHaveText('Playing from Shuffle the Jukebox');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from Shuffle the Jukebox');
+  await grab();
+  await page.getByTestId('upnext-save').click();
+  await page.getByTestId('name-input').fill('Mix');
+  await page.getByTestId('name-ok').click();
+  await expect(page.getByTestId('toast').last()).toHaveText('Created Mix[Open]');
+  await grab();
+  await page.getByTestId('np-close').click();
+
+  // Library: Liked, Recently played and its Clear confirm, the playlist just made.
+  await openLibrary(page, 'liked');
+  await expect(page.getByTestId('liked-list').getByTestId('track-row')).toHaveCount(1);
+  await grab();
+  await openLibrary(page, 'recent');
+  await expect(page.getByTestId('recent-list').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('lib-clear').click();
+  await expect(page.getByTestId('confirm-sheet')).toContainText('Clear Recently played?');
+  await grab();
+  await page.getByTestId('confirm-cancel').click();
+  await page.getByTestId('tab-library').click();
+  const mix = page.getByTestId('lib-playlist').filter({ hasText: 'Mix' });
+  if (!(await mix.isVisible())) await page.getByTestId('tab-library').click();
+  await mix.click();
+  await expect(page.getByTestId('screen-playlist').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+
+  // An artist page, then one of its albums.
+  await page.getByTestId('tab-artists').click();
+  await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+  await expect(page.getByTestId('artist-albums').getByTestId('release-card').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+  await expect(page.getByTestId('screen-album').getByTestId('track-row').first()).toBeVisible();
+  await grab();
+  await page.getByTestId('tab-home').click();
+
+  // Search, both modes, with few results: the line to the other.
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('qzxv nebulon');
+  await expect(page.getByTestId('search-bridge')).toBeVisible();
+  await grab();
+  await page.getByTestId('search-bridge').click();
+  await expect(page.getByTestId('search-input')).toHaveAttribute('aria-label', 'Search Global');
+  await grab();
+  await page.getByTestId('search-close').click();
+
+  // Settings, every card open, and the Audio cache's confirm.
+  await openSettings(page);
+  await page.locator('details').evaluateAll((els) => els.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+  await grab();
+  await page.getByTestId('cache-clear').click();
+  await expect(page.getByTestId('confirm-sheet')).toContainText('Clear the Audio cache?');
+  await grab();
+  await page.getByTestId('confirm-cancel').click();
+
+  // Offline, the one saved liked track plays alone: Up next has nothing next.
+  await openLibrary(page, 'liked');
+  await saved(page, [liked.ytId]);
+  await setOffline(page, backend, true);
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveText('Nothing up next. ⋯ → Add to queue plays a track next.');
+  await grab();
+  noRetired(seen);
 });
 
 test.describe('Global behind a bot check', () => {
@@ -237,25 +360,25 @@ test.describe('Global behind a bot check', () => {
 test.describe('while the Jukebox is still indexing', () => {
   test.use({ backendOptions: { delay: 6000 } });
 
-  test('a typed query offers Search globally under "Indexing the Jukebox…"', async ({ page }) => {
+  test('a typed query offers Search Global under "Indexing the Jukebox…"', async ({ page }) => {
     await page.goto('/');
     await openSearch(page);
     await page.getByTestId('search-input').fill('neon');
     await expect(page.getByTestId('search-indexing')).toBeVisible();
-    await expect(page.getByTestId('search-bridge')).toHaveText('Search globally for “neon” →');
+    await expect(page.getByTestId('search-bridge')).toHaveText('Search Global for “neon” →');
     await page.getByTestId('search-bridge').click();
     await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('global-results')).toBeVisible();
   });
 });
 
-test('when the Jukebox couldn\'t load, a typed query still offers Search globally under the error', async ({ page, backend }) => {
+test('when the Jukebox couldn\'t load, a typed query still offers Search Global under the error', async ({ page, backend }) => {
   backend.offline = true;
   await page.goto('/');
   await openSearch(page);
   await page.getByTestId('search-input').fill('neon');
   await expect(page.getByTestId('search').getByTestId('retry')).toBeVisible();
-  await expect(page.getByTestId('search-bridge')).toHaveText('Search globally for “neon” →');
+  await expect(page.getByTestId('search-bridge')).toHaveText('Search Global for “neon” →');
   await page.getByTestId('search-bridge').click();
   await expect(page.getByTestId('global-results')).toBeVisible();
 });
@@ -365,6 +488,10 @@ test('Here on the Genres tab finds genres by name, typos included; a tap opens t
   // A typo still finds it.
   await page.getByTestId('search-input').fill('synthwav');
   await expect(places.first()).toHaveAttribute('data-place', 'synthwave');
+  // Its arrow is the one every row that opens a page has: the chevron, 16 px.
+  await expect(places.first().locator('svg.place-go')).toHaveAttribute('data-icon', 'chevron');
+  await expect(places.first().locator('svg.place-go')).toHaveAttribute('width', '16');
+  await expect(places.first()).not.toContainText('>');
   await places.first().click();
   await expect(page.getByTestId('screen-genre').locator('.topbar-title')).toHaveText(/synthwave/i);
   // Back returns to Search, query kept.
@@ -391,9 +518,9 @@ test('Here on the Artists tab finds artists by name and opens the artist page', 
   await expect(page.getByTestId('here-empty')).toBeVisible();
 });
 
-test('Recent searches: [Clear all] empties the list, Undo brings it back; × removes one', async ({ page }) => {
+test('Recent searches: [Clear all] asks first, then empties the list with Undo; × removes one, also with Undo', async ({ page }) => {
   await page.goto('/');
-  for (const q of ['neon', 'drive']) {
+  for (const q of ['neon', 'drive', 'lumen']) {
     await openSearch(page);
     await page.getByTestId('search-input').fill(q);
     await page.getByTestId('search-input').press('Enter');
@@ -402,16 +529,27 @@ test('Recent searches: [Clear all] empties the list, Undo brings it back; × rem
   await openSearch(page);
   await page.getByTestId('search-input').fill('');
   const items = page.getByTestId('recent-search');
-  await expect(items).toHaveText([/drive/, /neon/]);
+  await expect(items).toHaveText([/lumen/, /drive/, /neon/]);
+  // A whole list asks first, as Recently played's [Clear] does; [Cancel] keeps it.
   await page.getByTestId('recent-clear').click();
+  const confirm = page.getByTestId('confirm-sheet');
+  await expect(confirm).toContainText('Clear recent searches?');
+  await expect(page.getByTestId('confirm-ok')).toHaveText('Clear 3 searches');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(items).toHaveCount(3);
+  await page.getByTestId('recent-clear').click();
+  await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('recent-searches')).toHaveCount(0);
   const t = page.getByTestId('toast').filter({ hasText: 'Recent searches cleared' });
   await t.getByTestId('toast-action').click();
-  await expect(items).toHaveText([/drive/, /neon/]);
-  // One removed with ×: gone at once, no message.
-  await page.getByTestId('recent-search-remove').first().click();
-  await expect(items).toHaveText([/neon/]);
-  await expect(page.getByTestId('toast').filter({ hasText: 'drive' })).toHaveCount(0);
+  await expect(items).toHaveText([/lumen/, /drive/, /neon/]);
+  // One removed with ×: gone at once, and Undo puts it back in its place.
+  await page.getByTestId('recent-search-remove').nth(1).click();
+  await expect(items).toHaveText([/lumen/, /neon/]);
+  const one = page.getByTestId('toast').last();
+  await expect(one).toContainText('Removed “drive”');
+  await one.getByRole('button', { name: 'Undo' }).click();
+  await expect(items).toHaveText([/lumen/, /drive/, /neon/]);
 });
 
 test('clearing the field shows the empty-query view at once, never results for the old query', async ({ page }) => {
@@ -470,4 +608,20 @@ test('Jukebox search offers the artists whose name matches, and one opens their 
   await expect(found.filter({ hasText: artist }).first()).toBeVisible();
   await found.filter({ hasText: artist }).first().click();
   await expect(page.getByTestId('screen-artist').locator('.topbar-title')).toHaveText(artist);
+});
+
+test('at 320 px, [Clear all] stays on one line beside Recent searches', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await start(page);
+  for (const q of ['neon', 'drive']) {
+    await openSearch(page);
+    await page.getByTestId('search-input').fill(q);
+    await page.getByTestId('search-input').press('Enter');
+    await page.getByTestId('search-close').click();
+  }
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('');
+  const clear = page.getByTestId('recent-clear');
+  await expect(clear).toBeVisible();
+  expect(await lineCount(clear)).toBe(1);
 });

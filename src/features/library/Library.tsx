@@ -4,16 +4,15 @@ import { libraryLayout, likedOrder, localAlbumsOrder, localArtistsOrder, localSo
 import { useCallback, useMemo, useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
-import { LOCAL_VIEWS, historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
+import { historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
 import { UNKNOWN_ALBUM_KEY, UNKNOWN_ARTIST, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
 import { localAvailable } from '../../data/local';
 import { groupAZ } from '../../ui/azSections';
 import { AZHead } from '../../ui/components/GridSort';
-import { Rail } from '../../ui/components/Rail';
+import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { Cover } from '../../ui/components/Music';
 import { addFolder, localFolderList, localLoading, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
-import { SkeletonRows } from '../../ui/components/TrackRow';
-import { arrowChoice } from '../../ui/arrowChoice';
+import { SkeletonRows, TrackRow, longPressTo } from '../../ui/components/TrackRow';
 import { dayKey, groupByDay } from '../../stores/history';
 import { takeSections, useChunks } from '../../ui/useChunks';
 import { clearHistoryWithUndo } from '../../stores/undo';
@@ -21,12 +20,11 @@ import { Icon, type IconName } from '../../ui/icons';
 import { BackButton } from '../../ui/components/BackButton';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { playFrom } from '../../ui/playAll';
-import { TrackRow } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, nowPlayingOpen, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, selectTab, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
@@ -49,7 +47,7 @@ export function openLibrary(): void {
 /** M3: clearing history asks first, and can still be undone from the toast. It counts what the tab counts. */
 function confirmClear(): void {
   askConfirm({
-    title: 'Clear listening history?',
+    title: 'Clear Recently played?',
     body: 'Everything under Recently played goes.',
     confirm: `Clear ${plural(recentShown.peek().length, 'track')}`,
     run: clearHistoryWithUndo,
@@ -76,14 +74,15 @@ const ListTile = ({ icon }: { icon: IconName }) => (
 
 /**
  * One of Library's lists or playlists, a tap opens its page: a row (its picture, name and count,
- * a chevron) or, in the grid, a tile (the picture over the name and count).
+ * a chevron) or, in the grid, a tile (the picture over the name and count). A playlist held opens its ⋯ (`onHold`).
  */
-function LibItem({ art, title, sub, onOpen, testid, nameTestid }: { art: ComponentChildren; title: string; sub: ComponentChildren; onOpen: () => void; testid: string; nameTestid?: string }) {
+function LibItem({ art, title, sub, onOpen, onHold, testid, nameTestid }: { art: ComponentChildren; title: string; sub: ComponentChildren; onOpen: () => void; onHold?: () => void; testid: string; nameTestid?: string }) {
   const open = (e: MouseEvent) => afterPress(e.currentTarget as HTMLElement, onOpen);
+  const held = onHold && longPressTo(onHold);
   if (libraryLayout.value === 'grid')
     return (
       <li>
-        <button class="shelf-btn release-btn lib-cell" onClick={open} data-testid={testid}>
+        <button class="shelf-btn release-btn lib-cell" {...held} onClick={open} data-testid={testid}>
           {art}
           <span class="shelf-title" data-testid={nameTestid}>
             {title}
@@ -94,7 +93,7 @@ function LibItem({ art, title, sub, onOpen, testid, nameTestid }: { art: Compone
     );
   return (
     <li class="row lib-row">
-      <button class="row-main" onClick={open} data-testid={testid}>
+      <button class="row-main" {...held} onClick={open} data-testid={testid}>
         <div class="row-art">{art}</div>
         <div class="row-text">
           <div class="row-title" data-testid={nameTestid}>
@@ -194,6 +193,7 @@ function Playlists() {
               title={p.name}
               sub={plural(p.tracks.length, 'track')}
               onOpen={() => openUserPlaylist(p.id)}
+              onHold={() => (playlistMenuFor.value = p.id)}
               testid="lib-playlist"
               nameTestid="lib-playlist-name"
             />
@@ -203,7 +203,7 @@ function Playlists() {
         <EmptyState title="No playlists yet" testid="lib-playlists-empty">
           Make one here, or with <Icon name="playlistAdd" size={16} /> in the player.
           <div>
-            <button class="btn primary local-add" onClick={(e) => afterPress(e.currentTarget, newPlaylist)} data-testid="lib-make-playlist">
+            <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, newPlaylist)} data-testid="lib-make-playlist">
               New playlist
             </button>
           </div>
@@ -213,12 +213,12 @@ function Playlists() {
   );
 }
 
-/** An empty list's next step (Liked, a playlist): Home, where the Jukebox's songs are. */
+/** An empty list's next step (Liked, Recently played, a playlist): Home, where the Jukebox's tracks are. */
 export function BrowseJukebox() {
   return (
     <div>
-      <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
-        [Browse the Jukebox]
+      <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
+        Browse the Jukebox
       </button>
     </div>
   );
@@ -261,7 +261,7 @@ export function LikedPage() {
       {tracks.length > 0 && (
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
-          <OrderRow count={plural(tracks.length, 'track')} prefix="liked" first="newest" order={likedOrder as Signal<string>} />
+          <OrderRow prefix="liked" first="newest" order={likedOrder as Signal<string>} />
           <SavedLine />
         </>
       )}
@@ -307,7 +307,16 @@ export function RecentPage() {
       }
     >
       {tracks.length > 0 && <PlayShuffle tracks={tracks} ctx={RECENT_CTX} testid="lib" playTestid="lib-play-all" />}
-      <div data-testid="recent-list">{tracks.length ? <HistoryDays /> : <EmptyState title="Nothing played yet">Tracks you play show up here, newest first.</EmptyState>}</div>
+      <div data-testid="recent-list">
+        {tracks.length ? (
+          <HistoryDays />
+        ) : (
+          <EmptyState title="Nothing played yet">
+            Tracks you play show up here, newest first.
+            <BrowseJukebox />
+          </EmptyState>
+        )}
+      </div>
     </Screen>
   );
 }
@@ -344,10 +353,12 @@ function HistoryDays() {
         if (start >= shown) return null;
         return (
           <section key={d.key} class="day-group" data-testid="history-day" data-day={d.key}>
-            <h3 class="day-head" data-testid="history-day-label">
-              <span>{d.label}</span>
-              <span class="day-count">{d.tracks.length}</span>
-            </h3>
+            <div class="section-head">
+              <h3 class="section-title" data-testid="history-day-label">
+                {d.label}
+              </h3>
+              <span class="dim small">{plural(d.tracks.length, 'track')}</span>
+            </div>
             <ul class="list" data-testid="track-list">
               {d.tracks.slice(0, shown - start).map((t, i) => (
                 <TrackRow key={t.id} track={t} index={all.length - 1 - (start + i)} list={RECENT_LIST} onPlay={onPlay} />
@@ -361,20 +372,19 @@ function HistoryDays() {
   );
 }
 
-const VIEW_LABELS: Record<LocalView, string> = { songs: 'Tracks', albums: 'Albums', artists: 'Artists' };
+/** Tracks | Albums | Artists: which kind Local lists, on the filter rail Search's Global kinds use. */
+const VIEWS: RailItem<LocalView>[] = [
+  { id: 'songs', label: 'Tracks', testid: 'local-view-songs' },
+  { id: 'albums', label: 'Albums', testid: 'local-view-albums' },
+  { id: 'artists', label: 'Artists', testid: 'local-view-artists' },
+];
 
 /** Local as its songs, albums or artists, remembered. */
 function ViewSwitch() {
-  const cur = settings.value.localView;
-  const choose = (v: LocalView) => updateSettings({ localView: v });
   return (
-    <div class="segmented local-sort" role="radiogroup" aria-label="Show" onKeyDown={arrowChoice(LOCAL_VIEWS, cur, choose)} data-testid="local-view">
-      {LOCAL_VIEWS.map((v) => (
-        <button key={v} role="radio" aria-checked={cur === v} tabIndex={cur === v ? 0 : -1} class={cur === v ? 'on' : ''} onClick={() => choose(v)} data-value={v} data-testid={`local-view-${v}`}>
-          {VIEW_LABELS[v]}
-        </button>
-      ))}
-    </div>
+    <RailRow class="filter-row">
+      <Rail items={VIEWS} value={settings.value.localView} onChange={(v) => updateSettings({ localView: v })} kind="radio" variant="filter" label="Show" testid="local-view" />
+    </RailRow>
   );
 }
 
@@ -518,14 +528,16 @@ const orders = (prefix: string, first: 'newest' | 'songs') => [
   { id: 'az', label: 'A–Z', testid: `${prefix}-order-az` },
 ];
 
-/** How many there are, and their order on the right. */
-function OrderRow({ count, prefix, first, order }: { count: string; prefix: string; first: 'newest' | 'songs'; order: Signal<string> }) {
+/** A list's order on the right, and how many there are on the left (Liked's count is its subtitle already). */
+function OrderRow({ count, prefix, first, order }: { count?: string; prefix: string; first: 'newest' | 'songs'; order: Signal<string> }) {
   return (
     <div class="local-order">
-      <span class="dim small" data-testid={`${prefix}-count`}>
-        {count}
-      </span>
-      <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} label="Order" testid={`${prefix}-order`} />
+      {count && (
+        <span class="dim small" data-testid={`${prefix}-count`}>
+          {count}
+        </span>
+      )}
+      <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
     </div>
   );
 }
@@ -548,7 +560,7 @@ function Unreachable() {
       {unreachableFolders.value.map((f) => (
         <div key={f.id} class="local-gone" role="status" data-testid="local-gone">
           <span>
-            Can't reach "{f.name}".{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
+            Can't reach “{f.name}”.{f.songs > 0 && (f.songs === 1 ? ' Its 1 track is hidden.' : ` Its ${f.songs} tracks are hidden.`)}
           </span>
           <button class="link-btn" onClick={() => void addFolder(f.id)} data-testid="local-gone-again">
             [Choose it again]
@@ -604,7 +616,7 @@ export function LocalPage() {
       <EmptyState title="No folders yet" testid="local-empty">
         Choose the folders CyberJuke may play music from. It looks nowhere else.
         <div>
-          <button class="btn primary local-add" onClick={() => void turnOn()} data-testid="local-add">
+          <button class="btn primary" onClick={() => void turnOn()} data-testid="local-add">
             Add folder
           </button>
         </div>
@@ -615,11 +627,13 @@ export function LocalPage() {
       <EmptyState title="No music in these folders" testid="local-none">
         CyberJuke plays MP3, FLAC, Ogg, Opus, M4A and WAV files.
         <div>
-          <button class="link-btn" onClick={() => void addFolder()} data-testid="local-none-add">
-            [Add folder]
-          </button>{' '}
+          <button class="btn primary" onClick={() => void addFolder()} data-testid="local-none-add">
+            Add folder
+          </button>
+        </div>
+        <div>
           <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, openSettings)} data-testid="local-none-folders">
-            [Folders]
+            [Local music settings]
           </button>
         </div>
       </EmptyState>
@@ -651,7 +665,7 @@ export function LocalPage() {
 function GonePage({ testid }: { testid: string }) {
   return (
     <Screen testid={testid} title="Local" subtitle="On this phone" left={<BackButton testid="local-back" />}>
-      <EmptyState title="Not on the phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
+      <EmptyState title="Not on this phone any more">Its tracks aren't in your chosen folders now.</EmptyState>
     </Screen>
   );
 }

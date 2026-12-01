@@ -90,7 +90,7 @@ describe('the listening cache wiring', () => {
     expect(fake.of('setCacheLimit')).toHaveLength(1);
   });
 
-  it('follows Download using mobile data', () => {
+  it('follows Save liked tracks on mobile data', () => {
     fake.calls.length = 0;
     lib.updateSettings({ downloadOnMobileData: true });
     expect(fake.of('setDownloadOnMobileData')).toEqual([{ enabled: true }]);

@@ -13,6 +13,7 @@ import { updateAvailable } from '../../stores/updates';
 import { Icon } from '../../ui/icons';
 import { CatalogError, EmptyState, PagedTracks, Tracks } from '../../ui/components/TrackList';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
+import { OFFLINE_REASON_ID } from '../../ui/components/OfflineLine';
 import { online } from '../../core/network';
 import { savedLiked } from '../../stores/savedOffline';
 import { SkeletonRows } from '../../ui/components/TrackRow';
@@ -30,13 +31,13 @@ import { list as listCtx, playAll, radio, withRest } from '../../ui/playAll';
 
 /** Selected genre chip on Home (null = All). Survives tab switches. */
 const homeGenre = signal<string | null>(null);
-/** Home sort: newest posts (Firestore pages) or most saved (local catalog). */
+/** Home sort: newest posts (Firestore pages) or Top picks, the most saved (local catalog). */
 const homeSort = signal<'latest' | 'saved'>('latest');
 const savedRange = signal<SavedRange>('month');
 
 /** Most-saved list length; beyond this it's mostly single-save noise. */
 const SAVED_MAX = 100;
-const SAVED_CTX = radio('Most saved');
+const SAVED_CTX = radio('Home · Top picks');
 
 /** How many random songs Shuffle starts with (S2): one batch, as each one after it. */
 const SHUFFLE_SIZE = AUTOPLAY_BATCH;
@@ -59,8 +60,10 @@ const LIKED_CTX = listCtx('Liked');
 function ShuffleHero() {
   const [busy, setBusy] = useState(false);
   const genre = homeGenre.value;
-  // Offline with liked songs saved, the hero shuffles them: Home always leads to music.
+  // Offline with liked songs saved, the hero shuffles them: Home always leads to music. With none,
+  // nothing plays: it looks off, and a tap still says why (canStartPlayback).
   const liked = !online.value && savedLiked.value.length > 0;
+  const off = !online.value && !liked;
   const go = async () => {
     // The liked songs are saved: no connection needed (canStartPlayback would refuse it).
     if (busy || (!liked && !canStartPlayback())) return;
@@ -76,7 +79,7 @@ function ShuffleHero() {
   };
   return (
     <div class="dos">
-      <button class="hero dos-frame" onClick={go} data-testid="shuffle-all" aria-busy={busy}>
+      <button class={'hero dos-frame' + (off ? ' off' : '')} onClick={go} data-testid="shuffle-all" aria-busy={busy} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined}>
         <span class="hero-text">
           <span class="hero-kicker">{liked ? OFFLINE.heroKicker : 'Feeling lucky?'}</span>
           <span class="hero-title">{liked ? OFFLINE.heroLiked : genre ? `Shuffle ${genre}` : 'Shuffle the Jukebox'}</span>
@@ -126,20 +129,20 @@ function GenreChips() {
 
 const SORTS: RailItem<'latest' | 'saved'>[] = [
   { id: 'latest', label: 'Latest', testid: 'sort-latest' },
-  { id: 'saved', label: 'Most saved', testid: 'sort-saved' },
+  { id: 'saved', label: 'Top picks', testid: 'sort-saved' },
 ];
 const RANGES: RailItem<SavedRange>[] = [
   { id: 'month', label: 'this month', testid: 'range-month' },
   { id: 'all', label: 'all time', testid: 'range-all' },
 ];
 
-/** Latest | Most saved on the shared Rail; under Most saved, its range as a filter rail. */
+/** Latest | Top picks on the shared Rail; under Top picks, its range as a filter rail. */
 function SortRail() {
   const sort = homeSort.value;
   return (
     <>
       <RailRow ruled class="home-rail" testid="home-rail">
-        <Rail items={SORTS} value={sort} onChange={(v) => (homeSort.value = v)} label="Sort" testid="home-sort" />
+        <Rail items={SORTS} value={sort} onChange={(v) => (homeSort.value = v)} kind="radio" label="Order" testid="home-sort" />
       </RailRow>
       {sort === 'saved' && (
         <RailRow class="range-rail">
@@ -171,13 +174,15 @@ function MostSaved({ genre }: { genre: string | null }) {
   }
   if (!list.length) {
     return (
-      <EmptyState title={range === 'month' ? 'No saves this month yet' : 'No saved tracks yet'}>
+      <EmptyState title={range === 'month' ? 'No saves this month yet' : 'No saves yet'}>
         {range === 'month' ? (
-          <button class="link-btn" onClick={() => (savedRange.value = 'all')}>
-            [Show all time]
-          </button>
+          <div>
+            <button class="btn primary" onClick={() => (savedRange.value = 'all')} data-testid="saved-all-time">
+              Show all time
+            </button>
+          </div>
         ) : (
-          'Saves come from bookmarks on Cyberspace.'
+          'Top picks are the tracks Cyberspace bookmarks most.'
         )}
       </EmptyState>
     );
@@ -191,14 +196,14 @@ function MostSaved({ genre }: { genre: string | null }) {
 }
 
 /**
- * Latest or Most saved. Opened offline, Latest is the Jukebox saved on the phone from before
+ * Latest or Top picks. Opened offline, Latest is the Jukebox saved on the phone from before
  * (newest first, the chip's genre): its saved liked songs play and the rest are dimmed, as a
  * list that loses the connection keeps its rows. With nothing saved, the offline state.
  */
 function LatestOrSaved({ sort, genre, paged, queue, chunkKey }: { sort: 'latest' | 'saved'; genre: string | null; paged: ReturnType<typeof usePaged>; queue: () => Track[]; chunkKey: string }) {
   const seen = useSeenOnline();
   const ctx = radio(genre == null ? 'Home · Latest' : `Home · ${genre}`);
-  // Most saved is the stored Jukebox already.
+  // Top picks is the stored Jukebox already.
   if (sort === 'saved')
     return (
       <OfflineGate seen={seen || catalog.tracks.value.length > 0}>
@@ -224,7 +229,7 @@ export function Home() {
   const g = homeGenre.value;
   const sort = homeSort.value;
   const nsfw = showNsfw.value;
-  // Latest stays loaded while Most saved is shown, so switching back is instant.
+  // Latest stays loaded while Top picks is shown, so switching back is instant.
   const key = feedKey.home(auth.state.value.status === 'signedIn', g, nsfw);
   const paged = usePaged(key, (c) => (g == null ? source.latest(c) : source.byGenre(g, c)));
   // P2: a tap plays from the whole list (the cached catalog), not only the loaded pages.
