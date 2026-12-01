@@ -1,6 +1,6 @@
 {
   "version": 11,
-  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), with a Queued by you run as CyberJuke 1.4.0 had it in place of Metrolist's playNext and addToQueue (QB1–QB5). Each entry is a list, queued or autoplay song, or a queued song that played (QB4). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); dropAuto (the Autoplay setting turned off: the upcoming autoplay songs go); dropList (the Autoplay setting turned off on a song's radio: its upcoming list songs go, D28; shuffled, the ones played before the current one in list order stay, moved before it as history); trimHistory {all} (keeps the last 50 played autoplay songs, or played songs of any kind when all); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds and queuedIds (the autoplay or queued entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
+  "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), with a Queued by you run as CyberJuke 1.4.0 had it in place of Metrolist's playNext and addToQueue (QB1–QB5). Each entry is a list, queued or autoplay song, or a queued song that played (QB4). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); dropAuto (the Autoplay setting turned off: the upcoming autoplay songs go); dropList (the Autoplay setting turned off on a song's radio: its upcoming list songs go, D28; shuffled, the ones before the top of the shuffled order in list order, played before Shuffle went on, stay, moved to the front as history); trimHistory {all} (keeps the last 50 played autoplay songs, or played songs of any kind when all); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds and queuedIds (the autoplay or queued entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
   "rule": {
     "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue but the queued songs, which stay right after it (D20), less the start song's own queued copies, so it plays once (D22); unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
     "SH1": "Shuffle on moves the playing song to the top, then the queued songs in their order, and shuffles every other list song after them, the played ones too, with the autoplay songs following in their order.",
@@ -19,7 +19,7 @@
     "R3": "Repeat one replays the song when it ends by itself, while Next and Previous still move.",
     "P1": "Previous restarts the song from 5 s played or on the first song, else goes back one; under repeat all on the first song within 5 s it wraps to the last.",
     "P2": "With repeat off, the end of the last song stops there.",
-    "D28": "Autoplay turned off on a song's radio removes its upcoming list songs (its similar songs); the queued songs, the playing one and the played ones stay. Shuffled, the list songs before the playing one in the list order count as played: they move before it, in list order, as history, and stay."
+    "D28": "Autoplay turned off on a song's radio removes its upcoming list songs (its similar songs); the queued songs, the playing one and the played ones stay. Shuffled, the list songs before the one Shuffle went on at (the top of the shuffled order) in the list order were played before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order after them."
   },
   "cases": [
     {
@@ -426,6 +426,29 @@
         { "op": "expect", "current": "c", "history": ["a", "b"], "upNext": ["X"], "queuedIds": ["X"], "original": ["a", "b", "c", "X"] },
         { "op": "setShuffle", "on": false },
         { "op": "expect", "current": "c", "entries": ["a", "b", "c", "X"] }
+      ]
+    },
+    {
+      "name": "D28: Autoplay off on a shuffled song's radio after a song heard since Shuffle: history is the songs played before it in list order, then the ones heard since, in the order heard",
+      "list": ["a", "b", "c", "d", "e"],
+      "start": 2,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "next" },
+        { "op": "dropList" },
+        { "op": "expect", "current": "X", "history": ["a", "b", "c"], "upNext": ["Y"] }
+      ]
+    },
+    {
+      "name": "D28: Autoplay off on a shuffled song's radio after Next: the list songs not yet heard go, even those before the playing one in list order",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "next" },
+        { "op": "dropList" },
+        { "op": "expect", "history": ["a"], "upNext": [] }
       ]
     },
     {
