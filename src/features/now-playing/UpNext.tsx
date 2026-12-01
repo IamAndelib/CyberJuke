@@ -271,8 +271,8 @@ export function UpNext() {
             <RowBody track={it.track} />
           </button>
           <div class="upnext-actions">
-            {/* Reorder within each run. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
-            {!shuffle || kind === 'queued' ? (
+            {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
+            {items.length > 1 && (!shuffle || kind === 'queued') ? (
               <button
                 class="icon-btn upnext-grip"
                 aria-label={`Move ${it.track.title}`}

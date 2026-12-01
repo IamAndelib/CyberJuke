@@ -1037,6 +1037,19 @@ test("a drag cut short (the dragged song starts playing while held at the bottom
   await expect(list.first()).toHaveAttribute('data-track-id', second);
 });
 
+test('a row alone under its heading has no handle: there is nowhere to move it (A)', async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').first().click();
+  await withMore(page, 5);
+  await queueRow(page, 3);
+  await openNowPlaying(page);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  await expect(queued).toHaveCount(1);
+  await expect(queued.getByTestId('upnext-drag')).toHaveCount(0);
+  await expect(queued.getByTestId('upnext-remove')).toBeVisible();
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first().getByTestId('upnext-drag')).toBeVisible();
+});
+
 test('held at the edge, the list scrolls only while the dragged row can still go that way (A)', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
