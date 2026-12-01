@@ -28,10 +28,16 @@ const SHUFFLE = 'Shuffle the Jukebox';
 /** The label Home's Shuffle starts its list with: "Shuffle the Jukebox", or "Shuffle the Jukebox · rock" for one genre. */
 export const shuffleLabel = (genre: string | null): string => (genre ? `${SHUFFLE} · ${genre}` : SHUFFLE);
 
-/** A Jukebox shuffle's genre, by its label: null for the whole Jukebox, undefined for any other list. */
+/** Its label before 1.5.0, still on a session saved by an older version (native's LastSession keeps it). */
+const OLD_SHUFFLE = 'Jukebox shuffle';
+
+/** A Jukebox shuffle's genre, by its label (or the old one): null for the whole Jukebox, undefined for any other list. */
 function shuffleGenre(label: string | undefined): string | null | undefined {
-  if (label === SHUFFLE) return null;
-  return label?.startsWith(`${SHUFFLE} · `) ? label.slice(SHUFFLE.length + 3) : undefined;
+  for (const name of [SHUFFLE, OLD_SHUFFLE]) {
+    if (label === name) return null;
+    if (label?.startsWith(`${name} · `)) return label.slice(name.length + 3);
+  }
+  return undefined;
 }
 
 /** The songs a Jukebox shuffle draws from: the whole catalog or one genre's; null for any other list. */
