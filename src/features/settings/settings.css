@@ -160,16 +160,17 @@
 .prose summary::-webkit-details-marker {
   display: none;
 }
+/* The mark is for the eye (alt text ''): a screen reader hears whether it is open from the element itself. */
 .prose summary::before,
 .disclosure::before {
-  content: '[+]';
+  content: '[+]' / '';
   font-family: var(--font-display);
   margin-right: 8px;
   color: var(--color-fg-dim);
 }
 .prose details[open] summary::before,
 .disclosure[aria-expanded='true']::before {
-  content: '[-]';
+  content: '[-]' / '';
 }
 .prose code {
   font-family: var(--font-display);

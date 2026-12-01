@@ -312,6 +312,9 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   await expect(about).toContainText('unofficial player for the Cyberspace Jukebox');
   await expect(about.getByText('Signing in adds members-only tracks.')).toBeHidden();
   await expect(about.getByTestId('about-signal')).toBeHidden();
+  // Their [+] and [-] are for the eye; a screen reader hears whether they are open.
+  await expect(about.getByTestId('about-how').locator('summary')).toHaveAccessibleName('How it works');
+  await expect(about.getByTestId('about-credits').locator('summary')).toHaveAccessibleName('Credits');
   await about.getByTestId('about-how').locator('summary').click();
   await expect(about.getByText('Signing in adds members-only tracks.')).toBeVisible();
   await about.getByTestId('about-credits').locator('summary').click();

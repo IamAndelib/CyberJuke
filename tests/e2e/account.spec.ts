@@ -31,19 +31,22 @@ test('Sign in to Cyberspace opens and closes in place, [+] and [-] as How it wor
   const form = page.getByTestId('signin-form');
   const mark = () => open.evaluate((el) => getComputedStyle(el, '::before').content);
   await expect(open).toHaveAttribute('aria-expanded', 'false');
-  expect(await mark()).toBe('"[+]"');
+  expect(await mark()).toBe('"[+]" / ""');
+  // The mark is for the eye: a screen reader hears the name, and the state from aria-expanded.
+  await expect(open).toHaveAccessibleName('Sign in to Cyberspace (optional)');
   await open.click();
   await expect(form).toBeVisible();
   await expect(open).toHaveAttribute('aria-expanded', 'true');
   await expect(open).toHaveAttribute('aria-controls', 'signin-form');
-  expect(await mark()).toBe('"[-]"');
+  expect(await mark()).toBe('"[-]" / ""');
+  await expect(open).toHaveAccessibleName('Sign in to Cyberspace (optional)');
   await expect(page.getByTestId('signin-email')).toBeFocused();
   // Closed again: the form goes, the button stays where it was, focused.
   await open.click();
   await expect(form).toHaveCount(0);
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await expect(open).toBeFocused();
-  expect(await mark()).toBe('"[+]"');
+  expect(await mark()).toBe('"[+]" / ""');
   // And opens again, ready to type.
   await open.click();
   await expect(form).toBeVisible();
