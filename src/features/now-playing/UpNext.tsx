@@ -106,10 +106,9 @@ export function movesOf(sec: UpNextSections, shuffled: boolean, it: UpItem): { k
 
 /**
  * Moves `it` to `to`'s place (a drag, an arrow key, or the handle's menu's Move up and Move down): it glows there and a
- * screen reader hears where. Focus goes to its `button` at its new place, if that row's button had it,
- * or after the menu (`button` 'main'), to the row.
+ * screen reader hears where. Focus goes to its `button` at its new place, if that row's button had it.
  */
-export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | 'main' | null): void {
+export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | null): void {
   if (button) refocus = { id: it.track.id, kind, index: to.index, button, until: performance.now() + REFOCUS_MS };
   glowRow('queue', it.track.id, to.index);
   void player.move(it.index, to.index, it.track.id);
