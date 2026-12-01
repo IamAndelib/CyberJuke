@@ -448,10 +448,10 @@ export function artistSongsLoader(artist: string, url: string): FeedLoader<Track
 
 /**
  * "See all": one shelf's releases from the full list behind its token. Tokens are
- * opaque and can be evicted native-side (UNAVAILABLE), so every load after the first
- * (a Retry) reloads the artist page first for a fresh token, and asks for the list
- * again (not from the cache: the token may be the same); without one, the
- * shelf's releases from the page itself are shown.
+ * opaque and can be evicted native-side (UNAVAILABLE), so a load after one that failed or
+ * came back empty (a Retry) reloads the artist page first for a fresh token, and asks for
+ * the list again (not from the cache: the token may be the same); without one, the
+ * shelf's releases from the page itself are shown. Once some have come, it reads the cache.
  */
 export function releasesLoader(ref: { channelId: string; kind: ReleaseKind; token: string }, onFreshPage?: () => void): FeedLoader<Release, never> {
   // Kept outside the closure: the feed gets a new loader on every render.
@@ -460,15 +460,20 @@ export function releasesLoader(ref: { channelId: string; kind: ReleaseKind; toke
     const n = releaseLoads.get(k) ?? 0;
     releaseLoads.set(k, n + 1);
     if (releaseLoads.size > 50) releaseLoads.delete(releaseLoads.keys().next().value!);
-    let token: string | undefined = ref.token;
+    let items: Release[] | null = null;
+    let token = ref.token;
     if (n > 0) {
       const page = await music.artistPage(ref.channelId, true);
       onFreshPage?.();
-      token = shelfToken(ref.kind, page.more);
-      if (!token) return { items: groupReleases(page.releases)[ref.kind], cursor: null };
+      const fresh = shelfToken(ref.kind, page.more);
+      if (fresh) token = fresh;
+      else items = groupReleases(page.releases)[ref.kind];
     }
-    const all = await music.artistReleases(token, n > 0);
-    return { items: groupReleases(all)[ref.kind], cursor: null };
+    items ??= groupReleases(await music.artistReleases(token, n > 0))[ref.kind];
+    // Some came: opened again later (its feed gone), it starts over from the cache. None (or an
+    // error) keeps the count, so the Retry asks afresh.
+    if (items.length) releaseLoads.delete(k);
+    return { items, cursor: null };
   };
 }
 const releaseLoads = new Map<string, number>();
