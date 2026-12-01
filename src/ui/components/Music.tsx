@@ -307,6 +307,7 @@ export function GlobalError({
       <div class="state-glyph" aria-hidden="true">
         [ NO SIGNAL ]
       </div>
+      <div class="state-title">Global isn't answering</div>
       <div class="state-body">{unavailable && code !== 'NETWORK' && code !== 'BOT_CHECK' ? unavailable : musicErrorText({ code })}</div>
       {onRetry && (
         <button class="btn" onClick={onRetry} data-testid="global-retry">
@@ -448,7 +449,8 @@ export function artistSongsLoader(artist: string, url: string): FeedLoader<Track
 /**
  * "See all": one shelf's releases from the full list behind its token. Tokens are
  * opaque and can be evicted native-side (UNAVAILABLE), so every load after the first
- * (a Retry) reloads the artist page first for a fresh token; without one, the
+ * (a Retry) reloads the artist page first for a fresh token, and asks for the list
+ * again (not from the cache: the token may be the same); without one, the
  * shelf's releases from the page itself are shown.
  */
 export function releasesLoader(ref: { channelId: string; kind: ReleaseKind; token: string }, onFreshPage?: () => void): FeedLoader<Release, never> {
@@ -465,7 +467,7 @@ export function releasesLoader(ref: { channelId: string; kind: ReleaseKind; toke
       token = shelfToken(ref.kind, page.more);
       if (!token) return { items: groupReleases(page.releases)[ref.kind], cursor: null };
     }
-    const all = await music.artistReleases(token);
+    const all = await music.artistReleases(token, n > 0);
     return { items: groupReleases(all)[ref.kind], cursor: null };
   };
 }

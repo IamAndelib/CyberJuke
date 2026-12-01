@@ -130,6 +130,8 @@ test.describe('an expired See all token', () => {
     await page.getByTestId('artist-albums').getByTestId('see-all').click();
     const err = page.getByTestId('releases-error');
     await expect(err).toContainText("Couldn't load this list.");
+    // The error state's layout: glyph, title, body, action, as ErrorState's and the offline state's.
+    await expect(err.locator('.state-title')).toHaveText("Global isn't answering");
     await expect(err).not.toContainText(/youtube/i);
     await page.getByTestId('global-retry').click();
     await expect(page.getByTestId('screen-releases').getByTestId('release-card')).toHaveCount(6);
@@ -559,6 +561,20 @@ test.describe('an album that has more pages than are loaded', () => {
     const queued = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue().queued.map((t) => t.title));
     await expect.poll(async () => (await queued()).length).toBe(24);
     expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
+  });
+});
+
+test.describe('a See all that comes back empty', () => {
+  test.use({ musicOptions: { emptyReleases: true } });
+  test('says so and offers Retry, which reloads the artist page', async ({ page }) => {
+    await openFirstArtist(page);
+    await page.getByTestId('artist-albums').getByTestId('see-all').click();
+    const screen = page.getByTestId('screen-releases');
+    await expect(screen.getByTestId('empty')).toContainText('No albums found');
+    // Not "Try again later" with nothing to try: Retry, as a list that failed has.
+    await expect(screen.getByTestId('empty')).not.toContainText('Try again later');
+    await screen.getByTestId('releases-retry').click();
+    await expect(screen.getByTestId('release-card')).toHaveCount(6);
   });
 });
 

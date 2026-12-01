@@ -316,6 +316,9 @@ describe('discography shelves', () => {
     expect(await c.artistReleases('tok')).toHaveLength(1);
     await c.artistReleases('tok');
     expect(plugin.artistReleases).toHaveBeenCalledTimes(1);
+    // A Retry asks again, even for a token it has (an artist's shelf token can stay the same).
+    await c.artistReleases('tok', true);
+    expect(plugin.artistReleases).toHaveBeenCalledTimes(2);
   });
 
   it('caches an album; forget (a pull to refresh) has the next read ask again', async () => {

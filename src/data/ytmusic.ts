@@ -286,7 +286,8 @@ export interface MusicClient {
   artist(name: string): Promise<MusicItem[]>;
   /** `fresh`: skip the cache (a "See all" token was evicted native-side; get new ones). */
   artistPage(channelId: string, fresh?: boolean): Promise<ArtistPageResult>;
-  artistReleases(token: string): Promise<Release[]>;
+  /** `fresh`: skip the cache (a Retry: a shelf's token can stay the same across artist pages). */
+  artistReleases(token: string, fresh?: boolean): Promise<Release[]>;
   /** One page of a song's radio (not cached: each page is asked for once). */
   radio(ytId: string, next?: string): Promise<MusicPage>;
 }
@@ -325,7 +326,8 @@ export function createMusicClient(deps: MusicClientDeps): MusicClient {
     artist: (name) => call(`a|${artistKey(name)}`, (p) => p.artist({ name: name.trim() }).then((r) => parseMusicItems((r as { items?: unknown } | null)?.items))),
     artistPage: (channelId, fresh) =>
       (fresh && cache.delete(`ap|${channelId}`), call(`ap|${channelId}`, (p) => p.artistPage({ channelId }).then(parseArtistPage))),
-    artistReleases: (token) => call(`ar|${token}`, (p) => p.artistReleases({ token }).then((r) => parseReleases((r as { releases?: unknown } | null)?.releases))),
+    artistReleases: (token, fresh) =>
+      (fresh && cache.delete(`ar|${token}`), call(`ar|${token}`, (p) => p.artistReleases({ token }).then((r) => parseReleases((r as { releases?: unknown } | null)?.releases)))),
     radio: (ytId, next) => {
       const p = deps.plugin();
       if (!p) return Promise.reject(noPlugin());

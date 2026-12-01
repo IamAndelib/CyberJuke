@@ -82,6 +82,7 @@
 - An empty screen's main next step is always a button you can't miss (**Browse the Jukebox**, **Add folder**, **New playlist**, Top picks' **Show all time**), and anything else it offers is a **[link]**: Local's "No music in these folders" has **Add folder** as a button, with **[Local music settings]** under it.
 - Local's **Tracks | Albums | Artists** is the same slim row as the kinds in Global search (songs | albums | artists | playlists), instead of a boxed switch of its own: one look for choosing what kind of thing a list shows.
 - Every row that opens a page ends in the same small arrow (›): Global search's albums, playlists and artists, and Search's genres and artists, as Library's lists do.
+- When something from Global can't load, it's laid out like every other error: **[ NO SIGNAL ]**, a title ("Global isn't answering"), what went wrong, then **Retry**.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
@@ -95,6 +96,7 @@
 - **Add to queue** tapped the moment the app reopens adds the track to what it reopened with. Before, it could replace all of that with just that track.
 - Offline, **Add to queue** on a track that isn't saved is refused while something plays too, as it already was with nothing playing. Before, it went into the queue but couldn't play when its turn came.
 - On a narrow phone a section heading such as "// SHARED ON THE JUKEBOX" wraps onto a second line instead of being cut short with "…", and the count beside it ("25 tracks") stays on one line.
+- An artist's **[Show all]** page that comes back empty ("No albums found") offers **Retry**, which asks Global again, instead of "Try again later." with nothing to tap.
 
 ## [1.4.0] - 2026-11-04
 
