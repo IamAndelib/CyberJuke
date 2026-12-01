@@ -2,7 +2,8 @@ name: Release
 
 # Manual release, in five jobs, each one after the one before:
 #   prepare  checks the version and CHANGELOG.md, and commits the version bump
-#            (android/app/build.gradle, package.json) to main
+#            (android/app/build.gradle, package.json, package-lock.json and the fastlane
+#            changelog) to main
 #   build    builds an unsigned release APK from that commit (read-only token, no secrets,
 #            no dependency install scripts)
 #   sign     signs it with apksigner in the protected "release" environment, the only job

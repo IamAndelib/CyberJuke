@@ -1,5 +1,7 @@
 # Signal Radio Page Implementation Plan
 
+Status: built in #191; ships in 1.5.0.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The Radio tab gets an on-air/Scan card, All | YM | ZM band filters, full taglines, and Now Playing gets ‹ › to hop stations across the dial.
