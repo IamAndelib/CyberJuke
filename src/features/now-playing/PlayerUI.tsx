@@ -49,7 +49,7 @@ import { Marquee } from './Marquee';
 import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
 import { ToPlaying, UpNext, moveRow, movesOf, refocusAfterMenu, removeWithUndo } from './UpNext';
-import { useModal, useSheetContent } from '../../ui/useModal';
+import { refocusNextRow, useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
 import { afterPress } from '../../ui/press';
@@ -991,6 +991,7 @@ export function TrackMenu() {
               <button
                 class="sheet-item"
                 onClick={() => {
+                  refocusNextRow();
                   removeFromPlaylistWithUndo(pl.id, t.id);
                   close();
                 }}

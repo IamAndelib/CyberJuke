@@ -190,6 +190,26 @@ test.describe('a playlist', () => {
     await expect(remove).toHaveCount(0);
   });
 
+  test('after Remove from the playlist, focus (TalkBack, a keyboard) goes to the next row, or the one before at the end', async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    const list = page.getByTestId('pl-list');
+    const removeVia = async (n: number) => {
+      await list.getByTestId('track-more').nth(n).focus();
+      await page.keyboard.press('Enter');
+      // The menu has taken focus (its first item), as it does a frame after it opens.
+      await expect(page.getByTestId('menu-add-queue')).toBeFocused();
+      await page.getByTestId('menu-remove-playlist').focus();
+      await page.keyboard.press('Enter');
+    };
+    await removeVia(1);
+    await expect(titles(page)).toHaveText(['Song 1', 'Song 3']);
+    await expect(list.getByTestId('track-play').nth(1)).toBeFocused();
+    await expect(list.getByTestId('track-play').nth(1)).toHaveAccessibleName(/Song 3/);
+    await removeVia(1);
+    await expect(titles(page)).toHaveText(['Song 1']);
+    await expect(list.getByTestId('track-play').first()).toBeFocused();
+  });
+
   test("holding a playlist in Library, a row or a tile, opens its ⋯ menu; a tap still opens it, and Edit tracks opens it to edit", async ({ page }) => {
     await page.getByTestId('tab-library').click();
     const night = page.getByTestId('lib-playlist').filter({ hasText: 'Night drive' });
