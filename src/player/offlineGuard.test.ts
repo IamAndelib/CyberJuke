@@ -207,6 +207,10 @@ describe('offlineGuard', () => {
     // Saved, it plays (the saved songs of what was added, from the first).
     await p.addToQueue([b, a]);
     expect(inner.playList).toHaveBeenCalledWith([b], 0, undefined, undefined);
+    // A list whose first song isn't saved: its saved ones still play.
+    await p.addToQueue([a, b]);
+    expect(inner.playList).toHaveBeenLastCalledWith([b], 0, undefined, undefined);
+    expect(refused).toHaveBeenCalledTimes(1);
     expect(inner.addToQueue).not.toHaveBeenCalled();
     await p.restore(3);
     expect(inner.restore).toHaveBeenCalledWith(3);
