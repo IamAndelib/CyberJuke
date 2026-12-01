@@ -627,6 +627,25 @@ test('closed, the player coming back (another song) takes the "Player closed" me
   expect((await queueNow(page)).current).not.toBeNull();
 });
 
+test("paused, Now Playing's ⋯ offers Close player (no swipe needed, TalkBack too); playing, it doesn't", async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await page.getByTestId('np-more').click();
+  await expect(page.getByTestId('track-menu')).toBeVisible();
+  await expect(page.getByTestId('menu-close-player')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('np-toggle').click();
+  await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Play');
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-close-player').click();
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+  await expect(page.getByTestId('toast')).toContainText('Player closed');
+  await page.getByTestId('toast-action').click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+});
+
 test('Next is off at the end of the queue in both players; repeat is a toggle; 48px targets; 12px text', async ({ page }) => {
   await start(page);
   // The last row: whatever comes after it, both Next buttons agree.

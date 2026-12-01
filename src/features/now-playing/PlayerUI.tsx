@@ -1021,6 +1021,20 @@ export function TrackMenu() {
                 <Icon name="external" size={20} /> <span class="sheet-text">Open post{t.by ? ` by @${t.by}` : ''}</span>
               </button>
             )}
+            {/* Paused, the playing song's ⋯ closes the player too: the mini player's swipe, for TalkBack and keyboards. */}
+            {held?.playing && !playWanted.value && (
+              <button
+                class="sheet-item"
+                onClick={() => {
+                  close();
+                  nowPlayingOpen.value = false;
+                  closePlayer();
+                }}
+                data-testid="menu-close-player"
+              >
+                <Icon name="close" size={20} /> Close player
+              </button>
+            )}
             <SheetCancel onClose={close} />
           </>
         )}
