@@ -295,7 +295,7 @@ export function UpNext() {
             {/* Reorder within each run, if it has another row. Shuffled, the list's order is random, so only the queued songs, never shuffled (QB3), keep the handle. */}
             {items.length > 1 && (!shuffle || kind === 'queued') ? (
               <button
-                class="icon-btn upnext-grip"
+                class="icon-btn grip"
                 aria-label={`Move ${it.track.title}`}
                 aria-haspopup="dialog"
                 onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => dropAt(it, items[to], kind), haptic))}

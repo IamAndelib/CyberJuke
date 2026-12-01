@@ -26,9 +26,9 @@ import {
 } from '../../player';
 import { block } from '../../stores/block';
 import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
-import { playlistHas, playlistShown } from '../../stores/playlists';
+import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
+import { artistChoice, lyricsOpen, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -461,7 +461,7 @@ function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
       if (!nowPlayingOpen.value || e.touches.length !== 1) return;
       const target = e.target as HTMLElement;
       const onHandle = !!target.closest('.np-grab');
-      if (!onHandle && target.closest('.seek, input, .lyr-scroll, .upnext-grip')) return;
+      if (!onHandle && target.closest('.seek, input, .lyr-scroll, .grip')) return;
       if (!onHandle && (scroller()?.scrollTop ?? 0) > 0) return;
       const p = e.touches[0];
       start = { x: p.clientX, y: p.clientY };
@@ -937,6 +937,12 @@ export function TrackMenu() {
   };
   // Opened on one of your playlists' pages (a row held, or its ⋯): Remove from it, with Undo, as Edit tracks' ✕.
   const pl = menuPlaylist.value && t && playlistHas(menuPlaylist.value, t.id) ? playlistShown(menuPlaylist.value) : null;
+  // While its tracks are edited (the handle's tap opens this menu: TalkBack), Move up and Move down move it there.
+  const at = pl && playlistEditing.value === pl.id ? pl.tracks.findIndex((x) => x.id === t?.id) : -1;
+  const moveBy = (by: -1 | 1) => {
+    if (pl && t) moveInPlaylist(pl.id, t.id, by);
+    close();
+  };
   return (
     <div class={'sheet-wrap' + (open ? ' open' : '')} aria-hidden={!open} inert={!open}>
       <div class="scrim" onClick={close} />
@@ -968,13 +974,13 @@ export function TrackMenu() {
                 <Icon name="close" size={20} /> {sec.queued.includes(removable) ? 'Remove from queue' : 'Remove from Up next'}
               </button>
             )}
-            {up && (
-              <button class="sheet-item" onClick={() => move(up)} data-testid="menu-move-up">
+            {(up || at > 0) && (
+              <button class="sheet-item" onClick={() => (up ? move(up) : moveBy(-1))} data-testid="menu-move-up">
                 <Icon name="up" size={20} /> Move up
               </button>
             )}
-            {down && (
-              <button class="sheet-item" onClick={() => move(down)} data-testid="menu-move-down">
+            {(down || (pl && at >= 0 && at < pl.tracks.length - 1)) && (
+              <button class="sheet-item" onClick={() => (down ? move(down) : moveBy(1))} data-testid="menu-move-down">
                 <Icon name="down" size={20} /> Move down
               </button>
             )}

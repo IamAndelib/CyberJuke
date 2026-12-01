@@ -99,6 +99,17 @@ describe('songs in a playlist', () => {
     expect(shownTitles(id)).toEqual(['c', 'a', 'b']);
   });
 
+  it('moves several places (a drag): the songs between shift one place, a hidden one too', () => {
+    const id = idOf(pl.createPlaylist('P', [tr('a'), tr('n', { nsfw: true }), tr('b'), tr('c'), tr('d')]));
+    pl.moveInPlaylist(id, 'a', 2);
+    expect(shownTitles(id)).toEqual(['b', 'c', 'a', 'd']);
+    pl.moveInPlaylist(id, 'd', -3);
+    expect(shownTitles(id)).toEqual(['d', 'b', 'c', 'a']);
+    pl.moveInPlaylist(id, 'c', 5);
+    expect(shownTitles(id)).toEqual(['d', 'b', 'c', 'a']);
+    expect(pl.playlists.value.find((p) => p.id === id)?.tracks.map((t) => t.id)).toEqual(['n', 'd', 'b', 'c', 'a']);
+  });
+
   it('a removed song comes back where it was with Undo', () => {
     const id = idOf(pl.createPlaylist('Night drive', [tr('a'), tr('b'), tr('c')]));
     removeFromPlaylistWithUndo(id, 'b');

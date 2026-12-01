@@ -1,6 +1,6 @@
 /**
- * Up next's drag handle (⋮⋮): held still a moment, the row is picked up; then it follows the finger
- * within its run (the rows under one heading), the rows it passes step aside, and letting go moves it
+ * A row's drag handle (⋮⋮: Up next's, a playlist's Edit tracks'): held still a moment, the row is picked up; then it
+ * follows the finger within its run (the rows under one heading), the rows it passes step aside, and letting go moves it
  * there. Pointer events, with `touch-action: pan-y` on the handle: until the pick-up a swipe from it
  * scrolls the list as anywhere else (the browser's scroll cancels the pointer, and with it the hold).
  * Once picked up, the handle captures the pointer and its non-passive touchmove listener (holdStill)
@@ -24,7 +24,7 @@ const HOLD_SLOP_PX = 8;
 /** Within this of the scroller's visible top or bottom, the list scrolls, faster nearer the edge. */
 const EDGE_PX = 56;
 const MAX_SPEED_PX = 14;
-/** The moved rows are new elements once Up next shows the move; if it never does (refused), they settle back. */
+/** Rows keyed by their place (Up next) are new elements once the list shows the move; if it never does (refused), they settle back. */
 const SETTLE_MS = 1000;
 
 /**
@@ -70,7 +70,8 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind:
   if (!li) return none;
   const run = runOf(li);
   const from = run.indexOf(li);
-  const scroller = li.closest<HTMLElement>('.np-scroll');
+  // Now Playing's sheet, or a page.
+  const scroller = li.closest<HTMLElement>('.np-scroll, .screen');
   const boxes = run.map((r) => r.getBoundingClientRect());
   const mids = boxes.map((b) => b.top + b.height / 2);
   const step = boxes[from].height;
@@ -179,9 +180,12 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind:
     setTimeout(() => handle.removeEventListener('click', swallow, { capture: true }));
     // Moved only when lifted somewhere else with its row still in Up next.
     if (dragged && far && ev.type === 'pointerup' && to !== from && li.isConnected) {
+      const place = () => [...li.parentElement!.children].indexOf(li);
+      const was = place();
       cue('drop');
       drop(to);
-      setTimeout(settle, SETTLE_MS);
+      // Rows keyed by their song (a playlist) move in place before the next frame: they settle then, not shifted twice.
+      requestAnimationFrame(() => (li.isConnected && place() !== was ? settle() : setTimeout(settle, SETTLE_MS)));
     } else settle();
   };
   const hold = mouse ? undefined : setTimeout(pickUp, HOLD_MS);

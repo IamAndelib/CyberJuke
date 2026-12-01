@@ -182,7 +182,19 @@
   padding-right: 4px;
   position: relative;
 }
-/* A row just moved (Up next's handle, a playlist's ↑ ↓), or put back by Undo (stores/glow): a faint glow, fading out. */
+/* A row's drag handle (Up next's, a playlist's Edit tracks'): a swipe from it scrolls the list; held, the drag blocks the
+   scroll (ui/rowDrag). Never Now Playing's swipe to close. */
+.grip {
+  touch-action: pan-y;
+  cursor: grab;
+}
+/* The row being dragged sits over the others, on the background, outlined. */
+.row.dragging {
+  z-index: 1;
+  background: var(--color-bg);
+  outline: var(--border-w) solid var(--color-accent);
+}
+/* A row just moved in Up next, or put back by Undo (stores/glow): a faint glow, fading out. */
 .row.moved::after {
   content: '';
   position: absolute;

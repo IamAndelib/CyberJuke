@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, hold, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, dragHandle, hold, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -116,17 +116,39 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('screen-liked')).toBeVisible();
   });
 
-  test('Edit songs moves them with ↑ ↓ and takes one out with ✕ (Undo puts it back); Done ends it, and it is kept', async ({ page }) => {
+  test("Edit tracks moves them with Up next's handle (a drag, ↑ ↓ on it, or its menu's Move up and Move down) and takes one out with ✕ (Undo puts it back); Done ends it, and it is kept", async ({ page }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
     await expect(page.getByTestId('pl-edit')).toHaveText('Edit tracks');
     await page.getByTestId('pl-edit').click();
     const rows = page.getByTestId('pl-edit-row');
-    await expect(rows.first().getByTestId('pl-up')).toBeDisabled();
-    await expect(rows.last().getByTestId('pl-down')).toBeDisabled();
-    await rows.nth(2).getByTestId('pl-up').click();
-    await expect(titles(page)).toHaveText(['Song 1', 'Song 3', 'Song 2']);
-    await rows.first().getByTestId('pl-down').click();
+    // No ↑ ↓ buttons: each row has ✕ and then the handle, at its edge.
+    await expect(rows.first().locator('button')).toHaveCount(2);
+    await expect(rows.first().getByTestId('pl-drag')).toHaveAccessibleName('Move Song 1');
+    const h = (await rows.first().boundingBox())!.height;
+    // Held, then dragged down past the next row's middle: it lands there, with a touch cue as it lifts and lands.
+    await dragHandle(rows.first(), 1.6 * h);
+    await expect(titles(page)).toHaveText(['Song 2', 'Song 1', 'Song 3']);
+    expect(await page.evaluate(() => (window as unknown as { __cyberjukeHaptics: string[] }).__cyberjukeHaptics)).toEqual(['pickUp', 'drop']);
+    // The rows sit at their places at once, not left shifted by the drag.
+    expect(await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).style.transform))).toEqual(['', '', '']);
+    // A quick swipe from the handle scrolls, and moves nothing.
+    await dragHandle(rows.nth(2), -2 * h, false);
+    await expect(titles(page)).toHaveText(['Song 2', 'Song 1', 'Song 3']);
+    // From a keyboard, ↑ ↓ on the handle; focus stays on it.
+    await rows.nth(2).getByTestId('pl-drag').focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(titles(page)).toHaveText(['Song 2', 'Song 3', 'Song 1']);
+    await expect(rows.nth(1).getByTestId('pl-drag')).toBeFocused();
+    // A tap on the handle opens the track's menu (TalkBack): Move up and Move down, only where it can go.
+    await rows.first().getByTestId('pl-drag').click();
+    const menu = page.getByTestId('track-menu');
+    await expect(menu.getByTestId('menu-move-up')).toHaveCount(0);
+    await menu.getByTestId('menu-move-down').click();
+    await expect(titles(page)).toHaveText(['Song 3', 'Song 2', 'Song 1']);
+    await rows.last().getByTestId('pl-drag').click();
+    await expect(menu.getByTestId('menu-move-down')).toHaveCount(0);
+    await menu.getByTestId('menu-move-up').click();
     await expect(titles(page)).toHaveText(['Song 3', 'Song 1', 'Song 2']);
     await rows.nth(1).getByTestId('pl-remove').click();
     await expect(titles(page)).toHaveText(['Song 3', 'Song 2']);
@@ -256,9 +278,10 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-more').click();
     await page.getByTestId('pl-edit').click();
     await expect(page.getByTestId('pl-edit-row')).toHaveCount(3);
-    // Focus on a song's ↓ (its row goes when editing ends).
-    await page.getByTestId('pl-edit-row').first().getByTestId('pl-down').click();
-    await expect(page.getByTestId('pl-edit-row').nth(1).getByTestId('pl-down')).toBeFocused();
+    // Focus on a song's handle, moved down with ↓ (its row goes when editing ends).
+    await page.getByTestId('pl-edit-row').first().getByTestId('pl-drag').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('pl-edit-row').nth(1).getByTestId('pl-drag')).toBeFocused();
     await androidBack(page);
     await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
     // Focus (TalkBack, a keyboard) lands on the playlist's ⋯, where editing began.

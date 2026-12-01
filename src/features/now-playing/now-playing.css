@@ -679,18 +679,6 @@ button.lyr-line {
   min-width: 44px;
   min-height: 48px;
 }
-/* A swipe from the handle scrolls the list; held, the drag blocks the scroll (rowDrag). Never the swipe to close. */
-.upnext-grip {
-  touch-action: pan-y;
-  cursor: grab;
-}
-/* The row being dragged sits over the others, on the sheet's background, outlined. */
-.upnext .row.dragging {
-  position: relative;
-  z-index: 1;
-  background: var(--color-bg);
-  outline: var(--border-w) solid var(--color-accent);
-}
 
 /* Autoplay, under "Autoplay": the artwork a little dimmed. Not the text,
    which keeps its theme's contrast (themes.test.ts). */

@@ -352,17 +352,17 @@ export async function nudge(row: Locator, key: 'ArrowUp' | 'ArrowDown'): Promise
   await row.page().keyboard.press(key);
 }
 
-/** A hold on Up next's handle long enough to pick its row up (rowDrag's HOLD_MS, and a margin). */
+/** A hold on a row's handle long enough to pick its row up (rowDrag's HOLD_MS, and a margin). */
 export const HELD_MS = HOLD_MS + 100;
 
 /**
- * Drags an Up next row's handle `dy` px with a finger, from the middle of the view, where the list
+ * Drags a row's handle (Up next's, a playlist's Edit tracks') `dy` px with a finger, from the middle of the view, where the list
  * doesn't scroll along: `held` still until the row is picked up, else moved at once; moved in steps and lifted.
  */
 export async function dragHandle(row: Locator, dy: number, held = true): Promise<void> {
   const page = row.page();
   await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const b = (await row.getByTestId('upnext-drag').boundingBox())!;
+  const b = (await row.locator('[data-role="grip"]').boundingBox())!;
   const x = b.x + b.width / 2;
   const y0 = b.y + b.height / 2;
   const cdp = await page.context().newCDPSession(page);

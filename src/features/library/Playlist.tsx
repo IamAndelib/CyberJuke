@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import { deletePlaylist, moveInPlaylist, playlistShown, renamePlaylist, restorePlaylist } from '../../stores/playlists';
 import { glow } from '../../stores/glow';
@@ -12,17 +12,28 @@ import { Screen } from '../../ui/components/Screen';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { ListActions } from '../../ui/components/ListMenu';
 import { Icon } from '../../ui/icons';
-import { askConfirm, askName, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, openMenu, playlistEditing as editing, playlistMenuFor, popPage, useSearchContext } from '../../ui/nav';
+import { dragRow, holdStill } from '../../ui/rowDrag';
+import { haptic } from '../../ui/haptics';
 import { list } from '../../ui/playAll';
 import { BrowseJukebox } from './Library';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { plural } from '../../core/text';
 
-/** A song's row while editing: its art and names, then ↑ ↓ ✕ (Up next's buttons). */
-function EditRow({ id, name, track, first, last }: { id: string; name: string; track: Track; first: boolean; last: boolean }) {
+/**
+ * A song's row while editing: its art and names, then ✕ and the handle (⋮⋮, Up next's): held, then dragged, it moves
+ * the song (ui/rowDrag); focused, ↑ ↓ move it; a tap opens the song's menu, with Move up and Move down (TalkBack).
+ */
+function EditRow({ id, name, track, at, cancelDrag }: { id: string; name: string; track: Track; at: number; cancelDrag: { current: () => void } }) {
   const g = glow.value;
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    // The arrow keys move the song, never the page.
+    e.preventDefault();
+    moveInPlaylist(id, track.id, e.key === 'ArrowUp' ? -1 : 1);
+  };
   return (
-    <li class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.id === track.id ? ' moved' : '')} data-testid="pl-edit-row" data-track-id={track.id}>
+    <li class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.id === track.id ? ' moved' : '')} data-testid="pl-edit-row" data-track-id={track.id} data-section="playlist">
       <div class="row-main">
         <div class="row-art">
           <Art track={track} size="sm" />
@@ -35,14 +46,21 @@ function EditRow({ id, name, track, first, last }: { id: string; name: string; t
         </div>
       </div>
       <div class="pl-edit-actions">
-        <button class="icon-btn" disabled={first} onClick={() => moveInPlaylist(id, track.id, -1)} aria-label={`Move ${track.title} up`} data-testid="pl-up">
-          <Icon name="up" size={20} />
-        </button>
-        <button class="icon-btn" disabled={last} onClick={() => moveInPlaylist(id, track.id, 1)} aria-label={`Move ${track.title} down`} data-testid="pl-down">
-          <Icon name="down" size={20} />
-        </button>
         <button class="icon-btn" onClick={() => removeFromPlaylistWithUndo(id, track.id)} aria-label={`Remove ${track.title} from ${name}`} data-testid="pl-remove">
           <Icon name="close" size={20} />
+        </button>
+        <button
+          class="icon-btn grip"
+          aria-label={`Move ${track.title}`}
+          aria-haspopup="dialog"
+          onPointerDown={(e) => (cancelDrag.current = dragRow(e, (to) => moveInPlaylist(id, track.id, to - at), haptic))}
+          onTouchMove={holdStill}
+          onKeyDown={onKey}
+          onClick={() => openMenu(track, null, id)}
+          data-role="grip"
+          data-testid="pl-drag"
+        >
+          <Icon name="grip" size={20} />
         </button>
       </div>
     </li>
@@ -58,6 +76,10 @@ export function PlaylistPage({ id }: { id: string }) {
   useEffect(() => () => void (editing.value === id && (editing.value = null)), [id]);
   // Editing over ([Done], Android back): focus (TalkBack, a keyboard) goes to ⋯, where it began, not lost with the rows.
   const more = useRef<HTMLButtonElement>(null);
+  // A drag under way ends where it started once the songs change under it (an Undo, a sign-out).
+  const cancelDrag = useRef<() => void>(() => {});
+  const shownTracks = p?.tracks;
+  useLayoutEffect(() => cancelDrag.current(), [shownTracks]);
   const wasEditing = useRef(isEditing);
   useEffect(() => {
     if (wasEditing.current && !isEditing) more.current?.focus({ preventScroll: true });
@@ -115,7 +137,7 @@ export function PlaylistPage({ id }: { id: string }) {
       ) : isEditing ? (
         <ul class="list" data-testid="pl-edit-list">
           {tracks.map((t, i) => (
-            <EditRow key={t.id} id={id} name={p.name} track={t} first={i === 0} last={i === tracks.length - 1} />
+            <EditRow key={t.id} id={id} name={p.name} track={t} at={i} cancelDrag={cancelDrag} />
           ))}
         </ul>
       ) : (
