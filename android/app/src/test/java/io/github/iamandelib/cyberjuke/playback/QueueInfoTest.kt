@@ -81,13 +81,18 @@ class QueueInfoTest {
         var told = 0
         val l = Runnable { told++ }
         QueueInfo.addFilling(l)
-        QueueInfo.filling = true
-        QueueInfo.filling = true
-        QueueInfo.filling = false
-        assertEquals(2, told)
-        QueueInfo.removeFilling(l)
-        QueueInfo.filling = true
-        assertEquals(2, told)
-        QueueInfo.filling = false
+        try {
+            QueueInfo.filling = true
+            QueueInfo.filling = true
+            QueueInfo.filling = false
+            assertEquals(2, told)
+            QueueInfo.removeFilling(l)
+            QueueInfo.filling = true
+            assertEquals(2, told)
+        } finally {
+            // A failure leaks neither the listener nor the flag into the other tests.
+            QueueInfo.removeFilling(l)
+            QueueInfo.filling = false
+        }
     }
 }
