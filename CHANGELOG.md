@@ -2,15 +2,6 @@
 
 ## [Unreleased]
 
-### Changed
-- Home's **Most saved** is now **Top picks**, and what plays from it says "Playing from Home · Top picks".
-- In **Settings → Storage**, the recent tracks cache is now the **Audio cache**, and **Download using mobile data** is now **Save liked tracks on mobile data**.
-- Now Playing goes by one name: the mini player opens Now Playing, ˅ closes it, and Up next's arrow takes you back to the top of Now Playing (TalkBack says so too). **Close player** in ⋯ still stops the music.
-- "Playing from …" names every source the same way: "Home · Latest", "Home · Top picks", "Jukebox search", "Global search", "Shuffle the Jukebox".
-- Up next's headings read "Next from <list>" and "Similar tracks", without a colon, and an empty Up next says "Nothing up next."
-- Search's Global mode says **Search Global** ("Search Global for “…” →").
-- The words are more consistent throughout: "this phone", "Recently played", "Favourites", counts with their unit (a day in Recently played says "2 tracks"), versions with a "v" ("CyberJuke v1.6.0 is available."), titles in curly quotes in messages, a station's info sheet that ends with **[Close]**, and a list that couldn't load says what didn't instead of the server's own message.
-
 ## [1.5.0] - 2026-11-30
 
 ### Added
@@ -18,10 +9,10 @@
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its tracks.
 - A track waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
-- Now Playing's header (✕, "Now playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the track's title has scrolled under it, the header names the track ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
+- Now Playing's header (˅, "Now Playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the track's title has scrolled under it, the header names the track ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.
 - An empty playlist offers **[Browse the Jukebox]**, as an empty Liked does, so there's always a next step.
 - An album's page and a playlist's page have ⋯ by the title with **Add to queue**, which puts all its tracks under Queued by you, in order ("Added 12 tracks to queue"), and **Add to playlist**, which adds them all to another playlist or a new one, with **Undo**. On a playlist these come before Edit tracks, Rename and Delete playlist. A Global album or playlist that is longer than what has loaded loads the rest first. Offline, Add to queue adds the saved tracks only. Like a track's **Add to queue**, it has no Undo: remove a track from Up next to take it out.
-- **Liked** says how many of its tracks play offline, under its count, and what happens to the rest as things stand: "38 of 40 tracks saved to play offline · saving the rest now", "…· the rest save on Wi-Fi" (on mobile data with **Download using mobile data** off), "…· the rest save when you're online" (offline), or "All 40 tracks saved to play offline". With more than 2,000 liked tracks it says that only the 2,000 newest save. The tracks not saved yet are faded there, also online, so you can see what won't play without a connection; they still play when you tap them.
+- **Liked** says how many of its tracks play offline, under its count, and what happens to the rest as things stand: "38 of 40 tracks saved to play offline · saving the rest now", "…· the rest save on Wi-Fi" (on mobile data with **Save liked tracks on mobile data** off), "…· the rest save when you're online" (offline), or "All 40 tracks saved to play offline". With more than 2,000 liked tracks it says that only the 2,000 newest save. The tracks not saved yet are faded there, also online, so you can see what won't play without a connection; they still play when you tap them.
 - While paused, swipe the mini player sideways to close the player: the music stops for good, the notification goes, and the app no longer reopens on that track. **Undo** on the message ("Player closed") brings it back as it was. Paused, Now Playing's ⋯ has **Close player** too, also for TalkBack. While a track plays, a sideways swipe does nothing, and swiping up still opens Now Playing.
 - Holding a track, picking one up in Up next and scrubbing A–Z give a light touch cue, following your phone's Touch feedback setting.
 
@@ -46,21 +37,21 @@
 - Library's subtitle reads "Your music": it holds your playlists and Jukebox tracks, not only what's on the phone.
 - Liked and Recently played show how many tracks they hold under their title ("24 tracks") instead of "Library".
 - A track's row says who shared it as "posted by @name", as Now Playing does, so it doesn't read as the artist. On a narrow phone the genre tag is shortened first, so the name shows whole.
-- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit tracks**, a pencil for **Rename** and a bin for **Delete playlist**.
+- A playlist's ⋯ menu has clearer icons: up and down arrows for **Edit tracks**, a pencil for **Rename playlist** and a bin for **Delete playlist**.
 - A page title too long for the top bar on a narrow phone, such as Recently played beside [Clear], is set a little smaller, so more of it shows (often all).
 - **Settings → About → Credits** names Metrolist, whose queue the player follows.
 - A track you find with **Here** in Search, inside an album, a playlist or Liked, plays that list from the track, as a tap on the page does, instead of starting a radio. Found from Library, it plays the first of your lists that holds it (Liked, then a playlist, then Local); found from Radio, its station, starting with that track.
-- Back from Settings takes you to where you opened it, such as Library → Local after **[Folders]**, instead of always to Home, with TalkBack back on the button that opened it.
+- Back from Settings takes you to where you opened it, such as Library → Local after **[Local music settings]**, instead of always to Home, with TalkBack back on the button that opened it.
 - **Local** is always in Library, so you can find your phone's music before turning it on in Settings: its **Add folder** turns it on.
 - Search in Library finds the tracks in your playlists and your local tracks too, not only Liked and Recently played.
-- While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched globally: **Search globally for …** shows under "Indexing the Jukebox…" or the error.
+- While Search is still indexing the Jukebox, or when the Jukebox couldn't load, what you type can already be searched in Global: **Search Global for …** shows under "Indexing the Jukebox…" or the error.
 - Android Back while you edit a playlist's tracks ends the editing first, as **[Done]** does; the next Back leaves the playlist. Either way TalkBack lands on the playlist's ⋯ button.
-- Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local track's opens **Library → Local**, and a station track's opens the **Radio** tab at its station. A Global track's "From Global search" is a plain line instead of a box that did nothing when tapped.
+- Now Playing's "On this phone" and "On Signal Radio" boxes now go where they say, as "Posted by" does: a local track's opens **Library → Local**, and a station track's opens the **Radio** tab at its station. A Global track's "From Global" is a plain line instead of a box that did nothing when tapped.
 - The app uses one word for each thing: "tracks" everywhere instead of "songs" (counts, messages, menus, Settings), "Liked" instead of "Liked songs" ("Added to Liked"), and **[Show all]** instead of **[See all]** on an artist page.
 - Now Playing's list below the player is called **Up next** ("Up next · Shuffled · Repeat all", with how many tracks are next: "25 tracks"), and its button is **[Save as playlist]**. "Queue" now always means the tracks you queued: removing one of those says **Remove from queue** ("Removed from queue"), while removing any other track in Up next, a list's, a station's or a suggestion, says **Remove from Up next** ("Removed from Up next"). ✕ says which to TalkBack too. **Undo** works for both.
 - Up next's rows have a handle (⋮⋮, six dots) at their edge, after ✕, instead of ↑ ↓: hold it a moment until the track lifts, then drag it within its heading, and the title gets more room. A quick swipe that starts on the handle scrolls Up next, as anywhere else, and moves nothing. With a mouse, just drag it. A tap on the handle, quick or slow, opens the track's menu, which now has **Move up** and **Move down** (for TalkBack too); from a keyboard, ↑ ↓ on the handle move it.
 - Now Playing's ⋯ for the track playing no longer offers **Add to queue**: it is playing already.
-- In Up next, the tracks after one you tapped on Home or in Search are headed **Next: similar tracks**, which is what they are, instead of "Next from: Home · Latest". A list's still say "Next from: <list>", and a station's or Home's Shuffle's theirs.
+- In Up next, the tracks after one you tapped on Home or in Search are headed **Similar tracks**, which is what they are, instead of "Next from Home · Latest". A list's still say "Next from <list>", and a station's or Shuffle the Jukebox's theirs.
 - When Up next says "Autoplay is off.", a **[Turn on]** beside it turns Settings → Autoplay back on, and suggestions or similar tracks load as usual. The line ends there, without the tip about Add to queue.
 - Up next's heading says **Repeat one** ("Up next · Repeat one") instead of "Repeat track", as the Repeat button and the notification do.
 - With Shuffle on, the tracks under Queued by you keep their handle in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled tracks show only ✕.
@@ -70,6 +61,13 @@
 - Signed out, **Settings → Account** shows one button, **Sign in to Cyberspace (optional)**, instead of the whole form; it opens the email and password fields in place.
 - A message with a button, such as **Undo** or **Settings**, stays while you scroll or tap elsewhere, and a little longer (6 seconds), so you can look for what changed and still undo it. It goes when its time is up, when another message comes, or when you use its button. Messages without a button still go as soon as you touch the screen.
 - When your Cyberspace login expires, **Settings → Account** says so ("Your Cyberspace login expired. Sign in again to see members-only tracks.") until you sign in again or tap **[Dismiss]**, also after the app restarts, so it isn't missed with the message.
+- Home's **Most saved** is now **Top picks**, and what plays from it says "Playing from Home · Top picks".
+- In **Settings → Storage**, the Recent songs cache is now the **Audio cache**, and the setting that saves liked tracks on any network is **Save liked tracks on mobile data**.
+- Now Playing goes by one name: the mini player opens Now Playing, ˅ closes it, and Up next's arrow takes you back to the top of Now Playing (TalkBack says so too). **Close player** in ⋯ still stops the music.
+- "Playing from …" names every source the same way: "Home · Latest", "Home · Top picks", "Jukebox search", "Global search", "Shuffle the Jukebox".
+- Up next's headings read "Next from <list>", without a colon, and an empty Up next says "Nothing up next."
+- Search's Global mode says **Search Global** ("Search Global for “…” →").
+- The words are more consistent throughout: "this phone", "Recently played", "Favourites", counts with their unit (a day in Recently played says "2 tracks"), versions with a "v" ("CyberJuke v1.6.0 is available."), titles in curly quotes in messages, a station's info sheet that ends with **[Close]**, and a list that couldn't load says what didn't instead of the server's own message.
 
 ### Fixed
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
