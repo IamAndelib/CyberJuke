@@ -305,7 +305,15 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         private fun timelineChanged(vararg then: (Listener) -> Unit) {
             shipped.clear()
             shipped.addAll(kinds)
-            emit(timeline, *then)
+            // The MediaSession's listener (MediaSessionImpl.onTimelineChanged) pairs this timeline with the player's
+            // current index when the event is delivered, which for a change made inside another callback is after the
+            // later changes too; PlayerInfo.Builder.build then requires the index within the timeline, else the app
+            // crashes (IllegalStateException).
+            val windows = ids.size
+            val session: (Listener) -> Unit = {
+                check(windows == 0 || current < windows) { "the session gets index $current with a timeline of $windows items" }
+            }
+            emit(session, timeline, *then)
         }
         private val transition: (Listener) -> Unit = { it.onTransition() }
 
