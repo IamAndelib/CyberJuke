@@ -3,7 +3,7 @@ import { musicCalls, openNowPlaying, openSearch, openSettings, scrollTo, start, 
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
-const BOT_TEXT = "Global search isn't available on this network right now, try again later";
+const BOT_TEXT = "Global search isn't available on this network right now. Try again later.";
 
 test('search opens straight to the latest tracks, in chunks, with no hint text', async ({ page }) => {
   await start(page);
@@ -112,7 +112,7 @@ test('Search opens on Jukebox; Global shows every filter; the bridge appears for
   await page.getByTestId('search-input').fill('qzxv nebulon');
   await expect(page.getByTestId('search-empty')).toBeVisible();
   const bridge = page.getByTestId('search-bridge');
-  await expect(bridge).toHaveText('Search globally for “qzxv nebulon” →');
+  await expect(bridge).toHaveText('Search Global for “qzxv nebulon” →');
   await bridge.click();
   await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('filter-songs')).toHaveAttribute('aria-checked', 'true');
@@ -237,25 +237,25 @@ test.describe('Global behind a bot check', () => {
 test.describe('while the Jukebox is still indexing', () => {
   test.use({ backendOptions: { delay: 6000 } });
 
-  test('a typed query offers Search globally under "Indexing the Jukebox…"', async ({ page }) => {
+  test('a typed query offers Search Global under "Indexing the Jukebox…"', async ({ page }) => {
     await page.goto('/');
     await openSearch(page);
     await page.getByTestId('search-input').fill('neon');
     await expect(page.getByTestId('search-indexing')).toBeVisible();
-    await expect(page.getByTestId('search-bridge')).toHaveText('Search globally for “neon” →');
+    await expect(page.getByTestId('search-bridge')).toHaveText('Search Global for “neon” →');
     await page.getByTestId('search-bridge').click();
     await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('global-results')).toBeVisible();
   });
 });
 
-test('when the Jukebox couldn\'t load, a typed query still offers Search globally under the error', async ({ page, backend }) => {
+test('when the Jukebox couldn\'t load, a typed query still offers Search Global under the error', async ({ page, backend }) => {
   backend.offline = true;
   await page.goto('/');
   await openSearch(page);
   await page.getByTestId('search-input').fill('neon');
   await expect(page.getByTestId('search').getByTestId('retry')).toBeVisible();
-  await expect(page.getByTestId('search-bridge')).toHaveText('Search globally for “neon” →');
+  await expect(page.getByTestId('search-bridge')).toHaveText('Search Global for “neon” →');
   await page.getByTestId('search-bridge').click();
   await expect(page.getByTestId('global-results')).toBeVisible();
 });

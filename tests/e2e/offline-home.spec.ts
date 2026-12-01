@@ -84,5 +84,5 @@ test('offline, Search finds the saved Jukebox, with no way to Global', async ({ 
   const search = page.getByTestId('search');
   await expect(search.getByTestId('track-row').first()).toBeVisible();
   await expect(search.getByTestId('offline')).toHaveCount(0);
-  await expect(search.getByText('Search globally')).toHaveCount(0);
+  await expect(search.getByText('Search Global')).toHaveCount(0);
 });

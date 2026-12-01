@@ -236,7 +236,7 @@ for (const { name, open, target } of [
     target: (p: Page) => p.getByTestId('search-clear'),
   },
   {
-    name: '"Search globally" under no results',
+    name: '"Search Global" under no results',
     open: async (p: Page) => {
       await start(p);
       await openSearch(p);
