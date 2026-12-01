@@ -77,7 +77,7 @@ test('"YouTube changed something" links to the releases and can be dismissed', a
   await start(page);
   await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
   const banner = page.getByTestId('broken-banner');
-  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is out.');
+  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is available.');
   await page.getByTestId('broken-releases').click();
   expect(await opened(page)).toEqual(['https://github.com/IamAndelib/CyberJuke/releases']);
   await page.getByTestId('broken-dismiss').click();

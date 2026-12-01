@@ -192,7 +192,7 @@ interface JukePlayerPlugin {
   setLikedIds(o: { ytIds: string[]; membersOnly: string[]; covers?: Record<string, string> }): Promise<void>;
   /** The listening cache's size; 128, 256 or 512 (anything else is 256). A smaller one evicts at once. */
   setCacheLimit(o: { mb: number }): Promise<void>;
-  /** Download using mobile data: liked songs are saved on any network, not only Wi-Fi. Off by default; needs no cache. */
+  /** Save liked tracks on mobile data: liked songs are saved on any network, not only Wi-Fi. Off by default; needs no cache. */
   setDownloadOnMobileData(o: { enabled: boolean }): Promise<void>;
   /** Empties the listening cache (recent songs). Saved liked songs stay. Playback goes on. */
   clearCache(): Promise<void>;

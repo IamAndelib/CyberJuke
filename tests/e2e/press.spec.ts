@@ -360,7 +360,7 @@ test('pressed text buttons keep the rounded corners of the rest of the UI', asyn
       el.setAttribute('data-pressed', '');
       return getComputedStyle(el).borderTopLeftRadius;
     });
-  // [show] beside the password, and a text button (See all).
+  // [Show] beside the password, and a text button (See all).
   await page.getByTestId('open-settings').click();
   await page.getByTestId('signin-open').click();
   expect(await pressedRadius(page.getByTestId('signin-reveal'))).toBe(radius);

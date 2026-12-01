@@ -127,7 +127,7 @@ test('"Check for new tracks" interval is a setting that persists', async ({ page
   await openSettings(page);
   const group = page.getByTestId('check-every');
   await expect(page.getByTestId('check-every-15')).toHaveAttribute('aria-checked', 'true');
-  await expect(group.getByRole('radio')).toHaveText(['5 min', '15 min', '30 min', '1 hour', 'Only when I refresh']);
+  await expect(group.getByRole('radio')).toHaveText(['5 min', '15 min', '30 min', '1 hour', 'Only when you refresh']);
   await page.getByTestId('check-every-0').click();
   await expect(page.getByTestId('check-every-0')).toHaveAttribute('aria-checked', 'true');
   await page.reload();
@@ -300,7 +300,7 @@ test('Account is the first card and says "members-only shared tracks"', async ({
   const card = (title: string) => settings.locator('section.card').filter({ has: page.locator('.card-title', { hasText: new RegExp(`^${title}$`) }) });
   await expect(card('Playback').locator('.setting-name')).toHaveText(['Audio quality', 'Autoplay', 'Gapless playback', 'Crossfade']);
   await expect(card('Content').locator('.setting-name')).toHaveText(['Show NSFW tracks', 'Check for new tracks']);
-  await expect(card('Storage').locator('.setting-name')).toHaveText(['Recent tracks cache', 'Download using mobile data']);
+  await expect(card('Storage').locator('.setting-name')).toHaveText(['Audio cache', 'Save liked tracks on mobile data']);
   await expect(card('Network').locator('.setting-name')).toHaveText(['IPv4']);
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
@@ -378,13 +378,13 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
   const card = page.getByTestId('updates');
   // Opt-in: off until turned on, so nothing has asked GitHub.
   await expect(card.getByTestId('updates-auto')).toHaveAttribute('aria-checked', 'false');
-  await expect(card).toContainText('Checks once every 24h.');
+  await expect(card).toContainText('Checks once a day.');
   await expect(card.getByTestId('updates-status')).toHaveText('Not checked yet.');
   await expect(page.getByTestId('settings-update-dot')).toHaveCount(0);
 
   await card.getByTestId('updates-check').click();
-  await expect(card.getByTestId('updates-status')).toHaveText('CyberJuke 99.0.0 is available.');
-  await expect(page.getByTestId('update-banner')).toContainText('CyberJuke 99.0.0 is out');
+  await expect(card.getByTestId('updates-status')).toHaveText('CyberJuke v99.0.0 is available.');
+  await expect(page.getByTestId('update-banner')).toContainText('CyberJuke v99.0.0 is available.');
   await expect(page.getByTestId('update-download')).toBeVisible();
   // The dot is on Home's Settings button.
   await page.getByTestId('settings-back').click();
@@ -403,7 +403,7 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
   await waitForTracks(page);
   await openSettings(page);
   await page.getByTestId('updates').getByTestId('updates-check').click();
-  await expect(page.getByTestId('updates-status')).toHaveText(/^Up to date \(\d+\.\d+\.\d+\)\. Checked \S+ \S+, \d{1,2}:\d{2}( [AP]M)?\.$/);
+  await expect(page.getByTestId('updates-status')).toHaveText(/^Up to date \(v\d+\.\d+\.\d+\)\. Checked \S+ \S+, \d{1,2}:\d{2}( [AP]M)?\.$/);
   await expect(page.getByTestId('update-banner')).toHaveCount(0);
   await expect(page.getByTestId('settings-update-dot')).toHaveCount(0);
 
