@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTO_RETRY_FIRST_WAIT_MS, AUTO_RETRY_MAX_WAIT_MS, Feed, FeedCache, JUKEBOX_FEED_PREFIXES, authScope, fillFeed, isFilling, retryWatchedFeeds, type FeedPage } from './feed';
+import { AUTO_RETRY_FIRST_WAIT_MS, AUTO_RETRY_MAX_WAIT_MS, Feed, FeedCache, JUKEBOX_FEED_PREFIXES, authScope, fillFeed, isFilling, loadAll, retryWatchedFeeds, type FeedPage } from './feed';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -166,6 +166,17 @@ describe('fillFeed (an artist\'s whole song list for Here search)', () => {
     expect(loader).toHaveBeenCalledTimes(4);
     expect(isFilling(feed.snapshot, 35)).toBe(false);
     expect(feed.watched).toBe(false); // unsubscribed when done
+  });
+
+  it('loadAll resolves once the list is whole, or with what loaded when a page fails twice', async () => {
+    expect(await loadAll(new Feed(tens()), 300)).toEqual({ items: Array.from({ length: 100 }, (_, i) => i), complete: true });
+    // A page that fails, and fails again on its retry: what loaded, not complete.
+    const loader = vi.fn(async (c: number | null): Promise<FeedPage<number, number>> => {
+      if ((c ?? 0) >= 20) throw new Error('NETWORK: timeout');
+      return { items: Array.from({ length: 10 }, (_, i) => (c ?? 0) + i), cursor: (c ?? 0) + 10 };
+    });
+    const r = await loadAll(new Feed(loader), 300);
+    expect(r).toEqual({ items: Array.from({ length: 20 }, (_, i) => i), complete: false });
   });
 
   it('loads a short list to the end', async () => {

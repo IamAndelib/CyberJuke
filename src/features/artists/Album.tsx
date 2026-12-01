@@ -9,6 +9,8 @@ import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
 import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS } from '../../ui/components/Music';
 import { useFeed } from '../../ui/usePaged';
+import { loadAll } from '../../stores/feed';
+import { BRIDGE_MAX_ITEMS } from '../../player/native';
 import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
 import { Icon } from '../../ui/icons';
@@ -63,7 +65,14 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
         <button
           class="icon-btn"
           disabled={!tracks.length}
-          onClick={() => (listMenuFor.value = { title: meta.title, tracks, cover: meta.thumbnailUrl })}
+          onClick={() =>
+            (listMenuFor.value = {
+              title: meta.title,
+              tracks,
+              cover: meta.thumbnailUrl,
+              ...(snap.hasMore && { all: () => loadAll(feed, BRIDGE_MAX_ITEMS).then((r) => ({ tracks: r.items, complete: r.complete })) }),
+            })
+          }
           aria-label={`More options for ${meta.title}`}
           aria-haspopup="dialog"
           data-testid="album-more"

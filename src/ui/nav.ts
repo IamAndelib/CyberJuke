@@ -146,6 +146,8 @@ export interface ListMenuRequest {
   title: string;
   tracks: Track[];
   cover?: string;
+  /** With pages still to load: all of them, loaded first (`complete` false when a page failed). */
+  all?: () => Promise<{ tracks: Track[]; complete: boolean }>;
 }
 
 export const listMenuFor = signal<ListMenuRequest | null>(null);

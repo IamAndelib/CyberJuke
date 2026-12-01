@@ -458,3 +458,24 @@ test("an album's ⋯ adds all its tracks to the queue, in order, or to a playlis
   await page.getByTestId('tab-library').click();
   await expect(page.getByTestId('lib-playlist').filter({ hasText: 'Album night' })).toContainText('8 tracks');
 });
+
+test.describe('an album that has more pages than are loaded', () => {
+  test.use({ musicOptions: { albumPages: 3 } });
+  test('⋯ → Add to queue loads the rest first and queues all of it, in order', async ({ page }) => {
+    await start(page);
+    await page.getByTestId('track-play').first().click();
+    await expect(page.getByTestId('mini-player')).toBeVisible();
+    await page.getByTestId('tab-artists').click();
+    await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+    await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+    const album = page.getByTestId('screen-album');
+    // One page shown, two more to come.
+    await expect(album.getByTestId('track-row')).toHaveCount(8);
+    await page.getByTestId('album-more').click();
+    await page.getByTestId('list-add-queue').click();
+    await expect(page.getByTestId('toast')).toHaveText('Added 24 tracks to queue');
+    const queued = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue().queued.map((t) => t.title));
+    await expect.poll(async () => (await queued()).length).toBe(24);
+    expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
+  });
+});

@@ -3,7 +3,8 @@ import type { Track } from '../../data/model';
 import { plural } from '../../core/text';
 import { addToQueue } from '../addToQueue';
 import { Icon } from '../icons';
-import { listMenuFor } from '../nav';
+import { listMenuFor, type ListMenuRequest } from '../nav';
+import { dismissToast, toast } from '../../stores/toast';
 import { useModal, useSheetContent } from '../useModal';
 import { addListToPlaylist } from './AddToPlaylistSheet';
 import { SheetCancel } from './ConfirmSheet';
@@ -13,15 +14,24 @@ import { Cover } from './Music';
  * A whole list's ⋯ items (an album, a playlist): Add to queue, its tracks in order at the bottom of Queued by you,
  * and Add to playlist (`from`, the playlist itself, isn't offered). `close` closes the sheet first.
  */
-export function ListActions({ name, tracks, from, close }: { name: string; tracks: Track[]; from?: string; close: () => void }) {
+export function ListActions({ name, tracks, from, all, close }: { name: string; tracks: Track[]; from?: string; all?: ListMenuRequest['all']; close: () => void }) {
+  // The whole list: with pages still to come (a Global album or playlist), loaded first.
+  const whole = async () => {
+    close();
+    if (!all) return { tracks, complete: true };
+    const loading = toast('Loading all its tracks…', 30_000);
+    const w = await all();
+    dismissToast(loading);
+    return w;
+  };
   return (
     <>
       <button
         class="sheet-item"
         disabled={!tracks.length}
-        onClick={() => {
-          close();
-          addToQueue(tracks, { count: true });
+        onClick={async () => {
+          const w = await whole();
+          addToQueue(w.tracks, { count: true, loaded: !w.complete });
         }}
         data-testid="list-add-queue"
       >
@@ -30,9 +40,9 @@ export function ListActions({ name, tracks, from, close }: { name: string; track
       <button
         class="sheet-item"
         disabled={!tracks.length}
-        onClick={() => {
-          close();
-          addListToPlaylist(name, tracks, from);
+        onClick={async () => {
+          const w = await whole();
+          addListToPlaylist(name, w.tracks, from);
         }}
         data-testid="list-add-playlist"
       >
@@ -62,7 +72,7 @@ export function ListMenu() {
                 <div class="row-artist">{plural(r.tracks.length, 'track')}</div>
               </div>
             </div>
-            <ListActions name={r.title} tracks={r.tracks} close={close} />
+            <ListActions name={r.title} tracks={r.tracks} all={r.all} close={close} />
             <SheetCancel onClose={close} />
           </>
         )}
