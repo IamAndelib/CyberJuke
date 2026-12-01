@@ -18,8 +18,10 @@
 - Pull down on a Global album or playlist page to refresh it, as on an artist page: it asks Global for the album again.
 - Press and hold a track on one of your playlists, or tap its ⋯, and its menu offers **Remove from <playlist>** ("Remove from Night drive"), with **Undo**, without going into Edit tracks.
 - Press and hold an album or playlist anywhere, a cover on an artist page, a Global album or playlist in Search, or one of your playlists in Library (a row or a tile), and its ⋯ menu opens, as on its page: **Add to queue** and **Add to playlist** (a Global one loads its tracks first), and for your own playlists **Edit tracks**, **Rename** and **Delete playlist** too. A tap still opens it.
+- On **Radio**, **All | YM | ZM** at the top shows both bands or just one, and it stays as you left it. Now Playing's "On Signal Radio" still finds its station: if you've hidden its band, Radio switches to it.
 
 ### Changed
+- On **Radio**, a station's tagline shows whole, on up to two lines, instead of ending in "…".
 - Tapping the track that's playing in another list, say in Recently played while it plays from Home, now plays that list from it, as tapping any other track there does, and the track goes on from where it was instead of starting over. In the list it's playing from, and in any list while offline, the tap still opens Now Playing, or resumes it when paused.
 - A tap further down Up next plays that track, and the tracks you queued stay next.
 - **Add to queue** on a track already ahead in Up next, a suggestion too, moves it under Queued by you instead of adding it a second time.

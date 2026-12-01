@@ -1,22 +1,24 @@
-import { computed } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { online } from '../../core/network';
-import { canStartPlayback, currentPlaysOffline, isPlaying, player, playContext } from '../../player';
-import { BAND_NAMES, STATIONS, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
+import { canStartPlayback, currentPlaysOffline, isPlaying, player } from '../../player';
+import { BAND_NAMES, STATIONS, stationById, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
+import { radioBand, type RadioBand } from '../../stores/prefs';
 import { Icon } from '../../ui/icons';
+import { Rail, type RailItem } from '../../ui/components/Rail';
 import { Screen } from '../../ui/components/Screen';
 import { askConfirm, nowPlayingOpen, stationToShow, useSearchContext } from '../../ui/nav';
-import { playAll, radio } from '../../ui/playAll';
+import { playAll, radio, tuneStation } from '../../ui/playAll';
 import { plural } from '../../core/text';
+import { onAir } from './onAir';
 
 const BANDS: readonly Band[] = ['ym', 'zm'];
 
-/** The station playing now (the list was started from it), or null. */
-const onAir = computed<Station | null>(() => {
-  const label = playContext.value?.label;
-  return label ? (STATIONS.find((s) => stationLabel(s) === label) ?? null) : null;
-});
+const BAND_ITEMS: RailItem<RadioBand>[] = [
+  { id: 'all', label: 'All', testid: 'radio-band-all' },
+  { id: 'ym', label: 'YM', testid: 'radio-band-ym' },
+  { id: 'zm', label: 'ZM', testid: 'radio-band-zm' },
+];
 
 /** Every station track, for Here on this tab: built the first time Search asks. */
 let allStationTracks: Track[] | null = null;
@@ -33,9 +35,8 @@ function tuneIn(s: Station): void {
     else void player.play();
     return;
   }
-  // Offline, as its dimmed row says, refused ("No carrier"), even with a song of it saved.
-  if (!canStartPlayback()) return;
-  void playAll(stationQueue(s), { shuffle: false, ctx: radio(stationLabel(s)) });
+  // Offline it is refused ("No carrier"), as its dimmed row says, even with a song of it saved.
+  void tuneStation(s);
 }
 
 /**
@@ -100,11 +101,16 @@ function StationRow({ s, on }: { s: Station; on: boolean }) {
 /** Frames to wait for the closing Now Playing to let go of the tab (it stays inert a moment) before giving up. */
 const SHOW_FRAMES = 60;
 
-/** Now Playing's "On Signal Radio" asked for a station (openStation): once its row can take focus, it is scrolled to and focused. */
+/**
+ * Now Playing's "On Signal Radio" asked for a station (openStation): once its row can take focus,
+ * it is scrolled to and focused. A band the filter hides is chosen first, and stays, as if tapped.
+ */
 function useStationToShow(): void {
   const id = stationToShow.value;
   useEffect(() => {
     if (!id) return;
+    const band = stationById(id)?.band;
+    if (band && radioBand.peek() !== 'all') radioBand.value = band;
     let frames = SHOW_FRAMES;
     let raf = 0;
     const show = () => {
@@ -128,9 +134,20 @@ export function Radio() {
   useSearchContext({ label: 'Signal Radio', tracks: allTracks, play: playStationTrack });
   useStationToShow();
   const on = onAir.value;
+  const band = radioBand.value;
   return (
-    <Screen testid="screen-radio" title="Signal Radio" subtitle="by hyphen8d" scrollKey="radio">
-      {BANDS.map((b) => {
+    <Screen
+      testid="screen-radio"
+      title="Signal Radio"
+      subtitle="by hyphen8d"
+      scrollKey="radio"
+      right={
+        <div class="rail-slot">
+          <Rail items={BAND_ITEMS} value={band} onChange={(v) => (radioBand.value = v)} kind="radio" label="Band" testid="radio-band" />
+        </div>
+      }
+    >
+      {(band === 'all' ? BANDS : [band]).map((b) => {
         const stations = STATIONS.filter((s) => s.band === b);
         return (
           <section key={b} data-testid={`band-${b}`} aria-labelledby={`band-${b}-title`}>

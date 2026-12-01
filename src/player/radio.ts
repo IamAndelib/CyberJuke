@@ -11,6 +11,7 @@
 import data from '../data/radio/stations.json';
 import { artworkUrl, makeTrack, type Track } from '../data/model';
 import { shuffled } from '../core/shuffle';
+import type { RadioBand } from '../stores/prefs';
 
 export type Band = 'ym' | 'zm';
 
@@ -94,8 +95,7 @@ export function stationQueue(s: Station, lastYtId?: string | null, rng: () => nu
   return round;
 }
 
-/** Scan's band: both, or one. */
-export type RadioBand = 'all' | Band;
+export type { RadioBand };
 
 /** A random element other than `on`; with no other, `on` (or the first when none is on). */
 export function pickOther<T>(list: readonly T[], on: T | null, rng: () => number): T {

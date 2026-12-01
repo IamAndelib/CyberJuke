@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, openNowPlaying, openSearch, openSettings, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
@@ -24,6 +24,7 @@ const queueState = (page: Page) => page.evaluate(() => (window as unknown as { _
 
 interface StationData {
   id: string;
+  tagline: string;
   desc: string;
   tracks: { ytId: string; title: string }[];
 }
@@ -133,6 +134,61 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   expect(titlesOf('the-crypt')).toContain((await page.getByTestId('mini-title').textContent())!.trim());
   const crypt = await queueState(page);
   expect([crypt.current, ...crypt.list].every((t) => t!.id.startsWith('sig:the-crypt:'))).toBe(true);
+});
+
+test('the band filter shows All, YM or ZM, and is remembered', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  const rail = page.getByTestId('screen-radio').locator('.topbar').getByTestId('radio-band');
+  await expect(rail).toHaveAttribute('role', 'radiogroup');
+  await expect(rail.getByRole('radio')).toHaveText(['All', 'YM', 'ZM']);
+  const all = page.getByTestId('radio-band-all');
+  const ym = page.getByTestId('radio-band-ym');
+  const zm = page.getByTestId('radio-band-zm');
+  await expect(all).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('station')).toHaveCount(16);
+
+  await ym.click();
+  await expect(ym).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('band-zm')).toHaveCount(0);
+  await expect(page.getByTestId('band-ym').getByTestId('station')).toHaveCount(8);
+  // The band's heading stays.
+  await expect(page.getByTestId('band-ym').locator('.section-head')).toContainText('8 stations');
+
+  await zm.click();
+  await expect(page.getByTestId('band-ym')).toHaveCount(0);
+  await expect(page.getByTestId('band-zm').getByTestId('station')).toHaveCount(8);
+
+  await page.reload();
+  await openRadio(page);
+  await expect(zm).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('band-ym')).toHaveCount(0);
+  await expect(page.getByTestId('band-zm').getByTestId('station')).toHaveCount(8);
+});
+
+test('a tagline shows whole, on up to two lines', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page);
+  await openRadio(page);
+  const tagline = page.locator('[data-testid="station"][data-station="cipher"] .row-artist');
+  await expect(tagline).toHaveText(station('cipher').tagline);
+  expect(await tagline.evaluate((el) => [el.scrollWidth <= el.clientWidth, el.scrollHeight <= el.clientHeight])).toEqual([true, true]);
+  expect(await lineCount(tagline)).toBeLessThanOrEqual(2);
+});
+
+test("Now Playing's station card shows its station's band", async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'cipher');
+  await page.getByTestId('radio-band-zm').click();
+  await expect(page.getByTestId('band-ym')).toHaveCount(0);
+  await openNowPlaying(page);
+  await page.getByTestId('np-signal').click();
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  // The filter goes to the station's band, and stays there, as if tapped.
+  await expect(page.getByTestId('radio-band-ym')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-testid="station"][data-station="cipher"]').getByTestId('station-tune')).toBeFocused();
+  await expect(page.getByTestId('band-zm')).toHaveCount(0);
 });
 
 test('a station plays on past its rounds, and its tracks are kept like any other', async ({ page }) => {

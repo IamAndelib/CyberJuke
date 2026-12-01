@@ -25,3 +25,11 @@
   flex: none;
   display: flex;
 }
+/* The tagline whole, on up to two lines (ending in "…" only past them). */
+.station .row-artist {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
