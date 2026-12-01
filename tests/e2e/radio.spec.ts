@@ -463,8 +463,9 @@ test('offline, Scan and the card change nothing and say No carrier', async ({ pa
   const card = page.getByTestId('radio-card');
   const scan = page.getByTestId('radio-scan');
   await setOffline(page, backend, true);
-  // Dimmed, as a station row is: it can't start anything.
+  // Dimmed, as a station row is: it can't start anything, and says why as Home's hero does.
   await expect(scan).toHaveAttribute('aria-disabled', 'true');
+  await expect(scan).toHaveAttribute('aria-describedby', 'offline-reason');
   // With nothing on air the whole card is Scan: a tap on its text is one on Scan.
   await card.locator('.hero-title').click({ force: true });
   await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
@@ -476,6 +477,7 @@ test('offline, Scan and the card change nothing and say No carrier', async ({ pa
   await setOffline(page, backend, false);
   await tune(page, 'cipher');
   await setOffline(page, backend, true);
+  await expect(scan).toHaveAttribute('aria-describedby', 'offline-reason');
   await page.waitForTimeout(550); // past Scan's double-tap guard
   await scan.click({ force: true });
   await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);

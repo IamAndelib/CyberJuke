@@ -3,6 +3,7 @@ import { online } from '../../core/network';
 import { currentPlaysOffline, currentTrack, isPlaying } from '../../player';
 import { scanPick, stationFreq } from '../../player/radio';
 import { radioBand } from '../../stores/prefs';
+import { OFFLINE_REASON_ID } from '../../ui/components/OfflineLine';
 import { Icon } from '../../ui/icons';
 import { tuneStation } from '../../ui/playAll';
 import { onAir, tapOnAir } from './onAir';
@@ -49,6 +50,7 @@ export function OnAirCard() {
     'aria-label': 'Scan: tune to a random station',
     'aria-busy': busy,
     'aria-disabled': scanOff || undefined,
+    'aria-describedby': scanOff ? OFFLINE_REASON_ID : undefined,
     'data-testid': 'radio-scan',
   };
   return (
