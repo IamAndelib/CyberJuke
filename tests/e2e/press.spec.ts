@@ -245,12 +245,12 @@ for (const { name, open, target } of [
     target: (p: Page) => p.getByTestId('search-bridge'),
   },
   {
-    name: "empty Liked's [Browse the Jukebox]",
+    name: "empty Liked's Browse the Jukebox",
     open: async (p: Page) => {
       await start(p);
       await openLibrary(p, 'liked');
     },
-    target: (p: Page) => p.getByRole('button', { name: '[Browse the Jukebox]' }),
+    target: (p: Page) => p.getByRole('button', { name: 'Browse the Jukebox' }),
   },
 ]) {
   test(`a quick tap on ${name} paints its press before it goes`, async ({ page }) => {

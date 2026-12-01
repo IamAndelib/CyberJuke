@@ -363,7 +363,7 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('screen-library')).toBeVisible();
   });
 
-  test('an empty playlist offers [Browse the Jukebox], which opens Home', async ({ page }) => {
+  test('an empty playlist offers Browse the Jukebox, which opens Home', async ({ page }) => {
     await openPlaylist(page, 'Road trip');
     await page.getByTestId('pl-empty').getByTestId('browse-jukebox').click();
     await expect(page.getByTestId('screen-home')).toBeVisible();

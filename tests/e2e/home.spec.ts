@@ -88,6 +88,20 @@ test('Latest | Top picks and the range are Rails, each a radio group for a scree
   await expect(page.locator('.sort-tab, .segmented.range')).toHaveCount(0);
 });
 
+test('Top picks with no saves this month says so, and its next step, all time, is a primary button', async ({ page }) => {
+  // A few years on: none of the Jukebox's posts is from the last month.
+  await page.clock.install({ time: new Date('2031-01-15T12:00:00Z') });
+  await start(page);
+  await page.getByTestId('sort-saved').click();
+  await expect(page.getByTestId('screen-home').getByTestId('empty')).toContainText('No saves this month yet');
+  const all = page.getByTestId('saved-all-time');
+  await expect(all).toHaveText('Show all time');
+  await expect(all).toHaveClass(/\bbtn primary\b/);
+  await all.click();
+  await expect(page.getByTestId('range-all')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('saved-list').getByTestId('track-row').first()).toBeVisible();
+});
+
 test('Top picks, all time, lists tracks by descending saves', async ({ page }) => {
   await start(page);
   await page.getByTestId('sort-saved').click();

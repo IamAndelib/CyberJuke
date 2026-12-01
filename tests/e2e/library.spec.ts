@@ -204,6 +204,19 @@ test('Library is a list of its lists: Liked and Recently played open on their ow
   await expect(page.getByTestId('screen-library')).toBeVisible();
 });
 
+test('empty, Liked and Recently played say how they fill, and lead to the Jukebox with a primary button', async ({ page }) => {
+  await page.goto('/');
+  for (const which of ['liked', 'recent'] as const) {
+    await openLibrary(page, which);
+    const browse = page.getByTestId(`screen-${which}`).getByTestId('browse-jukebox');
+    // The main next step of an empty state is a primary button, as Local's Add folder.
+    await expect(browse).toHaveText('Browse the Jukebox');
+    await expect(browse).toHaveClass(/\bbtn primary\b/);
+    await browse.click();
+    await expect(page.getByTestId('screen-home')).toBeVisible();
+  }
+});
+
 test('Recently played heads each day like any section, "// " and all; its count stays on one line', async ({ page }) => {
   await seedStorage(page, { 'CapacitorStorage.history': [{ track: tr('s2', 'Seed Played'), playedAt: Date.now() - 1000 }] });
   await page.goto('/');

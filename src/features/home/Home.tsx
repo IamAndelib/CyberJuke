@@ -173,9 +173,11 @@ function MostSaved({ genre }: { genre: string | null }) {
     return (
       <EmptyState title={range === 'month' ? 'No saves this month yet' : 'No saves yet'}>
         {range === 'month' ? (
-          <button class="link-btn" onClick={() => (savedRange.value = 'all')}>
-            [Show all time]
-          </button>
+          <div>
+            <button class="btn primary" onClick={() => (savedRange.value = 'all')} data-testid="saved-all-time">
+              Show all time
+            </button>
+          </div>
         ) : (
           'Top picks are the tracks Cyberspace bookmarks most.'
         )}

@@ -204,7 +204,7 @@ function Playlists() {
         <EmptyState title="No playlists yet" testid="lib-playlists-empty">
           Make one here, or with <Icon name="playlistAdd" size={16} /> in the player.
           <div>
-            <button class="btn primary local-add" onClick={(e) => afterPress(e.currentTarget, newPlaylist)} data-testid="lib-make-playlist">
+            <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, newPlaylist)} data-testid="lib-make-playlist">
               New playlist
             </button>
           </div>
@@ -214,12 +214,12 @@ function Playlists() {
   );
 }
 
-/** An empty list's next step (Liked, a playlist): Home, where the Jukebox's songs are. */
+/** An empty list's next step (Liked, Recently played, a playlist): Home, where the Jukebox's tracks are. */
 export function BrowseJukebox() {
   return (
     <div>
-      <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
-        [Browse the Jukebox]
+      <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, () => selectTab('home'))} data-testid="browse-jukebox">
+        Browse the Jukebox
       </button>
     </div>
   );
@@ -308,7 +308,16 @@ export function RecentPage() {
       }
     >
       {tracks.length > 0 && <PlayShuffle tracks={tracks} ctx={RECENT_CTX} testid="lib" playTestid="lib-play-all" />}
-      <div data-testid="recent-list">{tracks.length ? <HistoryDays /> : <EmptyState title="Nothing played yet">Tracks you play show up here, newest first.</EmptyState>}</div>
+      <div data-testid="recent-list">
+        {tracks.length ? (
+          <HistoryDays />
+        ) : (
+          <EmptyState title="Nothing played yet">
+            Tracks you play show up here, newest first.
+            <BrowseJukebox />
+          </EmptyState>
+        )}
+      </div>
     </Screen>
   );
 }
@@ -609,7 +618,7 @@ export function LocalPage() {
       <EmptyState title="No folders yet" testid="local-empty">
         Choose the folders CyberJuke may play music from. It looks nowhere else.
         <div>
-          <button class="btn primary local-add" onClick={() => void turnOn()} data-testid="local-add">
+          <button class="btn primary" onClick={() => void turnOn()} data-testid="local-add">
             Add folder
           </button>
         </div>
@@ -620,9 +629,11 @@ export function LocalPage() {
       <EmptyState title="No music in these folders" testid="local-none">
         CyberJuke plays MP3, FLAC, Ogg, Opus, M4A and WAV files.
         <div>
-          <button class="link-btn" onClick={() => void addFolder()} data-testid="local-none-add">
-            [Add folder]
-          </button>{' '}
+          <button class="btn primary" onClick={() => void addFolder()} data-testid="local-none-add">
+            Add folder
+          </button>
+        </div>
+        <div>
           <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, openSettings)} data-testid="local-none-folders">
             [Local music settings]
           </button>

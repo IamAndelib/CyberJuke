@@ -151,6 +151,10 @@ test.describe('a folder with no music', () => {
     await page.goto('/');
     await openLibrary(page, 'local');
     await expect(page.getByTestId('local-none')).toBeVisible();
+    // Its main next step a primary button, as every empty state's; Settings a [link] under it.
+    await expect(page.getByTestId('local-none-add')).toHaveText('Add folder');
+    await expect(page.getByTestId('local-none-add')).toHaveClass(/\bbtn primary\b/);
+    await expect(page.getByTestId('local-none-folders')).toHaveClass(/\blink-btn\b/);
     await page.getByTestId('local-none-folders').click();
     await expect(page.getByTestId('screen-settings')).toBeVisible();
     await page.getByTestId('settings-back').click();
