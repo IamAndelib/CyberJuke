@@ -624,14 +624,15 @@ function NowPlayingContent() {
                   <Art track={t} size="fill" />
                 </button>
               )}
+              {/* A toggle: its label stays, lit while the lyrics show (as Shuffle is); its name holds that label. */}
               <button
-                class="np-flip"
+                class={'np-flip' + (showLyrics ? ' on' : '')}
                 onClick={() => (lyricsOpen.value = !showLyrics)}
                 aria-pressed={showLyrics}
                 aria-label="Lyrics"
                 data-testid="np-lyrics-toggle"
               >
-                {showLyrics ? '[art]' : '[lyrics]'}
+                [lyrics]
               </button>
             </div>
             <div class="dos-shadow" aria-hidden="true" />

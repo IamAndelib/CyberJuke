@@ -665,12 +665,17 @@ test('Now Playing\'s toggles keep one name and say their state with aria-pressed
   await shuffle.click();
   await expect(shuffle).toHaveAttribute('aria-pressed', 'true');
   await expect(shuffle).toHaveAttribute('aria-label', 'Shuffle');
+  // Its visible label stays "[lyrics]" (a name holds what it shows); on, it's lit, as Shuffle is.
   const lyrics = page.getByTestId('np-lyrics-toggle');
   await expect(lyrics).toHaveAttribute('aria-label', 'Lyrics');
   await expect(lyrics).toHaveAttribute('aria-pressed', 'false');
+  await expect(lyrics).toHaveText('[lyrics]');
+  await expect(lyrics).not.toHaveClass(/\bon\b/);
   await lyrics.click();
   await expect(lyrics).toHaveAttribute('aria-pressed', 'true');
   await expect(lyrics).toHaveAttribute('aria-label', 'Lyrics');
+  await expect(lyrics).toHaveText('[lyrics]');
+  await expect(lyrics).toHaveClass(/\bon\b/);
   const repeat = page.getByTestId('np-repeat');
   await expect(repeat).toHaveAttribute('aria-label', 'Repeat off');
   await expect(repeat).not.toHaveAttribute('aria-pressed');
