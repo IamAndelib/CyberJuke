@@ -500,6 +500,74 @@ test('a station track played from Liked leaves the card at "Feeling lucky?"', as
   await expect(card.getByRole('button')).toHaveCount(1);
 });
 
+test('while a station plays, ‹ › hop across the dial, YM and ZM together, wrapping round', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  // YM's last station: › goes on to ZM's first, ‹ comes back.
+  await tune(page, 'hackback');
+  await openNowPlaying(page);
+  await expect(page.getByRole('button', { name: 'Previous station: CITY LIGHTS' })).toHaveAttribute('data-testid', 'np-station-prev');
+  await page.getByRole('button', { name: 'Next station: THE CRYPT' }).click();
+  await expect.poll(() => playing(page)).toEqual(station('the-crypt'));
+  await expect(page.getByTestId('np-signal')).toHaveAccessibleName('On Signal Radio · THE CRYPT: open the station on Radio');
+  await expect(page.getByTestId('np-station-next')).toHaveAccessibleName('Next station: MIRRORBALL');
+  await page.getByTestId('np-station-prev').click();
+  await expect.poll(() => playing(page)).toEqual(station('hackback'));
+  expect(await setQueues(page)).toBe(3);
+  // ZM's last: › wraps round to YM's first.
+  await page.keyboard.press('Escape');
+  await tune(page, 'circuit-crush');
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-station-next')).toHaveAccessibleName('Next station: CIPHER');
+  await page.getByTestId('np-station-next').click();
+  await expect.poll(() => playing(page)).toEqual(station('cipher'));
+  await expect(page.getByTestId('np-station-prev')).toHaveAccessibleName('Previous station: CIRCUIT CRUSH');
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+});
+
+test('the ‹ › hop shows only while a station itself plays, paused too, not for its track played from Liked', async ({ page }) => {
+  const s = station('cold-wave');
+  const t = s.tracks[0];
+  const liked = { id: `sig:cold-wave:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText(t.title);
+  await openNowPlaying(page);
+  // Its station's card, but one stray tap can't replace Liked.
+  await expect(page.getByTestId('np-signal')).toHaveAccessibleName('On Signal Radio · COLD WAVE: open the station on Radio');
+  await expect(page.locator('[data-testid^="np-station-"]')).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await openRadio(page);
+  await tune(page, 'cold-wave');
+  await openNowPlaying(page);
+  await page.getByTestId('np-toggle').click();
+  await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Play');
+  await expect(page.getByTestId('np-station-prev')).toHaveAccessibleName('Previous station: DISTORTION FIELD');
+  await expect(page.getByTestId('np-station-next')).toHaveAccessibleName('Next station: NEON STASIS');
+});
+
+test('offline, ‹ › change nothing and say No carrier', async ({ page, backend }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'cipher');
+  await openNowPlaying(page);
+  await setOffline(page, backend, true);
+  const next = page.getByTestId('np-station-next');
+  // Dimmed, as Scan and a station row are: tuning in needs the network.
+  await expect(next).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByTestId('np-station-prev')).toHaveAttribute('aria-disabled', 'true');
+  await next.click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  await toastsGone(page);
+  await page.getByTestId('np-station-prev').click({ force: true });
+  await expect(page.getByTestId('toast').last()).toHaveText(OFFLINE.tap);
+  expect(await setQueues(page)).toBe(1);
+  expect(await playing(page)).toEqual(station('cipher'));
+});
+
 for (const [width, theme] of [[320, 'dark'], [360, 'dark'], [320, 'c64'], [320, 'brutalist'], [320, 'vt320']] as const) {
   test(`five tabs fit at ${width} px in ${theme}, every label whole and apart`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
