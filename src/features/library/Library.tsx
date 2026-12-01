@@ -31,6 +31,8 @@ import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
 import { savedLiked } from '../../stores/savedOffline';
+import { savedLineText } from '../../ui/savedLine';
+import { connection, online } from '../../core/network';
 
 const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
@@ -222,17 +224,15 @@ export function BrowseJukebox() {
   );
 }
 
-/**
- * Under Liked's count: how many of its songs play offline, and when the rest are saved (Wi-Fi only, or with
- * Download using mobile data on, any connection). Those not saved yet are faded below.
- */
+/** Under Liked's count: how many of its songs play offline, and what happens to the rest (savedLineText). Those not saved yet are faded below. */
 function SavedLine() {
-  const n = likedShown.value.length;
-  const done = savedLiked.value.length;
-  const text =
-    done >= n
-      ? `All ${plural(n, 'track')} saved to play offline`
-      : `${done} of ${plural(n, 'track')} saved to play offline · the rest save ${settings.value.downloadOnMobileData ? "when you're online" : 'on Wi-Fi'}`;
+  const text = savedLineText({
+    n: likedShown.value.length,
+    done: savedLiked.value.length,
+    online: online.value,
+    connection: connection.value,
+    mobileData: settings.value.downloadOnMobileData,
+  });
   return (
     <p class="dim small liked-offline" data-testid="liked-offline">
       {text}
