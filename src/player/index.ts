@@ -30,7 +30,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { dropNsfwAutoplay, moreCanCome, queueView as viewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
+import { dropNsfwAutoplay, moreCanCome, queueViewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -143,13 +143,13 @@ export const playContext = computed<PlayContext | null>(() => state.value.contex
 let lastView: QueueView = { runs: [], loading: false };
 
 /**
- * Up next: the whole queue, the playing track marked (queueView). The same object until a row changes (never on a
+ * Up next: the whole queue, the playing track marked (queueViewOf). The same object until a row changes (never on a
  * position tick), and each row and run the same object until it changes, so only a changed row re-renders.
  */
 export const queueView = computed<QueueView>(() => {
   const s = state.value;
   const more = moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });
-  return (lastView = reuse(lastView, viewOf(s, more)));
+  return (lastView = reuse(lastView, queueViewOf(s, more)));
 });
 
 /** `next`, keeping `prev`'s rows, runs and itself wherever they are the same. */

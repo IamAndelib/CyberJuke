@@ -109,7 +109,7 @@ export interface QueueRow {
   playing: boolean;
 }
 
-/** Rows in play order under one heading, a run each time the kind changes. A queued track playing (o) runs with the list. */
+/** Rows under one heading. A queued track playing (o) runs with the rows around it. */
 export interface QueueRun {
   heading: 'list' | 'queued' | 'autoplay';
   rows: QueueRow[];
@@ -121,21 +121,27 @@ export interface QueueView {
   loading: boolean;
 }
 
-const HEADING = { l: 'list', o: 'list', q: 'queued', a: 'autoplay' } as const;
+const HEADING = { l: 'list', q: 'queued', a: 'autoplay' } as const;
 
 /**
- * Up next as the major players show it (Metrolist, InnerTune, YouTube Music): the whole queue in play order,
- * the playing track marked in its row, each run of a kind under its heading. `more`: moreCanCome for this state.
+ * Up next as Spotify lays it out: the tracks you queued on top ("Next in queue": they play right after the playing
+ * one, where the queue holds them), then the rest of the queue in play order, each run of a kind under its heading:
+ * the list whole and unsplit with the playing row marked in place (Metrolist, InnerTune, YouTube Music), then
+ * Autoplay. `more`: moreCanCome for this state.
  */
-export function queueView(s: PlayerState, more: boolean): QueueView {
+export function queueViewOf(s: PlayerState, more: boolean): QueueView {
+  const queued: QueueRow[] = [];
   const runs: QueueRun[] = [];
   s.queue.forEach((track, index) => {
     const kind = s.queueKinds[index] ?? 'l';
     const row: QueueRow = { track, index, kind, playing: index === s.index };
+    if (kind === 'q') return void queued.push(row);
     const run = runs.at(-1);
-    if (run?.heading === HEADING[kind]) run.rows.push(row);
-    else runs.push({ heading: HEADING[kind], rows: [row] });
+    const heading = kind === 'o' ? (run?.heading ?? 'list') : HEADING[kind];
+    if (run?.heading === heading) run.rows.push(row);
+    else runs.push({ heading, rows: [row] });
   });
+  if (queued.length) runs.unshift({ heading: 'queued', rows: queued });
   return { runs, loading: s.filling && more && s.index >= s.queue.length - 1 };
 }
 

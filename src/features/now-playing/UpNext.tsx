@@ -317,11 +317,11 @@ function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | und
 }
 
 /**
- * Now Playing → Up next, under the player: the whole queue top to bottom as it plays, as the major players show
- * it (Metrolist, InnerTune, YouTube Music), the playing track marked in its row (Home's look), nothing above or
- * below it hidden. Each run of a kind is under its heading (AP1): the list ("Next from <source>", or "Similar
- * tracks" for a song's radio), the songs queued by you right after the playing one ("Queued by you", QB6),
- * autoplay ("Autoplay", U3). Under Repeat all, the list's end closes with the song the wrap plays. A row's handle
+ * Now Playing → Up next, under the player, laid out as Spotify's: the songs queued by you on top ("Queued by you",
+ * QB6: they play right after the playing one), then the list whole as the major players show it (Metrolist,
+ * InnerTune, YouTube Music), the playing track marked in its row (Home's look), nothing above or below it hidden
+ * ("Next from <source>", or "Similar tracks" for a song's radio), then autoplay ("Autoplay", U3), each under its
+ * heading (AP1). Under Repeat all, the list's end closes with the song the wrap plays. A row's handle
  * (⋮⋮, after ✕) moves it under its heading, on its side of the playing row (a queued one within Queued by you,
  * QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys; a tap on it opens the row's menu, with Move
  * up and Move down (TalkBack). ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove

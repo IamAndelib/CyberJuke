@@ -715,9 +715,9 @@ test('Add to queue says "Added to queue"; a song ahead in the list moves into Qu
   const count = (ids: string[], id: string) => ids.filter((x) => x === id).length;
   expect([count(q.queue, a.id), count(q.queue, b.id)]).toEqual([count(before.queue, a.id), count(before.queue, b.id)]);
   await openNowPlaying(page);
-  // The headings in order: the genre's (its first song playing), Queued by you, the genre's again, Autoplay.
+  // The headings in order, as Spotify's: Queued by you on top, the genre's list whole (its first song playing), Autoplay.
   const labels = page.locator('[data-testid="up-next"] li.upnext-label');
-  await expect(labels).toHaveText([/^Next from /, 'Queued by you', /^Next from /, 'Autoplay']);
+  await expect(labels).toHaveText(['Queued by you', /^Next from /, 'Autoplay']);
   const rows = page.getByTestId('upnext-row');
   await expect(rows.nth(0)).toHaveAttribute('data-track-id', a.id);
   await expect(rows.nth(1)).toHaveAttribute('data-track-id', b.id);
@@ -1842,6 +1842,23 @@ test('a queued track leaves Up next once the next track plays, and Previous then
     await expect(page.getByTestId('np-title')).toHaveText(titles[0], { timeout: 1500 });
   }).toPass();
   await expect(row).toHaveCount(0);
+});
+
+test("as Spotify's, Queued by you is on top, then the list whole under one heading, the playing row marked in it", async ({ page }) => {
+  // Autoplay off: the queue is Liked and the song queued (A3).
+  const titles = await playLiked(page, 6, 2, { autoplay: false });
+  await page.getByTestId('np-close').click();
+  await page.getByTestId('tab-home').click();
+  await expect(visible(page, 'track-row').first()).toBeVisible();
+  const queued = (await visible(page, 'track-title').first().textContent())!.trim();
+  await queueRow(page, 0);
+  await openNowPlaying(page);
+  const up = page.getByTestId('up-next');
+  await expect(up.locator('li.upnext-label')).toHaveText(['Queued by you', /^Next from /]);
+  await expect(up.locator('li[data-track-id] .row-title')).toHaveText([queued, ...titles]);
+  await expect(up.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[2]);
+  // What plays next, in order: the queued song, then the list after the playing one.
+  await expect(nextRows(page).locator('.row-title')).toHaveText([queued, ...titles.slice(3)]);
 });
 
 test('a tapped Autoplay row plays where it is', async ({ page }) => {

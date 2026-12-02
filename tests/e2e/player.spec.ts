@@ -263,7 +263,7 @@ test('⋯ → Add to queue puts songs under "Queued by you", right after the pla
   const rows = page.getByTestId('upnext-row');
   const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
   // Under their own heading, right after the playing song, in the order added; then Autoplay.
-  await expect(page.locator('[data-testid="upnext-playing"] + li')).toHaveAttribute('data-testid', 'upnext-queued-label');
+  await expect(page.locator('[data-testid="up-next"] ol > li').first()).toHaveAttribute('data-testid', 'upnext-queued-label');
   await expect(page.getByTestId('upnext-queued-label')).toHaveText('Queued by you');
   await expect(queued.locator('.row-title')).toHaveText([titles[5], titles[6]]);
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');

@@ -25,11 +25,14 @@ export const requestsFor = (backend: { queries: { limit?: number; where?: unknow
   backend.queries.filter((q) => isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)).length;
 
 /**
- * Up next's rows after the playing one (what is next), of one heading's run if given ('list', 'queued', 'autoplay').
- * Up next shows the whole queue: the rows above the playing one are the tracks that played.
+ * Up next's rows of what is next, in play order, of one heading's run if given ('list', 'queued', 'autoplay'): Queued
+ * by you (on top, as Spotify's), then the rows after the playing one. The other rows are the tracks that played.
  */
-export const nextRows = (page: Page, section?: 'list' | 'queued' | 'autoplay') =>
-  page.locator(`[data-testid="upnext-playing"] ~ [data-testid="upnext-row"]${section ? `[data-section="${section}"]` : ''}`);
+export const nextRows = (page: Page, section?: 'list' | 'queued' | 'autoplay') => {
+  const queued = '[data-testid="upnext-row"][data-section="queued"]';
+  const after = `[data-testid="upnext-playing"] ~ [data-testid="upnext-row"]${section ? `[data-section="${section}"]` : ''}`;
+  return page.locator(section === 'queued' ? queued : section ? after : `${queued}, ${after}`);
+};
 
 /**
  * Next until nothing of the list is left ahead in Up next: its last song plays. (A tap on a row

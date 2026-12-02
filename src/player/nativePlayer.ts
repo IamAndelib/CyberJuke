@@ -229,7 +229,7 @@ export class NativePlayer implements Player {
     this.last = st;
     const prev = this.s.value;
     // Position ticks change nothing below: keep the same arrays and objects, so the
-    // computeds built on them (upNextSections, playContext) don't change either.
+    // computeds built on them (queueView, playContext) don't change either.
     const from = `${st.index}|${st.queueIds.join(',')}|${st.queueKinds}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}`;
     let { queue, queueKinds, upNext, seed } = prev;
     if (from !== this.builtFrom) {
