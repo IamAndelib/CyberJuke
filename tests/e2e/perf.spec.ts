@@ -107,6 +107,40 @@ test('a 2000-track list: every row is in Up next, and a position tick re-renders
 });
 
 /**
+ * Deep in a 2000-track list (track 1991, found with Search in Library: Liked plays from it), opening Now Playing
+ * renders Up next's first chunk of rows from the top, not every row down to the playing one; a tick re-renders none.
+ */
+test('a 2000-track list played near its end: Now Playing opens on a chunk of Up next rows, and a tick re-renders none', async ({ page }) => {
+  const tr = (i: number) => ({ id: `big${i}`, ytId: `bigsong${String(i).padStart(4, '0')}`, title: `Big ${i}`, artist: 'Big Artist', genre: 'test', by: 'someone' });
+  await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 2000 }, (_, i) => tr(i)), [SETTINGS_KEY]: { autoplay: false } });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('search-fab').click();
+  await page.getByTestId('search-input').fill('Big 1990');
+  await page.getByTestId('here-results').getByTestId('track-title').getByText('Big 1990', { exact: true }).click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Big 1990');
+  const renders = () => page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  const reset = () => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  await reset();
+  await page.getByTestId('mini-open').click();
+  const rows = page.getByTestId('up-next').locator('li[data-track-id]');
+  await expect(rows.first()).toHaveAttribute('data-track-id', 'big0');
+  const opened = await renders();
+  console.info(`Now Playing opened at track 1991 of 2000: ${JSON.stringify(opened)}`);
+  expect(opened.UpRow ?? 0).toBeLessThanOrEqual(70);
+  expect(await rows.count()).toBeLessThanOrEqual(70);
+  const time = page.getByTestId('time-pos');
+  const t1 = await time.textContent();
+  await expect(time).not.toHaveText(t1!);
+  await reset();
+  for (let i = 0; i < 3; i++) {
+    const t = await time.textContent();
+    await expect(time).not.toHaveText(t!);
+  }
+  expect((await renders()).UpRow ?? 0).toBe(0);
+});
+
+/**
  * A star tap re-renders the star (and its tile), never the grid or page around it. Before
  * this was fixed, the favourites were read at the top of the grids and pages: one tap
  * re-rendered every tile of the Artists grid, even from an artist page on top of it.

@@ -197,9 +197,6 @@ export function removeWithUndo(it: UpItem): void {
   });
 }
 
-/** Rows shown past the playing one at least: about a screen, so "↓ Playing" centres it among its neighbours. */
-const PAST_PLAYING = 30;
-
 /** Taps on the ✕ column are ignored until then, after a removal (REMOVE_GUARD_MS). */
 let guardUntil = 0;
 /** A drag under way: it ends where it started once Up next changes under it (a song started, rows came or went). */
@@ -307,13 +304,13 @@ function partsOf(run: QueueRun): QueueRow[][] {
 }
 
 /**
- * A run's rows up to place `shown` in the queue, each with a handle if it has somewhere to move: another row in its
- * part (partsOf), not shuffled away (movesOf).
+ * A run's first `n` rows, each with a handle if it has somewhere to move: another row in its part (partsOf), not
+ * shuffled away (movesOf).
  */
-function runRows(run: QueueRun, shown: number, shuffle: boolean, lit: QueueRow | undefined) {
+function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | undefined) {
   const k = run.rows.findIndex((r) => r.playing);
   const movable = !shuffle || run.heading === 'queued';
-  return run.rows.slice(0, shown - run.rows[0].index).map((row, j) => {
+  return run.rows.slice(0, n).map((row, j) => {
     const part = k < 0 ? run.rows.length : j < k ? k : run.rows.length - k - 1;
     return <UpRow key={`${row.track.id}:${row.index}`} row={row} kind={run.heading} handle={movable && j !== k && part > 1} lit={row === lit} />;
   });
@@ -328,8 +325,7 @@ function runRows(run: QueueRun, shown: number, shuffle: boolean, lit: QueueRow |
  * (⋮⋮, after ✕) moves it under its heading, on its side of the playing row (a queued one within Queued by you,
  * QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys; a tap on it opens the row's menu, with Move
  * up and Move down (TalkBack). ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
- * from Up next (any other row) (U3, J2); both offer Undo. Nothing scrolls by itself: "↓ Playing" goes to the
- * playing row while it is off screen.
+ * from Up next (any other row) (U3, J2); both offer Undo. Nothing scrolls by itself.
  */
 export function UpNext() {
   const view = queueView.value;
@@ -358,9 +354,11 @@ export function UpNext() {
   const atEnd = !last || last.playing;
   const g = glow.value;
   const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs.flatMap(partsOf));
-  // A long queue (up to 2000 tracks) in chunks, as Liked: through the playing row and a screen after it, then more
-  // as you scroll down to them. Opening Now Playing, or Next, then renders a screen's rows, not all of them.
-  const { shown, sentinel, more } = useChunks(last ? last.index + 1 : 0, null, undefined, { atLeast: playing + 1 + PAST_PLAYING });
+  // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
+  // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
+  const { shown, sentinel, more } = useChunks(last ? last.index + 1 : 0, null);
+  // Each run's first row's place in the list as shown.
+  const starts = view.runs.map((_, k) => view.runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
   return (
     <section ref={root} class="upnext" data-testid="up-next">
       <div class="section-head upnext-head">
@@ -387,12 +385,12 @@ export function UpNext() {
       <ol class="list compact">
         {view.runs.map(
           (r, k) =>
-            r.rows[0].index < shown && (
+            starts[k] < shown && (
               <Fragment key={k}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`} aria-hidden="true">
                   {titles[r.heading]}
                 </li>
-                {runRows(r, shown, shuffle, glowing?.item)}
+                {runRows(r, shown - starts[k], shuffle, glowing?.item)}
               </Fragment>
             ),
         )}
@@ -438,59 +436,13 @@ export function UpNext() {
 }
 
 /**
- * "↓ Playing": once you are down in Up next (the player's buttons scrolled off the top, as for the arrow back to
- * it), while the playing row is off screen, a small button at the bottom of the sheet jumps to it (centred, at
- * once: no animation). Up next starts from its first row and nothing scrolls by itself, so a track far down a
- * long list is a tap away. "Off screen" is an IntersectionObserver on the playing row, under the pinned header
- * (the scroller's scroll padding); past it, the button reads "↑ Playing". Its own state: only it re-renders as
- * the row comes and goes.
- */
-function JumpToPlaying({ scroller }: { scroller: () => HTMLElement | null }) {
-  const view = queueView.value;
-  const [where, setWhere] = useState<'above' | 'below' | null>(null);
-  const playingRow = () => scroller()?.querySelector<HTMLElement>('.upnext li[data-playing]') ?? null;
-  useEffect(() => {
-    const root = scroller();
-    const li = playingRow();
-    if (!root || !li) return setWhere(null);
-    const top = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const e = entries[entries.length - 1];
-        setWhere(e.isIntersecting ? null : e.boundingClientRect.top < (e.rootBounds?.top ?? 0) ? 'above' : 'below');
-      },
-      { root, rootMargin: `${-top}px 0px 0px 0px` },
-    );
-    io.observe(li);
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new view is a new playing row to watch; `scroller` reads a ref.
-  }, [view]);
-  if (!where) return null;
-  return (
-    <button
-      class="upnext-jump"
-      onClick={(e) => {
-        const li = playingRow();
-        li?.scrollIntoView({ block: 'center' });
-        // The button goes as the row shows: focus (the keyboard, TalkBack) goes to the row.
-        if (document.activeElement === e.currentTarget) li?.querySelector<HTMLElement>('.row-main')?.focus({ preventScroll: true });
-      }}
-      aria-label="Go to the playing track"
-      data-testid="upnext-jump"
-    >
-      <span aria-hidden="true">{where === 'above' ? '↑' : '↓'}</span> Playing
-    </button>
-  );
-}
-
-/**
  * An arrow over the bottom of Now Playing, once the player's buttons have scrolled out of view above
  * (you went down into Up next): it scrolls the sheet back to its top, the player and the song playing.
  * Back-to-top's button (ui/useJumpButton), the last child of the sheet's scroller `.np-scroll`, as
  * on a screen. "Above the view" is an IntersectionObserver whose view reaches 100000px below the
  * scroller: the buttons are "not intersecting" exactly when they are above, and a fling from below
  * to above crosses that edge. Focus on the arrow (the keyboard, TalkBack) goes to the song's title, as
- * the arrow hides. "↓ Playing" (JumpToPlaying) shares its dock.
+ * the arrow hides.
  */
 export function ToPlaying() {
   const dock = useRef<HTMLDivElement>(null);
@@ -519,7 +471,6 @@ export function ToPlaying() {
         </button>
         <div class="pixel-shadow" aria-hidden="true" />
       </div>
-      {above && <JumpToPlaying scroller={scroller} />}
     </div>
   );
 }

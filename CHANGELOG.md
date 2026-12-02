@@ -7,7 +7,6 @@
 ### Added
 - Press and hold any track in Up next, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a track you queued.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
-- While the track playing is off screen in Up next, a small **↓ Playing** button at the bottom jumps to its row (**↑ Playing** once you've scrolled past it).
 - After you delete a playlist, **Undo** brings it back where it was, with all its tracks.
 - A track waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
 - Now Playing's header (˅, "Now Playing", where the music comes from, ⋯) stays at the top while you scroll down Up next. Once the track's title has scrolled under it, the header names the track ("Title · Artist"), scrolling along like the title does when it's too long for the line, so you always see what's playing; back at the top it says "Playing from …" again.

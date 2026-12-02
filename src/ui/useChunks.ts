@@ -22,8 +22,6 @@ interface ChunkOptions {
   fill?: boolean;
   /** The first chunk, when it should be smaller than `step`: about a screen, drawn sooner. */
   first?: number;
-  /** Never fewer rows than this (Up next: through the playing row and a screen after it); more come on from there. */
-  atLeast?: number;
 }
 
 /**
@@ -41,11 +39,10 @@ export function useChunks(total: number, key: string | null, step = CHUNK, opts:
     const c = initial();
     if (c !== count) setCount(c);
   }
-  const least = opts.atLeast ?? 0;
-  const shown = Math.min(total, Math.max(count, least));
+  const shown = Math.min(total, count);
   const grow = () =>
     setCount((c) => {
-      const n = Math.min(total, Math.max(c, least) + step);
+      const n = Math.min(total, c + step);
       remember(key, n);
       return n;
     });
@@ -58,8 +55,8 @@ export function useChunks(total: number, key: string | null, step = CHUNK, opts:
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && grow(), { rootMargin: '800px 0px' });
     io.observe(el);
     return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `grow` reads only total/step/key/least, all listed.
-  }, [shown, total, key, step, opts.fill, least]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `grow` reads only total/step/key, all listed.
+  }, [shown, total, key, step, opts.fill]);
 
   return { shown, sentinel, more: shown < total };
 }

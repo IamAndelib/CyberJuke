@@ -1858,30 +1858,6 @@ test('a tapped Autoplay row plays where it is', async ({ page }) => {
   expect((await idsOf(rows)).slice(0, 11)).toEqual(before.slice(0, 11));
 });
 
-test('↓ Playing jumps to the playing row when it is off screen, and hides when it shows', async ({ page }) => {
-  await playLiked(page, 60, 30, { autoplay: false });
-  const scroller = page.locator('.np-scroll');
-  const playing = page.getByTestId('upnext-playing');
-  const jump = page.getByTestId('upnext-jump');
-  // Nothing scrolls by itself: Now Playing opens on the player, Up next from its first row.
-  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
-  // Down into Up next, its first rows at the top: the player's buttons above, the playing row below.
-  await page.getByTestId('upnext-title').evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await expect(playing).not.toBeInViewport();
-  await expect(jump).toHaveText('↓ Playing');
-  await expect(jump).toHaveAccessibleName('Go to the playing track');
-  await jump.click();
-  await expect(playing).toBeInViewport();
-  await expect(jump).toHaveCount(0);
-  // Past it, the button points up to it.
-  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await expect(playing).not.toBeInViewport();
-  await expect(jump).toHaveText('↑ Playing');
-  await jump.click();
-  await expect(playing).toBeInViewport();
-  await expect(jump).toHaveCount(0);
-});
-
 test('offline, an unsaved row above the playing one is dimmed, and a tap on it is refused', async ({ page, backend }) => {
   const titles = await playLiked(page, 10, 6);
   const rows = allRows(page);
