@@ -349,38 +349,26 @@ export function UpNext() {
   // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
   const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Similar tracks' : ctx?.label ? `Next from ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
   const repeat = repeatMode.value;
-  const last = view.runs.at(-1)?.rows.at(-1);
-  // Nothing after the playing row (or nothing at all).
-  const atEnd = !last || last.playing;
+  const total = view.runs.reduce((n, r) => n + r.rows.length, 0);
+  // Nothing after the playing row in play order (or nothing at all): the queued tracks on top come after it.
+  const atEnd = playing >= total - 1;
   const g = glow.value;
   const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs.flatMap(partsOf));
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
   // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
-  const { shown, sentinel, more } = useChunks(last ? last.index + 1 : 0, null);
+  const { shown, sentinel, more } = useChunks(total, null);
+  // The list's run (the one with the playing track's list): its heading says Shuffle and Repeat.
+  const listRun = view.runs.findIndex((r) => r.heading === 'list');
   // Each run's first row's place in the list as shown.
   const starts = view.runs.map((_, k) => view.runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
   return (
-    <section ref={root} class="upnext" data-testid="up-next">
-      <div class="section-head upnext-head">
-        <h3 class="section-title" data-testid="upnext-title">
-          Up next
-          {(shuffle || repeat !== 'off') && (
-            <>
-              {' '}
-              <span class="upnext-modes">
-                {shuffle && <span>· Shuffled </span>}
-                {repeat !== 'off' && <span>· {repeat === 'one' ? 'Repeat one' : 'Repeat all'}</span>}
-              </span>
-            </>
-          )}
-        </h3>
-      </div>
-      {last && (
-        <div class="upnext-save">
-          <button class="link-btn" onClick={saveQueue} data-testid="upnext-save">
-            [Save as playlist]
-          </button>
-        </div>
+    // No heading of its own and no count (the maintainer: redundant); the region keeps its name for screen readers.
+    <section ref={root} class="upnext" aria-label="Up next" data-testid="up-next">
+      {/* On the first block's heading row, at its right. */}
+      {total > 0 && (
+        <button class="link-btn upnext-save" onClick={saveQueue} data-testid="upnext-save">
+          [Save as playlist]
+        </button>
       )}
       <ol class="list compact">
         {view.runs.map(
@@ -389,6 +377,13 @@ export function UpNext() {
               <Fragment key={k}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`} aria-hidden="true">
                   {titles[r.heading]}
+                  {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
+                  {k === listRun && (shuffle || repeat !== 'off') && (
+                    <span class="upnext-modes" data-testid="upnext-modes">
+                      {shuffle && ' · Shuffled'}
+                      {repeat !== 'off' && ` · ${repeat === 'one' ? 'Repeat one' : 'Repeat all'}`}
+                    </span>
+                  )}
                 </li>
                 {runRows(r, shown - starts[k], shuffle, glowing?.item)}
               </Fragment>

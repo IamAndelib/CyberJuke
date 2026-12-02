@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { dragHandle, expectStable, HELD_MS, touchDrag, fakeYt, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { box, dragHandle, expectStable, HELD_MS, touchDrag, fakeYt, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -388,7 +388,8 @@ test("R1: on a Home song's radio, Repeat goes off → one → off; under Repeat 
   const repeat = page.getByTestId('np-repeat');
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'one');
-  await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Repeat one');
+  // The list's own heading says so (M4).
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks · Repeat one');
   await page.getByTestId('np-close').click();
   // R4: Repeat one carries over to the next radio, where nothing loads (R3).
   const title = (await visible(page, 'track-title').nth(3).textContent())!.trim();
@@ -663,36 +664,49 @@ test("a list's suggestions: shuffle keeps them after the list, in their order, a
   await expect.poll(async () => (await titles.allTextContents()).map((t) => t.trim())).toEqual(before);
 });
 
-test('with shuffle on, Up next reads "Up next · Shuffled", with no count', async ({ page }) => {
+test("Up next has no heading of its own nor a count: it starts with its first block's heading, [Save as playlist] on its right, and the list's heading says Shuffled", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page);
   await openNowPlaying(page);
+  const up = page.getByTestId('up-next');
+  // A screen reader still hears the section's name.
+  await expect(up).toHaveAttribute('aria-label', 'Up next');
+  await expect(up.getByTestId('upnext-title')).toHaveCount(0);
+  await expect(up.locator('.section-head')).toHaveCount(0);
+  await expect(page.getByTestId('now-playing')).not.toContainText(/\d+\+? tracks?\b/);
+  const first = up.locator('.upnext-label').first();
+  await expect(first).toHaveText('Similar tracks');
+  // [Save as playlist] on that heading's row, at its right.
+  const save = up.getByTestId('upnext-save');
+  const [f, b] = [await box(first), await box(save)];
+  expect(Math.abs(f.y + f.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(4);
+  expect(b.x).toBeGreaterThan(f.x + f.width / 2);
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
-  const head = page.getByTestId('up-next').locator('.section-head');
-  await expect(head).toHaveText('Up next · Shuffled');
-  await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Shuffled');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks · Shuffled');
   await page.getByTestId('np-shuffle').click();
-  await expect(page.getByTestId('upnext-title')).toHaveText('Up next');
+  await expect(page.getByTestId('upnext-list-label')).toHaveText('Similar tracks');
 });
 
-test('Shuffle and Repeat both show beside "Up next", whole, with no count, on a narrow phone', async ({ page }) => {
+test('Shuffle and Repeat both show on the list\'s heading, whole, never on Queued by you, on a narrow phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await start(page);
   // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-tile').nth(5).click();
   await visible(page, 'genre-play-all').click();
+  await queueRow(page, 2);
   await openNowPlaying(page);
   await page.getByTestId('np-shuffle').click();
   await page.getByTestId('np-repeat').click();
-  const title = page.getByTestId('upnext-title');
-  await expect(title).toHaveText('Up next · Shuffled · Repeat all');
-  // No count: the big apps show none, and ours was the number that jumped.
-  await expect(page.getByTestId('up-next').locator('.section-head > .small')).toHaveCount(0);
-  // Nothing is cut off: the modes wrap under "Queue" instead.
-  expect(await title.evaluate((el) => [...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth + 1))).toBe(true);
+  const up = page.getByTestId('up-next');
+  await expect(up.locator('.upnext-label').first()).toHaveText('Queued by you');
+  const list = page.getByTestId('upnext-list-label');
+  await expect(list).toHaveText(/^Next from .+ · Shuffled · Repeat all$/);
+  await expect(page.getByTestId('upnext-modes')).toHaveText(' · Shuffled · Repeat all');
+  // Nothing is cut off: the modes move together to a line under the name instead.
+  expect(await list.evaluate((el) => [...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth + 1))).toBe(true);
   await expect(page.getByTestId('upnext-repeat')).toHaveCount(0);
 });
 
@@ -768,8 +782,8 @@ test('after Next twice, Up next still shows the tracks that played above the one
   expect(rows.slice(0, 3)).toEqual(titles);
   await expect(upNext.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[2]);
   await expect(upNext.locator('[aria-current="true"] .row-title')).toHaveText(titles[2]);
-  // No count beside the title.
-  await expect(upNext.locator('.section-head')).toHaveText('Up next');
+  // No heading of its own, and no count.
+  await expect(upNext.locator('.section-head')).toHaveCount(0);
   // Previous plays the song before again: the mark moves up to it (a Previous past a song's first seconds restarts it first).
   await expect(async () => {
     await page.getByTestId('np-prev').click();
@@ -1859,6 +1873,11 @@ test("as Spotify's, Queued by you is on top, then the list whole under one headi
   await expect(up.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[2]);
   // What plays next, in order: the queued song, then the list after the playing one.
   await expect(nextRows(page).locator('.row-title')).toHaveText([queued, ...titles.slice(3)]);
+  // A tap on the list's last song: the queued one is still next (QB3), so no "Autoplay is off." yet.
+  await up.locator('[data-testid="upnext-row"][data-section="list"] .row-main').last().click();
+  await expect(up.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[5]);
+  await expect(nextRows(page, 'queued').locator('.row-title')).toHaveText([queued]);
+  await expect(up.locator('.upnext-empty')).toHaveCount(0);
 });
 
 test('a tapped Autoplay row plays where it is', async ({ page }) => {

@@ -606,7 +606,7 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Shuffled · Repeat all');
+    await expect(page.getByTestId('upnext-list-label')).toHaveText(/ · Shuffled · Repeat all$/);
     await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string } } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);

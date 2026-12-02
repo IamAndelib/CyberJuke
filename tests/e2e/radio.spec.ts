@@ -242,7 +242,7 @@ test('a station shows no count, and a new round adds rows at the bottom without 
   // Its first round (32 tracks), the one playing first.
   await expect(rows).toHaveCount(32);
   // No count: it was the number that jumped as each round came.
-  await expect(up.locator('.section-head')).toHaveText('Up next');
+  await expect(up).not.toContainText(/\d+\+? tracks?\b/);
   const round = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-track-id')));
   // A tap 28 rows down leaves 4 of the round: the next one (32 more) comes, at the bottom.
   await rows.nth(27).locator('.row-main').click();
@@ -250,7 +250,7 @@ test('a station shows no count, and a new round adds rows at the bottom without 
   await expect.poll(() => rows.count()).toBeGreaterThan(32);
   await expect(rows.nth(27)).toHaveAttribute('data-playing', 'true');
   expect((await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-track-id')))).slice(0, 32)).toEqual(round);
-  await expect(up.locator('.section-head')).toHaveText('Up next');
+  await expect(up).not.toContainText(/\d+\+? tracks?\b/);
 });
 
 test("a station's next round loads with Autoplay off, and turning Autoplay off leaves it alone (S2, A2, A3)", async ({ page }) => {
