@@ -1499,7 +1499,7 @@ section[data-kind] > .shelf {
   content-visibility: auto;
   contain-intrinsic-size: auto 72px;
 }
-/* Up next's rows: 52px art and 6px above and below. Its whole queue is long: a wrong guess would move its end and "↓ Playing". */
+/* Up next's rows: 52px art and 6px above and below. Its whole queue is long: a wrong guess would move its end. */
 .list.compact > .row {
   contain-intrinsic-size: auto 64px;
 }
