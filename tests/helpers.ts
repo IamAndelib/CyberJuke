@@ -39,11 +39,15 @@ export const nextRows = (page: Page, section?: 'list' | 'queued' | 'autoplay') =
  * further down plays it but keeps what it jumps over, so it doesn't get there.)
  */
 export async function toListEnd(page: Page): Promise<void> {
-  const rows = nextRows(page, 'list');
-  // Each Next leaves one row fewer ahead (by the rows, not the title: two songs can share one).
-  for (let n = await rows.count(); n > 0; n = await rows.count()) {
+  // By the queue, not the rows Up next has rendered so far; each Next moves to another entry (its place and track).
+  const now = () =>
+    page.evaluate(() => {
+      const q = (window as unknown as { __cyberjukeQueue: () => { list: unknown[]; index: number; current: { id: string } | null } }).__cyberjukeQueue();
+      return { left: q.list.length, at: `${q.index}:${q.current?.id}` };
+    });
+  for (let q = await now(); q.left > 0; q = await now()) {
     await page.getByTestId('np-next').click();
-    await expect(rows).toHaveCount(n - 1);
+    await expect.poll(async () => (await now()).at).not.toBe(q.at);
   }
 }
 

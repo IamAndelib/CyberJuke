@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Signal } from '@preact/signals';
-import type { PlayContext, UpItem } from '../../player';
+import type { PlayContext, QueueRow, QueueView, UpItem } from '../../player';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ value: null }), set: async () => {}, remove: async () => {} } }));
 
@@ -16,7 +16,7 @@ vi.mock('../../player', async () => {
   return { player: { ...fake, state: s({ queue, queueKinds: ['l', 'l', 'a'], index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
 });
 
-const { removeWithUndo } = await import('./UpNext');
+const { movesOf, removeWithUndo } = await import('./UpNext');
 const { toasts } = await import('../../stores/toast');
 const { glow } = await import('../../stores/glow');
 const { updateSettings } = await import('../../stores/library');
@@ -53,5 +53,23 @@ describe('removeWithUndo', () => {
     updateSettings({ autoplay: false });
     await new Promise((r) => setTimeout(r, 0));
     expect(toasts.peek()[0]?.action).toBeUndefined();
+  });
+});
+
+describe('movesOf (R1: a row moves among its run\'s rows on its side of the playing one)', () => {
+  const row = (id: string, index: number, kind: QueueRow['kind'] = 'l', playing = false) => ({ track: { id }, index, kind, playing }) as unknown as QueueRow;
+  const [q, l0, l1, l2, l3, l4] = [row('q', 3, 'q'), row('l0', 0), row('l1', 1), row('l2', 2, 'l', true), row('l3', 4), row('l4', 5)];
+  const view: QueueView = { runs: [{ heading: 'queued', rows: [q] }, { heading: 'list', rows: [l0, l1, l2, l3, l4] }], loading: false };
+  const ids = (m: ReturnType<typeof movesOf>) => m && [m.items.map((r) => r.track.id), m.at];
+
+  it('the first row below the playing one has nowhere to go up; a row above moves only among the rows above', () => {
+    expect(ids(movesOf(view, false, l3))).toEqual([['l3', 'l4'], 0]);
+    expect(ids(movesOf(view, false, l1))).toEqual([['l0', 'l1'], 1]);
+    expect(movesOf(view, false, l2)).toBeNull();
+  });
+
+  it('shuffled, only the songs under Queued by you move (D27)', () => {
+    expect(movesOf(view, true, l3)).toBeNull();
+    expect(ids(movesOf(view, true, q))).toEqual([['q'], 0]);
   });
 });

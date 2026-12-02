@@ -685,6 +685,17 @@
       ]
     },
     {
+      "name": "✕ on a played row keeps the current; Undo puts it back",
+      "list": ["a", "b", "c", "d"],
+      "start": 2,
+      "steps": [
+        { "op": "removeRow", "id": "a" },
+        { "op": "expect", "current": "c", "history": ["b"], "upNext": ["d"] },
+        { "op": "undo" },
+        { "op": "expect", "current": "c", "index": 2, "entries": ["a", "b", "c", "d"] }
+      ]
+    },
+    {
       "name": "Undo after moving on still uses its place",
       "list": ["a", "b", "c", "d", "e"],
       "start": 0,

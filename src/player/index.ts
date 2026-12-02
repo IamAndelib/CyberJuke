@@ -183,6 +183,7 @@ exposeForTests('__cyberjukeQueue', () => {
   return {
     context: s.context && { label: s.context.label, mode: s.context.mode },
     current: t(s.current),
+    index: s.index,
     seed: t(s.seed),
     queued: of((u) => !!u.queued),
     list: of((u) => !u.queued && !u.auto),
