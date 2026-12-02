@@ -1880,6 +1880,62 @@ test("as Spotify's, Queued by you is on top, then the list whole under one headi
   await expect(up.locator('.upnext-empty')).toHaveCount(0);
 });
 
+test('a played row: ✕ keeps the same track playing, and Undo puts the row back above it', async ({ page }) => {
+  const titles = await playLiked(page, 5, 2, { autoplay: false });
+  const rows = allRows(page);
+  const before = await idsOf(rows);
+  await rows.first().getByTestId('upnext-remove').click();
+  await expect(rows).toHaveCount(4);
+  await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
+  await expect(page.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[2]);
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
+  await expect.poll(() => idsOf(rows)).toEqual(before);
+  await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
+  await expect(page.getByTestId('upnext-playing')).toHaveAttribute('data-index', '2');
+});
+
+test('R1: a move never crosses the playing row: ↑ on the first row below it, ↓ on the last row above it, move nothing', async ({ page }) => {
+  await playLiked(page, 6, 2, { autoplay: false });
+  const rows = allRows(page);
+  const before = await idsOf(rows);
+  const below = page.locator('[data-testid="upnext-playing"] + [data-testid="upnext-row"]');
+  await nudge(below, 'ArrowUp');
+  await page.waitForTimeout(300);
+  expect(await idsOf(rows)).toEqual(before);
+  await nudge(rows.nth(1), 'ArrowDown');
+  await page.waitForTimeout(300);
+  expect(await idsOf(rows)).toEqual(before);
+  // Within its side it moves as before.
+  await nudge(rows.nth(0), 'ArrowDown');
+  await expect.poll(() => idsOf(rows)).toEqual([before[1], before[0], ...before.slice(2)]);
+});
+
+test("with no row left below the playing one, ✕ on the last one puts focus on the song's title, not on a row above it", async ({ page }) => {
+  const titles = await playLiked(page, 4, 2, { autoplay: false });
+  const last = allRows(page).last();
+  await expect(last.locator('.row-title')).toHaveText(titles[3]);
+  await last.getByTestId('upnext-remove').focus();
+  await page.keyboard.press('Enter');
+  await expect(allRows(page)).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('np-title');
+});
+
+test('a tap on the playing row, as on Home: paused it plays on, playing it goes on', async ({ page }) => {
+  const titles = await playLiked(page, 3, 1, { autoplay: false });
+  const row = page.getByTestId('upnext-playing').locator('.row-main');
+  const toggle = page.getByTestId('np-toggle');
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  await row.click();
+  await page.waitForTimeout(400);
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  await expect(page.getByTestId('np-title')).toHaveText(titles[1]);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-label', 'Play');
+  await row.click();
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  await expect(page.getByTestId('np-title')).toHaveText(titles[1]);
+});
+
 test('a tapped Autoplay row plays where it is', async ({ page }) => {
   await playAlbum(page);
   const q = await withAutoplay(page, 5);

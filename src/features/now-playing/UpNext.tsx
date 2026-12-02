@@ -70,12 +70,17 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
   return false;
 }
 
-/** The row focus goes to once `li`'s has gone: the next in its part, else the one before, else the next row, else the one before; none: the title. */
+/**
+ * The row focus goes to once `li`'s has gone: the next in its part (its run's rows on its side of the playing row),
+ * else the one before, else the next row further down; none: the title. Never the playing row (it has no ✕), and
+ * never back up across it or into another part.
+ */
 function neighbour(li: Element): { id: string | null; kind?: Kind } {
-  const rows = [...(li.closest('ol')?.querySelectorAll<HTMLElement>('li[data-section]') ?? [])];
-  const at = rows.indexOf(li as HTMLElement);
-  const same = (r?: HTMLElement) => (r?.dataset.section === (li as HTMLElement).dataset.section ? r : undefined);
-  const to = same(rows[at + 1]) ?? same(rows[at - 1]) ?? rows[at + 1] ?? rows[at - 1];
+  const kind = (li as HTMLElement).dataset.section;
+  const inPart = (el: Element | null) => (el instanceof HTMLElement && el.dataset.section === kind ? el : undefined);
+  let down = li.nextElementSibling;
+  while (down && !(down instanceof HTMLElement && down.dataset.section)) down = down.nextElementSibling;
+  const to = inPart(li.nextElementSibling) ?? inPart(li.previousElementSibling) ?? (down as HTMLElement | null);
   return to ? { id: to.dataset.trackId!, kind: to.dataset.section as Kind } : { id: null };
 }
 
