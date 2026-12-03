@@ -49,12 +49,11 @@ function confirmClear(): void {
 }
 
 /** A row's count: only it follows its list (a play changes Recently played's). */
-function Count({ of, after }: { of: ReadonlySignal<Track[]>; after?: string }) {
+function Count({ of }: { of: ReadonlySignal<Track[]> }) {
   const n = of.value.length;
   return (
     <>
       <span class="count">{n}</span> {n === 1 ? 'track' : 'tracks'}
-      {after}
     </>
   );
 }
@@ -144,7 +143,7 @@ export function Library() {
         <LibItem art={<ListTile icon="heart" />} title="Liked" sub={<Count of={likedShown} />} onOpen={() => openLibraryPage('liked')} testid="lib-liked" />
         <LibItem art={<ListTile icon="clock" />} title="Recently played" sub={<Count of={recentShown} />} onOpen={() => openLibraryPage('recent')} testid="lib-recent" />
         {/* Always there on Android (Local offers Add folder while it's off), not only once turned on. */}
-        {localAvailable() && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} after=" · on this phone" />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
+        {localAvailable() && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
       </ul>
       <Playlists />
     </Screen>
