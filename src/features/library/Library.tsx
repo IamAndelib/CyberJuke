@@ -28,6 +28,7 @@ import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUse
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
+import { uniqueBy } from '../../core/unique';
 import { savedLiked } from '../../stores/savedOffline';
 import { likedCountText } from '../../ui/likedCount';
 
@@ -109,8 +110,7 @@ const libListClass = () => (libraryLayout.value === 'grid' ? 'lib-grid' : 'list 
 
 /** Everything Library holds, each song once, for Here search on Library's list: Liked, Recently played, the playlists, Local. */
 const libraryTracks = computed(() => {
-  const seen = new Set<string>();
-  return [...likedShown.value, ...recentShown.value, ...playlistsShown.value.flatMap((p) => p.tracks), ...localTracks.value].filter((t) => !seen.has(t.id) && (seen.add(t.id), true));
+  return uniqueBy([...likedShown.value, ...recentShown.value, ...playlistsShown.value.flatMap((p) => p.tracks), ...localTracks.value], (t) => t.id);
 });
 
 /**

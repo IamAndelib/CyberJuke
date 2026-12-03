@@ -25,6 +25,7 @@ import { parseRunQueryRows } from '../core/guards';
 import { mark } from '../core/marks';
 import { online } from '../core/network';
 import { shuffled } from '../core/shuffle';
+import { uniqueBy } from '../core/unique';
 import type { Cursor, Page, TrackSource } from './source';
 
 export const PROJECT = 'cyberspace-cyberspace';
@@ -252,21 +253,15 @@ export class FirestoreSource implements TrackSource {
   }
 
   async shuffle(n: number): Promise<Track[]> {
-    const pool: Track[] = [];
-    const seen = new Set<string>();
+    const all: Track[] = [];
     let cursor: Cursor | null = null;
     for (let i = 0; i < SHUFFLE_PAGES; i++) {
       const p: Page = await this.raw(null, cursor);
-      for (const t of this.filter(p.tracks)) {
-        if (!seen.has(t.id)) {
-          seen.add(t.id);
-          pool.push(t);
-        }
-      }
+      all.push(...this.filter(p.tracks));
       cursor = p.cursor;
       if (!cursor) break;
     }
-    return shuffled(pool).slice(0, Math.max(0, n));
+    return shuffled(uniqueBy(all, (t) => t.id)).slice(0, Math.max(0, n));
   }
 
   /**
