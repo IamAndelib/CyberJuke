@@ -21,6 +21,7 @@ import { MembersTag, PlayingBadge, longPress } from '../../ui/components/TrackRo
 import { openMenu } from '../../ui/nav';
 import { dragRow, holdStill } from '../../ui/rowDrag';
 import { plural } from '../../core/text';
+import { uniqueBy } from '../../core/unique';
 
 type Kind = QueueRun['heading'];
 
@@ -154,8 +155,7 @@ function RowBody({ track, playing }: { track: Track; playing: boolean }) {
  * [Save as playlist]: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
  */
 function saveQueue(): void {
-  const seen = new Set<string>();
-  const songs = player.state.peek().queue.filter((t) => !seen.has(t.id) && (seen.add(t.id), true)).slice(0, PLAYLIST_MAX_SONGS);
+  const songs = uniqueBy(player.state.peek().queue, (t) => t.id).slice(0, PLAYLIST_MAX_SONGS);
   askName({
     title: 'New playlist',
     note: `With ${plural(songs.length, 'track')}`,

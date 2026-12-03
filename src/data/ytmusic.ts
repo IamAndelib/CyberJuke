@@ -13,6 +13,7 @@ import { UNKNOWN_ARTIST, UNTITLED, artworkUrl, makeTrack, type Track, type Track
 import { artistKey, cleanCredit, splitArtists } from './artists';
 import { Cache } from '../core/cache';
 import { TEST_HOOKS } from '../core/testHooks';
+import { uniqueBy } from '../core/unique';
 import { YT_ID_RE, isHttpsUrl, isObj, parseMusicItems, parseMusicPage } from '../core/guards';
 
 // ---- Plugin contract (keep in sync with MusicPlugin.kt) ------------------------------
@@ -175,16 +176,8 @@ export function musicItemToTrack(item: MusicItem, fallbackArtist = '', album?: s
 
 /** The songs among [items] as Tracks, each once; [album] when they are an album's tracks. */
 export function musicTracks(items: MusicItem[], fallbackArtist = '', album?: string): Track[] {
-  const out: Track[] = [];
-  const seen = new Set<string>();
-  for (const it of items) {
-    const t = musicItemToTrack(it, fallbackArtist, album);
-    if (t && !seen.has(t.id)) {
-      seen.add(t.id);
-      out.push(t);
-    }
-  }
-  return out;
+  const tracks = items.flatMap((it) => musicItemToTrack(it, fallbackArtist, album) ?? []);
+  return uniqueBy(tracks, (t) => t.id);
 }
 
 // ---- Exact artist identity (channel ids) ---------------------------------------------

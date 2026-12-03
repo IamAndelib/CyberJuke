@@ -51,6 +51,11 @@ export async function readJson<T>(store: KV, key: string, fallback: T): Promise<
   }
 }
 
+/** Write a JSON value to a small key. A failed write is logged (the place only, never the value) and the app goes on. */
+export function writeJson(store: Pick<KV, 'set'>, key: string, value: unknown): void {
+  store.set(key, JSON.stringify(value)).catch((e) => logError('storage.kv', e));
+}
+
 type Area = 'data' | 'cache';
 const AREA_DIRS: Record<Area, string> = { data: 'cyberjuke', cache: 'cyberjuke-cache' };
 

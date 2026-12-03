@@ -3,7 +3,7 @@
  * artist. Resolved once with the plugin's artist() search and kept in Preferences.
  * Only exact matches are stored; a name with no exact match is retried next session.
  */
-import { kv, readJson } from '../core/storage';
+import { kv, readJson, writeJson } from '../core/storage';
 import { Cache } from '../core/cache';
 import { artistKey } from '../data/artists';
 import { music, resolveArtistChannel, type MusicClient } from '../data/ytmusic';
@@ -65,5 +65,5 @@ export function createArtistChannels(deps: ArtistChannelDeps): ArtistChannelStor
 export const artistChannels = createArtistChannels({
   client: music,
   load: () => readJson<Record<string, string>>(kv, K_CHANNELS, {}),
-  save: (map) => void kv.set(K_CHANNELS, JSON.stringify(map)).catch(() => {}),
+  save: (map) => writeJson(kv, K_CHANNELS, map),
 });

@@ -10,7 +10,8 @@ import { isLocal, type Track } from '../data/model';
 import { artistKey } from '../data/artists';
 import { auth } from '../data/auth';
 import { asTrack, asTracks } from '../core/guards';
-import { jsonFile, kv, readJson, type JsonFile, type KV } from '../core/storage';
+import { uniqueBy } from '../core/unique';
+import { jsonFile, kv, readJson, writeJson, type JsonFile, type KV } from '../core/storage';
 import { addPlay, dayKey, decodeHistory, encodeHistory, pruneHistory, uniqueTracks, withinHistoryDays, type HistoryEntry } from './history';
 
 export const THEMES = ['dark', 'light', 'c64', 'vt320', 'matrix', 'crypt', 'bubblegum', 'brutalist'] as const;
@@ -191,7 +192,7 @@ export function setLibraryStorage(s: KV, history: JsonFile<unknown>, likes: Json
 }
 
 function write(key: string, value: unknown): void {
-  store.set(key, JSON.stringify(value)).catch(() => {});
+  writeJson(store, key, value);
 }
 
 /** loadLists ran: Liked and history may be written, and later loads replace them outright. */
@@ -341,13 +342,10 @@ function retryRead(file: JsonFile<unknown>, merge: (raw: unknown) => void, attem
 
 /** Both lists of plays, newest first; a track played twice on one day is listed once, at its newest play. */
 function mergeHistory(a: HistoryEntry[], b: HistoryEntry[], now: number): HistoryEntry[] {
-  const seen = new Set<string>();
-  const merged = [...a, ...b]
-    .sort((x, y) => y.playedAt - x.playedAt)
-    .filter((e) => {
-      const k = e.track.id + '|' + dayKey(e.playedAt);
-      return seen.has(k) ? false : (seen.add(k), true);
-    });
+  const merged = uniqueBy(
+    [...a, ...b].sort((x, y) => y.playedAt - x.playedAt),
+    (e) => e.track.id + '|' + dayKey(e.playedAt),
+  );
   return pruneHistory(merged, now);
 }
 

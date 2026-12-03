@@ -6,6 +6,7 @@
  */
 import { toLoadError, type LoadError } from '../core/errors';
 import { online } from '../core/network';
+import { uniqueBy } from '../core/unique';
 
 export type FeedStatus = 'loading' | 'ready' | 'error';
 
@@ -194,11 +195,7 @@ export class Feed<T, C, M = undefined> {
   private dedupe(items: T[]): T[] {
     const id = this.opts.id;
     if (!id) return items;
-    const seen = new Set<string>();
-    return items.filter((t) => {
-      const k = id(t);
-      return seen.has(k) ? false : (seen.add(k), true);
-    });
+    return uniqueBy(items, id);
   }
 
   private emit(): void {

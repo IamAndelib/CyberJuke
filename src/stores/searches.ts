@@ -3,7 +3,7 @@
  * first, each once (case-insensitive), kept in a small key.
  */
 import { signal } from '@preact/signals';
-import { kv, readJson, type KV } from '../core/storage';
+import { kv, readJson, writeJson, type KV } from '../core/storage';
 import { putBack, removedFrom, type Removed } from './library';
 
 const same = (q: string) => q;
@@ -47,7 +47,7 @@ export function loadRecentSearches(): Promise<void> {
 }
 
 function write(): void {
-  store.set(K_RECENT_SEARCHES, JSON.stringify(recentSearches.value)).catch(() => {});
+  writeJson(store, K_RECENT_SEARCHES, recentSearches.value);
 }
 
 /** Saved once the stored list has been read and merged (a save before it would replace it). */

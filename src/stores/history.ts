@@ -7,6 +7,7 @@
  */
 import type { Track } from '../data/model';
 import { asTrack, isObj } from '../core/guards';
+import { uniqueBy } from '../core/unique';
 
 export interface HistoryEntry {
   track: Track;
@@ -112,14 +113,7 @@ export function decodeHistory(raw: unknown, now: number): HistoryEntry[] {
 
 /** Tracks in history order, each once (for Play all, search and id lookups). */
 export function uniqueTracks(entries: HistoryEntry[]): Track[] {
-  const seen = new Set<string>();
-  const out: Track[] = [];
-  for (const e of entries) {
-    if (seen.has(e.track.id)) continue;
-    seen.add(e.track.id);
-    out.push(e.track);
-  }
-  return out;
+  return uniqueBy(entries, (e) => e.track.id).map((e) => e.track);
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

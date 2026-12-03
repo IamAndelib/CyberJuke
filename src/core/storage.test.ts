@@ -3,7 +3,7 @@ import type { FileBackend, KV } from './storage';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
 
-const { jsonFile, textFile, localFiles, filePath, isMissingFile, LOCAL_FILE_PREFIX } = await import('./storage');
+const { jsonFile, textFile, localFiles, filePath, isMissingFile, writeJson, LOCAL_FILE_PREFIX } = await import('./storage');
 
 function memKV(init: Record<string, string> = {}) {
   const data = new Map(Object.entries(init));
@@ -33,6 +33,31 @@ function memFiles() {
   };
   return backend;
 }
+
+describe('writeJson', () => {
+  it('stores the value as JSON', async () => {
+    const kv = memKV();
+    writeJson(kv, 'k', { a: [1] });
+    await Promise.resolve();
+    expect(kv.data.get('k')).toBe('{"a":[1]}');
+  });
+
+  it('logs a failed write: the place and the error, never the key or the value', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const kv = memKV();
+    kv.set = vi.fn(async () => {
+      throw new Error('quota');
+    });
+    writeJson(kv, 'secret-key', { q: 'secret-value' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = String(warn.mock.calls[0]![0]);
+    expect(line).toContain('storage.kv');
+    expect(line).toContain('quota');
+    expect(line).not.toContain('secret');
+    warn.mockRestore();
+  });
+});
 
 describe('paths', () => {
   it('puts data and cache files in their own folders', () => {
