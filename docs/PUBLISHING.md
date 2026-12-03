@@ -9,13 +9,16 @@ The app is signed with two keys: `preview.jks` for test builds and `release.jks`
 - **Simple route (what was used for CyberJuke):** the keys are generated for you and you receive three files: `preview.jks`, `release.jks` and `CyberJuke-secrets.txt`. The text file holds the 8 secret values and both passwords.
 - **Own-computer route:** generate the keys yourself with the setup script, so they never leave your computer. See [Alternative: the setup script](#alternative-the-setup-script) below.
 
-## 2. Add the 8 secrets to GitHub (once)
+## 2. Put the 8 secrets in the protected environments (once)
 
-1. Open <https://github.com/IamAndelib/CyberJuke/settings/secrets/actions>.
-2. For each of the 8 entries in `CyberJuke-secrets.txt`, click **New repository secret**. Put the NAME in "Name" and paste the value under it into "Secret". If a name already exists, click its pencil and replace the value.
-3. When all 8 are in (`PREVIEW_KEYSTORE_FILE`, `PREVIEW_KEYSTORE_PASSWORD`, `PREVIEW_KEY_ALIAS`, `PREVIEW_KEY_PASSWORD`, `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), run **Actions → Preview → Run workflow** to make a test build.
+The keys go in two GitHub **environments**, `preview` and `release`, never in repository secrets. Every workflow can read a repository secret; an environment's secrets reach only the signing job, only from `main`, and the `release` ones only after you approve the run. [`scripts/setup-publishing.sh`](../scripts/setup-publishing.sh) does all of this when it makes the keys ([below](#alternative-the-setup-script)). By hand, with the files you received:
 
-**Optional hardening:** under Settings → Environments, open `release` (it appears after the first release run), add yourself as a **required reviewer** and limit it to the `main` branch. Every release then waits for your click.
+1. Open <https://github.com/IamAndelib/CyberJuke/settings/environments>, click **New environment**, name it `preview` and click **Configure environment**. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`. Click **Save protection rules**.
+2. Make a second environment named `release` the same way (`main` only). Also tick **Required reviewers**, add yourself, and click **Save protection rules**. Every release then waits for your click.
+3. In `preview`, under **Environment secrets**, click **Add environment secret** for each of `PREVIEW_KEYSTORE_FILE`, `PREVIEW_KEYSTORE_PASSWORD`, `PREVIEW_KEY_ALIAS` and `PREVIEW_KEY_PASSWORD` from `CyberJuke-secrets.txt`. Put the NAME in "Name" and paste the value under it into "Value".
+4. In `release`, add the other four the same way: `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+5. Open <https://github.com/IamAndelib/CyberJuke/settings/secrets/actions>. If any of the 8 names is listed under **Repository secrets**, delete it there, so the keys live only in the environments.
+6. Run **Actions → Preview → Run workflow** to make a test build.
 
 ### Alternative: the setup script
 
@@ -40,7 +43,7 @@ The script asks before every change. It:
 
 1. Creates the two keys in `~/cyberjuke-keys/`. You choose a password for each; a generated one stored in a password manager is best.
 2. Sets up the protected `preview` and `release` environments: main only, and every release waits for your approval.
-3. Stores the keys there as secrets.
+3. Stores the keys there as secrets, and offers to delete any repository-level copies.
 4. Prints the release certificate fingerprint F-Droid needs.
 5. Starts the test build.
 
@@ -72,7 +75,7 @@ When the preview has passed testing:
 
 1. Tell me, and I'll move the CHANGELOG's "Unreleased" notes into a new version section, with its store notes.
 2. On GitHub go to **Actions → Release → Run workflow**, type the version (for example `1.3.5`), then **Run**.
-3. If you added yourself as a required reviewer (step 2, optional), the run pauses at **Sign**: open it, click **Review deployments**, tick `release` and **Approve**. Otherwise it simply carries on.
+3. The run pauses at **Sign** for your approval (step 2): open it, click **Review deployments**, tick `release` and **Approve**.
 4. A few minutes later, **Releases** shows **CyberJuke v1.3.5** with `CyberJuke-1.3.5.apk`. That's the real app, signed with your release key.
 
 After each release, run **Actions → Reproducible build check** on the new tag (as it is, and with `debian_node: forky`); once both match, the F-Droid recipe moves to the new tag: see [`docs/fdroid/README.md`](fdroid/README.md).
