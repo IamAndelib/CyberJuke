@@ -227,13 +227,30 @@ internal object JukeTracks {
     }
 
     /**
+     * The checks of [parse], with none of its side effects ([TrackExtras], the listening cache):
+     * the track count. The plugin validates with it, so a list is parsed once, in the service.
+     * Throws as [parse].
+     */
+    fun validate(arr: JSONArray?): Int {
+        if (arr == null) return 0
+        BridgeLimits.checkTracks(arr)
+        for (i in 0 until arr.length()) checked(arr.getJSONObject(i))
+        return arr.length()
+    }
+
+    /** A track's id and what it plays ([SessionPolicy.playableOf]); IllegalArgumentException naming a bad field. */
+    private fun checked(o: JSONObject): Pair<String, SessionPolicy.Playable> {
+        val id = o.str("id") ?: throw IllegalArgumentException("track.id missing")
+        return id to SessionPolicy.playableOf(o.str("ytId"), o.str("mp3"), id.takeIf { o.optBoolean("local", false) })
+    }
+
+    /**
      * [restored]: a track of the last session (see [TrackExtras.Extra.restored]). A track plays
      * a YouTube video (`ytId`) or, with `ytId` "", a Jukebox MP3 (`mp3`, a latex.gg link):
      * [SessionPolicy.playableOf]. An MP3's link stays in [TrackExtras], out of its metadata.
      */
     fun toMediaItem(o: JSONObject, restored: Boolean = false): MediaItem {
-        val id = o.str("id") ?: throw IllegalArgumentException("track.id missing")
-        val playable = SessionPolicy.playableOf(o.str("ytId"), o.str("mp3"), id.takeIf { o.optBoolean("local", false) })
+        val (id, playable) = checked(o)
         val ytId = (playable as? SessionPolicy.Playable.Yt)?.id
         val mp3File = (playable as? SessionPolicy.Playable.Mp3)?.file
         val local = playable is SessionPolicy.Playable.Local
