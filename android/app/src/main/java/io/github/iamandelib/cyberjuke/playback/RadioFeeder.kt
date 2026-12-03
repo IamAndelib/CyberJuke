@@ -126,15 +126,7 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
 
     private fun onPage(myGen: Int, r: State, result: Result<Radio.Page>) {
         if (myGen != gen) return
-        // "Loading…" stays until the page's rows are in, or none came (F1): no moment with neither.
-        try {
-            addPage(r, result)
-        } finally {
-            if (myGen == gen) inFlight = false
-        }
-    }
-
-    private fun addPage(r: State, result: Result<Radio.Page>) {
+        inFlight = false
         result.onFailure { t ->
             val kind = YtCompat.classify(t)
             Log.w(TAG, "Radio failed [$kind]: ${t.javaClass.simpleName}")
