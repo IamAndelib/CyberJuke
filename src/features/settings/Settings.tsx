@@ -90,7 +90,7 @@ function LocalMusicSetting() {
     if (v) return void turnOn();
     askConfirm({
       title: 'Turn off local music?',
-      body: 'CyberJuke forgets your folders and its list of their tracks. Your files stay as they are.',
+      body: 'CyberJuke forgets your folders. Your files stay.',
       confirm: 'Turn off',
       run: () => void turnOff(),
     });
@@ -187,7 +187,7 @@ function ListeningCacheSetting() {
   // M3: it asks first.
   const clear = () =>
     askConfirm({
-      title: 'Clear the Audio cache?',
+      title: 'Clear Audio cache?',
       body: 'The audio kept for recently played tracks goes. Recently played and saved liked tracks stay.',
       confirm: 'Clear cache',
       run: () =>

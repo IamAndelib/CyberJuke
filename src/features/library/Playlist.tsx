@@ -206,7 +206,7 @@ export function PlaylistMenu() {
                 // A big step: it asks first, and Undo can still bring it back.
                 askConfirm({
                   title: `Delete ${r.name}?`,
-                  ...(r.tracks.length > 0 && { body: `Its ${plural(r.tracks.length, 'track')} stay wherever else they are: Liked, other playlists, the Jukebox.` }),
+                  ...(r.tracks.length > 0 && { body: `Only the playlist goes. Its ${plural(r.tracks.length, 'track')} stay everywhere else.` }),
                   confirm: 'Delete playlist',
                   run: () => {
                     const gone = deletePlaylist(r.id);

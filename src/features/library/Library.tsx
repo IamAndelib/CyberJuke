@@ -42,7 +42,7 @@ const RECENT_LIST = listKey(RECENT_CTX);
 function confirmClear(): void {
   askConfirm({
     title: 'Clear Recently played?',
-    body: 'Everything under Recently played goes.',
+    body: 'Liked and your playlists stay.',
     confirm: `Clear ${plural(recentShown.peek().length, 'track')}`,
     run: clearHistoryWithUndo,
   });

@@ -250,7 +250,7 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-delete').click();
     const confirm = page.getByTestId('confirm-sheet');
     await expect(confirm).toContainText('Delete Late night drive?');
-    await expect(confirm).toContainText('Its 3 tracks stay wherever else they are: Liked, other playlists, the Jukebox.');
+    await expect(confirm).toContainText('Only the playlist goes. Its 3 tracks stay everywhere else.');
     await page.getByTestId('confirm-ok').click();
     await expect(page.getByTestId('screen-library')).toBeVisible();
     await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Road trip']);
