@@ -1828,6 +1828,19 @@ test('a track tapped further down keeps every row: the mark moves there', async 
   expect(await shown()).toEqual(titles);
 });
 
+test('Queued by you showing on top keeps the list rows above and at the playing one: none is drawn again', async ({ page }) => {
+  await playLiked(page, 8, 4, { autoplay: false });
+  const rows = allRows(page);
+  type Kept = HTMLElement & { kept?: boolean };
+  await rows.evaluateAll((els) => els.slice(0, 5).forEach((el) => ((el as Kept).kept = true)));
+  // The last row, queued from its handle's menu: it moves up under Queued by you, on top.
+  await rows.nth(7).getByTestId('upnext-drag').click();
+  await page.getByTestId('menu-add-queue').click();
+  await expect(page.getByTestId('upnext-queued-label')).toBeVisible();
+  await expect(rows.first()).toHaveAttribute('data-track-id', 'un7');
+  expect(await rows.evaluateAll((els) => els.filter((el) => (el as Kept).kept).map((el) => el.getAttribute('data-track-id')))).toEqual(['un0', 'un1', 'un2', 'un3', 'un4']);
+});
+
 test('a queued track leaves Up next once the next track plays, and Previous then goes to the row above it', async ({ page }) => {
   // Autoplay off: the queue is Liked and the song queued (A3).
   const titles = await playLiked(page, 5, 0, { autoplay: false });

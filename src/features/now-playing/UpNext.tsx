@@ -365,6 +365,8 @@ export function UpNext() {
   const listRun = view.runs.findIndex((r) => r.heading === 'list');
   // Each run's first row's place in the list as shown.
   const starts = view.runs.map((_, k) => view.runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
+  // Each run keyed by its heading and how many came before it, so Queued by you showing or going doesn't remount the list.
+  const keys = view.runs.map((r, k) => `${r.heading}:${view.runs.slice(0, k).filter((x) => x.heading === r.heading).length}`);
   return (
     // No heading of its own and no count (the maintainer: redundant); the region keeps its name for screen readers.
     <section ref={root} class="upnext" aria-label="Up next" data-testid="up-next">
@@ -378,7 +380,7 @@ export function UpNext() {
         {view.runs.map(
           (r, k) =>
             starts[k] < shown && (
-              <Fragment key={k}>
+              <Fragment key={keys[k]}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`} aria-hidden="true">
                   {titles[r.heading]}
                   {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
