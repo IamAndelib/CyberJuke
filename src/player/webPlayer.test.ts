@@ -6,7 +6,8 @@ vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ va
 // No page and no IFrame player here: loading a track fails quietly ("Player unavailable"), the queue still works.
 vi.stubGlobal('window', {});
 const { WebPlayer } = await import('./webPlayer');
-const { dropNsfwAutoplay } = await import('./types');
+const { dropFromQueue } = await import('./types');
+const dropNsfwAutoplay = (p: InstanceType<typeof WebPlayer>) => dropFromQueue(p, (t) => t.nsfw === true, { ahead: true });
 
 const tr = (id: string) => ({ id, ytId: id.padEnd(11, '_'), title: id, artist: 'A', genre: 'g', by: 'b' }) as unknown as Track;
 const ids = (p: InstanceType<typeof WebPlayer>) => p.state.peek().queue.map((t) => t.id);

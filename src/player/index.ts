@@ -31,7 +31,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { dropNsfwAutoplay, moreCanCome, queueViewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
+import { dropFromQueue, moreCanCome, queueViewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -253,51 +253,25 @@ function startAutoplay(): Autoplay {
  * loaded, so native never gets the defaults first.
  */
 export function startPlayerPrefs(): void {
-  let lastQuality: string | null = null;
-  let lastCrossfade: number | null = null;
-  let lastGapless: boolean | null = null;
-  let lastIpv4: string | null = null;
-  let lastAutoplay: boolean | null = null;
-  startAutoplay();
-  effect(() => {
-    const { quality, crossfadeMs, gapless, ipv4 } = settings.value;
-    const auto = settings.value.autoplay;
-    // Only the settings are followed: what the player calls read (its state) isn't.
-    untracked(() => {
-      if (quality !== lastQuality) {
-        lastQuality = quality;
-        void player.setQuality(quality);
-      }
-      if (crossfadeMs !== lastCrossfade) {
-        lastCrossfade = crossfadeMs;
-        void player.setCrossfade(crossfadeMs);
-      }
-      if (gapless !== lastGapless) {
-        lastGapless = gapless;
-        void player.setGapless(gapless);
-      }
-      if (ipv4 !== lastIpv4) {
-        lastIpv4 = ipv4;
-        void player.setNetworkPrefs({ ipv4 });
-      }
-      if (auto !== lastAutoplay) {
-        lastAutoplay = auto;
-        void player.setAutoplay(auto);
+  // Send `pick` of the settings when it changes. Only the settings are followed: what the
+  // player calls read (its state) isn't.
+  const follow = <T,>(pick: (s: ReturnType<typeof settings.peek>) => T, send: (v: T) => Promise<void>): void => {
+    const value = computed(() => pick(settings.value));
+    let last: T | undefined;
+    effect(() => {
+      const v = value.value;
+      if (v !== last) {
+        last = v;
+        untracked(() => void send(v));
       }
     });
-  });
-}
-
-/** Signed out: members-only tracks leave the queue (K5, S8). */
-function dropMembersFromQueue(): Promise<void> {
-  const ids = [...new Set(state.peek().queue.filter((t) => t.membersOnly).map((t) => t.id))];
-  return ids.length ? player.removeIds(ids) : Promise.resolve();
-}
-
-/** Local music turned off: its songs leave the queue (they can't play any more). */
-function dropLocalFromQueue(): Promise<void> {
-  const ids = [...new Set(state.peek().queue.filter(isLocal).map((t) => t.id))];
-  return ids.length ? player.removeIds(ids) : Promise.resolve();
+  };
+  startAutoplay();
+  follow((s) => s.quality, (v) => player.setQuality(v));
+  follow((s) => s.crossfadeMs, (v) => player.setCrossfade(v));
+  follow((s) => s.gapless, (v) => player.setGapless(v));
+  follow((s) => s.ipv4, (v) => player.setNetworkPrefs({ ipv4: v }));
+  follow((s) => s.autoplay, (v) => player.setAutoplay(v));
 }
 
 let purging = false;
@@ -312,19 +286,19 @@ const localMusic = computed(() => settings.value.localMusic);
 export function startQueuePurge(): void {
   if (purging) return;
   purging = true;
-  // Signed out with members-only tracks queued: on signing out, and at startup (the app
+  // Signed out: members-only tracks leave the queue (K5, S8). With them queued: on signing out, and at startup (the app
   // reopens on the last session, which may be from before a sign-out).
   effect(() => {
-    if (auth.state.value.status === 'signedOut' && queuedMembersOnly.value) untracked(() => void dropMembersFromQueue());
+    if (auth.state.value.status === 'signedOut' && queuedMembersOnly.value) untracked(() => void dropFromQueue(player, (t) => t.membersOnly === true));
   });
   let nsfwWas = showNsfw.peek();
   effect(() => {
     const nsfw = showNsfw.value;
-    if (nsfwWas && !nsfw) untracked(() => void dropNsfwAutoplay(player));
+    if (nsfwWas && !nsfw) untracked(() => void dropFromQueue(player, (t) => t.nsfw === true, { ahead: true }));
     nsfwWas = nsfw;
   });
-  // Local music off with local songs queued: on turning it off, and at startup.
+  // Local music turned off: its songs leave the queue (they can't play any more). With local songs queued: on turning it off, and at startup.
   effect(() => {
-    if (!localMusic.value && queuedLocal.value) untracked(() => void dropLocalFromQueue());
+    if (!localMusic.value && queuedLocal.value) untracked(() => void dropFromQueue(player, isLocal));
   });
 }

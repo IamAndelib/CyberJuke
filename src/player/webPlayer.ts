@@ -6,19 +6,20 @@ import { effect, signal } from '@preact/signals';
 import type { Track } from '../data/model';
 import { block } from '../stores/block';
 import { toast } from '../stores/toast';
-import { TEST_HOOKS, exposeForTests } from '../core/testHooks';
+import { TEST_HOOKS, exposeForTests, record } from '../core/testHooks';
 import { UNTITLED } from '../data/model';
 import { isLocalTrack } from '../core/guards';
 import { localAudioUrl } from '../data/local';
 
-/** A track played by the audio element: a Jukebox MP3 by its link, a local song by the fake's route (tests). */
-const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
 import { trackErrorText, type TrackErrorFacts } from './errorText';
 import { autoplayFilling } from './autoplay';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
 import { allowedRepeat, dropOnAutoplayOff, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
+
+/** A track played by the audio element: a Jukebox MP3 by its link, a local song by the fake's route (tests). */
+const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
 
 /* Minimal typings for the parts of the IFrame API we use. */
 interface YTPlayer {
@@ -168,7 +169,7 @@ export class WebPlayer implements Player {
       this.advance(true);
     });
     on('error', () => {
-      toast(`Skipped “${this.q.current?.title ?? UNTITLED}”: unavailable`);
+      toast(trackErrorText({ skipped: true }, this.q.current?.title ?? UNTITLED));
       this.advance(false, true);
     });
     this.audio = a;
@@ -305,9 +306,8 @@ export class WebPlayer implements Player {
   private onYtError(code: number): void {
     const t = this.q.current;
     if (fileUrl(t)) return;
-    const name = t ? `“${t.title}”` : 'track';
     if (SKIP_ERROR_CODES.has(code) || code === 2 || code === 5) {
-      toast(`Skipped ${name}: unavailable`);
+      toast(trackErrorText({ skipped: true }, t?.title ?? UNTITLED));
       this.advance(false, true);
     }
   }
@@ -398,7 +398,7 @@ export class WebPlayer implements Player {
     this.q.setRepeat(allowedRepeat(this.q.repeat, endless(this.context)));
     this.seed = this.q.current;
     const at = opts?.positionMs;
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: this.q.length, ...(shuffled && { shuffle: true }), ...(at != null && { positionMs: at }), context: { label: ctx.label, mode: ctx.mode } }]);
+    record(['setQueue', { n: this.q.length, ...(shuffled && { shuffle: true }), ...(at != null && { positionMs: at }), context: { label: ctx.label, mode: ctx.mode } }]);
     // The song loaded goes on where it is (`positionMs`): only the list around it changed.
     if (at != null && loaded?.id === this.q.current?.id) return this.play();
     await this.loadCurrent(true, true);
@@ -408,7 +408,7 @@ export class WebPlayer implements Player {
     this.q.setList([], 0);
     this.context = null;
     this.seed = null;
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQueue', { n: 0 }]);
+    record(['setQueue', { n: 0 }]);
     await this.loadCurrent(false);
   }
 
@@ -498,7 +498,7 @@ export class WebPlayer implements Player {
   }
 
   async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['removeIds', ids, opts ?? {}]);
+    record(['removeIds', ids, opts ?? {}]);
     await this.edit(() => this.q.removeIds(new Set(ids), opts?.autoOnly));
   }
 
@@ -507,7 +507,7 @@ export class WebPlayer implements Player {
     if (!tracks.length) return;
     if (!this.q.current) return this.playList(tracks, 0);
     // e2e: record what the native plugin would receive.
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['addToQueue', tracks.map((t) => t.id)]);
+    record(['addToQueue', tracks.map((t) => t.id)]);
     this.q.addToQueue(tracks);
     this.publish();
   }
@@ -541,28 +541,28 @@ export class WebPlayer implements Player {
 
   async setQuality(q: Quality): Promise<void> {
     // e2e checks the call the native plugin would get.
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setQuality', { quality: q }]);
+    record(['setQuality', { quality: q }]);
     // The IFrame API ignores quality requests nowadays; kept for interface parity.
     this.yt?.setPlaybackQuality?.(q === 'low' ? 'small' : 'default');
   }
 
   async setCrossfade(ms: CrossfadeMs): Promise<void> {
     // The IFrame player has no crossfade; e2e checks the call the native plugin would get.
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setCrossfade', { ms }]);
+    record(['setCrossfade', { ms }]);
   }
 
   async setGapless(enabled: boolean): Promise<void> {
     // The IFrame player loads one video at a time; e2e checks the call the native plugin would get.
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setGapless', { enabled }]);
+    record(['setGapless', { enabled }]);
   }
 
   async setNetworkPrefs(prefs: { ipv4: Ipv4Mode }): Promise<void> {
     // Nothing to do in a browser; e2e checks the call the native plugin would get.
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['setNetworkPrefs', { ipv4: prefs.ipv4 }]);
+    record(['setNetworkPrefs', { ipv4: prefs.ipv4 }]);
   }
 
   async retryNow(): Promise<void> {
-    if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(['retryNow']);
+    record(['retryNow']);
     // Native would answer with `unblocked`.
     block.onUnblocked();
   }

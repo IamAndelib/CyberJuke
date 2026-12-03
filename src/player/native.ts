@@ -51,18 +51,18 @@ export interface NativeState {
   context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */
   seedId: string | null;
-  /** The current track was added by autoplay. Absent from older natives: false. */
-  currentAuto?: boolean;
+  /** The current track was added by autoplay. */
+  currentAuto: boolean;
   /**
    * The connection dropped and playback paused; it resumes by itself once the network is back
-   * (within a few minutes). Sent again whenever it changes. Absent from older natives: false.
+   * (within a few minutes). Sent again whenever it changes.
    */
-  waitingForNetwork?: boolean;
+  waitingForNetwork: boolean;
   /**
    * How much of the current track is loaded past the position, in ms: bufferedPosition minus
-   * position, at least 0 (a restored session not loaded yet has none). Absent from older natives: 0.
+   * position, at least 0 (a restored session not loaded yet has none).
    */
-  bufferedAheadMs?: number;
+  bufferedAheadMs: number;
 }
 /** Why YouTube is refusing requests from this network (Y1). */
 export type BlockReason = 'BOT_CHECK' | 'RATE_LIMIT' | 'STREAM_FORBIDDEN';
@@ -221,12 +221,11 @@ interface JukePlayerPlugin {
   addListener(event: 'state', cb: (s: NativeState) => void): Promise<{ remove: () => Promise<void> }>;
   /**
    * A track failed. `kind`: 'network' when the connection did (native paused on it, and picks
-   * up by itself when `resumes`), 'track' when the track itself did. An older native sends
-   * neither: treat it as 'track'.
+   * up by itself when `resumes`), 'track' when the track itself did.
    */
   addListener(
     event: 'trackError',
-    cb: (e: { trackId: string; message: string; skipped: boolean; kind?: 'network' | 'track'; resumes?: boolean }) => void,
+    cb: (e: { trackId: string; message: string; skipped: boolean; kind: 'network' | 'track'; resumes: boolean }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
   /** YouTube is refusing this network: playback paused, nothing is requested until `until`. */
   addListener(event: 'blocked', cb: (e: BlockedEvent) => void): Promise<{ remove: () => Promise<void> }>;
