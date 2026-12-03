@@ -718,13 +718,15 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
   expect((await fit()).spare).toBeGreaterThanOrEqual(0);
 });
 
-test('a long unbroken word wraps inside a message and inside an Up next heading', async ({ page }) => {
+test('a long unbroken word wraps inside a message, and stays inside an Up next heading', async ({ page }) => {
   const word = 'Supercalifragilisticexpialidociousness';
   await start(page);
+  // Wrapped, or (the heading beside [Save as playlist]) cut with "…".
   const inside = (l: ReturnType<Page['getByTestId']>) =>
     l.evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return el.scrollWidth <= el.clientWidth + 1 && r.left >= 0 && r.right <= document.documentElement.clientWidth + 1;
+      const fits = el.scrollWidth <= el.clientWidth + 1 || getComputedStyle(el).textOverflow === 'ellipsis';
+      return fits && r.left >= 0 && r.right <= document.documentElement.clientWidth + 1;
     });
   await page.evaluate((text) => window.__cyberjukeToast(text, 10_000), `${word}${word} added to Favourites`);
   const toast = page.getByTestId('toast');

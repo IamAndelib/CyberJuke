@@ -694,4 +694,11 @@ button.lyr-line {
 .upnext-save + .list > .upnext-label:first-child {
   padding-top: 15px;
   padding-bottom: 15px;
+  /* One line beside it, never wrapped around it (overflow keeps it clear of the float): what doesn't fit ends in "…". */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.upnext-save + .list > .upnext-label:first-child .upnext-modes {
+  display: inline;
 }

@@ -623,6 +623,30 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
+  for (const theme of ['dark', 'c64']) {
+    test(`at 320 px Up next's first heading stays on one line beside [Save as playlist] (${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 760 });
+      await seedStorage(page, { [SETTINGS_KEY]: { theme } });
+      await start(page);
+      await page.getByTestId('tab-genres').click();
+      await page.getByTestId('genre-tile').nth(5).click();
+      await page.locator('[data-testid="genre-play-all"]:visible').click();
+      await openNowPlaying(page);
+      await page.getByTestId('np-shuffle').click();
+      await page.getByTestId('np-repeat').click();
+      const label = page.getByTestId('upnext-list-label');
+      await expect(label).toHaveText(/ · Shuffled · Repeat all$/);
+      expect(await lineCount(label)).toBe(1);
+      // What shows of the heading ends where the button starts: it gives way ("…"), never the button.
+      const shown = await label.evaluate((el) => {
+        const box = el.getBoundingClientRect().right;
+        const clips = getComputedStyle(el).overflowX !== 'visible';
+        return Math.max(...[el, ...el.querySelectorAll('*')].map((e) => (clips ? Math.min(e.getBoundingClientRect().right, box) : e.getBoundingClientRect().right)));
+      });
+      expect(shown).toBeLessThanOrEqual((await page.getByTestId('upnext-save').boundingBox())!.x + 1);
+    });
+  }
+
   test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
