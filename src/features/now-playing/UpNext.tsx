@@ -151,8 +151,7 @@ function RowBody({ track, playing }: { track: Track; playing: boolean }) {
 }
 
 /**
- * [Save as playlist]: New playlist with what Up next shows, the whole queue top to bottom (the queue is the
- * play order, shuffled or not), each song once (D26).
+ * [Save as playlist]: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
  */
 function saveQueue(): void {
   const seen = new Set<string>();

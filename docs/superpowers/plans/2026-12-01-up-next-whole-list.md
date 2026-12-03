@@ -1,5 +1,7 @@
 # Up next Shows the Whole Queue: Implementation Plan
 
+Status: built; the "↓ Playing" button and the Up next heading were dropped by the maintainer during Task 3 (see the spec).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Up next shows the player's whole queue in play order, with the playing track marked in its row, so a tapped track stays where it is. Two queue rules change: a queued track leaves the queue once another plays (as in Spotify), and a tapped Autoplay track plays where it is.

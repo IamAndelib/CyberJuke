@@ -1,6 +1,6 @@
 # Up next shows the whole queue, the playing track in place
 
-Status: design, from Q&A with the maintainer on 2026-12-01, after research on how other players do it (`.superpowers/research/queue-display.md`). For 1.5.0.
+Status: built (Tasks 1–4; the "↓ Playing" button and the Up next heading were dropped by the maintainer during Task 3). Design, from Q&A with the maintainer on 2026-12-01, after research on how other players do it (`.superpowers/research/queue-display.md`). For 1.5.0.
 
 ## Intent and the why
 
