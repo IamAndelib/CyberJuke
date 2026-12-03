@@ -11,7 +11,7 @@ import { artistKey } from '../data/artists';
 import { auth } from '../data/auth';
 import { asTrack, asTracks } from '../core/guards';
 import { uniqueBy } from '../core/unique';
-import { jsonFile, kv, readJson, type JsonFile, type KV } from '../core/storage';
+import { jsonFile, kv, readJson, writeJson, type JsonFile, type KV } from '../core/storage';
 import { addPlay, dayKey, decodeHistory, encodeHistory, pruneHistory, uniqueTracks, withinHistoryDays, type HistoryEntry } from './history';
 
 export const THEMES = ['dark', 'light', 'c64', 'vt320', 'matrix', 'crypt', 'bubblegum', 'brutalist'] as const;
@@ -192,7 +192,7 @@ export function setLibraryStorage(s: KV, history: JsonFile<unknown>, likes: Json
 }
 
 function write(key: string, value: unknown): void {
-  store.set(key, JSON.stringify(value)).catch(() => {});
+  writeJson(store, key, value);
 }
 
 /** loadLists ran: Liked and history may be written, and later loads replace them outright. */

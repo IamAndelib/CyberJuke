@@ -35,7 +35,7 @@ import { auth } from '../data/auth';
 import { toLoadError, type LoadError } from '../core/errors';
 import { online } from '../core/network';
 import { isObj, isTrackFull } from '../core/guards';
-import { kv, textFile, type TextFile } from '../core/storage';
+import { kv, textFile, writeJson, type TextFile } from '../core/storage';
 import { showNsfw } from './library';
 
 export const CATALOG_KEY = 'catalog.v1';
@@ -196,9 +196,9 @@ export function createCatalog(deps: CatalogDeps): Catalog {
   function persist(k: string): void {
     if (saved !== all.value) {
       saved = all.value;
-      deps.storage.set(k, JSON.stringify({ v: 1, tracks: all.value })).catch(() => {});
+      writeJson(deps.storage, k, { v: 1, tracks: all.value });
     }
-    deps.storage.set(metaKey(k), JSON.stringify({ fullAt, checkedAt, fmt: CATALOG_FORMAT })).catch(() => {});
+    writeJson(deps.storage, metaKey(k), { fullAt, checkedAt, fmt: CATALOG_FORMAT });
   }
 
   async function run(force: boolean): Promise<void> {

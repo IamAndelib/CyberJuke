@@ -13,7 +13,7 @@
 import { computed, signal } from '@preact/signals';
 import { Capacitor } from '@capacitor/core';
 import { RELEASES_URL } from '../data/model';
-import { kv, readJson } from '../core/storage';
+import { kv, readJson, writeJson } from '../core/storage';
 import { logError } from '../core/log';
 import { online, onReconnect } from '../core/network';
 import { settings } from './library';
@@ -125,7 +125,7 @@ export async function checkForUpdates(): Promise<void> {
     lastCheck.value = { checkedAt: Date.now(), latest };
     checkFailed.value = false;
     failedAt = 0;
-    void kv.set(K_UPDATES, JSON.stringify(lastCheck.peek())).catch(() => {});
+    writeJson(kv, K_UPDATES, lastCheck.peek());
   } catch (e) {
     checkFailed.value = true;
     failedAt = Date.now();

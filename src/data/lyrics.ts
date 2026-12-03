@@ -20,7 +20,7 @@ import { cleanCredit, splitArtists } from './artists';
 import type { Track } from './model';
 import { appPlugin, toMusicError, type JukeMusicPlugin, type LyricsResult } from './ytmusic';
 import { Cache, InFlight } from '../core/cache';
-import { textFile } from '../core/storage';
+import { textFile, writeJson } from '../core/storage';
 import { online } from '../core/network';
 
 interface LyricLine {
@@ -258,7 +258,7 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
   const persistKeptNow = () => {
     if (keptTimer) clearTimeout(keptTimer);
     keptTimer = null;
-    deps.keptStorage?.set(LYRICS_CACHE_KEY, JSON.stringify([...kept])).catch(() => {});
+    if (deps.keptStorage) writeJson(deps.keptStorage, LYRICS_CACHE_KEY, [...kept]);
   };
   const persistKept = () => {
     keptTimer ??= setTimeout(persistKeptNow, LYRICS_PERSIST_MS);
@@ -268,7 +268,7 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
   const persistNow = () => {
     if (persistTimer) clearTimeout(persistTimer);
     persistTimer = null;
-    if (cache) deps.storage.set(LYRICS_CACHE_KEY, JSON.stringify(cache.pairs())).catch(() => {});
+    if (cache) writeJson(deps.storage, LYRICS_CACHE_KEY, cache.pairs());
   };
   const persist = () => {
     persistTimer ??= setTimeout(persistNow, LYRICS_PERSIST_MS);
