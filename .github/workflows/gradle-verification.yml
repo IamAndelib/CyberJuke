@@ -10,6 +10,7 @@ on:
 permissions: {}
 
 env:
+  JAVA_VERSION: '21'
   NODE_VERSION: '22.22.0' # exact: the Release build; reproducible.yml (debian_node: forky) proves the recipe's Debian nodejs builds the same APK
 
 jobs:
@@ -29,7 +30,7 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ env.JAVA_VERSION }}
 
       # Fresh downloads, so every artifact is checksummed from its repository.
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
