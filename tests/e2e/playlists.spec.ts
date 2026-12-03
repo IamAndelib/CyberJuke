@@ -624,7 +624,7 @@ test.describe('adding songs', () => {
   });
 
   for (const theme of ['dark', 'c64']) {
-    test(`at 320 px Up next's first heading stays on one line beside [Save as playlist] (${theme})`, async ({ page }) => {
+    test(`at 320 px [Save as playlist] sits at the right above Up next's first heading, which shows whole (${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 760 });
       await seedStorage(page, { [SETTINGS_KEY]: { theme } });
       await start(page);
@@ -636,14 +636,13 @@ test.describe('adding songs', () => {
       await page.getByTestId('np-repeat').click();
       const label = page.getByTestId('upnext-list-label');
       await expect(label).toHaveText(/ · Shuffled · Repeat all$/);
-      expect(await lineCount(label)).toBe(1);
-      // What shows of the heading ends where the button starts: it gives way ("…"), never the button.
-      const shown = await label.evaluate((el) => {
-        const box = el.getBoundingClientRect().right;
-        const clips = getComputedStyle(el).overflowX !== 'visible';
-        return Math.max(...[el, ...el.querySelectorAll('*')].map((e) => (clips ? Math.min(e.getBoundingClientRect().right, box) : e.getBoundingClientRect().right)));
-      });
-      expect(shown).toBeLessThanOrEqual((await page.getByTestId('upnext-save').boundingBox())!.x + 1);
+      // Never cut off: it wraps, with no "…".
+      expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
+      // The button is on its own row above it, at the right, the heading's text clear of it.
+      const [l, b] = [(await label.boundingBox())!, (await page.getByTestId('upnext-save').boundingBox())!];
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.y + b.height).toBeLessThanOrEqual(l.y + 1);
+      expect(Math.abs(b.x + b.width - (l.x + l.width))).toBeLessThanOrEqual(24);
     });
   }
 

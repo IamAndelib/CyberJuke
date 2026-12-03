@@ -685,20 +685,10 @@ button.lyr-line {
   content: '~ ';
 }
 
-/* [Save as playlist]: at the right of the first block's heading (Up next has no heading of its own), which is as
-   tall as the button, its name centred with it. */
+/* [Save as playlist]: on a row of its own at the right, above the first block's heading (Up next has no heading
+   of its own), so every heading has the whole width to wrap in. */
 .upnext-save {
-  float: right;
-  margin-right: calc(var(--gutter) - 4px);
-}
-.upnext-save + .list > .upnext-label:first-child {
-  padding-top: 15px;
-  padding-bottom: 15px;
-  /* One line beside it, never wrapped around it (overflow keeps it clear of the float): what doesn't fit ends in "…". */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.upnext-save + .list > .upnext-label:first-child .upnext-modes {
-  display: inline;
+  display: block;
+  width: fit-content;
+  margin: 4px calc(var(--gutter) - 4px) 0 auto;
 }

@@ -103,7 +103,7 @@
 - With TalkBack, **Settings → Account**'s **[Show]** beside the password is "Show password" and says whether it's on, instead of turning into [Hide]; it lights up while the password shows.
 
 ### Fixed
-- Offline, the dimmed rows are easier to read in every theme. On a small phone (320 px wide) the five tab labels no longer run together, and Up next's first heading stays on one line beside **[Save as playlist]**. Many messages and Settings lines are shorter and plainer.
+- Offline, the dimmed rows are easier to read in every theme. On a small phone (320 px wide) the five tab labels no longer run together, and **[Save as playlist]** sits on its own row above Up next's first heading, so the heading no longer wraps around it. Many messages and Settings lines are shorter and plainer.
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in Up next and go back with **Previous**, your list's tracks stay under their own heading instead of under Autoplay. When suggestions and your list's tracks take turns, each gets its heading again.
