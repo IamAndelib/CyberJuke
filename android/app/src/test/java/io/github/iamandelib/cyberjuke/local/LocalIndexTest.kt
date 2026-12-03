@@ -75,7 +75,6 @@ class LocalIndexTest {
         assertEquals(listOf("tree-b"), i.folders.map { it.id })
         assertEquals(listOf(entry(2, "tree-b").id), i.entries.keys.toList())
         assertFalse(i.artFile(entry(1).id).exists())
-        assertEquals(1, i.songsIn("tree-b"))
     }
 
     @Test

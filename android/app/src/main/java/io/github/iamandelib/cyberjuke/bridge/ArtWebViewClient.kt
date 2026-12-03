@@ -15,13 +15,13 @@ import java.io.IOException
 /**
  * Capacitor's WebView client, plus the covers of liked songs saved on the phone: a page's
  * request for one is answered from [ArtStore] (offline too, and without the network online),
- * every other request as before. [artDir] is where they are kept. A local song's cover too
- * (`/_local/art/<id>.jpg` on the page's own origin), from local music's list. Capacitor's file
- * routes are refused, and a navigation away opens only an https page ([WebRules]).
+ * every other request as before. A local song's cover too ([localArtPath] on the page's own
+ * origin), from local music's list. Capacitor's file routes are refused, and a navigation away
+ * opens only an https page ([WebRules]).
  */
-class ArtWebViewClient(private val host: Bridge, artDir: File) : BridgeWebViewClient(host) {
+class ArtWebViewClient(private val host: Bridge) : BridgeWebViewClient(host) {
     init {
-        ArtStore.init(artDir)
+        ArtStore.init(host.context)
     }
 
     /** A local song's cover, `/_local/art/<16 hex>.jpg` on the page's own origin, when the phone keeps one. */
@@ -33,8 +33,12 @@ class ArtWebViewClient(private val host: Bridge, artDir: File) : BridgeWebViewCl
         return LocalLibrary.coverFile("loc:$hex")
     }
 
-    private companion object {
-        val LOCAL_ART = Regex("^/_local/art/([0-9a-f]{16})\\.jpg$")
+    companion object {
+        private const val LOCAL_ART_DIR = "/_local/art/"
+        private val LOCAL_ART = Regex("^$LOCAL_ART_DIR([0-9a-f]{16})\\.jpg$")
+
+        /** The page's URL of local song [id]'s cover, which [localCover] answers. */
+        fun localArtPath(id: String): String = "$LOCAL_ART_DIR${id.removePrefix("loc:")}.jpg"
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {

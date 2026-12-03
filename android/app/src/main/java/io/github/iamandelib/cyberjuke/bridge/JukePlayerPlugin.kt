@@ -12,8 +12,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -452,14 +450,7 @@ class JukePlayerPlugin : Plugin() {
         if (LaunchOptions.autoplay != LaunchOptions.CI_TONE || LaunchOptions.ciToneConsumed) return
         LaunchOptions.ciToneConsumed = true
         Log.i(TAG, "CI: queueing bundled test tone")
-        val item = MediaItem.Builder()
-            .setMediaId(LaunchOptions.CI_TONE)
-            .setUri(JukeUris.forYt(LaunchOptions.CI_TONE))
-            .setMediaMetadata(
-                MediaMetadata.Builder().setTitle("CI test tone").setArtist("CyberJuke").build(),
-            )
-            .build()
-        c.setMediaItems(listOf(item))
+        c.setMediaItems(listOf(JukeTracks.ciTone()))
         c.prepare()
         c.play()
     }
@@ -507,7 +498,7 @@ class JukePlayerPlugin : Plugin() {
     @PluginMethod
     fun setQueue(call: PluginCall) {
         val tracks = call.getArray("tracks") ?: return call.reject("tracks is required")
-        val items = parseTracksOrReject(call, tracks) ?: return
+        val count = countTracksOrReject(call, tracks) ?: return
         val startIndex = call.intArg("startIndex") ?: 0
         // Only with the playing song tapped in another list: SET_LIST then keeps that song playing.
         val positionMs = call.longArg("positionMs")
@@ -515,19 +506,19 @@ class JukePlayerPlugin : Plugin() {
         val shuffle = call.getBoolean("shuffle", false) ?: false
         val ctx = call.getObject("context")
         val label = stringArg(call, ctx?.getString("label"), "context.label") ?: return
-        Log.i(TAG, "BRIDGE setQueue n=${items.size}")
+        Log.i(TAG, "BRIDGE setQueue n=$count")
         withController(call) { c ->
             // An empty list goes through SET_LIST too: it clears the seed, radio and context (L4).
             val args = Bundle().apply {
                 putString(QueueCommands.ARG_TRACKS, tracks.toString())
-                putInt(QueueCommands.ARG_START, startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
+                putInt(QueueCommands.ARG_START, startIndex.coerceIn(0, (count - 1).coerceAtLeast(0)))
                 if (positionMs != null) putLong(QueueCommands.ARG_POSITION, positionMs.coerceAtLeast(0L))
                 putString(QueueCommands.ARG_LABEL, label)
                 putString(QueueCommands.ARG_MODE, ctx?.getString("mode") ?: "list")
                 putBoolean(QueueCommands.ARG_SHUFFLE, shuffle)
             }
             sendCommand(call, c, QueueCommands.SET_LIST, args) { mc, result ->
-                if (items.isEmpty()) {
+                if (count == 0) {
                     // Nothing to load.
                 } else if (result.extras.getBoolean(QueueCommands.RESULT_KEPT, false)) {
                     // The playing song stayed loaded: it plays on, during a back-off too (nothing to extract); paused, it resumes unless blocked.
@@ -551,7 +542,7 @@ class JukePlayerPlugin : Plugin() {
     @PluginMethod
     fun addAutoplay(call: PluginCall) {
         val tracks = call.getArray("tracks")
-        val count = parseTracksOrReject(call, tracks)?.size ?: return
+        val count = countTracksOrReject(call, tracks) ?: return
         stringArg(call, call.getString("seedId"), "seedId") ?: return
         if (count == 0) {
             call.resolve()
@@ -614,7 +605,7 @@ class JukePlayerPlugin : Plugin() {
     fun addToQueue(call: PluginCall) {
         val tracks = call.getArray("tracks")
         // Validate here so bad input rejects with a clear message.
-        val count = parseTracksOrReject(call, tracks)?.size ?: return
+        val count = countTracksOrReject(call, tracks) ?: return
         if (count == 0) {
             call.resolve()
             return
@@ -1223,7 +1214,7 @@ class JukePlayerPlugin : Plugin() {
             // A local song's cover is served on the page's own origin (ArtWebViewClient), when the phone keeps one.
             o.put(
                 "artworkUrl",
-                if (local) id.takeIf { LocalLibrary.songs[it]?.cover == true }?.let { "/_local/art/${it.removePrefix("loc:")}.jpg" } ?: ""
+                if (local) id.takeIf { LocalLibrary.songs[it]?.cover == true }?.let { ArtWebViewClient.localArtPath(it) } ?: ""
                 else item.mediaMetadata.artworkUri?.toString() ?: "",
             )
             extra?.by?.let { o.put("by", it) }
@@ -1242,9 +1233,9 @@ class JukePlayerPlugin : Plugin() {
 
     // ---- helpers --------------------------------------------------------------------------
 
-    /** The tracks, or null after rejecting the call (TOO_LARGE over the caps, K6). */
-    private fun parseTracksOrReject(call: PluginCall, arr: JSONArray?): List<MediaItem>? = try {
-        JukeTracks.parse(arr)
+    /** How many tracks, or null after rejecting the call (TOO_LARGE over the caps, K6); the service parses them. */
+    private fun countTracksOrReject(call: PluginCall, arr: JSONArray?): Int? = try {
+        JukeTracks.validate(arr)
     } catch (e: TooLargeException) {
         call.reject(e.message, QueueCommands.TOO_LARGE)
         null

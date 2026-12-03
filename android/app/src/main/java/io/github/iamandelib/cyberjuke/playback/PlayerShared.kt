@@ -219,21 +219,51 @@ internal object JukeTracks {
     fun parse(arr: JSONArray?): List<MediaItem> {
         if (arr == null) return emptyList()
         BridgeLimits.checkTracks(arr)
-        val items = ArrayList<MediaItem>(arr.length())
-        for (i in 0 until arr.length()) {
-            items.add(toMediaItem(arr.getJSONObject(i)))
-        }
+        val tracks = (0 until arr.length()).map { arr.getJSONObject(it) }
+        val items = tracks.map { toMediaItem(it) }
+        AudioCache.markMembers(membersOf(tracks))
         return items
+    }
+
+    /**
+     * The audio ids of the members-only ones among these valid tracks (a local song has none):
+     * tagged in the listening cache, so a sign-out removes them (an MP3's too). Marked once per
+     * list, so a long one queues one Background task, not one per track.
+     */
+    fun membersOf(tracks: List<JSONObject>): List<String> = tracks.filter { it.optBoolean("membersOnly", false) }.mapNotNull {
+        when (val p = checked(it).second) {
+            is SessionPolicy.Playable.Yt -> p.id
+            is SessionPolicy.Playable.Mp3 -> SessionPolicy.mp3AudioId(p.file)
+            is SessionPolicy.Playable.Local -> null
+        }
+    }
+
+    /**
+     * The checks of [parse], with none of its side effects ([TrackExtras], the listening cache):
+     * the track count. The plugin validates with it, so a list is parsed once, in the service.
+     * Throws as [parse].
+     */
+    fun validate(arr: JSONArray?): Int {
+        if (arr == null) return 0
+        BridgeLimits.checkTracks(arr)
+        for (i in 0 until arr.length()) checked(arr.getJSONObject(i))
+        return arr.length()
+    }
+
+    /** A track's id and what it plays ([SessionPolicy.playableOf]); IllegalArgumentException naming a bad field. */
+    private fun checked(o: JSONObject): Pair<String, SessionPolicy.Playable> {
+        val id = o.str("id") ?: throw IllegalArgumentException("track.id missing")
+        return id to SessionPolicy.playableOf(o.str("ytId"), o.str("mp3"), id.takeIf { o.optBoolean("local", false) })
     }
 
     /**
      * [restored]: a track of the last session (see [TrackExtras.Extra.restored]). A track plays
      * a YouTube video (`ytId`) or, with `ytId` "", a Jukebox MP3 (`mp3`, a latex.gg link):
      * [SessionPolicy.playableOf]. An MP3's link stays in [TrackExtras], out of its metadata.
+     * A members-only track's audio is the caller's to mark ([membersOf]).
      */
     fun toMediaItem(o: JSONObject, restored: Boolean = false): MediaItem {
-        val id = o.str("id") ?: throw IllegalArgumentException("track.id missing")
-        val playable = SessionPolicy.playableOf(o.str("ytId"), o.str("mp3"), id.takeIf { o.optBoolean("local", false) })
+        val (id, playable) = checked(o)
         val ytId = (playable as? SessionPolicy.Playable.Yt)?.id
         val mp3File = (playable as? SessionPolicy.Playable.Mp3)?.file
         val local = playable is SessionPolicy.Playable.Local
@@ -248,13 +278,10 @@ internal object JukeTracks {
         } else {
             o.str("artworkUrl")?.takeIf { SessionPolicy.isAllowedArtwork(it) }?.let { Uri.parse(it) }
         }
-        val membersOnly = o.optBoolean("membersOnly", false)
         TrackExtras.put(
-            id, o.str("by"), o.str("postUrl"), membersOnly, restored, SessionPolicy.mp3UrlForFile(mp3File),
+            id, o.str("by"), o.str("postUrl"), o.optBoolean("membersOnly", false), restored, SessionPolicy.mp3UrlForFile(mp3File),
             MusicText.creditsOf(o.optJSONArray("artists")),
         )
-        // Its audio is tagged in the listening cache, so a sign-out removes it (an MP3's too).
-        if (membersOnly) JukeUris.audioIdOf(uri)?.let { AudioCache.markMembers(listOf(it)) }
         val extras = Bundle().apply { ytId?.let { putString(JukeUris.EXTRA_YT_ID, it) } }
         val metadata = MediaMetadata.Builder()
             .setTitle(o.str("title"))
@@ -271,6 +298,14 @@ internal object JukeTracks {
             .setMediaMetadata(metadata)
             .build()
     }
+
+    /** The CI test tone ([LaunchOptions.CI_TONE]): queued by the plugin, restored with what the last session saved of it. */
+    fun ciTone(id: String = LaunchOptions.CI_TONE, title: String? = "CI test tone", artist: String? = "CyberJuke"): MediaItem =
+        MediaItem.Builder()
+            .setMediaId(id)
+            .setUri(JukeUris.forYt(LaunchOptions.CI_TONE))
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build())
+            .build()
 
     private fun JSONObject.str(key: String): String? =
         if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }

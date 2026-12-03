@@ -235,11 +235,6 @@ class MusicPlugin : Plugin() {
     }
 
     /**
-     * Y1: no request at all while YouTube is backing the music features off (or playback, the
-     * same IP): rejects BOT_CHECK. Lyrics still ask LRCLIB; their YouTube Music fallback is
-     * refused in InnerTube.
-     */
-    /**
      * Rejects the call (UNAVAILABLE, the music contract's code) when a string argument is over
      * the bridge's cap (K6); true if it did.
      */
@@ -255,6 +250,11 @@ class MusicPlugin : Plugin() {
         return false
     }
 
+    /**
+     * Y1: no request at all while YouTube is backing the music features off (or playback, the
+     * same IP): rejects BOT_CHECK. Lyrics still ask LRCLIB; their YouTube Music fallback is
+     * refused in InnerTube.
+     */
     private fun refuseWhileBlocked(call: PluginCall): Boolean {
         if (!NetBlock.isBlocked(Surface.MUSIC)) return false
         call.reject("BOT_CHECK: YouTube is limiting requests from this network", "BOT_CHECK")

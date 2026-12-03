@@ -25,7 +25,6 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -70,7 +69,6 @@ import io.github.iamandelib.cyberjuke.net.NetEpochState
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import org.json.JSONArray
 import java.io.EOFException
-import java.io.File
 import java.net.SocketException
 
 /**
@@ -591,7 +589,7 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        ArtStore.init(File(noBackupFilesDir, "art"))
+        ArtStore.init(this)
         // Local music's list (no_backup/local): which file a `loc:` id is, and its cover.
         LocalLibrary.init(this)
         mediaSession = MediaSession.Builder(this, SessionPlayer(exo))
@@ -1118,7 +1116,6 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-
     // ---- prefetch (Y4) ------------------------------------------------------------------------
 
     /** Re-arms the prefetch check for the current item; nothing runs while paused. */
@@ -1417,7 +1414,9 @@ class PlaybackService : MediaSessionService() {
         if (p.mediaItemCount > 0) return
         val s = lastSession.load(::isRestorable) ?: return
         val items = try {
-            s.entries.mapIndexed { i, e -> restoredItem(e, if (i == s.index) s.durationMs else 0L) }
+            val built = s.entries.mapIndexed { i, e -> restoredItem(e, if (i == s.index) s.durationMs else 0L) }
+            AudioCache.markMembers(JukeTracks.membersOf(s.entries.map { it.toNativeTrack() }))
+            built
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "Last session not restorable: ${e.javaClass.simpleName}")
             lastSession.clear()
@@ -1445,11 +1444,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun restoredItem(e: LastSession.Entry, durationMs: Long): MediaItem {
         val item = if (e.ytId == LaunchOptions.CI_TONE) {
-            MediaItem.Builder()
-                .setMediaId(e.id)
-                .setUri(JukeUris.forYt(e.ytId))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(e.title).setArtist(e.artist).build())
-                .build()
+            JukeTracks.ciTone(e.id, e.title, e.artist)
         } else {
             JukeTracks.toMediaItem(e.toNativeTrack(), restored = true)
         }
@@ -1605,25 +1600,19 @@ class PlaybackService : MediaSessionService() {
                 ytId?.let { StreamResolver.reResolve(it) }
                 pauseToResume(p, afterBlock = true)
             }
-            TrackErrorPolicy.Action.SwitchToIpv4 -> {
-                if (ytId == null) {
-                    perVideoFailure(p, index, trackId, ytId, message, error, TrackErrorPolicy.perVideo(facts))
-                    return
+            TrackErrorPolicy.Action.SwitchToIpv4, TrackErrorPolicy.Action.ReResolve -> {
+                // Only a video has a link to fetch again; the policy decides neither for an MP3 or a local song.
+                val yt = ytId ?: return perVideoFailure(p, index, trackId, null, message, error, TrackErrorPolicy.perVideo(facts))
+                if (action == TrackErrorPolicy.Action.SwitchToIpv4) {
+                    // Refused over IPv6: IPv4 for this network from now on (drops cached URLs),
+                    // then a fresh link at the same position.
+                    Log.i(TAG, "HTTP ${http?.responseCode} over IPv6 for $trackId: switching to IPv4")
+                    NetPrefs.switchToIpv4Automatically()
+                } else {
+                    // Expired URL (or a new network address, or a refusal): same itag, same position.
+                    Log.i(TAG, "HTTP ${http?.responseCode} for $trackId: re-resolving once")
                 }
-                // Refused over IPv6: IPv4 for this network from now on (drops cached URLs),
-                // then a fresh link at the same position.
-                Log.i(TAG, "HTTP ${http?.responseCode} over IPv6 for $trackId: switching to IPv4")
-                NetPrefs.switchToIpv4Automatically()
-                reResolveAndRetry(p, index, item, trackId, ytId)
-            }
-            TrackErrorPolicy.Action.ReResolve -> {
-                if (ytId == null) {
-                    perVideoFailure(p, index, trackId, ytId, message, error, TrackErrorPolicy.perVideo(facts))
-                    return
-                }
-                // Expired URL (or a new network address, or a refusal): same itag, same position.
-                Log.i(TAG, "HTTP ${http?.responseCode} for $trackId: re-resolving once")
-                reResolveAndRetry(p, index, item, trackId, ytId)
+                reResolveAndRetry(p, index, item, trackId, yt)
             }
             is TrackErrorPolicy.Action.Pause -> {
                 // Offline, the song can't load: the next saved one plays instead (OfflineNext),

@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.playback
 
+import android.content.Context
 import okhttp3.Call
 import okhttp3.Request
 import java.io.File
@@ -63,8 +64,8 @@ internal object ArtStore {
     var files: Files? = null
         private set
 
-    fun init(dir: File) {
-        if (files == null) files = Files(dir)
+    fun init(context: Context) {
+        if (files == null) files = Files(File(context.noBackupFilesDir, "art"))
     }
 
     /** The covers in [dir]. Any thread; nothing here holds a lock (a file is renamed into place whole). */

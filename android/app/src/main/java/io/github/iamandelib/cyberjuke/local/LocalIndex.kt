@@ -95,8 +95,6 @@ internal class LocalIndex(private val dir: File) {
         dir.deleteRecursively()
     }
 
-    fun songsIn(folderId: String): Int = entries.values.count { it.folder == folderId }
-
     companion object {
         /** 2 added album artist, track, disc, year and tags; a version 1 index still reads (its songs are read again). */
         const val VERSION = 2

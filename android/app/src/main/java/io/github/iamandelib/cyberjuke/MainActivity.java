@@ -21,7 +21,6 @@ import io.github.iamandelib.cyberjuke.bridge.MusicPlugin;
 import io.github.iamandelib.cyberjuke.bridge.LocalPlugin;
 import io.github.iamandelib.cyberjuke.bridge.SecureStorePlugin;
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions;
-import java.io.File;
 
 public class MainActivity extends BridgeActivity {
 
@@ -93,7 +92,7 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) {
             getBridge().addWebViewListener(new RendererWatch());
             // Saved liked songs' covers come from the phone (offline too); all else as Capacitor does.
-            getBridge().setWebViewClient(new ArtWebViewClient(getBridge(), new File(getNoBackupFilesDir(), "art")));
+            getBridge().setWebViewClient(new ArtWebViewClient(getBridge()));
             WebView webView = getBridge().getWebView();
             if (webView != null) restrictWebView(webView.getSettings());
         }
