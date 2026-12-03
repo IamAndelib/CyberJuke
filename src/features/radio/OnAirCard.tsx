@@ -1,12 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
 import { online } from '../../core/network';
-import { currentPlaysOffline, currentTrack, isPlaying } from '../../player';
+import { currentPlaysOffline, currentTrack, isPlaying, onAir } from '../../player';
 import { scanPick, stationFreq } from '../../player/radio';
 import { radioBand } from '../../stores/prefs';
 import { OFFLINE_REASON_ID } from '../../ui/components/OfflineLine';
 import { Icon } from '../../ui/icons';
-import { tuneStation } from '../../ui/playAll';
-import { onAir, tapOnAir } from './onAir';
+import { openOrPlay, tuneStation } from '../../ui/playAll';
+import { onAirLabel } from './onAir';
 
 /** A second Scan this soon is the tail of a double tap (as a track row's, M9). */
 const SCAN_DOUBLE_TAP_MS = 500;
@@ -59,9 +59,9 @@ export function OnAirCard() {
         <div class="hero dos-frame radio-card">
           <button
             class={'hero-text' + (textOff ? ' off' : '')}
-            onClick={tapOnAir}
+            onClick={openOrPlay}
             aria-disabled={textOff || undefined}
-            aria-label={`${on.callsign}, ${stationFreq(on)}, on air${t ? `, ${t.title} by ${t.artist}` : ''}${isPlaying.value ? ': open Now Playing' : ', paused: tap to play'}`}
+            aria-label={onAirLabel(on, t || null, isPlaying.value)}
             data-testid="radio-onair"
           >
             {text}

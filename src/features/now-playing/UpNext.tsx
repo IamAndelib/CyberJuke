@@ -195,7 +195,7 @@ export function removeWithUndo(it: UpItem): void {
     stale: () =>
       playContext.value !== ctx0 ||
       currentId.value !== s.current?.id ||
-      (auto && (!settings.value.autoplay || player.state.value.repeat === 'all')) ||
+      (auto && (!settings.value.autoplay || repeatMode.value === 'all')) ||
       (similar && !settings.value.autoplay),
     ...(it.track.membersOnly && { membersOnly: true }),
   });

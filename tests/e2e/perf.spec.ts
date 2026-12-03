@@ -70,6 +70,29 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
 });
 
 /**
+ * A station on air: the source card in Now Playing (SignalSource) follows which station plays, not the clock,
+ * so a position tick re-renders it no more than it does the sheet.
+ */
+test('a station on air: a position tick re-renders no SignalSource', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('tab-radio').click();
+  await page.getByTestId('station-tune').first().click();
+  await page.getByTestId('mini-open').click();
+  await expect(page.getByTestId('np-station-next')).toBeVisible();
+  const time = page.getByTestId('time-pos');
+  const t1 = await time.textContent();
+  await expect(time).not.toHaveText(t1!);
+  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  for (let i = 0; i < 4; i++) {
+    const t = await time.textContent();
+    await expect(time).not.toHaveText(t!);
+  }
+  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  console.info(`station on air, four ticks: ${JSON.stringify(counts)}`);
+  expect(counts.SignalSource ?? 0).toBe(0);
+});
+
+/**
  * Up next shows the whole queue: a 2000-track list (the bridge's most) renders a screen's rows past the playing one
  * at first, as Liked does, and every row as you scroll down to it; the clock ticking re-renders no row, nor Up next.
  */
