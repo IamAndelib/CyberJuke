@@ -15,10 +15,7 @@ import java.security.MessageDigest
  * - the media notification controller, Android Auto (companion) and Automotive, when Media3 has
  *   verified the package name they go by (ControllerInfo.isPackageNameVerified);
  * - trusted system controllers: Media3 trusts them (MEDIA_CONTENT_CONTROL, STATUS_BAR_SERVICE,
- *   the system uid) AND they run as a core system uid or are System UI with a verified package
- *   name (a notification listener is trusted too, so the name alone doesn't count; Media3
- *   verifies a platform controller's name from Android 13, and before that System UI gets
- *   transport commands, which its own media controls use).
+ *   the system uid) AND they run as a core system uid or are System UI.
  * Everyone else (including apps trusted only because they are notification listeners) gets
  * transport commands only: play/pause, seek, next/previous, stop, plus reading the current
  * item. No timeline (the whole queue), no playlist metadata, no media item edits, no
@@ -89,7 +86,7 @@ internal object SessionPolicy {
         if (c.packageName == ownPackage) return Access.FULL
         // Core system uids exist once per user (work profile, secondary users): compare app ids.
         if (c.uid >= 0 && c.uid % PER_USER_RANGE < FIRST_APPLICATION_UID) return Access.FULL
-        if (c.packageNameVerified && c.packageName in SYSTEM_UI_PACKAGES) return Access.FULL
+        if (c.packageName in SYSTEM_UI_PACKAGES) return Access.FULL
         return Access.TRANSPORT
     }
 

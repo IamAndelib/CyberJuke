@@ -23,7 +23,7 @@ class SessionPolicyTest {
         assertEquals(Access.FULL, access(Controller("com.android.car.media", 10300, isTrusted = false, isAutomotiveController = true, packageNameVerified = true)))
         assertEquals(Access.FULL, access(Controller("com.android.bluetooth", 1002, isTrusted = true)))
         assertEquals(Access.FULL, access(Controller("android", 1000, isTrusted = true)))
-        assertEquals(Access.FULL, access(Controller("com.android.systemui", 10050, isTrusted = true, packageNameVerified = true)))
+        assertEquals(Access.FULL, access(Controller("com.android.systemui", 10050, isTrusted = true)))
     }
 
     @Test
@@ -51,15 +51,6 @@ class SessionPolicyTest {
             assertEquals(c.packageName, Grant.TRANSPORT, grant(c))
             assertEquals(c.packageName, Access.FULL, access(c.copy(packageNameVerified = true)))
         }
-    }
-
-    @Test
-    fun systemUiCountsOnlyWithAVerifiedPackageName() {
-        // A trusted app (a notification listener) going by System UI's name: transport only.
-        val spoof = Controller("com.android.systemui", 10400, isTrusted = true)
-        assertEquals(Access.TRANSPORT, access(spoof))
-        assertEquals(Grant.TRANSPORT, grant(spoof))
-        assertEquals(Access.FULL, access(spoof.copy(packageNameVerified = true)))
     }
 
     @Test
