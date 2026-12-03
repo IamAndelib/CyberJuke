@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, musicCalls, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { box, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -443,7 +443,7 @@ test('quick taps on the Now Playing heart leave one toast, about the last tap', 
   await expect(toasts).not.toContainText('songs');
 });
 
-test('a tapped suggestion moves up to play, so the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
+test('a tapped suggestion plays where it is, and the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
   await start(page);
   // A genre's list, played to its last song: its suggestions follow (A1).
   await page.getByTestId('tab-genres').click();
@@ -461,12 +461,12 @@ test('a tapped suggestion moves up to play, so the songs you added stay next (J1
     await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
   }
   await openNowPlaying(page);
-  // Jump to a suggestion further down: it moves right after the current song first (J1).
+  // Jump to a suggestion further down: it plays where it is, and the queued songs stay right after it (J1, QB3).
   const target = page.locator('[data-testid="upnext-row"][data-section="autoplay"]').nth(2);
   const pick = (await target.locator('.row-title').textContent())!.trim();
   await target.locator('.row-main').click();
   await expect(page.getByTestId('np-title')).toHaveText(pick);
-  const rows = page.getByTestId('upnext-row');
+  const rows = nextRows(page);
   await expect(rows.nth(0).locator('.row-title')).toHaveText(titles[1]);
   await expect(rows.nth(1).locator('.row-title')).toHaveText(titles[2]);
   await expect(page.locator('[data-testid="upnext-row"][data-section="queued"]')).toHaveCount(2);

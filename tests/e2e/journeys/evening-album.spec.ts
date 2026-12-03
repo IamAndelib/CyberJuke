@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures';
-import { clockStart, fakeYt, openNowPlaying, openSearch, playerCalls, recordToasts, runFor, toastsSeen, openLibrary } from '../../helpers';
+import { clockStart, fakeYt, nextRows, openNowPlaying, openSearch, playerCalls, recordToasts, runFor, toastsSeen, openLibrary } from '../../helpers';
 
 /**
  * An evening with an album from Global: found, played from the top, and left alone. Each track
@@ -11,7 +11,7 @@ import { clockStart, fakeYt, openNowPlaying, openSearch, playerCalls, recordToas
 /** One track of the fake player, from its start (71 s in) to its end (247 s), plus its start-up. */
 const TRACK_MS = 177_000;
 
-test('an album plays through by itself, one track skipped: Up next shrinks, Recently played fills, the list and the settings are sent once', async ({ page }) => {
+test('an album plays through by itself, one track skipped: Up next\'s mark moves down, Recently played fills, the list and the settings are sent once', async ({ page }) => {
   await clockStart(page);
   await page.goto('/');
   await recordToasts(page);
@@ -27,7 +27,8 @@ test('an album plays through by itself, one track skipped: Up next shrinks, Rece
   await expect(page.getByTestId('mini-title')).toHaveText(titles[0]);
 
   await openNowPlaying(page);
-  const listRows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  // The album's tracks after the one playing (Up next shows them all, the playing one marked).
+  const listRows = nextRows(page, 'list');
   await expect(listRows).toHaveCount(7);
   await expect(page.getByTestId('upnext-list-label')).toContainText('Next from ');
   await page.getByTestId('np-close').click();
@@ -41,6 +42,7 @@ test('an album plays through by itself, one track skipped: Up next shrinks, Rece
     await openNowPlaying(page);
     await expect(page.getByTestId('np-title')).toHaveText(titles[i]);
     await expect(listRows).toHaveCount(7 - i);
+    await expect(page.getByTestId('upnext-playing')).toHaveAttribute('data-index', String(i));
     await page.getByTestId('np-close').click();
   }
   expect(await toastsSeen(page)).toEqual([`Skipped “${titles[1]}”: unavailable`]);

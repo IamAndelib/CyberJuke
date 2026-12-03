@@ -46,7 +46,13 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
 
     /** Bumped when the seed changes or autoplay stops: a page fetched for the old one is dropped. */
     private var gen = 0
+
+    /** A page is on its way; Up next says more is loading meanwhile (QueueInfo.filling). */
     private var inFlight = false
+        set(value) {
+            field = value
+            QueueInfo.filling = value
+        }
 
     /** Retries since the radio last added items (an empty or failed page); bounded. */
     private var retries = 0

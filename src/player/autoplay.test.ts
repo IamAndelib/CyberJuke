@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
-import { createAutoplay, shuffleLabel, type AutoplayDeps } from './autoplay';
+import { autoplayFilling, createAutoplay, shuffleLabel, type AutoplayDeps } from './autoplay';
 import { AUTOPLAY_BATCH, AUTOPLAY_RESERVE, EMPTY_STATE, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
 
 const track = (id: string, p: Partial<Track> = {}): Track => ({
@@ -431,6 +431,21 @@ describe('autoplay', () => {
     await first;
     await vi.waitFor(() => expect(radio).toHaveBeenCalledTimes(2));
   });
+  it('says it is filling only while a refill runs: not after one that added nothing, nor after one that failed', async () => {
+    const seed = track('ytm:gseed', { source: 'ytmusic', genre: '' });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const empty = setup({ current: seed, seed, queue: [seed] }, { radio: async () => (await gate, { tracks: [] }) });
+    const run = empty.ap.fill({ left: 0, seedId: seed.id });
+    expect(autoplayFilling.value).toBe(true);
+    release();
+    await run;
+    expect(autoplayFilling.value).toBe(false);
+    const failed = setup({ current: seed, seed, queue: [seed] }, { radio: () => Promise.reject(new Error('offline')) });
+    await failed.ap.fill({ left: 0, seedId: seed.id });
+    expect(autoplayFilling.value).toBe(false);
+  });
+
   it('a local song as the seed gets nothing: a local list ends like an album', async () => {
     const seed = track('loc:0123456789abcdef', { ytId: '', source: 'local' });
     const { ap, added } = setup({ current: seed, seed, queue: [seed], upNext: [] });

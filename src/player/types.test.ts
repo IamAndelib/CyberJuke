@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { dropOnAutoplayOff, endless, moreCanCome, nextRepeat, sectionsOf, wantsMore, type PlayContext } from './types';
+import { dropOnAutoplayOff, endless, moreCanCome, nextRepeat, queueViewOf, wantsMore, wrapsToOf, type PlayContext, type PlayerState, type QueueView } from './types';
 
 const STATION: PlayContext = { label: 'Signal Radio · CIPHER', mode: 'radio' };
 const SONG: PlayContext = { label: 'Home · Latest', mode: 'song' };
@@ -72,21 +72,54 @@ describe('nextRepeat', () => {
   });
 });
 
-describe('sectionsOf', () => {
-  it('QB6: the songs queued by you are a run of their own, under "Queued by you", before the list and Autoplay', () => {
-    const t = (id: string) => ({ id }) as Track;
-    const sec = sectionsOf([
-      { track: t('q1'), index: 1, queued: true },
-      { track: t('q2'), index: 2, queued: true },
-      { track: t('l1'), index: 3 },
-      { track: t('a1'), index: 4, auto: true },
+describe('queueViewOf (Up next shows the whole queue, the playing track marked in its row)', () => {
+  const t = (id: string) => ({ id }) as Track;
+  const state = (ids: string, kinds: string, index: number, filling = false) =>
+    ({ queue: [...ids].map(t), queueKinds: [...kinds], index, filling }) as unknown as PlayerState;
+  const runs = (v: QueueView) => v.runs.map((r) => [r.heading, r.rows.map((x) => `${x.track.id}${x.playing ? '*' : ''}`).join(' ')]);
+
+  it('a list playing in its middle: one run with every row, the playing one marked at its place', () => {
+    const v = queueViewOf(state('abcde', 'lllll', 2), false);
+    expect(runs(v)).toEqual([['list', 'a b c* d e']]);
+    expect(v.runs[0].rows.map((r) => r.index)).toEqual([0, 1, 2, 3, 4]);
+    expect(v.runs[0].rows[2]).toEqual({ track: v.runs[0].rows[2].track, index: 2, kind: 'l', playing: true });
+  });
+
+  it("as Spotify's: the tracks you queued on top, then the list whole and unsplit, the playing row in it; Autoplay at the end", () => {
+    expect(runs(queueViewOf(state('abqrcxy', 'llqqlaa', 1), false))).toEqual([
+      ['queued', 'q r'],
+      ['list', 'a b* c'],
+      ['autoplay', 'x y'],
     ]);
-    expect(sec.runs.map((r) => [r.kind, r.items.map((u) => u.track.id)])).toEqual([
-      ['queued', ['q1', 'q2']],
-      ['list', ['l1']],
-      ['autoplay', ['a1']],
+  });
+
+  it('a queued track playing (o) runs with the rows around it, under no heading of its own', () => {
+    expect(runs(queueViewOf(state('aqbc', 'loll', 1), false))).toEqual([['list', 'a q* b c']]);
+    expect(runs(queueViewOf(state('abxoy', 'llaoa', 3), false))).toEqual([
+      ['list', 'a b'],
+      ['autoplay', 'x o* y'],
     ]);
-    expect(sec.queued.map((u) => u.index)).toEqual([1, 2]);
-    expect(sec.list.map((u) => u.index)).toEqual([3]);
+  });
+
+  it('says "Loading…" only while more is actually loading, nothing is after the playing row, and more can come', () => {
+    expect(queueViewOf(state('ab', 'll', 1, true), true).loading).toBe(true);
+    expect(queueViewOf(state('ab', 'll', 1, false), true).loading).toBe(false);
+    expect(queueViewOf(state('ab', 'll', 0, true), true).loading).toBe(false);
+    expect(queueViewOf(state('ab', 'll', 1, true), false).loading).toBe(false);
   });
 });
+
+describe('wrapsToOf (Repeat all\'s "Then from the top")', () => {
+  const t = (id: string) => ({ id }) as Track;
+  const state = (ids: string, kinds: string, repeat: 'off' | 'all') => ({ queue: [...ids].map(t), queueKinds: [...kinds], repeat }) as unknown as PlayerState;
+
+  it('names the top of the queue under Repeat all only', () => {
+    expect(wrapsToOf(state('abc', 'lll', 'all'))?.id).toBe('a');
+    expect(wrapsToOf(state('abc', 'lll', 'off'))).toBeNull();
+  });
+
+  it('past a queued track playing at the top: it leaves the queue once the next one plays, so the wrap never reaches it', () => {
+    expect(wrapsToOf(state('qbc', 'oll', 'all'))?.id).toBe('b');
+  });
+});
+

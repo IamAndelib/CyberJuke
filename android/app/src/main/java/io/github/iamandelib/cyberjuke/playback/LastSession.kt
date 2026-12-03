@@ -55,7 +55,7 @@ internal data class LastSession(
         val auto: Boolean = false,
         /** A song queued by the user (MusicQueue.Entry.queued, QB7); 1.4.0 saved it as "q". */
         val queued: Boolean = false,
-        /** A queued song that played (MusicQueue.Kind.ONCE, QB4): it plays once. Files before it have none. */
+        /** A queued song that played (MusicQueue.Kind.ONCE, QB4): it leaves the queue once another plays. Files before it have none. */
         val once: Boolean = false,
         /** A members-only post: the page drops it when signed out. */
         val membersOnly: Boolean = false,

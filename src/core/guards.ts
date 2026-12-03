@@ -62,6 +62,7 @@ export const UP_NEXT_MAX = 50;
 /** An https URL (what the app loads images and links from). */
 export const isHttpsUrl = (x: unknown): x is string => isStr(x) && x.startsWith('https://');
 const REPEAT: readonly RepeatMode[] = ['off', 'all', 'one'];
+const QUEUE_KINDS_RE = /^[lqoa]*$/;
 
 // ---- Native bridge ---------------------------------------------------------------------
 
@@ -70,12 +71,15 @@ const REPEAT: readonly RepeatMode[] = ['off', 'all', 'one'];
  * used when the event says the list didn't change (`queueIdsUnchanged`, no
  * `queueIds`). `upNextKinds` always comes back with one letter per upNext id, and
  * `upNextIndex` with one list index per upNext id (-1 when native sent none, or one
- * that doesn't hold that id), and `wrapIndex` in the list or 0. Null when it isn't a state object at all.
+ * that doesn't hold that id). Null when it isn't a state object at all, or its `queueKinds` isn't one of
+ * l, q, o or a per queue entry.
  */
 export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = []): NativeState | null {
   if (!isObj(x)) return null;
   const unchanged = x.queueIdsUnchanged === true && !Array.isArray(x.queueIds);
   const queueIds = unchanged ? prevQueueIds.slice() : strings(x.queueIds);
+  const queueKinds = isStr(x.queueKinds) ? x.queueKinds : '';
+  if (queueKinds.length !== queueIds.length || !QUEUE_KINDS_RE.test(queueKinds)) return null;
   const index = typeof x.index === 'number' && Number.isInteger(x.index) && x.index >= -1 && x.index < queueIds.length ? x.index : -1;
   const upNextIds = strings(x.upNextIds).slice(0, UP_NEXT_MAX);
   const kinds = isStr(x.upNextKinds) ? x.upNextKinds : '';
@@ -100,7 +104,8 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     // l, q or a per upNext entry; anything else (missing, unknown) is a list song.
     upNextKinds: upNextIds.map((_, i) => (kinds[i] === 'a' || kinds[i] === 'q' ? kinds[i] : 'l')).join(''),
     upNextIndex,
-    wrapIndex: typeof x.wrapIndex === 'number' && Number.isInteger(x.wrapIndex) && x.wrapIndex >= 0 && x.wrapIndex < queueIds.length ? x.wrapIndex : 0,
+    queueKinds,
+    filling: x.filling === true,
     context: ctx ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' || ctx.mode === 'song' ? ctx.mode : 'list' } : null,
     seedId: isStr(x.seedId) && x.seedId ? x.seedId : null,
     currentAuto: x.currentAuto === true,

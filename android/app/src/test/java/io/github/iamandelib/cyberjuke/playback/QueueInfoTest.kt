@@ -74,4 +74,25 @@ class QueueInfoTest {
         assertNull(QueueInfo.lastLow)
         QueueInfo.removeLow(l)
     }
+
+    @Test
+    fun aChangeOfFillingIsToldOnceSoThePageNeverWaitsForNothing() {
+        // A radio page that adds nothing changes no item: no player event would send the state.
+        var told = 0
+        val l = Runnable { told++ }
+        QueueInfo.addFilling(l)
+        try {
+            QueueInfo.filling = true
+            QueueInfo.filling = true
+            QueueInfo.filling = false
+            assertEquals(2, told)
+            QueueInfo.removeFilling(l)
+            QueueInfo.filling = true
+            assertEquals(2, told)
+        } finally {
+            // A failure leaks neither the listener nor the flag into the other tests.
+            QueueInfo.removeFilling(l)
+            QueueInfo.filling = false
+        }
+    }
 }

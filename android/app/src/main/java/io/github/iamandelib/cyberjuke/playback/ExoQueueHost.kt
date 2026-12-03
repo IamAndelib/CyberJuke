@@ -36,15 +36,7 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override fun replaceAt(index: Int, item: MediaItem) = p.replaceMediaItem(index, item)
 
-    override fun kindAt(index: Int): MusicQueue.Kind {
-        val extras = p.getMediaItemAt(index).mediaMetadata.extras
-        return when {
-            extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> MusicQueue.Kind.AUTO
-            extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true -> MusicQueue.Kind.QUEUED
-            extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true -> MusicQueue.Kind.ONCE
-            else -> MusicQueue.Kind.LIST
-        }
-    }
+    override fun kindAt(index: Int): MusicQueue.Kind = kindOf(p.getMediaItemAt(index))
 
     // Only the metadata changes: Media3 updates the item in place, the playing one too (same window, no transition).
     override fun setKindAt(index: Int, kind: MusicQueue.Kind) = p.replaceMediaItem(index, tagged(p.getMediaItemAt(index), kind))
@@ -77,6 +69,17 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
             for ((key, on) in tags) if (on) putBoolean(key, true) else remove(key)
         }
         return item.buildUpon().setTag(itemTag).setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(edited).build()).build()
+    }
+}
+
+/** An item's kind, by the extras [ExoQueueHost] sets ([QueueCommands.EXTRA_AUTOPLAY] and the others). */
+internal fun kindOf(item: MediaItem): MusicQueue.Kind {
+    val extras = item.mediaMetadata.extras
+    return when {
+        extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true -> MusicQueue.Kind.AUTO
+        extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true -> MusicQueue.Kind.QUEUED
+        extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true -> MusicQueue.Kind.ONCE
+        else -> MusicQueue.Kind.LIST
     }
 }
 

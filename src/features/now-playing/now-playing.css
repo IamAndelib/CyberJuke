@@ -448,17 +448,10 @@
   margin-top: 10px;
   border-top: var(--border-w) solid var(--color-border);
 }
-/* "Up next · Shuffled · Repeat all": the modes beside the title, small; when they don't fit
-   they move together to a line under it. The count on the right always keeps its distance. */
-.upnext .upnext-head {
-  align-items: baseline;
-  gap: 16px;
-}
+/* "Next from Thriller · Shuffled · Repeat all": on the list's heading; when they don't fit, the modes move
+   together to a line under its name. */
 .upnext-modes {
   display: inline-block;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  color: var(--color-fg-dim);
   white-space: nowrap;
 }
 .upnext-empty {
@@ -692,11 +685,13 @@ button.lyr-line {
   content: '~ ';
 }
 
-/* [Save as playlist]: under the Up next heading, left-aligned with it. */
+/* [Save as playlist]: at the right of the first block's heading (Up next has no heading of its own), which is as
+   tall as the button, its name centred with it. */
 .upnext-save {
-  display: flex;
-  margin: -6px var(--gutter) 0;
+  float: right;
+  margin-right: calc(var(--gutter) - 4px);
 }
-.upnext-save .link-btn {
-  margin-left: -4px;
+.upnext-save + .list > .upnext-label:first-child {
+  padding-top: 15px;
+  padding-bottom: 15px;
 }

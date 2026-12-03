@@ -6,9 +6,6 @@ import { UP_NEXT_MAX } from '../core/guards';
 
 export type { RepeatMode };
 
-/** Up next's parts: the songs queued by you, list songs and autoplay songs. */
-export type UpNextKind = 'queued' | 'list' | 'autoplay';
-
 export interface UpNextItem {
   track: Track;
   /** Index in play order (what move/remove/skipTo take). */
@@ -41,33 +38,6 @@ export interface UpItem {
   index: number;
   /** The playing song, from Now Playing's ⋯: its menu offers neither Add to queue nor a Remove (D29). */
   playing?: boolean;
-}
-
-/** Up next's rows in play order, a run each time the kind changes: Up next shows a heading over each. */
-interface UpRun {
-  kind: UpNextKind;
-  items: UpItem[];
-}
-
-/** Up next's sections (C2): each row by its own kind, never by its place, each in play order; and the same rows as `runs`. */
-export interface UpNextSections {
-  queued: UpItem[];
-  list: UpItem[];
-  autoplay: UpItem[];
-  runs: UpRun[];
-}
-
-export function sectionsOf(upNext: UpNextItem[]): UpNextSections {
-  const out: UpNextSections = { queued: [], list: [], autoplay: [], runs: [] };
-  for (const u of upNext) {
-    const item: UpItem = { track: u.track, index: u.index };
-    const kind = u.auto ? 'autoplay' : u.queued ? 'queued' : 'list';
-    out[kind].push(item);
-    const run = out.runs.at(-1);
-    if (run?.kind === kind) run.items.push(item);
-    else out.runs.push({ kind, items: [item] });
-  }
-  return out;
 }
 
 /** The queue wants more (wantsMore): `left` tracks to go after the current one. */
@@ -124,6 +94,65 @@ export function moreCanCome(o: { seed: Track | null; repeat: RepeatMode; ctx: Pl
   return o.autoplay || o.ctx?.mode === 'radio';
 }
 
+/**
+ * A queue entry's kind: l a list song, q queued by you (QB1), o a queued track that is playing (it leaves the
+ * queue once another plays: a queued track as in Spotify, D31), a autoplay.
+ */
+export type QueueKind = 'l' | 'q' | 'o' | 'a';
+
+/** A row of Up next: a queue entry, its kind, and whether it is the one playing (marked in its row). */
+export interface QueueRow {
+  track: Track;
+  /** Its place in play order (what move/remove/skipTo take). */
+  index: number;
+  kind: QueueKind;
+  playing: boolean;
+}
+
+/** Rows under one heading. A queued track playing (o) runs with the rows around it. */
+export interface QueueRun {
+  heading: 'list' | 'queued' | 'autoplay';
+  rows: QueueRow[];
+}
+
+/** Up next: the whole queue as runs; `loading` while more is on its way and nothing is after the playing row (F1). */
+export interface QueueView {
+  runs: QueueRun[];
+  loading: boolean;
+}
+
+const HEADING = { l: 'list', q: 'queued', a: 'autoplay' } as const;
+
+/**
+ * Up next as Spotify lays it out: the tracks you queued on top ("Next in queue": they play right after the playing
+ * one, where the queue holds them), then the rest of the queue in play order, each run of a kind under its heading:
+ * the list whole and unsplit with the playing row marked in place (Metrolist, InnerTune, YouTube Music), then
+ * Autoplay. `more`: moreCanCome for this state.
+ */
+export function queueViewOf(s: PlayerState, more: boolean): QueueView {
+  const queued: QueueRow[] = [];
+  const runs: QueueRun[] = [];
+  s.queue.forEach((track, index) => {
+    const kind = s.queueKinds[index] ?? 'l';
+    const row: QueueRow = { track, index, kind, playing: index === s.index };
+    if (kind === 'q') return void queued.push(row);
+    const run = runs.at(-1);
+    const heading = kind === 'o' ? (run?.heading ?? 'list') : HEADING[kind];
+    if (run?.heading === heading) run.rows.push(row);
+    else runs.push({ heading, rows: [row] });
+  });
+  if (queued.length) runs.unshift({ heading: 'queued', rows: queued });
+  return { runs, loading: s.filling && more && s.index >= s.queue.length - 1 };
+}
+
+/**
+ * Under Repeat all, the track the wrap plays: the queue's top, past a queued track playing there (after Shuffle
+ * on while it played), which leaves the queue once the next one plays (a queued track as in Spotify, D31); else null.
+ */
+export function wrapsToOf(s: Pick<PlayerState, 'repeat' | 'queue' | 'queueKinds'>): Track | null {
+  return s.repeat === 'all' ? (s.queue[s.queueKinds[0] === 'o' ? 1 : 0] ?? null) : null;
+}
+
 export interface PlayerState {
   /** The whole queue in play order (history, the current track, Up next). */
   queue: Track[];
@@ -141,8 +170,10 @@ export interface PlayerState {
   repeat: RepeatMode;
   /** The next tracks in play order (at most UP_NEXT_MAX). */
   upNext: UpNextItem[];
-  /** Where repeat all's wrap goes, in `queue` (QB4: past the played queued songs at the top). */
-  wrapIndex: number;
+  /** Each `queue` entry's kind, one per entry (QueueKind). */
+  queueKinds: QueueKind[];
+  /** More tracks are on their way: native's Global radio or the page's own refill (player/autoplay). */
+  filling: boolean;
   /** The context of the current list (same object until it changes); null before the first. */
   context: PlayContext | null;
   /** The track autoplay follows: the started track, or the autoplay track tapped. */
@@ -175,7 +206,8 @@ export const EMPTY_STATE: PlayerState = {
   shuffle: false,
   repeat: 'off',
   upNext: [],
-  wrapIndex: 0,
+  queueKinds: [],
+  filling: false,
   context: null,
   seed: null,
   currentAuto: false,

@@ -108,7 +108,7 @@ internal object QueueCommands {
     /** MediaMetadata extra (Boolean) marking an item queued by the user (QB1). */
     const val EXTRA_QUEUED = "cyberjukeQueued"
 
-    /** MediaMetadata extra (Boolean) marking a queued item that played: it plays once (QB4). */
+    /** MediaMetadata extra (Boolean) marking a queued item that played: it leaves the queue once another plays (QB4). */
     const val EXTRA_ONCE = "cyberjukeOnce"
 
     /** Track ids of Global (YouTube Music) tracks: `ytm:<ytId>`, as on the web side. */
@@ -145,6 +145,24 @@ internal object QueueInfo {
     /** The track autoplay follows (the started track, or the autoplay track tapped). */
     @Volatile
     var seedId: String? = null
+
+    /**
+     * The radio's next page is on its way ([RadioFeeder]): Up next says more is loading. A change tells the
+     * [addFilling] listeners, as no player event carries it (a page that adds nothing changes no item).
+     */
+    @Volatile
+    var filling = false
+        set(value) {
+            if (field == value) return
+            field = value
+            fillingListeners.forEach { it.run() }
+        }
+
+    private val fillingListeners = CopyOnWriteArraySet<Runnable>()
+
+    fun addFilling(l: Runnable) = fillingListeners.add(l)
+
+    fun removeFilling(l: Runnable) = fillingListeners.remove(l)
 
     fun interface QueueLowListener {
         /** Autoplay has [left] items to go and the web side should add more after [seedId]. */

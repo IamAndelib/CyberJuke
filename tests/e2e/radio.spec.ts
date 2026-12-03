@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, openNowPlaying, openSearch, openSettings, playerCalls, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary, toastsGone } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, nextRows, openNowPlaying, openSearch, openSettings, playerCalls, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary, toastsGone } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
@@ -232,6 +232,27 @@ test('a station plays on past its rounds, and its tracks are kept like any other
   await expect(recent.first()).toHaveText(now);
 });
 
+test('a station shows no count, and a new round adds rows at the bottom without moving the ones above', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await tune(page, 'the-crypt');
+  await openNowPlaying(page);
+  const up = page.getByTestId('up-next');
+  const rows = up.locator('li[data-track-id]');
+  // Its first round (32 tracks), the one playing first.
+  await expect(rows).toHaveCount(32);
+  // No count: it was the number that jumped as each round came.
+  await expect(up).not.toContainText(/\d+\+? tracks?\b/);
+  const round = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-track-id')));
+  // A tap 28 rows down leaves 4 of the round: the next one (32 more) comes, at the bottom.
+  await rows.nth(27).locator('.row-main').click();
+  await expect.poll(async () => (await queueState(page)).queue).toHaveLength(64);
+  await expect.poll(() => rows.count()).toBeGreaterThan(32);
+  await expect(rows.nth(27)).toHaveAttribute('data-playing', 'true');
+  expect((await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-track-id')))).slice(0, 32)).toEqual(round);
+  await expect(up).not.toContainText(/\d+\+? tracks?\b/);
+});
+
 test("a station's next round loads with Autoplay off, and turning Autoplay off leaves it alone (S2, A2, A3)", async ({ page }) => {
   await start(page);
   await openSettings(page);
@@ -241,11 +262,13 @@ test("a station's next round loads with Autoplay off, and turning Autoplay off l
   await openRadio(page);
   await tune(page, 'slow-orbit');
   await openNowPlaying(page);
-  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const rows = nextRows(page, 'list');
   await expect(rows).toHaveCount(31);
   // A tap 27 songs on leaves 4 of the round: its next one (32 more) follows, as with Autoplay on.
   await rows.nth(26).locator('.row-main').click();
-  await expect(rows).toHaveCount(4 + 32);
+  // (Up next shows the rows past the playing one a screen at a time: the queue holds them all.)
+  const ahead = async () => (await queueState(page)).list.length;
+  await expect.poll(ahead).toBe(4 + 32);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   // Turning Autoplay on and off again while a station plays leaves its rounds alone.
   await page.getByTestId('np-close').click();
@@ -255,7 +278,7 @@ test("a station's next round loads with Autoplay off, and turning Autoplay off l
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await openNowPlaying(page);
-  await expect(rows).toHaveCount(4 + 32);
+  expect(await expectStable(ahead, 500)).toBe(4 + 32);
 });
 
 test("a station's track played from another list is just a track there: with Autoplay off it stops at the end", async ({ page }) => {

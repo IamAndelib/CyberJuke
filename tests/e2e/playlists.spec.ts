@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, dragHandle, hold, lineCount, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -473,7 +473,7 @@ test.describe('a song found with Search in Library', () => {
     await openNowPlaying(page);
     await expect(page.getByTestId('np-title')).toHaveText('Song 1');
     await expect(page.getByTestId('np-from')).toHaveText('Playing from Liked');
-    await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText([]);
+    await expect(nextRows(page, 'list').locator('.row-title')).toHaveText([]);
     await page.keyboard.press('Escape');
     // Song 3 is only in Night drive: the playlist plays, from it. (A click first: it waits until Search takes input again.)
     await page.getByTestId('search-input').click();
@@ -606,7 +606,7 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-title')).toHaveText('Up next · Shuffled · Repeat all');
+    await expect(page.getByTestId('upnext-list-label')).toHaveText(/ · Shuffled · Repeat all$/);
     await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string } } }).__cyberjukeQueue());
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -624,7 +624,7 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save as playlist saves what Up next shows: the playing song and every song after it, not the ones before, nor only the 50 rows shown', async ({ page }) => {
+  test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -634,19 +634,22 @@ test.describe('adding songs', () => {
     await openPlaylist(page, 'Big');
     await page.locator('[data-testid="track-play"]:visible').nth(2).click();
     await openNowPlaying(page);
-    const current = (await page.getByTestId('np-title').textContent())!.trim();
+    // Song 10, queued from its handle's menu: it plays right after the playing song (QB1, QB2).
+    await page.locator('[data-testid="upnext-row"][data-track-id="post10"]').getByTestId('upnext-drag').click();
+    await page.getByTestId('menu-add-queue').click();
+    await expect(page.getByTestId('upnext-queued-label')).toBeVisible();
     await page.getByTestId('upnext-save').click();
-    await expect(page.getByTestId('name-sheet')).toContainText('With 198 tracks');
+    await expect(page.getByTestId('name-sheet')).toContainText('With 200 tracks');
     await page.getByTestId('name-input').fill('Everything');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Created Everything');
-    const made = ((await saved(page)).playlists as { name: string; tracks: { title: string }[] }[]).find((p) => p.name === 'Everything')!;
-    // In list order from the one tapped: the two songs above it aren't in Up next, so they aren't saved.
-    expect(made.tracks).toHaveLength(198);
-    expect(made.tracks[0].title).toBe(current);
+    const made = ((await saved(page)).playlists as { name: string; tracks: { id: string }[] }[]).find((p) => p.name === 'Everything')!;
+    // In play order from the top: the two songs above the playing one, it, the queued one, then the rest.
+    const ids = big.tracks.map((t) => t.id).filter((id) => id !== 'post10');
+    expect(made.tracks.map((t) => t.id)).toEqual([...ids.slice(0, 3), 'post10', ...ids.slice(3)]);
   });
 
-  test('Save as playlist keeps a shuffled Up next in its play order, 60 songs in', async ({ page }) => {
+  test('Save as playlist keeps a shuffled Up next, 50 songs in: the whole queue in play order', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -656,26 +659,22 @@ test.describe('adding songs', () => {
     await openPlaylist(page, 'Big');
     await page.getByTestId('pl-shuffle').click();
     await openNowPlaying(page);
-    // 50 songs on, then 10 more.
+    // 50 songs on.
     const rows = page.locator('[data-testid="upnext-row"][data-section="list"] .row-main');
     const fiftieth = (await rows.nth(49).locator('.row-title').textContent())!.trim();
     await rows.nth(49).click();
     await expect(page.getByTestId('np-title')).toHaveText(fiftieth);
-    const sixtieth = (await rows.nth(9).locator('.row-title').textContent())!.trim();
-    await rows.nth(9).click();
-    await expect(page.getByTestId('np-title')).toHaveText(sixtieth);
     const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[]; current: { id: string } } }).__cyberjukeQueue());
     expect(q.queue).toHaveLength(200);
+    expect(q.queue.indexOf(q.current.id)).toBe(50);
     await page.getByTestId('upnext-save').click();
     await page.getByTestId('name-input').fill('Shuffled');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Created Shuffled');
     const file = await saved(page);
     const made = (file.playlists as { name: string; tracks: { id: string }[] }[]).find((p) => p.name === 'Shuffled')!;
-    // The playing song, then the rest in play order: 140 songs, past the 50 rows Up next shows.
-    const playing = q.queue.indexOf(q.current.id);
-    expect(playing).toBe(60);
-    expect(made.tracks.map((t) => t.id)).toEqual(q.queue.slice(playing));
+    // Every song in its shuffled play order, the 50 above the playing one too, past the rows Up next shows.
+    expect(made.tracks.map((t) => t.id)).toEqual(q.queue);
   });
 
   test('≡+ and ♥ are drawn on the same rows: their tops and bottoms line up', async ({ page }) => {

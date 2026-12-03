@@ -243,7 +243,7 @@ internal class NativeQueue<T>(
         return i < 0 || idOf(host.itemAt(i)) == idOf(model.entries[i].item)
     }
 
-    /** J1: plays [index] (the playing row starts again). Returns whether the song now playing is autoplay. */
+    /** J1: plays [index] where it is (the playing row starts again). Returns whether the song now playing is autoplay. */
     fun skipTo(index: Int): Boolean {
         val playing = host.currentIndex
         val now = edit(-1) { model.skipTo(index) }

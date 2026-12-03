@@ -30,7 +30,8 @@ describe('parseNativeState', () => {
       upNextIds: ['a', 'c'],
       upNextKinds: 'la',
       upNextIndex: [0, 2],
-      wrapIndex: 1,
+      queueKinds: 'loa',
+      filling: true,
       context: { label: 'Liked', mode: 'list' },
       seedId: 'b',
       currentAuto: true,
@@ -52,8 +53,23 @@ describe('parseNativeState', () => {
     expect(parseNativeState({ index: -1, waitingForNetwork: true })?.waitingForNetwork).toBe(true);
   });
 
+  it("rejects a state whose queue kinds aren't one of l, q, o or a per queue entry", () => {
+    expect(parseNativeState({ index: 0, queueIds: ['a', 'b'], queueKinds: 'l' })).toBeNull();
+    expect(parseNativeState({ index: 0, queueIds: ['a', 'b'], queueKinds: 'lx' })).toBeNull();
+    expect(parseNativeState({ index: 0, queueIds: ['a', 'b'] })).toBeNull();
+    expect(parseNativeState({ index: 0, queueIds: ['a', 'b', 'c', 'd'], queueKinds: 'oqla' })?.queueKinds).toBe('oqla');
+    // An unchanged list: the kinds still come, one per entry of the previous list.
+    expect(parseNativeState({ index: 0, queueIdsUnchanged: true, queueKinds: 'oq' }, ['a', 'b'])?.queueKinds).toBe('oq');
+  });
+
+  it('is not filling unless native says so', () => {
+    expect(parseNativeState({ index: -1 })?.filling).toBe(false);
+    expect(parseNativeState({ index: -1, filling: 'yes' })?.filling).toBe(false);
+    expect(parseNativeState({ index: -1, filling: true })?.filling).toBe(true);
+  });
+
   it('pads the up-next kinds to the ids and repairs the context', () => {
-    const st = parseNativeState({ index: 0, queueIds: ['a', 'b', 'c'], upNextIds: ['b', 'c'], upNextKinds: 'z', context: { label: 3, mode: 'x' }, seedId: '' });
+    const st = parseNativeState({ index: 0, queueIds: ['a', 'b', 'c'], upNextIds: ['b', 'c'], upNextKinds: 'z', queueKinds: 'lll', context: { label: 3, mode: 'x' }, seedId: '' });
     expect(st?.upNextKinds).toBe('ll');
     expect(st?.context).toEqual({ label: '', mode: 'list' });
     expect(st?.seedId).toBeNull();
@@ -62,25 +78,25 @@ describe('parseNativeState', () => {
   });
 
   it('a q kind is a song queued by you (QB6), as 1.4.0 sent it', () => {
-    expect(parseNativeState({ index: 0, queueIds: ['a', 'b', 'c', 'd'], upNextIds: ['b', 'c', 'd'], upNextKinds: 'qal' })?.upNextKinds).toBe('qal');
+    expect(parseNativeState({ index: 0, queueIds: ['a', 'b', 'c', 'd'], upNextIds: ['b', 'c', 'd'], upNextKinds: 'qal', queueKinds: 'lqal' })?.upNextKinds).toBe('qal');
   });
 
   it('keeps each up-next index only when it is in range and holds that id', () => {
-    const st = parseNativeState({ index: 2, queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D', 'B'], upNextIndex: [3, 9, 0.5] });
+    const st = parseNativeState({ index: 2, queueIds: ['A', 'B', 'C', 'A', 'D'], upNextIds: ['A', 'D', 'B'], upNextIndex: [3, 9, 0.5], queueKinds: 'lllll' });
     expect(st?.upNextIndex).toEqual([3, -1, -1]);
-    expect(parseNativeState({ index: 0, queueIds: ['A', 'B'], upNextIds: ['B'], upNextIndex: [0] })?.upNextIndex).toEqual([-1]);
+    expect(parseNativeState({ index: 0, queueIds: ['A', 'B'], upNextIds: ['B'], upNextIndex: [0], queueKinds: 'll' })?.upNextIndex).toEqual([-1]);
     // An older native sends none.
-    expect(parseNativeState({ index: 0, queueIds: ['A', 'B'], upNextIds: ['B'] })?.upNextIndex).toEqual([-1]);
+    expect(parseNativeState({ index: 0, queueIds: ['A', 'B'], upNextIds: ['B'], queueKinds: 'll' })?.upNextIndex).toEqual([-1]);
   });
 
   it('keeps the previous list when the event says it is unchanged', () => {
-    const st = parseNativeState({ isPlaying: false, index: 0, trackId: 'a', queueIdsUnchanged: true, upNextIds: ['b'] }, ['a', 'b']);
+    const st = parseNativeState({ isPlaying: false, index: 0, trackId: 'a', queueIdsUnchanged: true, upNextIds: ['b'], queueKinds: 'll' }, ['a', 'b']);
     expect(st?.queueIds).toEqual(['a', 'b']);
     expect(st?.index).toBe(0);
   });
 
   it('repairs junk instead of throwing', () => {
-    const st = parseNativeState({ isPlaying: 'yes', index: 7, positionMs: -5, durationMs: NaN, repeat: 'sometimes', queueIds: ['a', 3, null], upNextIds: 'x' });
+    const st = parseNativeState({ isPlaying: 'yes', index: 7, positionMs: -5, durationMs: NaN, repeat: 'sometimes', queueIds: ['a', 3, null], queueKinds: 'l', upNextIds: 'x' });
     expect(st).toEqual({
       isPlaying: false,
       isBuffering: false,
@@ -94,7 +110,8 @@ describe('parseNativeState', () => {
       upNextIds: [],
       upNextKinds: '',
       upNextIndex: [],
-      wrapIndex: 0,
+      queueKinds: 'l',
+      filling: false,
       context: null,
       seedId: null,
       currentAuto: false,

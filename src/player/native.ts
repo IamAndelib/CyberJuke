@@ -39,10 +39,14 @@ export interface NativeState {
    */
   upNextIndex: number[];
   /**
-   * Where repeat all's wrap goes: the first index that isn't a played queued song but the playing one
-   * (QB4: the wrap leaves those out). Absent from older natives: 0.
+   * One letter per queue entry, in play order (always sent, also with queueIdsUnchanged): l = a list
+   * song, q = queued by you (QB1), o = a queued track playing (it leaves the queue once another plays: a queued
+   * track as in Spotify, D31 in docs/superpowers/specs/2026-11-22-youtube-music-player-design.md), a = autoplay.
+   * A state whose kinds don't fit the queue is dropped (parseNativeState).
    */
-  wrapIndex?: number;
+  queueKinds: string;
+  /** Native is loading more for its own Global radio (RadioFeeder): a page is on its way. */
+  filling: boolean;
   /** The context the current list was started with (C2), null before the first. */
   context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */
@@ -128,8 +132,7 @@ interface JukePlayerPlugin {
   skipToPrevious(): Promise<void>;
   /**
    * J1: a tap on a row plays it, also when paused (the caller sends play), and every row stays
-   * where it is: what it jumps over is history. An upcoming autoplay track moves next first, and
-   * the radio continues from it.
+   * where it is: what it jumps over is history. On an autoplay track the radio continues from it.
    */
   skipToIndex(o: { index: number; expectId?: string }): Promise<void>;
   setShuffle(o: { enabled: boolean }): Promise<void>;

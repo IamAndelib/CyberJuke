@@ -499,6 +499,30 @@ test.describe('playlists', () => {
     { id: 'p2', name: 'Sunday morning', created: 2, updated: 2, tracks: [tr(7)] },
     { id: 'p3', name: 'Road trip', created: 1, updated: 1, tracks: [] },
   ];
+  // Up next mid-list: a track queued, the playing one marked in its row, the tracks above it still there.
+  for (const theme of ['dark', 'c64'] as const) {
+    test(`Up next mid-playlist with a queued track (${theme}, 360px)`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 915 });
+      await seedStorage(page, { [SETTINGS_KEY]: { theme, version: 3 }, 'cyberjuke.file:data/cyberjuke/playlists.json': { version: 1, playlists: lists } });
+      await page.goto('/');
+      await expect(page.getByTestId('track-row').first()).toBeVisible();
+      await page.getByTestId('tab-library').click();
+      await page.getByTestId('lib-playlist').first().click();
+      await page.getByTestId('pl-play').click();
+      await openNowPlaying(page);
+      for (let i = 0; i < 2; i++) await page.getByTestId('np-next').click();
+      await page.getByTestId('np-close').click();
+      await page.getByTestId('tab-home').click();
+      await page.getByTestId('track-more').nth(2).click();
+      await page.getByTestId('menu-add-queue').click();
+      await openNowPlaying(page);
+      await toastsGone(page);
+      await page.getByTestId('up-next').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+      await expect(page.getByTestId('upnext-row').first()).toBeVisible();
+      await settle(page);
+      await shot(page, `up-next-mid-list-${theme}`);
+    });
+  }
   for (const theme of THEMES) {
     for (const width of [320, 360]) {
       test(`Library's playlists and a playlist (${theme}, ${width}px)`, async ({ page }) => {

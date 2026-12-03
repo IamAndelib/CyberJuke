@@ -119,14 +119,20 @@ export function longPressTo(open: () => void) {
 /** A track row's long press: its ⋯ menu. Every list's rows use it (Up next's too); `row` and `playlist` as openMenu's. */
 export const longPress = (track: Track, row: UpItem | null = null, playlist: string | null = null) => longPressTo(() => openMenu(track, row, playlist));
 
-/** The playing track's visualiser (on its art, in lists). */
-function Bars() {
+/** The playing track's mark on its art, in lists (Up next's too): the visualiser while it plays, else a pause sign. Only it follows play/pause. */
+export function PlayingBadge() {
   return (
-    <span class="bars" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-    </span>
+    <div class="row-art-badge">
+      {isPlaying.value ? (
+        <span class="bars" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      ) : (
+        <Icon name="pause" size={18} />
+      )}
+    </div>
   );
 }
 
@@ -177,7 +183,7 @@ export const TrackRow = memo(function TrackRow({
   dimUnsaved?: boolean;
 }) {
   // Only the row that becomes (or stops being) current re-renders on a track change,
-  // and only the current row follows play/pause.
+  // and only its badge follows play/pause.
   const current = useComputed(() => currentId.value === track.id);
   const isCurrent = current.value;
   // Waiting under Queued by you: Up next's "+" before its title. Only a row that starts or stops waiting re-renders.
@@ -210,9 +216,7 @@ export const TrackRow = memo(function TrackRow({
       >
         <div class="row-art">
           <Art track={track} size="sm" />
-          {isCurrent && (
-            <div class="row-art-badge">{isPlaying.value ? <Bars /> : <Icon name="pause" size={18} />}</div>
-          )}
+          {isCurrent && <PlayingBadge />}
         </div>
         <div class="row-text">
           <div class={isCurrent ? 'row-title is-current' : 'row-title'} data-testid="track-title">

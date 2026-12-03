@@ -95,10 +95,12 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
 - QB2. **A song already ahead is moved, not copied** (D21): the first upcoming copy of it, whether a list, queued or autoplay song, leaves its place and goes to the bottom of Queued by you. A song only among the played ones, or not in the queue, is added as a new entry.
 - QB3. **Queued songs stay next whatever plays.** After a tap on any other row (J1), Next, Previous, a new list (S1, D20), shuffle on or off (they are never shuffled), Autoplay off, a repeat change or removing the playing song, they are still right after the playing song, in their order. A tap on a queued row plays it; the queued songs before it stay next too.
   - D22 (2026-11-30): a new list started on a song that is also queued plays it once: its queued copies leave Queued by you.
-- QB4. **A queued song plays once** (maintainer's decision, 2026-11-30, D23, replacing "it becomes a list song where it played"). When it starts it leaves Queued by you, but it never joins the list: it is a *played queued* song. Previous right after it goes back to it and plays it again. It is never ahead of the playing song: when it would be (Previous past it, a tap on an earlier song, shuffle on or off, repeat all's wrap), it leaves the queue. Under repeat all, while the last song plays, the played queued songs at the top go already, as the player loads the first song ahead. The maintainer: with repeat all on an album, a song queued in the first run "is also on the second run showed within that album in Next from … we don't want that."
+- QB4. **A queued song plays once** (replaced by D31, below). ~~(maintainer's decision, 2026-11-30, D23, replacing "it becomes a list song where it played"). When it starts it leaves Queued by you, but it never joins the list: it is a *played queued* song. Previous right after it goes back to it and plays it again. It is never ahead of the playing song: when it would be (Previous past it, a tap on an earlier song, shuffle on or off, repeat all's wrap), it leaves the queue. Under repeat all, while the last song plays, the played queued songs at the top go already, as the player loads the first song ahead. The maintainer: with repeat all on an album, a song queued in the first run "is also on the second run showed within that album in Next from … we don't want that."~~
   - History, short: a ruling on D23 had ↓ on a played queued row queue it again; D24 kept played queued songs under Played, at its top, instead of letting them go. Both went with Played (D26).
+  - D31 (2026-12-01, [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md); the maintainer's choice of 2026-12-02): a queued song plays once, as in Spotify. It leaves the queue as soon as another song plays after it (its end, Next, Previous, a tap, an offline skip, repeat all's wrap), and stays in Recently played. Previous while it plays goes to the row above it. This replaces D23's "played queued song" above (Previous right after it no longer goes back to it) and the first version of D31, where it stayed a row and played again.
 - QB5. **Editing.** ✕ (and hold → Remove from queue) removes a queued song, and Undo puts it back in Queued by you at its place, if the queue hasn't changed list since. ↑ ↓ move a queued song within Queued by you only.
 - QB6. **Up next** shows a **Queued by you** heading over them, first after the playing song, then "Next from: …" and Autoplay, as in 1.4.0.
+  - Since [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md): Queued by you on top, then the list whole under one heading with the playing song marked in its row, then Autoplay.
 - QB7. **Remembering.** The saved session keeps which songs are queued.
 - QB8. **Play next is gone** (D19): from the ⋯ menus, the bridge, the queue models and the shared spec. Add to queue is the one way to queue a song. D2 and D3 no longer apply; offline, Add to queue of a song that isn't saved is refused as Play next was (the D3 rule moves to it).
 
@@ -106,7 +108,7 @@ The maintainer: "for songs i added to queue, it should be seperated and always p
 - J1. **A tap on a row plays it**, and every row stays where it is.
   - After a jump ahead, the songs jumped over are history.
   - After a jump back, everything after the new song is upcoming again.
-  - A tap on an upcoming autoplay song first moves it to `current + 1`, after the queued songs (QB3).
+  - A tap on an upcoming autoplay song plays it where it is, as any row (D31: Metrolist's move to `current + 1` went, [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md)). The suggestions still continue from it (the radio reseeds).
   - Queued songs stay next after any jump (QB3).
 - J2. **✕ removes from both lists.**
   - Removing the playing song plays the next one.
@@ -153,6 +155,8 @@ D26 (2026-12-01): the maintainer: "we actually don't need the played section at 
 
 D26, added the same day: "also this now playing below now playing is redundant." Up next has no "Now playing" label or playing row either: it starts with Queued by you, "Next from: …" or Autoplay, right under the Queue heading, the count and [Save queue as playlist]. Remove from queue for the playing song (D14, D15) moves to Now Playing's own ⋯ menu, with the same rules (until D29 took it out). The arrow (U2) now goes back to the top of the sheet, the player, once its buttons have scrolled out of view.
 
+Since [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md) (M3), Up next has no heading and no count, and the playing song is a row of the queue again, marked in place: it starts with its first block's heading, with [Save as playlist] at its right.
+
 D18 (2026-11-30): after trying the Up next sheet on the phone, the maintainer wants Up next back as it was in #169: inside Now Playing, with the Played fold (gone since D26), the "Next from" and Autoplay headings, the count and the "Now playing" label (gone since D26); with shuffle on, Up next shows no ↑ ↓ again, as in #169. U1 no longer applies; U2 and U3 stand. D4–D12 and D16 no longer apply. Kept: Play next, removing the playing song (D14, D15), and just "Autoplay" as the suggestion label (D1).
 
 ```
@@ -176,6 +180,7 @@ Playing from  Rock · Jukebox      [Save queue as playlist]
   - Maintainer's decision (2026-11-30, D11): an endless queue with nothing ahead shows "Nothing queued. ⋯ → Play next plays a song next."; a list with Autoplay off shows no extra line, since the switch already says OFF.
   - D16 (2026-11-30): the maintainer asked for a fainter tint so the playing row's text passes AA in every theme, but no tint behind the text can (dim text is only 4.6:1 on the plain background in C64, Matrix and Bubblegum). Claude's call, delegated overnight: the playing row has no background; an accent outline, with its bar, the playing icon and the accent title, marks it instead. For the maintainer to confirm.
 - U2. The arrow back to the player stays (D26). So do Undo on ✕ and Save queue as playlist: the maintainer's ruling on D26, it saves what Up next shows, the playing song and every song after it, not the songs before.
+  - Since [Up next shows the whole queue](2026-12-01-up-next-whole-list-design.md), Save saves the whole queue in play order, the songs before the playing one too.
 - U3. **Now Playing** shows "Playing from …", or just "Autoplay" while an autoplay song plays (maintainer, 2026-11-29, D1: no "· similar to <song>").
   - "3 of 8" goes: YouTube Music has none, and inserts make it meaningless.
   - Any Up next row held offers Remove from queue.

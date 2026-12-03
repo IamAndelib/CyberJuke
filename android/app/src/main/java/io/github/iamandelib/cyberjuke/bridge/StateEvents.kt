@@ -23,13 +23,6 @@ internal object StateEvents {
     fun bufferedAheadMs(bufferedMs: Long, positionMs: Long): Long =
         if (bufferedMs <= 0L) 0L else (bufferedMs - positionMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 
-    /**
-     * `wrapIndex`: where repeat all's wrap goes, the first of [count] items that isn't a played queued song ([once]) but
-     * the playing one at [index] (QB4: MusicQueue.keepQueuedNext drops those at the top while the last song plays); 0
-     * with none. The web's MusicQueue.wrapIndex.
-     */
-    fun wrapIndex(index: Int, count: Int, once: (Int) -> Boolean): Int = (0 until count).firstOrNull { it == index || !once(it) } ?: 0
-
     /** An Up next item's letter in `upNextKinds`, from its extras: a = autoplay, q = queued by you (QB6), l = a list song. */
     fun kindLetter(auto: Boolean, queued: Boolean): Char = if (auto) 'a' else if (queued) 'q' else 'l'
 }

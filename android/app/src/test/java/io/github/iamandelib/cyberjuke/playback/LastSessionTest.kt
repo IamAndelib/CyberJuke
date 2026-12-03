@@ -367,21 +367,20 @@ class LastSessionTest {
 
     @Test
     fun aPlayedQueuedSongComesBackPlayedOnceAndAFileWithoutItStillRestores() {
-        // QB4, QB7: under repeat all t2 plays, and t1 was queued and played.
+        // QB4, QB7: under repeat all t2 plays, queued and played.
         val o = JSONObject(LastSession.of((0 until 4).map { entry(it) }, 2, 61_000L, 0L, false, null, 2, null, null)!!.encode())
-        o.getJSONArray("tracks").getJSONObject(1).put("once", true)
+        o.getJSONArray("tracks").getJSONObject(2).put("once", true)
         val back = LastSession.decode(o.toString())!!
         val tracks = JSONObject(back.encode()).getJSONArray("tracks")
-        assertEquals(listOf(false, true, false, false), (0 until 4).map { tracks.getJSONObject(it).optBoolean("once", false) })
-        // Back on the player it still plays once: the wrap leaves it out.
+        assertEquals(listOf(false, false, true, false), (0 until 4).map { tracks.getJSONObject(it).optBoolean("once", false) })
+        // Back on the player it still plays once: it leaves the queue as the next song begins.
         val r = restore(back)
-        assertEquals(MusicQueue.Kind.ONCE, r.player.kinds[1])
+        assertEquals(MusicQueue.Kind.ONCE, r.player.kinds[2])
         r.player.next()
-        r.player.next()
-        assertEquals("t0", r.playing)
-        assertEquals(listOf("t0", "t2", "t3"), r.player.ids)
+        assertEquals("t3", r.playing)
+        assertEquals(listOf("t0", "t1", "t3"), r.player.ids)
         // A file saved before it has no "once": the song is a list song, as then.
-        o.getJSONArray("tracks").getJSONObject(1).remove("once")
+        o.getJSONArray("tracks").getJSONObject(2).remove("once")
         assertEquals(List(4) { MusicQueue.Kind.LIST }, LastSession.decode(o.toString())!!.entries.map { it.kind })
     }
 

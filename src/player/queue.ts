@@ -2,7 +2,7 @@
  * Adapted from Metrolist (https://github.com/MetrolistGroup/Metrolist), shared/src/commonMain/kotlin/com/metrolist/shared/playback/MusicQueue.kt at commit
  * 423bc68f69dbb505d2139c9b09a3ba76026d1457, GPL-3.0. Changed for CyberJuke (2026-11): translated to TypeScript with legacy shuffle only, each entry a list, queued or autoplay song, Undo tokens, the next, previous and repeat rules folded in, and a Queued by you
  * run as CyberJuke 1.4.0 had it (its keepQueuedNext, src/player/queue.ts at v1.4.0) in place of Metrolist's playNext and addToQueue.
- * next, prev, setRepeat and skipTo follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
+ * next, prev and setRepeat follow androidApp/src/main/kotlin/com/metrolist/android/playback/PlayerConnection.kt,
  * ExoPlaybackPlayer.kt and AndroidPlaybackPolicies.kt (same folder), at the same commit.
  */
 /**
@@ -12,6 +12,7 @@
 import { UP_NEXT_MAX } from '../core/guards';
 import { shuffled } from '../core/shuffle';
 import type { RepeatMode } from './native';
+import type { QueueKind } from './types';
 
 /** Played entries kept behind the current one by trimHistory. */
 export const KEEP_PLAYED = 50;
@@ -24,6 +25,7 @@ const UNDO_MAX = 20;
  * Metrolist's generated sources (AUTO_MIX, RECOMMENDED).
  */
 type Kind = 'list' | 'queued' | 'once' | 'auto';
+const LETTER: Record<Kind, QueueKind> = { list: 'l', queued: 'q', once: 'o', auto: 'a' };
 
 /** An entry is known by identity: the same song can be in the queue twice. */
 interface Entry<T> {
@@ -94,12 +96,9 @@ export class MusicQueue<T extends { id: string }> {
   get ahead(): number {
     return this.entries.length - 1 - this.i;
   }
-  /**
-   * Where repeat all's wrap goes: the first entry that isn't a played queued song but the current one
-   * (QB4: those at the top go while the last song plays, keepQueuedNext). -1 when empty.
-   */
-  get wrapIndex(): number {
-    return this.entries.findIndex((e, k) => e.kind !== 'once' || k === this.i);
+  /** Each entry's kind as the player state says it (PlayerState.queueKinds). */
+  get kinds(): QueueKind[] {
+    return this.entries.map((e) => LETTER[e.kind]);
   }
   /** Autoplay entries after the current one. */
   get autoAhead(): number {
@@ -172,16 +171,15 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played is
-   * never next (it plays once: it leaves the queue), and the queued ones are right after it, in their order, in both
-   * lists. Under repeat all the last song's next is the first: the player loads it ahead, so those at the top go then.
+   * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
+   * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
+   * one, in their order, in both lists.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
-    const top = this.rep === 'all' && this.i === this.entries.length - 1 ? this.entries.findIndex((e) => e.kind !== 'once' || e === current) : 0;
-    if (this.drop([...this.entries.slice(0, top), ...this.entries.slice(this.i + 1)].filter((e) => e.kind === 'once'))) return;
+    if (this.drop(this.entries.filter((e) => e.kind === 'once' && e !== current))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -213,16 +211,11 @@ export class MusicQueue<T extends { id: string }> {
     return 'moved';
   }
 
-  /**
-   * J1. A tapped upcoming autoplay song moves right after the current one first (PlayerConnection.queueSelectionTargetIndex);
-   * the queued songs stay next (QB3).
-   */
+  /** J1 (D31): the tapped entry plays where it is, an autoplay one too; the queued songs stay next (QB3). */
   skipTo(index: number): T | null {
     const e = this.entries[index];
     if (!e) return null;
-    const target = e.kind === 'auto' && index > this.i ? this.i + 1 : index;
-    this.reorder(index, target);
-    this.i = target;
+    this.i = index;
     this.keepQueuedNext();
     return e.item;
   }
@@ -245,15 +238,14 @@ export class MusicQueue<T extends { id: string }> {
     const prefix = current ? [current] : [];
     const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
     this.shuf = true;
-    // SH1, QB3: the queued songs stay next, unshuffled; QB4: the played queued ones are ahead now, so they go.
-    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto'), ...upcoming('once')];
+    // SH1, QB3: the queued songs stay next, unshuffled (QB4: a played queued song is only ever the current one).
+    this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
     this.i = prefix.length - 1;
     this.keepQueuedNext();
   }
 
   /**
-   * R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat);
-   * at the last song, the played queued songs at the top go too (QB4).
+   * R2: repeat all removes every autoplay entry but the current one (AndroidPlaybackPolicies.generatedQueueIndicesToRemoveForRepeat).
    */
   setRepeat(mode: RepeatMode): void {
     this.rep = mode;

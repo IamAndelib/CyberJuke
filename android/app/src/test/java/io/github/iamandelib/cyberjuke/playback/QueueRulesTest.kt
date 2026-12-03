@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 11) { "queue-rules.json is version ${spec.getInt("version")}, not 11" }
+            check(spec.getInt("version") == 12) { "queue-rules.json is version ${spec.getInt("version")}, not 12" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -575,9 +575,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 // Offline, a song's end onto one not saved seeks on first (PlaybackService.onMediaItemTransition).
                 val off = unsaved
                 val ids = player.ids
-                OfflineNext.skipOnArrival(auto, off == null, off == null || ids.getOrNull(player.current) !in off) {
-                    (player.current + 1 until ids.size).firstOrNull { ids[it] !in off.orEmpty() }
-                }?.let {
+                OfflineNext.skipOnArrival(auto, off == null, off == null || ids.getOrNull(player.current) !in off) { offlineNext() }?.let {
                     player.seekTo(it)
                     return
                 }

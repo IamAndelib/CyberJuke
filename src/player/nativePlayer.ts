@@ -13,7 +13,8 @@ import { logError } from '../core/log';
 import { trackErrorText } from './errorText';
 import { stationTrack } from './radio';
 import { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING, JukePlayer, STALE_INDEX, type NativeState, type NativeTrack, type RepeatMode } from './native';
-import { EMPTY_STATE, LIST_CONTEXT, isEmpty, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type UpNextItem } from './types';
+import { autoplayFilling } from './autoplay';
+import { EMPTY_STATE, LIST_CONTEXT, isEmpty, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueKind, type QueueLow, type UpNextItem } from './types';
 
 /** K6: text native would refuse as too long is cut (a link that long is dropped). */
 const clip = (s: string) => (s.length > BRIDGE_MAX_STRING ? s.slice(0, BRIDGE_MAX_STRING) : s);
@@ -168,6 +169,12 @@ export class NativePlayer implements Player {
         this.apply(this.last);
       });
     });
+    // More is on its way from native's Global radio or the page's own refill (player/autoplay).
+    effect(() => {
+      const filling = autoplayFilling.value || this.last?.filling === true;
+      const s = this.s.peek();
+      if (s.filling !== filling) this.s.value = { ...s, filling };
+    });
     JukePlayer.getState()
       .then((st) => this.onState(st))
       .catch((e) => logError('player.getState', e));
@@ -222,12 +229,13 @@ export class NativePlayer implements Player {
     this.last = st;
     const prev = this.s.value;
     // Position ticks change nothing below: keep the same arrays and objects, so the
-    // computeds built on them (upNextSections, playContext) don't change either.
-    const from = `${st.index}|${st.queueIds.join(',')}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}`;
-    let { queue, upNext, seed } = prev;
+    // computeds built on them (queueView, playContext) don't change either.
+    const from = `${st.index}|${st.queueIds.join(',')}|${st.queueKinds}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}`;
+    let { queue, queueKinds, upNext, seed } = prev;
     if (from !== this.builtFrom) {
       this.builtFrom = from;
       queue = st.queueIds.map((id) => this.resolve(id));
+      queueKinds = [...st.queueKinds] as QueueKind[];
       // A placeholder, or a track only native described (no genre, no post): named again
       // once Liked, history or the catalog know it.
       this.unresolved = queue.some((t) => !hasAudio(t) || this.described.get(t.id) === t);
@@ -271,7 +279,8 @@ export class NativePlayer implements Player {
       shuffle: this.modes ? prev.shuffle : st.shuffle,
       repeat: this.modes ? prev.repeat : st.repeat,
       upNext,
-      wrapIndex: st.wrapIndex ?? 0,
+      queueKinds,
+      filling: st.filling || autoplayFilling.peek(),
       context,
       seed,
       currentAuto: st.currentAuto === true,
@@ -318,7 +327,7 @@ export class NativePlayer implements Player {
       sampledAt: performance.now(),
       shuffle,
       upNext: queue.slice(index + 1, index + 1 + UP_NEXT_MAX).map((track, k) => ({ track, index: index + 1 + k })),
-      wrapIndex: 0,
+      queueKinds: queue.map((): QueueKind => 'l'),
       context,
       seed: tracks[i],
       currentAuto: false,
@@ -415,12 +424,14 @@ export class NativePlayer implements Player {
     if (expectId != null && s.queue[from].id !== expectId) return;
     const queue = s.queue.slice();
     queue.splice(to, 0, ...queue.splice(from, 1));
+    const kinds = s.queueKinds.slice();
+    kinds.splice(to, 0, ...kinds.splice(from, 1));
     const map = (j: number) => (j === from ? to : from < to ? (j > from && j <= to ? j - 1 : j) : j >= to && j < from ? j + 1 : j);
     const upNext = s.upNext.slice();
     const kf = upNext.findIndex((u) => u.index === from);
     const kt = upNext.findIndex((u) => u.index === to);
     if (kf >= 0 && kt >= 0) upNext.splice(kt, 0, ...upNext.splice(kf, 1));
-    this.show(queue, map(s.index), upNext.map((u) => ({ ...u, index: map(u.index) })));
+    this.show(queue, kinds, map(s.index), upNext.map((u) => ({ ...u, index: map(u.index) })));
   }
 
   /** A remove of an Up next row, shown now. */
@@ -430,12 +441,12 @@ export class NativePlayer implements Player {
     if (expectId != null && s.queue[index].id !== expectId) return;
     const queue = s.queue.filter((_, j) => j !== index);
     const map = (j: number) => (j > index ? j - 1 : j);
-    this.show(queue, map(s.index), s.upNext.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) })));
+    this.show(queue, s.queueKinds.filter((_, j) => j !== index), map(s.index), s.upNext.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) })));
   }
 
-  private show(queue: Track[], index: number, upNext: UpNextItem[]): void {
+  private show(queue: Track[], queueKinds: QueueKind[], index: number, upNext: UpNextItem[]): void {
     this.builtFrom = '';
-    this.s.value = { ...this.s.value, queue, index, current: queue[index] ?? null, upNext };
+    this.s.value = { ...this.s.value, queue, queueKinds, index, current: queue[index] ?? null, upNext };
   }
 
   async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {

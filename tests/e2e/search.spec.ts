@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { lineCount, musicCalls, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
+import { lineCount, musicCalls, nextRows, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
@@ -452,7 +452,7 @@ test('Here: a song found in an album plays the album from it, as a tap on the al
   await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
   await expect(page.getByTestId('np-from')).toHaveText(`Playing from ${title}`);
   // The album's songs after it are up next.
-  await expect(page.locator('[data-testid="upnext-row"][data-section="list"] .row-title')).toHaveText(titles.slice(3));
+  await expect(nextRows(page, 'list').locator('.row-title')).toHaveText(titles.slice(3));
   // A list offers Repeat all (a radio goes from off straight to one).
   const repeat = page.getByTestId('np-repeat');
   await repeat.click();

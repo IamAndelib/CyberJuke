@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { seedStorage, start, openLibrary } from '../helpers';
+import { seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /**
  * Playback must not re-render the screen. Counts Preact renders through the dev/test
@@ -67,6 +67,77 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
   expect(counts.NowPlaying ?? 0).toBe(0);
   // About 1 a second; room for an incidental render (a feed refresh) on a slow runner.
   expect(total / secs, 'component renders per second').toBeLessThan(5);
+});
+
+/**
+ * Up next shows the whole queue: a 2000-track list (the bridge's most) renders a screen's rows past the playing one
+ * at first, as Liked does, and every row as you scroll down to it; the clock ticking re-renders no row, nor Up next.
+ */
+test('a 2000-track list: every row is in Up next, and a position tick re-renders none of them', async ({ page }) => {
+  const tr = (i: number) => ({ id: `big${i}`, ytId: `bigsong${String(i).padStart(4, '0')}`, title: `Big ${i}`, artist: 'Big Artist', genre: 'test', by: 'someone' });
+  await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 2000 }, (_, i) => tr(i)), [SETTINGS_KEY]: { autoplay: false } });
+  await start(page);
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await page.getByTestId('mini-open').click();
+  const rows = page.getByTestId('up-next').locator('li[data-track-id]');
+  await expect(rows.first()).toBeVisible();
+  // A screen's rows, not all 2000 at once.
+  expect(await rows.count()).toBeLessThan(200);
+  const time = page.getByTestId('time-pos');
+  const t1 = await time.textContent();
+  await expect(time).not.toHaveText(t1!);
+  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  for (let i = 0; i < 4; i++) {
+    const t = await time.textContent();
+    await expect(time).not.toHaveText(t!);
+  }
+  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  console.info(`2000 rows, four ticks: ${JSON.stringify(counts)}`);
+  expect(counts.UpNext ?? 0).toBe(0);
+  expect(counts.UpRow ?? 0).toBe(0);
+  // Every row comes as you scroll down to it, the last one too.
+  for (let n = await rows.count(); n < 2000; n = await rows.count()) {
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect.poll(() => rows.count()).toBeGreaterThan(n);
+  }
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
+  await expect(rows.last()).toHaveAttribute('data-track-id', 'big1999');
+});
+
+/**
+ * Deep in a 2000-track list (track 1991, found with Search in Library: Liked plays from it), opening Now Playing
+ * renders Up next's first chunk of rows from the top, not every row down to the playing one; a tick re-renders none.
+ */
+test('a 2000-track list played near its end: Now Playing opens on a chunk of Up next rows, and a tick re-renders none', async ({ page }) => {
+  const tr = (i: number) => ({ id: `big${i}`, ytId: `bigsong${String(i).padStart(4, '0')}`, title: `Big ${i}`, artist: 'Big Artist', genre: 'test', by: 'someone' });
+  await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 2000 }, (_, i) => tr(i)), [SETTINGS_KEY]: { autoplay: false } });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('search-fab').click();
+  await page.getByTestId('search-input').fill('Big 1990');
+  await page.getByTestId('here-results').getByTestId('track-title').getByText('Big 1990', { exact: true }).click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Big 1990');
+  const renders = () => page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  const reset = () => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  await reset();
+  await page.getByTestId('mini-open').click();
+  const rows = page.getByTestId('up-next').locator('li[data-track-id]');
+  await expect(rows.first()).toHaveAttribute('data-track-id', 'big0');
+  const opened = await renders();
+  console.info(`Now Playing opened at track 1991 of 2000: ${JSON.stringify(opened)}`);
+  expect(opened.UpRow ?? 0).toBeLessThanOrEqual(70);
+  expect(await rows.count()).toBeLessThanOrEqual(70);
+  const time = page.getByTestId('time-pos');
+  const t1 = await time.textContent();
+  await expect(time).not.toHaveText(t1!);
+  await reset();
+  for (let i = 0; i < 3; i++) {
+    const t = await time.textContent();
+    await expect(time).not.toHaveText(t!);
+  }
+  expect((await renders()).UpRow ?? 0).toBe(0);
 });
 
 /**

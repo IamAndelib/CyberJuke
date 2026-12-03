@@ -37,6 +37,10 @@ const fake = vi.hoisted(() => {
 });
 
 vi.mock('./native', async (orig) => ({ ...(await orig<object>()), JukePlayer: fake.plugin }));
+vi.mock('./autoplay', async () => {
+  const { signal: sig } = await import('@preact/signals');
+  return { autoplayFilling: sig(false) };
+});
 vi.mock('../stores/catalog', async () => {
   const { signal: sig } = await import('@preact/signals');
   return { catalog: { all: sig<Track[]>([]) } };
@@ -47,6 +51,7 @@ const { catalog } = await import('../stores/catalog');
 const lib = await import('../stores/library');
 const { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING } = await import('./native');
 const { toasts } = await import('../stores/toast');
+const autoplayFilling = (await import('./autoplay')).autoplayFilling as Signal<boolean>;
 
 const tr = (id: string, extra: Partial<Track> = {}): Track => ({
   id,
@@ -63,8 +68,10 @@ const tr = (id: string, extra: Partial<Track> = {}): Track => ({
   ...extra,
 });
 
+/** A state event; every queue entry a list song unless `queueKinds` says otherwise. */
 function state(p: Record<string, unknown> = {}) {
-  return { isPlaying: true, index: 0, trackId: 'A', positionMs: 0, durationMs: 1000, shuffle: false, repeat: 'off', context: null, seedId: 'A', ...p };
+  const ids = p.queueIds;
+  return { isPlaying: true, index: 0, trackId: 'A', positionMs: 0, durationMs: 1000, shuffle: false, repeat: 'off', context: null, seedId: 'A', queueKinds: 'l'.repeat(Array.isArray(ids) ? ids.length : 0), ...p };
 }
 
 const emit = (ev: string, e: unknown) => fake.listeners.get(ev)!(e);
@@ -155,7 +162,7 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
     (catalog.all as Signal<Track[]>).value = [tr('B'), tr('C')];
     expect(p.state.value.upNext.map((u) => u.track.title)).toEqual(['Title B', 'Title C']);
     // Later ticks keep them.
-    emit('state', st(1000, { queueIds: undefined, queueIdsUnchanged: true }));
+    emit('state', st(1000, { queueIds: undefined, queueIdsUnchanged: true, queueKinds: 'lll' }));
     expect(p.state.value.upNext[1].track.title).toBe('Title C');
   });
 
@@ -563,6 +570,29 @@ describe('NativePlayer: running low', () => {
     p.onQueueLow((e) => heard.push(e));
     await flush();
     expect(heard).toEqual([{ left: 2, seedId: 'A' }]);
+  });
+});
+
+describe('NativePlayer: the whole queue', () => {
+  it("says each entry's kind, the playing played queued one too, as native sends them", () => {
+    const p = new NativePlayer();
+    emit('state', state({ index: 1, trackId: 'B', queueIds: ['A', 'B', 'C', 'D'], queueKinds: 'loqa', upNextIds: ['C', 'D'], upNextKinds: 'qa', upNextIndex: [2, 3] }));
+    expect(p.state.value.queueKinds).toEqual(['l', 'o', 'q', 'a']);
+  });
+
+  it('is filling while native or the page loads more, and stops once neither does', () => {
+    autoplayFilling.value = false;
+    const p = new NativePlayer();
+    const at = (filling: boolean) => state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', filling });
+    emit('state', at(true));
+    expect(p.state.value.filling).toBe(true);
+    emit('state', at(false));
+    expect(p.state.value.filling).toBe(false);
+    // The page's own refill (Jukebox picks, a station's round), with no event from native.
+    autoplayFilling.value = true;
+    expect(p.state.value.filling).toBe(true);
+    autoplayFilling.value = false;
+    expect(p.state.value.filling).toBe(false);
   });
 });
 

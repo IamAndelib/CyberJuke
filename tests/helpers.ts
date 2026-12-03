@@ -24,20 +24,34 @@ export const isFeedQuery = (q: { limit?: number } | null | undefined): boolean =
 export const requestsFor = (backend: { queries: { limit?: number; where?: unknown }[] }, genre: string): number =>
   backend.queries.filter((q) => isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)).length;
 
-/** Load the app and wait for Home's first page. */
+/**
+ * Up next's rows of what is next, in play order, of one heading's run if given ('list', 'queued', 'autoplay'): Queued
+ * by you (on top, as Spotify's), then the rows after the playing one. The other rows are the tracks that played.
+ */
+export const nextRows = (page: Page, section?: 'list' | 'queued' | 'autoplay') => {
+  const queued = '[data-testid="upnext-row"][data-section="queued"]';
+  const after = `[data-testid="upnext-playing"] ~ [data-testid="upnext-row"]${section ? `[data-section="${section}"]` : ''}`;
+  return page.locator(section === 'queued' ? queued : section ? after : `${queued}, ${after}`);
+};
+
 /**
  * Next until nothing of the list is left ahead in Up next: its last song plays. (A tap on a row
  * further down plays it but keeps what it jumps over, so it doesn't get there.)
  */
 export async function toListEnd(page: Page): Promise<void> {
-  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
-  // Each Next leaves one row fewer ahead (by the rows, not the title: two songs can share one).
-  for (let n = await rows.count(); n > 0; n = await rows.count()) {
+  // By the queue, not the rows Up next has rendered so far; each Next moves to another entry (its place and track).
+  const now = () =>
+    page.evaluate(() => {
+      const q = (window as unknown as { __cyberjukeQueue: () => { list: unknown[]; index: number; current: { id: string } | null } }).__cyberjukeQueue();
+      return { left: q.list.length, at: `${q.index}:${q.current?.id}` };
+    });
+  for (let q = await now(); q.left > 0; q = await now()) {
     await page.getByTestId('np-next').click();
-    await expect(rows).toHaveCount(n - 1);
+    await expect.poll(async () => (await now()).at).not.toBe(q.at);
   }
 }
 
+/** Load the app and wait for Home's first page. */
 export async function start(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
   await waitForTracks(page);
