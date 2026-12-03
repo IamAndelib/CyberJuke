@@ -19,7 +19,7 @@ import { audioIdOf } from '../core/guards';
 import { whenIdle } from '../core/idle';
 import { online } from '../core/network';
 import { logError } from '../core/log';
-import { TEST_HOOKS, exposeForTests } from '../core/testHooks';
+import { exposeForTests, record } from '../core/testHooks';
 import { auth } from '../data/auth';
 import { lyrics } from '../data/lyrics';
 import { isCoverUrl, type Track } from '../data/model';
@@ -32,11 +32,6 @@ export const LIKED_SEND_DELAY_MS = 1000;
 
 const native = Capacitor.isNativePlatform();
 const fail = (where: string) => (e: unknown) => logError(where, e);
-
-/** Browser (dev/test builds): what native would have been asked. */
-function record(call: unknown[]): void {
-  if (TEST_HOOKS) window.__cyberjukePlayerCalls?.push(call);
-}
 
 /**
  * The audio ids of `tracks` native takes (audioIdOf: a video id, or `mp3:<file>` for a Jukebox
