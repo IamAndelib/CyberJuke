@@ -239,7 +239,7 @@ export function LikedPage() {
       {tracks.length > 0 && (
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
-          <OrderRow prefix="liked" first="newest" order={likedOrder as Signal<string>} />
+          <OrderRow prefix="liked" first="newest" order={likedOrder} />
         </>
       )}
       {tracks.length > 0 && az ? (
@@ -500,13 +500,13 @@ function SongsAZ({ tracks, ctx, testid, inLocal, dimUnsaved, glow }: { tracks: T
 }
 
 /** Newest | A–Z (songs), or Most songs | A–Z (albums, artists): [prefix]-order-<id> test ids. */
-const orders = (prefix: string, first: 'newest' | 'songs') => [
-  { id: first, label: first === 'newest' ? 'Newest' : 'Most tracks', testid: `${prefix}-order-${first}` },
-  { id: 'az', label: 'A–Z', testid: `${prefix}-order-az` },
+const orders = <T extends string>(prefix: string, first: 'newest' | 'songs'): { id: T; label: string; testid: string }[] => [
+  { id: first as T, label: first === 'newest' ? 'Newest' : 'Most tracks', testid: `${prefix}-order-${first}` },
+  { id: 'az' as T, label: 'A–Z', testid: `${prefix}-order-az` },
 ];
 
 /** A list's order on the right, and how many there are on the left (Liked's count is its subtitle already). */
-function OrderRow({ count, prefix, first, order }: { count?: string; prefix: string; first: 'newest' | 'songs'; order: Signal<string> }) {
+function OrderRow<T extends string>({ count, prefix, first, order }: { count?: string; prefix: string; first: 'newest' | 'songs'; order: Signal<T> }) {
   return (
     <div class="local-order">
       {count && (
@@ -514,7 +514,7 @@ function OrderRow({ count, prefix, first, order }: { count?: string; prefix: str
           {count}
         </span>
       )}
-      <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
+      <Rail<T> items={orders<T>(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
     </div>
   );
 }
@@ -524,7 +524,7 @@ function LocalOrderRow({ view }: { view: LocalView }) {
   const g = localGroups.value;
   const count = view === 'albums' ? plural(g.albums.length, 'album') : view === 'artists' ? plural(g.artists.length, 'artist') : plural(localTracks.value.length, 'track');
   const order = view === 'songs' ? localSongsOrder : view === 'albums' ? localAlbumsOrder : localArtistsOrder;
-  return <OrderRow count={count} prefix="local" first={view === 'songs' ? 'newest' : 'songs'} order={order as Signal<string>} />;
+  return <OrderRow count={count} prefix="local" first={view === 'songs' ? 'newest' : 'songs'} order={order} />;
 }
 
 /** The current view's order is A–Z: its letters and the fast scroller's letter show. */
