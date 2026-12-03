@@ -432,6 +432,11 @@ function openInLibrary(page: Page): void {
     });
 }
 
+/** Library's list, from anywhere (the offline line, at the top and in Now Playing, and the offline toast's button). */
+export function openLibrary(): void {
+  jumpToTab('library', () => popToRoot('library'));
+}
+
 /** Library → Local, from anywhere (Now Playing's "On this phone"). */
 export const openLocalList = (): void => openInLibrary({ kind: 'local' });
 

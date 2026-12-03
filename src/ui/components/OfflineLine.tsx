@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { goToLibrary } from '../../player';
+import { openLibrary } from '../nav';
 import { online } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 import { offlinePlays } from '../../stores/local';
@@ -28,7 +28,7 @@ export function OfflineLine({ class: cls, testid, announceBack, id }: { class: s
       {!online.value && (
         <div class={`offline-line ${cls}`} id={id} data-testid={testid}>
           {offlinePlays.value ? (
-            <button type="button" class="offline-link" onClick={goToLibrary} data-testid={`${testid}-library`}>
+            <button type="button" class="offline-link" onClick={openLibrary} data-testid={`${testid}-library`}>
               {OFFLINE.bannerPlays(offlinePlays.value)}
             </button>
           ) : (
