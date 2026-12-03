@@ -5,7 +5,7 @@
  * Preferences: they can hold members-only tracks, and that folder is kept out of backups
  * (android/app/src/main/res/xml/data_extraction_rules.xml), unlike Preferences.
  */
-import { computed, signal, type ReadonlySignal } from '@preact/signals';
+import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals';
 import { isLocal, type Track } from '../data/model';
 import { artistKey } from '../data/artists';
 import { auth } from '../data/auth';
@@ -171,10 +171,6 @@ export const favoriteArtists = signal<string[]>([]);
 
 // Lookups for the stars and hearts: a component reads its own item through these (with
 // useComputed), so a change re-renders only the stars whose state flipped.
-/** Favorite genre names. */
-export const favGenreSet = computed(() => new Set(favoriteGenres.value));
-/** Favorite artists by artistKey. */
-export const favArtistKeys = computed(() => new Set(favoriteArtists.value.map(artistKey)));
 /** Liked track ids. */
 export const likedIds = computed(() => new Set(liked.value.map((t) => t.id)));
 
@@ -349,18 +345,6 @@ function mergeHistory(a: HistoryEntry[], b: HistoryEntry[], now: number): Histor
   return pruneHistory(merged, now);
 }
 
-export function isFavoriteGenre(name: string): boolean {
-  return favGenreSet.value.has(name);
-}
-
-/** Toggle a favorite genre; returns the new state. New favorites go last. */
-export function toggleFavoriteGenre(name: string): boolean {
-  const was = isFavoriteGenre(name);
-  favoriteGenres.value = was ? favoriteGenres.value.filter((x) => x !== name) : [...favoriteGenres.value, name];
-  write(K_FAV_GENRES, favoriteGenres.value);
-  return !was;
-}
-
 /**
  * Where an item sat in a list before it was removed, so Undo can put it back there:
  * before the item that followed it (`next`), else after the one before it (`prev`),
@@ -391,56 +375,53 @@ export function putBack<T>(list: T[], r: Removed<T>, key: (x: T) => string): T[]
   return [...list.slice(0, i), r.item, ...list.slice(i)];
 }
 
-const sameText = (x: string) => x;
 const trackId = (t: Track) => t.id;
 
-/** Remove a favorite genre; returns what Undo needs (null if it wasn't one). */
-export function removeFavoriteGenre(name: string): Removed<string> | null {
-  const index = favoriteGenres.value.indexOf(name);
-  if (index < 0) return null;
-  const r = removedFrom(favoriteGenres.value, index, sameText);
-  toggleFavoriteGenre(name);
-  return r;
+/**
+ * A favourites list kept in [sig] and saved under [storageKey]: matched by [key], stored as [clean]
+ * (a name with no key is no favourite). `keys` is the set of keys, for lookups in the UI.
+ */
+function favList(sig: Signal<string[]>, storageKey: string, key: (name: string) => string, clean: (name: string) => string) {
+  const keys = computed(() => new Set(sig.value.map(key)));
+  const is = (name: string): boolean => {
+    const k = key(name);
+    return !!k && keys.value.has(k);
+  };
+  const save = (): void => write(storageKey, sig.value);
+  /** Toggle; returns the new state. New favourites go last. */
+  const toggle = (name: string): boolean => {
+    const k = key(name);
+    if (!k) return false;
+    const was = is(name);
+    sig.value = was ? sig.value.filter((x) => key(x) !== k) : [...sig.value, clean(name)];
+    save();
+    return !was;
+  };
+  /** Remove; returns what Undo needs (null if it wasn't a favourite). */
+  const remove = (name: string): Removed<string> | null => {
+    const k = key(name);
+    const index = k ? sig.value.findIndex((x) => key(x) === k) : -1;
+    if (index < 0) return null;
+    const r = removedFrom(sig.value, index, key);
+    toggle(name);
+    return r;
+  };
+  /** Undo: put a removed favourite back where it was. */
+  const restore = (r: Removed<string>): void => {
+    if (is(r.item)) return;
+    sig.value = putBack(sig.value, r, key);
+    save();
+  };
+  return { keys, is, toggle, remove, restore };
 }
 
-/** Undo: put a removed favorite genre back where it was. */
-export function restoreFavoriteGenre(r: Removed<string>): void {
-  if (isFavoriteGenre(r.item)) return;
-  favoriteGenres.value = putBack(favoriteGenres.value, r, sameText);
-  write(K_FAV_GENRES, favoriteGenres.value);
-}
-
-export function isFavoriteArtist(name: string): boolean {
-  const k = artistKey(name);
-  return !!k && favArtistKeys.value.has(k);
-}
-
-/** Toggle a favorite artist; returns the new state. New favorites go last. */
-export function toggleFavoriteArtist(name: string): boolean {
-  const k = artistKey(name);
-  if (!k) return false;
-  const was = isFavoriteArtist(name);
-  favoriteArtists.value = was ? favoriteArtists.value.filter((x) => artistKey(x) !== k) : [...favoriteArtists.value, name.trim()];
-  write(K_FAV_ARTISTS, favoriteArtists.value);
-  return !was;
-}
-
-/** Remove a favorite artist; returns what Undo needs (null if they weren't one). */
-export function removeFavoriteArtist(name: string): Removed<string> | null {
-  const k = artistKey(name);
-  const index = k ? favoriteArtists.value.findIndex((x) => artistKey(x) === k) : -1;
-  if (index < 0) return null;
-  const r = removedFrom(favoriteArtists.value, index, artistKey);
-  toggleFavoriteArtist(name);
-  return r;
-}
-
-/** Undo: put a removed favorite artist back where they were. */
-export function restoreFavoriteArtist(r: Removed<string>): void {
-  if (isFavoriteArtist(r.item)) return;
-  favoriteArtists.value = putBack(favoriteArtists.value, r, artistKey);
-  write(K_FAV_ARTISTS, favoriteArtists.value);
-}
+const sameText = (x: string) => x;
+export const favGenres = favList(favoriteGenres, K_FAV_GENRES, sameText, sameText);
+export const favArtists = favList(favoriteArtists, K_FAV_ARTISTS, artistKey, (x) => x.trim());
+/** Favorite genre names. */
+export const favGenreSet = favGenres.keys;
+/** Favorite artists by artistKey. */
+export const favArtistKeys = favArtists.keys;
 
 export function isLiked(id: string): boolean {
   return likedIds.value.has(id);
