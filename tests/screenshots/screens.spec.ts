@@ -252,7 +252,7 @@ test('account: sign-in, an error, signed in, members-only rows (dark)', async ({
   await shot(page, 'home-members');
 });
 
-for (const theme of ['dark', 'c64'] as const) {
+for (const theme of ['dark', 'c64', 'crypt'] as const) {
   test(`offline: Home, Library, Global search (${theme})`, async ({ page, backend }) => {
     await open(page, theme);
     // Played once (so Recently played has it), then paused.
