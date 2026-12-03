@@ -103,7 +103,6 @@ internal object SessionPolicy {
     fun mayUseQueueCommands(c: Controller, ownPackage: String, processToken: String): Boolean =
         grant(c, ownPackage, processToken) == Grant.PLUGIN
 
-
     /** Constant-time comparison; an empty or missing token never matches. */
     fun tokenMatches(presented: String?, expected: String): Boolean {
         if (presented.isNullOrEmpty() || expected.isEmpty()) return false

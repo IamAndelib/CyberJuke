@@ -1116,7 +1116,6 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-
     // ---- prefetch (Y4) ------------------------------------------------------------------------
 
     /** Re-arms the prefetch check for the current item; nothing runs while paused. */
@@ -1601,25 +1600,19 @@ class PlaybackService : MediaSessionService() {
                 ytId?.let { StreamResolver.reResolve(it) }
                 pauseToResume(p, afterBlock = true)
             }
-            TrackErrorPolicy.Action.SwitchToIpv4 -> {
-                if (ytId == null) {
-                    perVideoFailure(p, index, trackId, ytId, message, error, TrackErrorPolicy.perVideo(facts))
-                    return
+            TrackErrorPolicy.Action.SwitchToIpv4, TrackErrorPolicy.Action.ReResolve -> {
+                // Only a video has a link to fetch again; the policy decides neither for an MP3 or a local song.
+                val yt = ytId ?: return perVideoFailure(p, index, trackId, null, message, error, TrackErrorPolicy.perVideo(facts))
+                if (action == TrackErrorPolicy.Action.SwitchToIpv4) {
+                    // Refused over IPv6: IPv4 for this network from now on (drops cached URLs),
+                    // then a fresh link at the same position.
+                    Log.i(TAG, "HTTP ${http?.responseCode} over IPv6 for $trackId: switching to IPv4")
+                    NetPrefs.switchToIpv4Automatically()
+                } else {
+                    // Expired URL (or a new network address, or a refusal): same itag, same position.
+                    Log.i(TAG, "HTTP ${http?.responseCode} for $trackId: re-resolving once")
                 }
-                // Refused over IPv6: IPv4 for this network from now on (drops cached URLs),
-                // then a fresh link at the same position.
-                Log.i(TAG, "HTTP ${http?.responseCode} over IPv6 for $trackId: switching to IPv4")
-                NetPrefs.switchToIpv4Automatically()
-                reResolveAndRetry(p, index, item, trackId, ytId)
-            }
-            TrackErrorPolicy.Action.ReResolve -> {
-                if (ytId == null) {
-                    perVideoFailure(p, index, trackId, ytId, message, error, TrackErrorPolicy.perVideo(facts))
-                    return
-                }
-                // Expired URL (or a new network address, or a refusal): same itag, same position.
-                Log.i(TAG, "HTTP ${http?.responseCode} for $trackId: re-resolving once")
-                reResolveAndRetry(p, index, item, trackId, ytId)
+                reResolveAndRetry(p, index, item, trackId, yt)
             }
             is TrackErrorPolicy.Action.Pause -> {
                 // Offline, the song can't load: the next saved one plays instead (OfflineNext),
