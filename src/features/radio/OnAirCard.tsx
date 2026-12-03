@@ -41,7 +41,8 @@ export function OnAirCard() {
     <>
       <span class="hero-kicker">{on ? `On air · ${stationFreq(on)}` : 'Feeling lucky?'}</span>
       <span class="hero-title">{on ? on.callsign : 'Scan the dial'}</span>
-      <span class="hero-sub">{t ? `${t.title} · ${t.artist}` : 'Tunes to a random station'}</span>
+      {/* A no-break space before the ·, so a wrapped line never starts with it (as OFFLINE.banner). */}
+      <span class="hero-sub">{t ? `${t.title}\u00a0· ${t.artist}` : 'Tunes to a random station'}</span>
     </>
   );
   const icon = busy ? <span class="spinner big" /> : <Icon name="refresh" size={32} />;

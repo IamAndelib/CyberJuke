@@ -250,7 +250,7 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-delete').click();
     const confirm = page.getByTestId('confirm-sheet');
     await expect(confirm).toContainText('Delete Late night drive?');
-    await expect(confirm).toContainText('Its 3 tracks stay wherever else they are: Liked, other playlists, the Jukebox.');
+    await expect(confirm).toContainText('Only the playlist goes. Its 3 tracks stay everywhere else.');
     await page.getByTestId('confirm-ok').click();
     await expect(page.getByTestId('screen-library')).toBeVisible();
     await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Road trip']);
@@ -622,6 +622,29 @@ test.describe('adding songs', () => {
     expect(ids[0]).toBe(q.current!.id);
     expect(ids.length).toBeGreaterThan(1);
   });
+
+  for (const theme of ['dark', 'c64']) {
+    test(`at 320 px [Save as playlist] sits at the right above Up next's first heading, which shows whole (${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 760 });
+      await seedStorage(page, { [SETTINGS_KEY]: { theme } });
+      await start(page);
+      await page.getByTestId('tab-genres').click();
+      await page.getByTestId('genre-tile').nth(5).click();
+      await page.locator('[data-testid="genre-play-all"]:visible').click();
+      await openNowPlaying(page);
+      await page.getByTestId('np-shuffle').click();
+      await page.getByTestId('np-repeat').click();
+      const label = page.getByTestId('upnext-list-label');
+      await expect(label).toHaveText(/ · Shuffled · Repeat all$/);
+      // Never cut off: it wraps, with no "…".
+      expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
+      // The button is on its own row above it, at the right, the heading's text clear of it.
+      const [l, b] = [(await label.boundingBox())!, (await page.getByTestId('upnext-save').boundingBox())!];
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      expect(b.y + b.height).toBeLessThanOrEqual(l.y + 1);
+      expect(Math.abs(b.x + b.width - (l.x + l.width))).toBeLessThanOrEqual(24);
+    });
+  }
 
   test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).

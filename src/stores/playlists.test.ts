@@ -140,10 +140,10 @@ describe('songs in a playlist', () => {
     addToPlaylistWithToast(big, [tr('x'), tr('y')]);
     expect(pl.playlistShown(big)?.tracks.at(-1)?.title).toBe('x');
     // Cut short by the limit: it says how many went in, and why (no Undo either).
-    expect(lastToast().text).toBe('Added 1 of 2 to Big · it\'s full (1,000 tracks at most)');
+    expect(lastToast().text).toBe('Added 1 of 2 to Big: it\'s full (1,000 tracks)');
     expect(lastToast().action).toBeUndefined();
     addToPlaylistWithToast(big, [tr('z')]);
-    expect(lastToast().text).toContain('Big is full');
+    expect(lastToast().text).toBe('Big is full (1,000 tracks)');
   });
 });
 

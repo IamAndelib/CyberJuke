@@ -9,6 +9,8 @@
  *   --color-border                hairlines, idle borders
  *   --color-surface               raised/pressed fill (site's code-bg)
  *   --color-accent                site's --color-code (links, highlights)
+ *   --off-opacity                 what can't be used now (an offline row): its title stays at least
+ *                                 3:1 on the background (themes.test.ts); 0.6 unless a theme sets it
  *   --glow                        CRT text-shadow (none on flat themes): titles, the
  *                                 current row, the active lyric line
  *   --glow-soft                   the same glow at 3px, for body text (a 10px blur on
@@ -36,6 +38,7 @@
   --art-tint: #efe5c0;
   --art-blend: multiply;
   --scheme: dark;
+  --off-opacity: 0.6;
 }
 
 [data-theme='light'] {
@@ -137,6 +140,8 @@
   --art-tint: #ee1100;
   --art-blend: multiply;
   --scheme: dark;
+  /* Its red ink is only 4.6:1, so it dims less. */
+  --off-opacity: 0.8;
 }
 
 /* Dim darkened to 4.5:1. */

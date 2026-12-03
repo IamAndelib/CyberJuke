@@ -65,7 +65,7 @@ button:disabled,
 .icon-btn.off,
 .hero.off > *,
 .hero > .off {
-  opacity: 0.45;
+  opacity: var(--off-opacity);
 }
 button:disabled {
   cursor: default;

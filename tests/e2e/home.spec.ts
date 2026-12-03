@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks, queueState, isFreshnessQuery } from '../helpers';
+import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, SETTINGS_KEY, start, toastsGone, touchDrag, waitForTracks, queueState, isFreshnessQuery } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
 /** Home: the Latest feed, genre chips, Top picks, the new-tracks pill and the CI autoplay hook. */
@@ -340,6 +340,26 @@ for (const width of [360, 412]) {
     const posters = await page.getByTestId('screen-home').locator('.row-meta .poster').count();
     expect(posters).toBeGreaterThan(5);
     expect(cut).toEqual([]);
+  });
+}
+
+for (const theme of ['dark', 'c64']) {
+  test(`at 320 px the five tab labels show whole, a character's width apart (${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await seedStorage(page, { [SETTINGS_KEY]: { theme } });
+    await start(page);
+    const labels = await page.locator('.tabbar .tab-label').evaluateAll((els) =>
+      els.map((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const rects = [...r.getClientRects()];
+        return { lines: rects.length, left: rects[0].left, right: rects[0].right };
+      }),
+    );
+    expect(labels.map((l) => l.lines)).toEqual([1, 1, 1, 1, 1]);
+    // Labels run into each other when they are as wide as their tabs: keep 8px (about one letter) between them.
+    const gaps = labels.slice(1).map((l, i) => Math.round(l.left - labels[i].right));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(8);
   });
 }
 

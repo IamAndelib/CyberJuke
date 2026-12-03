@@ -34,7 +34,8 @@ test.describe('turning it on', () => {
     await expect(card.getByTestId('local-folder')).toContainText('Music');
 
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toContainText('6 tracks · on this phone');
+    await expect(page.getByTestId('lib-local')).toContainText('6 tracks');
+    await expect(page.getByTestId('lib-local')).not.toContainText('·');
     await openLibrary(page, 'local');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await expect(page.getByTestId('screen-local').locator('.list-foot.end')).toHaveText('— end of tape —');
@@ -86,7 +87,7 @@ test.describe('never turned on', () => {
   test('Library shows Local anyway; its [Add folder] turns local music on and its songs show', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('tab-library').click();
-    await expect(page.getByTestId('lib-local')).toContainText('0 tracks · on this phone');
+    await expect(page.getByTestId('lib-local')).toContainText('0 tracks');
     await openLibrary(page, 'local');
     await expect(page.getByTestId('local-empty')).toContainText('No folders yet');
     await page.getByTestId('local-add').click();
@@ -182,7 +183,7 @@ test.describe('a folder out of reach', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
-    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach “SD card › Albums”. Its 2 tracks are hidden.');
+    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach “SD card › Albums”: 2 tracks hidden.');
     await expect(titles(page)).toHaveText(BY_TITLE);
     await openSettings(page);
     await expect(page.getByTestId('local-folder').nth(1)).toContainText("Can't reach this folder");

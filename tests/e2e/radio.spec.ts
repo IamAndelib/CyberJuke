@@ -411,7 +411,8 @@ test('with nothing on air the card says "Feeling lucky? / Scan the dial / Tunes 
   // On air: the station and what it plays, and its row marked.
   await expect(card.locator('.hero-kicker')).toHaveText(`On air · ${s.freq.toFixed(1)}`);
   await expect(card.locator('.hero-title')).toHaveText(s.callsign);
-  await expect(card.locator('.hero-sub')).toHaveText(`${track.title} · ${track.artist}`);
+  // A no-break space before the ·: a wrapped line never starts with it.
+  expect(await card.locator('.hero-sub').textContent()).toBe(`${track.title}\u00a0· ${track.artist}`);
   await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toHaveText(`Playing from Signal Radio · ${s.callsign}`);

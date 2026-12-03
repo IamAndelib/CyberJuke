@@ -508,7 +508,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
   await expect(page.locator('#autoplay-desc')).toHaveText('When a list ends, similar tracks keep playing.');
-  for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
+  for (const line of ['Off: tracks marked NSFW stay hidden.', 'Adapts to your connection.', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }
   // Every description is one short line (STYLE.md §10), the sign-in form's too; the connection line is a readout.
@@ -718,13 +718,15 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
   expect((await fit()).spare).toBeGreaterThanOrEqual(0);
 });
 
-test('a long unbroken word wraps inside a message and inside an Up next heading', async ({ page }) => {
+test('a long unbroken word wraps inside a message, and stays inside an Up next heading', async ({ page }) => {
   const word = 'Supercalifragilisticexpialidociousness';
   await start(page);
+  // Wrapped, or (the heading beside [Save as playlist]) cut with "…".
   const inside = (l: ReturnType<Page['getByTestId']>) =>
     l.evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return el.scrollWidth <= el.clientWidth + 1 && r.left >= 0 && r.right <= document.documentElement.clientWidth + 1;
+      const fits = el.scrollWidth <= el.clientWidth + 1 || getComputedStyle(el).textOverflow === 'ellipsis';
+      return fits && r.left >= 0 && r.right <= document.documentElement.clientWidth + 1;
     });
   await page.evaluate((text) => window.__cyberjukeToast(text, 10_000), `${word}${word} added to Favourites`);
   const toast = page.getByTestId('toast');

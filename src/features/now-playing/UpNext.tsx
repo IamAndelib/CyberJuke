@@ -370,7 +370,7 @@ export function UpNext() {
   return (
     // No heading of its own and no count (the maintainer: redundant); the region keeps its name for screen readers.
     <section ref={root} class="upnext" aria-label="Up next" data-testid="up-next">
-      {/* On the first block's heading row, at its right. */}
+      {/* On a row of its own, at the right, above the first block's heading. */}
       {total > 0 && (
         <button class="link-btn upnext-save" onClick={saveQueue} data-testid="upnext-save">
           [Save as playlist]

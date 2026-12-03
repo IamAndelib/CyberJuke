@@ -643,7 +643,7 @@ test("a list's suggestions: shuffle keeps them after the list, in their order, a
   await expect.poll(async () => (await titles.allTextContents()).map((t) => t.trim())).toEqual(before);
 });
 
-test("Up next has no heading of its own nor a count: it starts with its first block's heading, [Save as playlist] on its right, and the list's heading says Shuffled", async ({ page }) => {
+test("Up next has no heading of its own nor a count: [Save as playlist] at the right above its first block's heading, and the list's heading says Shuffled", async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page);
@@ -656,10 +656,10 @@ test("Up next has no heading of its own nor a count: it starts with its first bl
   await expect(page.getByTestId('now-playing')).not.toContainText(/\d+\+? tracks?\b/);
   const first = up.locator('.upnext-label').first();
   await expect(first).toHaveText('Similar tracks');
-  // [Save as playlist] on that heading's row, at its right.
+  // [Save as playlist] on a row of its own above that heading, at its right.
   const save = up.getByTestId('upnext-save');
   const [f, b] = [await box(first), await box(save)];
-  expect(Math.abs(f.y + f.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(4);
+  expect(b.y + b.height).toBeLessThanOrEqual(f.y + 1);
   expect(b.x).toBeGreaterThan(f.x + f.width / 2);
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');

@@ -80,12 +80,12 @@ export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): vo
   const name = playlistName(id);
   if (!playlists.peek().some((p) => p.id === id)) return;
   const added = addAllToPlaylist(id, tracks);
-  const full = `${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks at most`;
+  const full = `${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks`;
   // Some still not in it: the limit cut it short. How many went in, and why.
-  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${tracks.length} to ${name} · it's full (${full})`);
+  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${tracks.length} to ${name}: it's full (${full})`);
   else if (added.length) toast(`Added to ${name}`);
   else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`, 'brief');
-  else toast(`${name} is full: ${full}`);
+  else toast(`${name} is full (${full})`);
 }
 
 /** Takes song [trackId] out of playlist [id] (Edit songs' ✕): "Removed from Night drive", and Undo puts it back. */

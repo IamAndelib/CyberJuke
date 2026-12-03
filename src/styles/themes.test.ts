@@ -1,7 +1,8 @@
 /// <reference types="node" />
 /**
  * Every theme's secondary text stays readable: --color-fg-dim on --color-bg is at least 4.5:1 (WCAG AA).
- * So does Radio's on-air tag, --color-bg on --color-accent.
+ * So does Radio's on-air tag, --color-bg on --color-accent, and an offline row's title, --color-fg dimmed
+ * to --off-opacity, at least 3:1.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -37,6 +38,12 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** `fg` at `alpha` over `bg`, as the browser paints it. */
+function blend(fg: string, bg: string, alpha: number): string {
+  const [f, b] = [rgb(fg), rgb(bg)];
+  return '#' + f.map((c, i) => Math.round(c * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+}
+
 function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
@@ -57,6 +64,10 @@ describe('theme contrast', () => {
   for (const [name, t] of all) {
     it(`${name}: dim text is at least 4.5:1 on the background`, () => {
       expect(contrast(t['--color-fg-dim'], t['--color-bg'])).toBeGreaterThanOrEqual(4.5);
+    });
+    it(`${name}: an offline row's dimmed title is at least 3:1 on the background`, () => {
+      const alpha = Number(t['--off-opacity'] ?? all.get('dark')!['--off-opacity']);
+      expect(contrast(blend(t['--color-fg'], t['--color-bg'], alpha), t['--color-bg'])).toBeGreaterThanOrEqual(3);
     });
     it(`${name}: Radio's on-air tag is at least 4.5:1 (the background on the accent)`, () => {
       expect(contrast(t['--color-bg'], t['--color-accent'])).toBeGreaterThanOrEqual(4.5);

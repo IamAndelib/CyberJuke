@@ -131,7 +131,7 @@ export function PlaylistPage({ id }: { id: string }) {
       </div>
       {tracks.length === 0 ? (
         <EmptyState title="No tracks yet" testid="pl-empty">
-          Add tracks with <Icon name="playlistAdd" size={16} /> in the player or a track's ⋯ menu.
+          Add tracks with <Icon name="playlistAdd" size={16} /> on Now Playing or in a track's ⋯ menu.
           <BrowseJukebox />
         </EmptyState>
       ) : isEditing ? (
@@ -206,7 +206,7 @@ export function PlaylistMenu() {
                 // A big step: it asks first, and Undo can still bring it back.
                 askConfirm({
                   title: `Delete ${r.name}?`,
-                  ...(r.tracks.length > 0 && { body: `Its ${plural(r.tracks.length, 'track')} stay wherever else they are: Liked, other playlists, the Jukebox.` }),
+                  ...(r.tracks.length > 0 && { body: `Only the playlist goes. Its ${plural(r.tracks.length, 'track')} stay everywhere else.` }),
                   confirm: 'Delete playlist',
                   run: () => {
                     const gone = deletePlaylist(r.id);

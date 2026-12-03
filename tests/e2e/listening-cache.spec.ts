@@ -274,7 +274,7 @@ test('Clear cache takes only the recent songs: saved liked songs stay, offline t
   const body = 'The audio kept for recently played tracks goes. Recently played and saved liked tracks stay.';
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
-  await expect(sheet).toContainText('Clear the Audio cache?');
+  await expect(sheet).toContainText('Clear Audio cache?');
   await expect(sheet).toContainText(body);
   await page.getByTestId('confirm-cancel').click();
   // Offline it no longer says nothing will play: the saved songs are untouched.
@@ -313,14 +313,14 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
   const clears = async () => (await playerCalls(page, 'clearCache')).length;
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
-  await expect(sheet).toContainText('Clear the Audio cache?');
+  await expect(sheet).toContainText('Clear Audio cache?');
   await expect(page.getByTestId('confirm-ok')).toHaveText('Clear cache');
   await page.getByTestId('confirm-cancel').click();
   await expect(sheet).toBeHidden();
   expect(await clears()).toBe(0);
   await page.getByTestId('cache-clear').click();
   await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('toast')).toHaveText('Cache cleared');
+  await expect(page.getByTestId('toast')).toHaveText('Audio cache cleared');
   expect(await clears()).toBe(1);
 
   await page.reload();
@@ -334,7 +334,7 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
   const toggle = page.getByTestId('mobile-data-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(toggle).toHaveAccessibleName('Save liked tracks on mobile data');
-  await expect(toggle).toHaveAccessibleDescription('Off: they save on Wi-Fi only.');
+  await expect(toggle).toHaveAccessibleDescription('Liked tracks save to play offline. Off: on Wi-Fi only.');
   await expect.poll(mobileData).toEqual([{ enabled: false }]);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');

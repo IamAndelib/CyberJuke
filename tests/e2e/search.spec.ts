@@ -330,7 +330,7 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await page.locator('details').evaluateAll((els) => els.forEach((d) => ((d as HTMLDetailsElement).open = true)));
   await grab();
   await page.getByTestId('cache-clear').click();
-  await expect(page.getByTestId('confirm-sheet')).toContainText('Clear the Audio cache?');
+  await expect(page.getByTestId('confirm-sheet')).toContainText('Clear Audio cache?');
   await grab();
   await page.getByTestId('confirm-cancel').click();
 
