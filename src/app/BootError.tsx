@@ -6,7 +6,7 @@ export function BootError({ detail, onRetry }: { detail: string; onRetry: () => 
         [ ERROR ]
       </div>
       <div class="state-title">CyberJuke couldn't start</div>
-      <div class="state-body">Something went wrong while starting. Try again; if it keeps happening, reinstall or update the app.</div>
+      <div class="state-body">Tap Retry. If it keeps happening, update or reinstall CyberJuke.</div>
       <div class="state-body dim small" data-testid="boot-error-detail">
         {detail}
       </div>
