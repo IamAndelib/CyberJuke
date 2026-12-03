@@ -6,7 +6,8 @@ import type { Page } from '@playwright/test';
  * the IFrame API becomes a fake player that "plays".
  */
 
-function hash(s: string): number {
+/** FNV-1a: the same id always gets the same look. */
+export function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
@@ -43,6 +44,13 @@ function fakeThumb(id: string, wide = false): string {
   </svg>`;
 }
 
+/** The fake player's track: it starts this far in (s) and is this long (s); loading takes FAKE_LOAD_MS. */
+const FAKE_START_S = 71;
+const FAKE_DURATION_S = 247;
+const FAKE_LOAD_MS = 150;
+/** One track of the fake player, from its start to its end, plus its start-up. */
+export const FAKE_TRACK_MS = (FAKE_DURATION_S - FAKE_START_S) * 1000 + FAKE_LOAD_MS;
+
 /**
  * A stand-in for the YouTube IFrame API, defined before the app loads (the app's CSP
  * blocks the real script): `window.YT.Player` "plays" by the page's clock (Date.now()),
@@ -53,13 +61,6 @@ function fakeThumb(id: string, wide = false): string {
  * `end()` ends the track now; `error(code)` reports a player error (2, 5, 100, 101, 150:
  * the track can't play here).
  */
-/** The fake player's track: it starts this far in (s) and is this long (s); loading takes FAKE_LOAD_MS. */
-const FAKE_START_S = 71;
-const FAKE_DURATION_S = 247;
-const FAKE_LOAD_MS = 150;
-/** One track of the fake player, from its start to its end, plus its start-up. */
-export const FAKE_TRACK_MS = (FAKE_DURATION_S - FAKE_START_S) * 1000 + FAKE_LOAD_MS;
-
 const FAKE_YT = `
 (() => {
   const START = ${FAKE_START_S}, DURATION = ${FAKE_DURATION_S};

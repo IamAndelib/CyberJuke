@@ -32,7 +32,7 @@ export const MP3_POSTS = [
   { id: 'mp3Post0001', title: 'Träume', file: 'IZq8cMcx', by: 'tronex', daysAgo: 40 },
   { id: 'mp3Post0002', title: 'Anniversary Mix', file: 'FEHdI7AK', by: 'jm2c', daysAgo: 41 },
 ] as const;
-export const mp3Url = (file: string) => `https://latex.gg/share/${file}.mp3`;
+const mp3Url = (file: string) => `https://latex.gg/share/${file}.mp3`;
 export const coverUrl = (file: string) => `https://bunker.cyberspace.online/uploads/jukebox/fakeUid/${file}.webp`;
 
 /** A public post by a banned author: only the members query returns it; the phone must hide it. */
@@ -220,10 +220,6 @@ function doc(p: PostSpec): Doc {
 
 export interface Dataset {
   docs: Doc[];
-  genres: string[];
-  artists: string[];
-  /** The newest public post's createdAt. */
-  newestPublic: string;
 }
 
 /** Build the dataset for a given "now" (hour-aligned, so parallel workers agree). */
@@ -278,7 +274,6 @@ export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_00
     for (const a of (d.fields.attachments as { arrayValue: { values: { mapValue: { fields: Record<string, FsValue> } }[] } }).arrayValue.values)
       if (a.mapValue.fields.type && (a.mapValue.fields.type as { stringValue: string }).stringValue === 'audio') a.mapValue.fields.genre = str(ATTACHMENT_ONLY_GENRE);
   });
-  const newestPublic = docs.find((d) => (d.fields.isPublic as { booleanValue: boolean }).booleanValue && !(d.fields.deleted as { booleanValue: boolean }).booleanValue && !(d.fields.isBanned as { booleanValue: boolean }).booleanValue)!.createdAt;
   // A post without audio (filtered by hasAudioAttachment).
   docs.push(doc({ id: 'textOnly001', by: 'lurker', title: 'Just words', createdAt: new Date(now - 3 * 3_600_000).toISOString(), genre: '', attachments: [], hasAudio: false }));
   // Members-only posts and a banned author's post, newer than every public post.
@@ -292,5 +287,5 @@ export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_00
   docs.push(
     doc({ id: BANNED_POST.id, by: BANNED_POST.by, title: BANNED_POST.title, genre: BANNED_POST.genre, createdAt: new Date(now - 20 * 60_000 - 500).toISOString(), attachments: [audio(BANNED_POST.title, BANNED_POST.artist, BANNED_POST.genre, BANNED_POST.yt)], banned: true }),
   );
-  return { docs, genres, artists, newestPublic };
+  return { docs };
 }

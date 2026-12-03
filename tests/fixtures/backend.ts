@@ -26,8 +26,7 @@ export interface BackendOptions {
 }
 
 export interface Backend {
-  data: Dataset;
-  calls: { signIn: number; refresh: number; userDoc: number; members: number; unauthorized: number; public: number };
+  calls: { signIn: number; refresh: number; members: number; unauthorized: number; public: number };
   /** Authorization headers of signed-in queries, in order. */
   tokens: string[];
   /** structuredQuery of every signed-in query. */
@@ -61,8 +60,7 @@ function dataset(mp3: boolean): Dataset {
 export async function stubBackend(page: Page, opts: BackendOptions = {}): Promise<Backend> {
   const data = dataset(opts.mp3 === true);
   const b: Backend = {
-    data,
-    calls: { signIn: 0, refresh: 0, userDoc: 0, members: 0, unauthorized: 0, public: 0 },
+    calls: { signIn: 0, refresh: 0, members: 0, unauthorized: 0, public: 0 },
     tokens: [],
     memberBodies: [],
     queries: [],
@@ -105,7 +103,6 @@ export async function stubBackend(page: Page, opts: BackendOptions = {}): Promis
 
   await page.route(/^https:\/\/firestore\.googleapis\.com\/v1\/projects\/[^/]+\/databases\/\(default\)\/documents\/users\//, async (route) => {
     if (preflight(route)) return;
-    b.calls.userDoc++;
     const uid = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
     const user = authUser((u) => u.uid === uid);
     if (!user) return route.fulfill(json(404, { error: { code: 404, message: 'NOT_FOUND' } }));

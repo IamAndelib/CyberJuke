@@ -1,4 +1,4 @@
-/** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
+/** Shared steps and waits for the e2e specs. Waits are on a condition; the few timed ones say what they wait out (pastOpenGuard, gesture pacing). */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
 import { LOCAL_FILE_PREFIX } from '../src/core/storage';

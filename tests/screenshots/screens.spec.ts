@@ -1,32 +1,13 @@
 import { AUTH_USER, expect, MEMBERS_POSTS, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { nextFrame, openNowPlaying, openSettings, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary, isFreshnessQuery, fileKey, pastOpenGuard } from '../helpers';
+import { settle, THEMES } from './shared';
+import { openNowPlaying, openSettings, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary, isFreshnessQuery, fileKey, pastOpenGuard } from '../helpers';
 
 /**
  * Phone-size screenshots of every screen, written to test-results/screenshots/ (a CI
  * artifact, never committed). Run with: npm run screenshots. The data is the fixture's
  * synthetic Jukebox; YouTube thumbnails and the player are synthetic stand-ins.
  */
-
-const THEMES = ['dark', 'light', 'c64', 'vt320', 'matrix', 'crypt', 'bubblegum', 'brutalist'] as const;
-
-/** Nothing loading, fonts in, every visible image decoded, a frame painted. */
-async function settle(page: Page) {
-  await expect(page.getByTestId('skeleton')).toHaveCount(0);
-  await page.evaluate(() => document.fonts.ready);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.images].every((img) => {
-          const r = img.getBoundingClientRect();
-          const onScreen = r.bottom > 0 && r.top < innerHeight && r.width > 0;
-          return !onScreen || img.complete;
-        }),
-      ),
-    )
-    .toBe(true);
-  await nextFrame(page);
-}
 
 async function open(page: Page, theme = 'dark', width = 412) {
   await page.setViewportSize({ width, height: 915 });
