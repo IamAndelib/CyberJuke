@@ -624,7 +624,7 @@ test.describe('adding songs', () => {
     expect(ids.length).toBeGreaterThan(1);
   });
 
-  test('Save queue as playlist saves the whole queue: what Up next shows, top to bottom, the songs before the playing one too', async ({ page }) => {
+  test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -634,17 +634,22 @@ test.describe('adding songs', () => {
     await openPlaylist(page, 'Big');
     await page.locator('[data-testid="track-play"]:visible').nth(2).click();
     await openNowPlaying(page);
+    // Song 10, queued from its handle's menu: it plays right after the playing song (QB1, QB2).
+    await page.locator('[data-testid="upnext-row"][data-track-id="post10"]').getByTestId('upnext-drag').click();
+    await page.getByTestId('menu-add-queue').click();
+    await expect(page.getByTestId('upnext-queued-label')).toBeVisible();
     await page.getByTestId('upnext-save').click();
     await expect(page.getByTestId('name-sheet')).toContainText('With 200 tracks');
     await page.getByTestId('name-input').fill('Everything');
     await page.getByTestId('name-ok').click();
     await expect(page.getByTestId('toast').last()).toContainText('Created Everything');
     const made = ((await saved(page)).playlists as { name: string; tracks: { id: string }[] }[]).find((p) => p.name === 'Everything')!;
-    // In play order from the top: the two songs above the playing one are in Up next, so they are saved.
-    expect(made.tracks.map((t) => t.id)).toEqual(big.tracks.map((t) => t.id));
+    // In play order from the top: the two songs above the playing one, it, the queued one, then the rest.
+    const ids = big.tracks.map((t) => t.id).filter((id) => id !== 'post10');
+    expect(made.tracks.map((t) => t.id)).toEqual([...ids.slice(0, 3), 'post10', ...ids.slice(3)]);
   });
 
-  test('Save as playlist keeps a shuffled Up next in its play order, 50 songs in: the whole queue, top to bottom', async ({ page }) => {
+  test('Save as playlist keeps a shuffled Up next, 50 songs in: the whole queue in play order', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
