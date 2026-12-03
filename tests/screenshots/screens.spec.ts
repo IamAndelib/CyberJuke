@@ -230,7 +230,7 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto('/');
   await expect(page.getByTestId('track-row').first()).toBeVisible();
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { check(): Promise<void> } }).__cyberjukeFreshness.check());
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
   await expect(page.getByTestId('new-tracks-pill')).toBeVisible();
   await settle(page);
   await shot(page, 'pill');
@@ -241,7 +241,7 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await shot(page, 'history-days');
   await page.getByTestId('tab-home').click();
   await page.getByTestId('track-play').first().click();
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: { blocked(e: unknown): void } }).__cyberjukeBlock.blocked({ until: Date.now() + 15 * 60_000, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 15 * 60_000, reason: 'BOT_CHECK' }));
   await expect(page.getByTestId('block-banner')).toBeVisible();
   await settle(page);
   await shot(page, 'block-banner');
@@ -303,7 +303,7 @@ for (const theme of ['dark', 'c64'] as const) {
     await page.goto('/');
     await expect(page.getByTestId('track-row').first()).toBeVisible();
     // What native would report as saved for offline.
-    await page.evaluate(() => (window as unknown as { __cyberjukeCache: { saved(ids: string[]): void } }).__cyberjukeCache.saved(['abcdefghij1', 'abcdefghij3']));
+    await page.evaluate(() => window.__cyberjukeCache.saved(['abcdefghij1', 'abcdefghij3']));
     backend.offline = true;
     await page.context().setOffline(true);
     await page.getByTestId('offline-banner-library').click();
@@ -391,10 +391,9 @@ for (const theme of THEMES) {
   }
 }
 
-type ShowToast = (text: string, ms?: number, action?: { label: string; run: () => void }) => number;
 /** Show a message and wait for it to finish sliding in. */
 async function showToast(page: Page, text: string, undo = false) {
-  await page.evaluate(([t, u]) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(t, 60_000, u ? { label: 'Undo', run: () => {} } : undefined), [text, undo] as const);
+  await page.evaluate(([t, u]) => window.__cyberjukeToast(t, 60_000, u ? { label: 'Undo', run: () => {} } : undefined), [text, undo] as const);
   await expect(page.getByTestId('toast').locator('.toast-text')).toHaveText(text);
   await expect.poll(() => page.getByTestId('toast').evaluate((el) => el.getAnimations().length)).toBe(0);
 }

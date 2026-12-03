@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary } from '../helpers';
+import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState } from '../helpers';
 
 /** Library: Liked, Recently played by day, and the one-time move of history into a file. */
 
@@ -171,8 +171,8 @@ test('a Recently played row plays the history with each track once', async ({ pa
   await page.getByTestId('tab-library').click();
   await openLibrary(page, 'recent');
   await page.getByTestId('recent-list').getByTestId('track-play').first().click();
-  const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { title: string }; list: { title: string }[] } }).__cyberjukeQueue());
-  expect([q.current.title, ...q.list.map((t) => t.title)]).toEqual(['Seed One', 'Seed Two', 'Seed Three']);
+  const q = await queueState(page);
+  expect([q.current!.title, ...q.list.map((t) => t.title)]).toEqual(['Seed One', 'Seed Two', 'Seed Three']);
 });
 
 test('Library is a list of its lists: Liked and Recently played open on their own pages, and Back returns', async ({ page }) => {

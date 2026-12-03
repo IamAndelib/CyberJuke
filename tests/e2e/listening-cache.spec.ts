@@ -18,7 +18,7 @@ const TAP = 'No carrier. Connect to play.';
 const TAP_LIKED = 'No carrier. Your liked tracks still play.';
 const NOT_SAVED = 'Not saved yet. Needs a connection.';
 
-const queues = async (page: Page) => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => c[1] as { n: number; context: { label: string } });
+const queues = async (page: Page) => (await playerCalls(page, 'setQueue')).map((c) => c[1] as { n: number; context: { label: string } });
 
 test('offline, any list plays its saved songs from the tapped one; unsaved rows are dimmed and say so', async ({ page, backend }) => {
   await seedStorage(page, { 'CapacitorStorage.liked': LIKED });
@@ -154,7 +154,7 @@ test('offline with a song playing, Add to queue of an unsaved song is refused an
   const title = await page.getByTestId('mini-title').textContent();
   await setOffline(page, backend, true);
   await recordToasts(page);
-  const adds = async () => (await playerCalls(page)).filter((c) => c[0] === 'addToQueue');
+  const adds = async () => (await playerCalls(page, 'addToQueue'));
   await page.getByTestId('track-more').nth(1).click();
   await page.getByTestId('menu-add-queue').click();
   await expect(page.getByTestId('toast')).toHaveText(TAP);
@@ -287,7 +287,7 @@ test('Clear cache takes only the recent songs: saved liked songs stay, offline t
 
 test('Settings → Audio cache: 256 MB by default, three sizes sent to the player and kept, Clear cache, and Save liked tracks on mobile data', async ({ page }) => {
   await page.goto('/');
-  const sent = async () => (await playerCalls(page)).filter((c) => c[0] === 'setCacheLimit').map((c) => c[1]);
+  const sent = async () => (await playerCalls(page, 'setCacheLimit')).map((c) => c[1]);
   await expect.poll(sent).toEqual([{ mb: 256 }]);
   await openSettings(page);
   const setting = page.getByTestId('listening-cache');
@@ -310,7 +310,7 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
   await expect.poll(sent).toEqual([{ mb: 256 }, { mb: 512 }, { mb: 128 }]);
 
   // Clear cache asks first. Cancel leaves it be.
-  const clears = async () => (await playerCalls(page)).filter((c) => c[0] === 'clearCache').length;
+  const clears = async () => (await playerCalls(page, 'clearCache')).length;
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
   await expect(sheet).toContainText('Clear the Audio cache?');
@@ -330,7 +330,7 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
 
   // Save liked tracks on mobile data: off by default (liked songs are saved on Wi-Fi only), sent to
   // the player, and kept.
-  const mobileData = async () => (await playerCalls(page)).filter((c) => c[0] === 'setDownloadOnMobileData').map((c) => c[1]);
+  const mobileData = async () => (await playerCalls(page, 'setDownloadOnMobileData')).map((c) => c[1]);
   const toggle = page.getByTestId('mobile-data-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(toggle).toHaveAccessibleName('Save liked tracks on mobile data');

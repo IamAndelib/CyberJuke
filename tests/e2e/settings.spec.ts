@@ -141,7 +141,7 @@ test('"Check for new tracks" interval is a setting that persists', async ({ page
 
 test('IPv4: Auto by default, sent to the player at start and on change, and kept', async ({ page }) => {
   await page.goto('/');
-  const prefs = async () => (await playerCalls(page)).filter((c) => c[0] === 'setNetworkPrefs').map((c) => c[1]);
+  const prefs = async () => (await playerCalls(page, 'setNetworkPrefs')).map((c) => c[1]);
   await expect.poll(prefs).toEqual([{ ipv4: 'auto' }]);
   await openSettings(page);
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'true');
@@ -163,7 +163,7 @@ test('IPv4: Auto by default, sent to the player at start and on change, and kept
 
 test('Audio quality: Auto by default, three choices that say what they do, sent to the player and kept', async ({ page }) => {
   await page.goto('/');
-  const sent = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQuality').map((c) => c[1]);
+  const sent = async () => (await playerCalls(page, 'setQuality')).map((c) => c[1]);
   await expect.poll(sent).toEqual([{ quality: 'auto' }]);
   await openSettings(page);
   const group = page.getByRole('radiogroup', { name: 'Audio quality' });
@@ -184,7 +184,7 @@ test('Audio quality: Auto by default, three choices that say what they do, sent 
 
 test('Crossfade: Off by default, four choices, sent to the player and kept', async ({ page }) => {
   await page.goto('/');
-  const sent = async () => (await playerCalls(page)).filter((c) => c[0] === 'setCrossfade').map((c) => c[1]);
+  const sent = async () => (await playerCalls(page, 'setCrossfade')).map((c) => c[1]);
   await expect.poll(sent).toEqual([{ ms: 0 }]);
   await openSettings(page);
   const group = page.getByRole('radiogroup', { name: 'Crossfade' });
@@ -207,7 +207,7 @@ test('Crossfade: Off by default, four choices, sent to the player and kept', asy
 
 test('Gapless playback: on by default, sent to the player, kept when turned off', async ({ page }) => {
   await page.goto('/');
-  const sent = async () => (await playerCalls(page)).filter((c) => c[0] === 'setGapless').map((c) => c[1]);
+  const sent = async () => (await playerCalls(page, 'setGapless')).map((c) => c[1]);
   await expect.poll(sent).toEqual([{ enabled: true }]);
   await openSettings(page);
   const toggle = page.getByTestId('gapless-toggle');
@@ -234,7 +234,7 @@ test('saved settings without the Gapless key keep it on', async ({ page }) => {
 test('a saved unknown crossfade is Off', async ({ page }) => {
   await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', crossfadeMs: 4000, version: 2 } });
   await page.goto('/');
-  const sent = async () => (await playerCalls(page)).filter((c) => c[0] === 'setCrossfade').map((c) => c[1]);
+  const sent = async () => (await playerCalls(page, 'setCrossfade')).map((c) => c[1]);
   await expect.poll(sent).toEqual([{ ms: 0 }]);
   await openSettings(page);
   await expect(page.getByTestId('crossfade-0')).toHaveAttribute('aria-checked', 'true');

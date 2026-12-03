@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, setVisibility, start, toastsSeen, toListEnd, waitForTracks } from '../helpers';
+import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, setVisibility, start, toastsSeen, toListEnd, waitForTracks, queueState, renders, resetRenders } from '../helpers';
 
 /**
  * Motion and touch: text selection, the marquee, press feedback, pull-to-refresh,
@@ -44,9 +44,6 @@ test('a long-press or double tap selects no text; inputs still can', async ({ pa
 
 // ---- Pull to refresh -------------------------------------------------------------------
 
-type Renders = { counts: Record<string, number>; reset(): void };
-const renders = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
-const resetRenders = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
 
 /**
  * One finger down at (x, y) through CDP; returns move(dx, dy) and end(). Each move continues
@@ -319,7 +316,7 @@ test('fast scroller: 24px to grab, a tap does nothing, the thumb is kept out of 
   await page.getByTestId('grid-sort-az').click();
   const screen = page.getByTestId('screen-artists');
   await expect(screen.getByTestId('az-head').first()).toBeVisible();
-  const exclusions = () => page.evaluate(() => (window as unknown as { __cyberjukeGestureExclusion: unknown[] }).__cyberjukeGestureExclusion.slice());
+  const exclusions = () => page.evaluate(() => window.__cyberjukeGestureExclusion.slice());
   await page.mouse.move(200, 400);
   await page.mouse.wheel(0, 600);
   const sb = screen.getByTestId('scrollbar');
@@ -613,14 +610,13 @@ test('paused, a sideways swipe on the mini player closes it, with Undo; once Und
   await expect(miniPlayer).toBeVisible();
   await expect(page.getByTestId('mini-title')).toHaveText(title);
   await expect(toggle).toHaveAttribute('aria-label', 'Play');
-  const queue = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: unknown; queue: string[] } }).__cyberjukeQueue());
-  expect((await queue()).current).not.toBeNull();
+  expect((await queueState(page)).current).not.toBeNull();
   // Closed again, and left: once its Undo is gone, nothing is loaded any more.
   await swipe(-220);
   await expect(miniPlayer).toHaveCount(0);
   await expect(toast).toHaveCount(0, { timeout: 8000 });
-  await expect.poll(async () => (await queue()).queue).toEqual([]);
-  expect((await queue()).current).toBeNull();
+  await expect.poll(async () => (await queueState(page)).queue).toEqual([]);
+  expect((await queueState(page)).current).toBeNull();
   await expect(miniPlayer).toHaveCount(0);
 });
 
@@ -642,7 +638,6 @@ async function closeMiniPlayer(page: Page): Promise<string> {
   return title;
 }
 
-const queueNow = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { title: string } | null; queue: string[]; context: { label: string } | null } }).__cyberjukeQueue());
 
 test('closed, Add to queue first settles the close, then plays the song as with nothing loaded ("Playing")', async ({ page }) => {
   const closed = await closeMiniPlayer(page);
@@ -652,7 +647,7 @@ test('closed, Add to queue first settles the close, then plays the song as with 
   await page.getByTestId('menu-add-queue').click();
   await expect(page.getByTestId('toast')).toHaveText('Playing');
   await expect(page.getByTestId('mini-title')).toHaveText(title);
-  const q = await queueNow(page);
+  const q = await queueState(page);
   expect(q.queue).toHaveLength(1);
   expect(q.current?.title).toBe(title);
   expect(q.current?.title).not.toBe(closed);
@@ -662,7 +657,7 @@ test('closed, the app going to the background settles the close: nothing is left
   await closeMiniPlayer(page);
   await setVisibility(page, 'hidden');
   // At once, not when the message's time is up.
-  await expect.poll(async () => (await queueNow(page)).queue, { timeout: 1500 }).toEqual([]);
+  await expect.poll(async () => (await queueState(page)).queue, { timeout: 1500 }).toEqual([]);
   await setVisibility(page, 'visible');
   await expect(page.getByTestId('toast')).toHaveCount(0);
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
@@ -675,7 +670,7 @@ test('closed, the player coming back (another song) takes the "Player closed" me
   await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 1500 });
   // The new song stays: nothing clears it later.
   await page.waitForTimeout(6500);
-  expect((await queueNow(page)).current).not.toBeNull();
+  expect((await queueState(page)).current).not.toBeNull();
 });
 
 test("paused, Now Playing's ⋯ offers Close player (no swipe needed, TalkBack too); playing, it doesn't", async ({ page }) => {

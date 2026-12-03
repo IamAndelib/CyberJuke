@@ -9,7 +9,7 @@ import { androidBack, backCalls, box, expectStable, openNowPlaying, openSearch, 
  */
 
 const queues = async (page: Page) =>
-  (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => c[1] as { n: number; context: { label: string; mode: string } });
+  (await playerCalls(page, 'setQueue')).map((c) => c[1] as { n: number; context: { label: string; mode: string } });
 
 /** Wall time in the page has moved on by `ms` (a condition, not a sleep). */
 async function elapsed(page: Page, ms: number): Promise<void> {
@@ -331,7 +331,7 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
     await expect(toast.getByTestId('toast-action')).toBeVisible();
   };
   // A message with no button.
-  const plain = () => page.evaluate(() => (window as unknown as { __cyberjukeToast(t: string): void }).__cyberjukeToast('Just saying'));
+  const plain = () => page.evaluate(() => window.__cyberjukeToast('Just saying'));
   const goneAtOnce = () => expect(toast).toHaveCount(0, { timeout: 1000 });
 
   // A finger scrolls Now Playing, to check where the song went: Undo is still there.
@@ -594,7 +594,7 @@ test('a toast never covers back-to-top or the block banner, and a plain one lets
   expect(await toast.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
 
   // While YouTube is blocked, the banner sits above the mini player: the toast sits above both.
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: { blocked(e: unknown): void } }).__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
   const banner = page.getByTestId('block-banner');
   await expect(banner).toBeVisible();
   await page.getByTestId('track-more').first().click();
@@ -670,13 +670,12 @@ test('a message showing when the block banner appears moves above it', async ({ 
   await page.getByTestId('menu-like').click();
   const toast = page.getByTestId('toast');
   await expect(toast).toContainText('Removed from Liked');
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: { blocked(e: unknown): void } }).__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
   const banner = page.getByTestId('block-banner');
   await expect(banner).toBeVisible();
   await expect.poll(async () => (await box(toast)).y + (await box(toast)).height <= (await box(banner)).y).toBe(true);
 });
 
-type ShowToast = (text: string, ms?: number, action?: { label: string; run: () => void }) => number;
 
 test('a message that wraps hugs its longest line, with Undo too and after the phone turns', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
@@ -699,14 +698,14 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
     });
   const long = 'Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you\'re back.';
 
-  await page.evaluate((text) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(text, 10_000), long);
+  await page.evaluate((text) => window.__cyberjukeToast(text, 10_000), long);
   await expect(toast).toHaveText(long);
   let f = await fit();
   expect(f.lines).toBeGreaterThan(1);
   expect(f.spare).toBeGreaterThanOrEqual(0);
   expect(f.spare).toBeLessThanOrEqual(1);
 
-  await page.evaluate((text) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(text, 10_000, { label: 'Undo', run: () => {} }), long);
+  await page.evaluate((text) => window.__cyberjukeToast(text, 10_000, { label: 'Undo', run: () => {} }), long);
   await expect(page.getByTestId('toast-action')).toBeVisible();
   f = await fit();
   expect(f.lines).toBeGreaterThan(1);
@@ -727,7 +726,7 @@ test('a long unbroken word wraps inside a message and inside an Up next heading'
       const r = el.getBoundingClientRect();
       return el.scrollWidth <= el.clientWidth + 1 && r.left >= 0 && r.right <= document.documentElement.clientWidth + 1;
     });
-  await page.evaluate((text) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(text, 10_000), `${word}${word} added to Favourites`);
+  await page.evaluate((text) => window.__cyberjukeToast(text, 10_000), `${word}${word} added to Favourites`);
   const toast = page.getByTestId('toast');
   await expect(toast).toBeVisible();
   expect(await inside(toast)).toBe(true);

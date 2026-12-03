@@ -179,7 +179,7 @@ test('after the catalog failed, Genres says so with Retry even when some genres 
   // Home loads again (the new-tracks pill's reload; Redial would refresh the catalog too):
   // its page brings some genres, the catalog itself is still the failed one.
   await page.getByTestId('tab-home').click();
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { refreshLatest(): Promise<void> } }).__cyberjukeFreshness.refreshLatest());
+  await page.evaluate(() => window.__cyberjukeFreshness.refreshLatest());
   await expect(page.getByTestId('track-play').first()).toBeVisible();
   await page.getByTestId('tab-genres').click();
   await expect(screen.getByTestId('genre-tile').first()).toBeVisible();

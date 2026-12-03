@@ -7,7 +7,7 @@ import { box, dragHandle, expectStable, nextFrame, openNowPlaying, start, touchT
  * phone each is the system's own feedback, following its Touch feedback setting (docs/TESTING.md).
  */
 
-const haptics = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeHaptics: string[] }).__cyberjukeHaptics?.slice() ?? []);
+const haptics = (page: Page) => page.evaluate(() => window.__cyberjukeHaptics?.slice() ?? []);
 
 /** A finger down at (x, y), through CDP touch events; returns the lift. */
 async function fingerDown(page: Page, x: number, y: number): Promise<() => Promise<void>> {

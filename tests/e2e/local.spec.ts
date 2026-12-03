@@ -16,7 +16,7 @@ const localOn = (page: Parameters<typeof seedStorage>[0], more: Record<string, u
   seedStorage(page, { 'CapacitorStorage.settings': { localMusic: true, version: 3 }, ...more });
 const titles = (page: Parameters<typeof seedStorage>[0]) => page.getByTestId('local-list').getByTestId('track-title');
 const fake = (page: Parameters<typeof seedStorage>[0]) =>
-  page.evaluate(() => (window as unknown as { __localFake: { added: string[]; removed: string[]; disabled: number } }).__localFake);
+  page.evaluate(() => window.__localFake);
 
 test.describe('turning it on', () => {
   test.use({ localOptions: { picks: [MUSIC], scanMs: 400 } });

@@ -51,7 +51,7 @@ test('opened offline, Home shuffles the saved liked songs and lists the Jukebox 
   await expect(hero).toContainText('Shuffle liked tracks');
   await expect(hero).toContainText('Saved on this phone · plays offline');
   await hero.click();
-  const last = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => c[1] as { n: number; context: { label: string } }).at(-1);
+  const last = async () => (await playerCalls(page, 'setQueue')).map((c) => c[1] as { n: number; context: { label: string } }).at(-1);
   await expect.poll(async () => (await last())?.n).toBe(2);
   expect((await last())?.context.label).toBe('Liked');
 });

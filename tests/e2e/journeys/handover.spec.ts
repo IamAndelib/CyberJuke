@@ -52,6 +52,6 @@ test('two handovers: a dropped request is retried by itself; a list that failed 
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
   await expect(page.getByTestId('mini-title')).toHaveText(title);
   // Nothing was skipped or restarted, and nothing complained.
-  expect((await playerCalls(page)).filter((c) => c[0] === 'setQueue')).toHaveLength(1);
+  expect(await playerCalls(page, 'setQueue')).toHaveLength(1);
   await expect(page.getByTestId('toast')).toHaveCount(0);
 });

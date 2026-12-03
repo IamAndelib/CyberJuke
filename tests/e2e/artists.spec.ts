@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { expectStable, hold, musicCalls, openSearch, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
+import { expectStable, hold, musicCalls, openSearch, queueState, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
@@ -109,7 +109,7 @@ test('artist page: Jukebox, Top tracks, Albums, Live albums, EPs, Singles in ord
   await page.getByTestId('releases-back').click();
   await page.getByTestId('artist-eps').getByTestId('see-all').click();
   await expect(grid.getByTestId('release-title')).toHaveText(['Night Shift EP', 'Paper Moons EP', 'Satellite EP']);
-  const calls = (await musicCalls(page)).filter((c) => c[0] === 'artistReleases').map((c) => c[1]);
+  const calls = (await musicCalls(page, 'artistReleases')).map((c) => c[1]);
   expect(calls).toEqual([expect.stringMatching(/^rel\|albums\|/), expect.stringMatching(/^rel\|singles\|/)]);
 });
 
@@ -135,7 +135,7 @@ test.describe('an expired See all token', () => {
     await expect(err).not.toContainText(/youtube/i);
     await page.getByTestId('global-retry').click();
     await expect(page.getByTestId('screen-releases').getByTestId('release-card')).toHaveCount(6);
-    expect((await musicCalls(page)).filter((c) => c[0] === 'artistPage')).toHaveLength(2);
+    expect(await musicCalls(page, 'artistPage')).toHaveLength(2);
   });
 
   test('offline after it failed, it says No carrier like every Global list, and loads once back', async ({ page, backend }) => {
@@ -188,7 +188,7 @@ test.describe('without the artist page', () => {
   test('pull to refresh asks for the artist page again, not only the Jukebox', async ({ page }) => {
     await openFirstArtist(page);
     await expect(page.getByTestId('artist-more')).toBeVisible();
-    const asked = async () => (await musicCalls(page)).filter((c) => c[0] === 'artistPage').length;
+    const asked = async () => (await musicCalls(page, 'artistPage')).length;
     const before = await asked();
     await touchDrag(page, 200, 220, 620, 400);
     await expect.poll(asked).toBeGreaterThan(before);
@@ -262,14 +262,14 @@ test.describe('without the artist page', () => {
     expect(titles.some((t) => t.startsWith('Unlinked Original'))).toBe(true);
     await expect(page.getByTestId('artist-albums').getByTestId('album-card').first()).toBeVisible();
     await expect(page.getByTestId('artist-albums')).not.toContainText('Decoy Album');
-    expect((await musicCalls(page)).filter((c) => c[0] === 'artist')).toHaveLength(0);
+    expect(await musicCalls(page, 'artist')).toHaveLength(0);
   });
 
   test('an artist from the Artists tab is resolved by exact name', async ({ page }) => {
     const artist = await openFirstArtist(page);
     const more = page.getByTestId('artist-more');
     await expect(more.getByTestId('track-row').first()).toBeVisible();
-    expect((await musicCalls(page)).filter((c) => c[0] === 'artist')).toEqual([['artist', artist]]);
+    expect(await musicCalls(page, 'artist')).toEqual([['artist', artist]]);
     for (const a of await more.locator('.row-artist').allTextContents()) expect(a.split(', ')[0].toLowerCase()).toBe(artist.toLowerCase());
     const titles = await more.getByTestId('track-title').allTextContents();
     expect(titles.filter((t) => /Decoy/.test(t))).toEqual([]);
@@ -312,7 +312,7 @@ test.describe('Here on an artist page', () => {
   test('finds a top song, then a song only in the full list once it has loaded', async ({ page }) => {
     const artist = await openFirstArtist(page);
     await expect(page.getByTestId('artist-top').getByTestId('track-row')).toHaveCount(5);
-    expect((await musicCalls(page)).filter((c) => c[0] === 'more')).toEqual([]);
+    expect(await musicCalls(page, 'more')).toEqual([]);
     await openSearch(page);
     await expect(page.getByTestId('mode-here')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('search-input')).toHaveAttribute('placeholder', `Search in ${artist}`);
@@ -325,10 +325,10 @@ test.describe('Here on an artist page', () => {
 
     await page.getByTestId('search-input').fill('moonlit');
     await expect(page.getByTestId('here-loading')).toHaveText('Searching all tracks…');
-    await page.evaluate(() => (window as unknown as { __cyberjukeReleaseSongPages(): void }).__cyberjukeReleaseSongPages());
+    await page.evaluate(() => window.__cyberjukeReleaseSongPages());
     await expect(results.getByTestId('track-title')).toHaveText(['Moonlit Rarity'], { timeout: 15_000 });
     await expect(page.getByTestId('here-loading')).toHaveCount(0);
-    expect((await musicCalls(page)).filter((c) => c[0] === 'more').map((c) => c[1])).toEqual([`tok|top|${artist}|1`, `tok|top|${artist}|2`]);
+    expect((await musicCalls(page, 'more')).map((c) => c[1])).toEqual([`tok|top|${artist}|1`, `tok|top|${artist}|2`]);
 
     await page.getByTestId('search-input').fill('');
     const list = page.getByTestId('here-list');
@@ -456,7 +456,7 @@ test("an album's ⋯ adds all its tracks to the queue, in order, or to a playlis
   await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/]);
   await menu.getByTestId('list-add-queue').click();
   await expect(page.getByTestId('toast')).toHaveText('Added 8 tracks to queue');
-  const queued = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue().queued.map((t) => t.title));
+  const queued = () => queueState(page).then((q) => q.queued.map((t) => t.title));
   await expect.poll(queued).toEqual(titles);
 
   // No playlists yet: Add to playlist asks for a new one's name, and it holds the album.
@@ -475,7 +475,7 @@ test('pull to refresh on a Global album asks for the album again, as on an artis
   await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
   const album = page.getByTestId('screen-album');
   await expect(album.getByTestId('track-row')).toHaveCount(8);
-  const asked = async () => (await musicCalls(page)).filter((c) => c[0] === 'playlist').length;
+  const asked = async () => (await musicCalls(page, 'playlist')).length;
   const before = await asked();
   await touchDrag(page, 200, 220, 620, 400);
   await expect.poll(asked).toBeGreaterThan(before);
@@ -558,7 +558,7 @@ test.describe('an album that has more pages than are loaded', () => {
     await page.getByTestId('album-more').click();
     await page.getByTestId('list-add-queue').click();
     await expect(page.getByTestId('toast')).toHaveText('Added 24 tracks to queue');
-    const queued = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue().queued.map((t) => t.title));
+    const queued = () => queueState(page).then((q) => q.queued.map((t) => t.title));
     await expect.poll(async () => (await queued()).length).toBe(24);
     expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
   });

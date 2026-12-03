@@ -2,25 +2,10 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, nextRows, openNowPlaying, openSearch, openSettings, playerCalls, playOn, saved, seedStorage, setOffline, SETTINGS_KEY, start, openLibrary, toastsGone } from '../helpers';
+import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, nextRows, openLibrary, openNowPlaying, openSearch, openSettings, playerCalls, playOn, queueState, saved, seedStorage, setOffline, SETTINGS_KEY, start, toastsGone } from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
 
-interface QTrack {
-  id: string;
-  title: string;
-  source: string;
-}
-interface QState {
-  context: { label: string; mode: 'radio' | 'list' } | null;
-  current: QTrack | null;
-  seed: QTrack | null;
-  list: QTrack[];
-  autoplay: QTrack[];
-  /** The whole queue's ids, in play order. */
-  queue: string[];
-}
-const queueState = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => QState }).__cyberjukeQueue());
 
 interface StationData {
   id: string;
@@ -46,7 +31,7 @@ async function playing(page: Page): Promise<StationData | null> {
   return STATIONS.find((s) => label === `Signal Radio · ${s.callsign}`) ?? null;
 }
 
-const setQueues = async (page: Page) => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+const setQueues = async (page: Page) => (await playerCalls(page, 'setQueue')).length;
 
 async function tune(page: Page, id: string) {
   await page.locator(`[data-testid="station"][data-station="${id}"]`).getByTestId('station-tune').click();

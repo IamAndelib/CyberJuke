@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures';
 import { failImagesOnce, setImagesOffline } from '../fixtures/youtube';
 import type { Locator, Page } from '@playwright/test';
-import { bufferedAhead, expectStable, isFeedQuery, opened, openNowPlaying, openSearch, playerCalls, recordOpens, scrollTo, seedStorage, setOffline, setVisibility, start, waitForTracks, windowChrome, openLibrary } from '../helpers';
+import { bufferedAhead, expectStable, isFeedQuery, opened, openNowPlaying, openSearch, playerCalls, recordOpens, scrollTo, seedStorage, setOffline, setVisibility, start, waitForTracks, windowChrome, openLibrary, type BlockHook } from '../helpers';
 
 /**
  * When things go wrong: YouTube limiting the network or changing something (Y1),
@@ -9,9 +9,7 @@ import { bufferedAhead, expectStable, isFeedQuery, opened, openNowPlaying, openS
  * CSP check itself.
  */
 
-type Block = { blocked(e: { until: number; reason: string }): void; unblocked(): void; extractorBroken(e: { message: string }): void };
-const blockHook = (page: Page, fn: (b: Block) => void) => page.evaluate(`(${fn.toString()})(window.__cyberjukeBlock)`);
-
+const blockHook = (page: Page, fn: (b: BlockHook) => void) => page.evaluate(`(${fn.toString()})(window.__cyberjukeBlock)`);
 
 test('a block shows the banner with a countdown above the mini player; dismiss, unblock, Open in YouTube', async ({ page }) => {
   await recordOpens(page);
@@ -20,7 +18,7 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
   await expect(page.getByTestId('mini-player')).toBeVisible();
   await expect(page.getByTestId('block-banner')).toHaveCount(0);
 
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: Block }).__cyberjukeBlock.blocked({ until: Date.now() + 14 * 60_000 + 30_000, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 14 * 60_000 + 30_000, reason: 'BOT_CHECK' }));
   const banner = page.getByTestId('block-banner');
   await expect(page.getByTestId('block-text')).toHaveText('YouTube is limiting requests from your network. Trying again in 15 min.');
   await expect(page.getByTestId('block-retry')).toHaveText('[Try now]');
@@ -31,7 +29,7 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
   await page.getByTestId('tab-home').click();
 
   // The countdown follows a shorter block.
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: Block }).__cyberjukeBlock.blocked({ until: Date.now() + 90_000, reason: 'RATE_LIMIT' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 90_000, reason: 'RATE_LIMIT' }));
   await expect(page.getByTestId('block-text')).toContainText('Trying again in 2 min');
 
   // The ⋯ menu offers the track on YouTube while blocked.
@@ -43,9 +41,9 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
   // Dismissed: gone until a new block.
   await page.getByTestId('block-dismiss').click();
   await expect(banner).toHaveCount(0);
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: Block }).__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
   await expect(banner).toBeVisible();
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: Block }).__cyberjukeBlock.unblocked());
+  await page.evaluate(() => window.__cyberjukeBlock.unblocked());
   await expect(banner).toHaveCount(0);
   await page.getByTestId('track-more').first().click();
   await expect(page.getByTestId('menu-open-youtube')).toHaveCount(0);
@@ -53,7 +51,7 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
 
 test('a block clears by itself when its time is up', async ({ page }) => {
   await start(page);
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: Block }).__cyberjukeBlock.blocked({ until: Date.now() + 1500, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 1500, reason: 'BOT_CHECK' }));
   await expect(page.getByTestId('block-banner')).toContainText('Trying again in 1 min');
   await expect(page.getByTestId('block-banner')).toHaveCount(0, { timeout: 5000 });
 });
@@ -308,7 +306,7 @@ test('offline, the paused track resumes; Shuffle says to connect and leaves the 
   // Paused mid-song, with audio loaded ahead (the fake player may not have started loading yet).
   await bufferedAhead(page, 30_000);
   const title = await page.getByTestId('mini-title').textContent();
-  const queued = (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+  const queued = (await playerCalls(page, 'setQueue')).length;
 
   await setOffline(page, backend, true);
   // A paused track with audio loaded resumes, saved or not (native plays what it has buffered).
@@ -322,7 +320,7 @@ test('offline, the paused track resumes; Shuffle says to connect and leaves the 
   await expect(page.getByTestId('shuffle-all')).toHaveAttribute('aria-busy', 'false');
   await expect(page.getByTestId('mini-title')).toHaveText(title!);
   await expect(toggle).toHaveAttribute('aria-label', 'Play');
-  expect((await playerCalls(page)).filter((c) => c[0] === 'setQueue')).toHaveLength(queued);
+  expect(await playerCalls(page, 'setQueue')).toHaveLength(queued);
 
   // Back online, Play plays.
   await setOffline(page, backend, false);
@@ -349,7 +347,7 @@ test('offline, Library stays, its rows dimmed; a tap says to connect', async ({ 
   await page.getByTestId('lib-play-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
-  expect((await playerCalls(page)).filter((c) => c[0] === 'setQueue')).toHaveLength(0);
+  expect(await playerCalls(page, 'setQueue')).toHaveLength(0);
 
   await setOffline(page, backend, false);
   await expect(rows.first().getByTestId('track-play')).not.toHaveAttribute('aria-disabled');

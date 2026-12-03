@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start } from '../helpers';
+import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start, queueState } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -25,7 +25,6 @@ const EMPTY = { id: 'pe', name: 'Road trip', created: 1, updated: 1, tracks: [] 
 
 const titles = (page: Page) => page.getByTestId('screen-playlist').getByTestId('track-title');
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), FILE);
-const queue = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queued: { title: string }[] } }).__cyberjukeQueue());
 
 async function openPlaylist(page: Page, name: string) {
   await page.getByTestId('tab-library').click();
@@ -77,7 +76,7 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('mini-title')).toHaveText('Song 2');
     await openNowPlaying(page);
     await expect(page.getByTestId('now-playing')).toContainText('Playing from Night drive');
-    const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: { title: string }[] } }).__cyberjukeQueue());
+    const q = await queueState(page);
     expect(q.list.map((t) => t.title)).toEqual(['Song 3']);
   });
 
@@ -129,7 +128,7 @@ test.describe('a playlist', () => {
     // Held, then dragged down past the next row's middle: it lands there, with a touch cue as it lifts and lands.
     await dragHandle(rows.first(), 1.6 * h);
     await expect(titles(page)).toHaveText(['Song 2', 'Song 1', 'Song 3']);
-    expect(await page.evaluate(() => (window as unknown as { __cyberjukeHaptics: string[] }).__cyberjukeHaptics)).toEqual(['pickUp', 'drop']);
+    expect(await page.evaluate(() => window.__cyberjukeHaptics)).toEqual(['pickUp', 'drop']);
     // The rows sit at their places at once, not left shifted by the drag.
     expect(await rows.evaluateAll((els) => els.map((e) => (e as HTMLElement).style.transform))).toEqual(['', '', '']);
     // A quick swipe from the handle scrolls, and moves nothing.
@@ -273,7 +272,7 @@ test.describe('a playlist', () => {
     await expect(menu.locator('.sheet-item')).toHaveText([/Add to queue$/, /Add to playlist$/, /Edit tracks$/, /Rename playlist$/, /Delete playlist$/]);
     await page.getByTestId('list-add-queue').click();
     await expect(page.getByTestId('toast')).toHaveText('Added 3 tracks to queue');
-    await expect.poll(async () => (await queue(page)).queued.map((t) => t.title)).toEqual(['Song 1', 'Song 2', 'Song 3']);
+    await expect.poll(async () => (await queueState(page)).queued.map((t) => t.title)).toEqual(['Song 1', 'Song 2', 'Song 3']);
 
     await page.getByTestId('pl-more').click();
     await page.getByTestId('list-add-playlist').click();
@@ -302,7 +301,7 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-more').click();
     await page.getByTestId('list-add-queue').click();
     await expect(page.getByTestId('toast')).toHaveText('Added 1 track to queue');
-    await expect.poll(async () => (await queue(page)).queued.map((t) => t.title)).toEqual(['Song 2']);
+    await expect.poll(async () => (await queueState(page)).queued.map((t) => t.title)).toEqual(['Song 2']);
   });
 
   test('a drag under way ends where it started when the tracks change under it (an Undo), and the lift moves nothing', async ({ page }) => {
@@ -439,7 +438,7 @@ test.describe('Search in Library', () => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-list').getByTestId('track-play').nth(1).click();
     await expect(page.getByTestId('mini-title')).toHaveText('Song 2');
-    const setQueues = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+    const setQueues = async () => (await playerCalls(page, 'setQueue')).length;
     const before = await setQueues();
     await page.getByTestId('tab-library').click();
     await page.getByTestId('tab-library').click();
@@ -608,7 +607,7 @@ test.describe('adding songs', () => {
     await page.getByTestId('np-repeat').click();
     await expect(page.getByTestId('upnext-list-label')).toHaveText(/ · Shuffled · Repeat all$/);
     await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
-    const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { id: string } } }).__cyberjukeQueue());
+    const q = await queueState(page);
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
     await expect(page.getByTestId('name-sheet')).toContainText(/With \d+ tracks/);
@@ -620,7 +619,7 @@ test.describe('adding songs', () => {
     await expect(page.getByTestId('toast').last().getByRole('button')).toHaveText(['[Open]']);
     const file = await saved(page);
     const ids = (file.playlists[0].tracks as { id: string }[]).map((t) => t.id);
-    expect(ids[0]).toBe(q.current.id);
+    expect(ids[0]).toBe(q.current!.id);
     expect(ids.length).toBeGreaterThan(1);
   });
 
@@ -664,9 +663,9 @@ test.describe('adding songs', () => {
     const fiftieth = (await rows.nth(49).locator('.row-title').textContent())!.trim();
     await rows.nth(49).click();
     await expect(page.getByTestId('np-title')).toHaveText(fiftieth);
-    const q = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { queue: string[]; current: { id: string } } }).__cyberjukeQueue());
+    const q = await queueState(page);
     expect(q.queue).toHaveLength(200);
-    expect(q.queue.indexOf(q.current.id)).toBe(50);
+    expect(q.queue.indexOf(q.current!.id)).toBe(50);
     await page.getByTestId('upnext-save').click();
     await page.getByTestId('name-input').fill('Shuffled');
     await page.getByTestId('name-ok').click();
@@ -709,7 +708,7 @@ test('two playlists of the same name are two lists: the playing song tapped in t
   const B = { id: 'pb', name: 'Twins', created: 1, updated: 1, tracks: [tr(1), tr(3)] };
   await seedStorage(page, seeded([A, B]));
   await page.goto('/');
-  const setQueues = async () => (await playerCalls(page)).filter((c) => c[0] === 'setQueue').length;
+  const setQueues = async () => (await playerCalls(page, 'setQueue')).length;
   await page.getByTestId('tab-library').click();
   await page.getByTestId('lib-playlist').nth(0).click();
   await page.waitForTimeout(350);
@@ -722,7 +721,7 @@ test('two playlists of the same name are two lists: the playing song tapped in t
   await page.getByTestId('pl-list').getByTestId('track-play').first().click();
   await expect.poll(setQueues).toBe(2);
   await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
-  const next = await page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { list: { title: string }[] } }).__cyberjukeQueue().list.map((t) => t.title));
+  const next = await queueState(page).then((q) => q.list.map((t) => t.title));
   expect(next).toEqual(['Song 3']);
 });
 

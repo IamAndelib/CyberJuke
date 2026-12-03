@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
+import { renders, resetRenders, seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /**
  * Playback must not re-render the screen. Counts Preact renders through the dev/test
@@ -7,8 +7,6 @@ import { seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
  * closed. Before this was fixed: App re-rendered every second and the tree did ~200
  * component renders a second.
  */
-
-type Renders = { counts: Record<string, number>; reset(): void };
 
 test('playback with the sheet closed re-renders (almost) nothing', async ({ page }) => {
   await start(page);
@@ -20,23 +18,22 @@ test('playback with the sheet closed re-renders (almost) nothing', async ({ page
   const p0 = await progress();
   await expect.poll(progress).toBeGreaterThan(p0);
 
-  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  await resetRenders(page);
   const t0 = Date.now();
   // About 4 s of playback: the fake player's clock (and our progress bar) keeps moving.
   const p1 = await progress();
   await expect.poll(async () => (await progress()) - p1, { timeout: 10_000 }).toBeGreaterThan((4 / 247) * 100);
   const secs = (Date.now() - t0) / 1000;
-  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  const counts = await renders(page);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   console.info(`renders over ${secs.toFixed(1)} s: ${JSON.stringify(counts)} (${(total / secs).toFixed(2)}/s)`);
-  expect((counts.App ?? 0) / secs, 'full-app renders per second').toBeLessThan(2);
   expect(counts.App ?? 0).toBe(0);
   expect(counts.TrackRow ?? 0).toBe(0);
   expect(total / secs, 'component renders per second').toBeLessThan(2);
 
   // Control: the counter does count (opening Now Playing renders it).
   await page.getByTestId('mini-open').click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts.NowPlaying ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => renders(page).then((c) => c.NowPlaying ?? 0)).toBeGreaterThan(0);
 });
 
 /**
@@ -52,7 +49,7 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
   const time = page.getByTestId('time-pos');
   const t1 = await time.textContent();
   await expect(time).not.toHaveText(t1!);
-  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  await resetRenders(page);
   const t0 = Date.now();
   const t2 = await time.textContent();
   // Four ticks of the clock.
@@ -61,7 +58,7 @@ test('playback with Now Playing open re-renders the clock, not the sheet', async
     await expect(time).not.toHaveText(t!);
   }
   const secs = (Date.now() - t0) / 1000;
-  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  const counts = await renders(page);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   console.info(`Now Playing open, ${t2} on, renders over ${secs.toFixed(1)} s: ${JSON.stringify(counts)} (${(total / secs).toFixed(2)}/s)`);
   expect(counts.NowPlaying ?? 0).toBe(0);
@@ -82,12 +79,12 @@ test('a station on air: a position tick re-renders no SignalSource', async ({ pa
   const time = page.getByTestId('time-pos');
   const t1 = await time.textContent();
   await expect(time).not.toHaveText(t1!);
-  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  await resetRenders(page);
   for (let i = 0; i < 4; i++) {
     const t = await time.textContent();
     await expect(time).not.toHaveText(t!);
   }
-  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  const counts = await renders(page);
   console.info(`station on air, four ticks: ${JSON.stringify(counts)}`);
   expect(counts.SignalSource ?? 0).toBe(0);
 });
@@ -110,12 +107,12 @@ test('a 2000-track list: every row is in Up next, and a position tick re-renders
   const time = page.getByTestId('time-pos');
   const t1 = await time.textContent();
   await expect(time).not.toHaveText(t1!);
-  await page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
+  await resetRenders(page);
   for (let i = 0; i < 4; i++) {
     const t = await time.textContent();
     await expect(time).not.toHaveText(t!);
   }
-  const counts = await page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
+  const counts = await renders(page);
   console.info(`2000 rows, four ticks: ${JSON.stringify(counts)}`);
   expect(counts.UpNext ?? 0).toBe(0);
   expect(counts.UpRow ?? 0).toBe(0);
@@ -142,25 +139,23 @@ test('a 2000-track list played near its end: Now Playing opens on a chunk of Up 
   await page.getByTestId('search-input').fill('Big 1990');
   await page.getByTestId('here-results').getByTestId('track-title').getByText('Big 1990', { exact: true }).click();
   await expect(page.getByTestId('mini-title')).toHaveText('Big 1990');
-  const renders = () => page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
-  const reset = () => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
-  await reset();
+  await resetRenders(page);
   await page.getByTestId('mini-open').click();
   const rows = page.getByTestId('up-next').locator('li[data-track-id]');
   await expect(rows.first()).toHaveAttribute('data-track-id', 'big0');
-  const opened = await renders();
+  const opened = await renders(page);
   console.info(`Now Playing opened at track 1991 of 2000: ${JSON.stringify(opened)}`);
   expect(opened.UpRow ?? 0).toBeLessThanOrEqual(70);
   expect(await rows.count()).toBeLessThanOrEqual(70);
   const time = page.getByTestId('time-pos');
   const t1 = await time.textContent();
   await expect(time).not.toHaveText(t1!);
-  await reset();
+  await resetRenders(page);
   for (let i = 0; i < 3; i++) {
     const t = await time.textContent();
     await expect(time).not.toHaveText(t!);
   }
-  expect((await renders()).UpRow ?? 0).toBe(0);
+  expect((await renders(page)).UpRow ?? 0).toBe(0);
 });
 
 /**
@@ -171,8 +166,6 @@ test('a 2000-track list played near its end: Now Playing opens on a chunk of Up 
  */
 test('a favourite star tap re-renders the star, not the grid or page around it', async ({ page }) => {
   await start(page);
-  const renders = () => page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
-  const reset = () => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
   // Tap, then wait for the frame that shows it: what the finger feels.
   const tap = (selector: string) =>
     page.evaluate(async (sel) => {
@@ -186,9 +179,9 @@ test('a favourite star tap re-renders the star, not the grid or page around it',
   // The page has finished loading (its shelves, its tracks): nothing renders for 600 ms.
   const quiet = () =>
     expect(async () => {
-      await reset();
+      await resetRenders(page);
       await page.waitForTimeout(600);
-      expect(Object.keys(await renders())).toHaveLength(0);
+      expect(Object.keys(await renders(page))).toHaveLength(0);
     }).toPass({ timeout: 15_000 });
 
   await page.getByTestId('tab-artists').click();
@@ -200,11 +193,11 @@ test('a favourite star tap re-renders the star, not the grid or page around it',
   const results: Record<string, unknown> = {};
 
   // 1. A tile's star on the Artists grid.
-  await reset();
+  await resetRenders(page);
   results.gridMs = await tap('[data-testid="artist-grid"] [data-testid="artist-fav"]');
   // Moved up into ★ Favourites (gone from the grid).
   await expect(page.getByTestId('fav-artists').getByTestId('artist-fav')).toHaveAttribute('aria-pressed', 'true');
-  const grid = await renders();
+  const grid = await renders(page);
   results.grid = grid;
 
   // 2. The star on an artist page, with the Artists grid mounted behind it.
@@ -213,10 +206,10 @@ test('a favourite star tap re-renders the star, not the grid or page around it',
   await expect(page.getByTestId('artist-page-fav')).toBeVisible();
   await quiet();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await reset();
+  await resetRenders(page);
   results.artistPageMs = await tap('[data-testid="artist-page-fav"]');
   await expect(page.getByTestId('artist-page-fav')).toHaveAttribute('aria-pressed', 'true');
-  const artistPage = await renders();
+  const artistPage = await renders(page);
   results.artistPage = artistPage;
 
   // 3. The star on a genre page.
@@ -226,10 +219,10 @@ test('a favourite star tap re-renders the star, not the grid or page around it',
   await expect(page.getByTestId('genre-page-fav')).toBeVisible();
   await quiet();
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await reset();
+  await resetRenders(page);
   results.genrePageMs = await tap('[data-testid="genre-page-fav"]');
   await expect(page.getByTestId('genre-page-fav')).toHaveAttribute('aria-pressed', 'true');
-  const genrePage = await renders();
+  const genrePage = await renders(page);
   results.genrePage = genrePage;
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   console.info(`favourite taps (CPU 4× slower): ${JSON.stringify(results)}`);
@@ -261,15 +254,13 @@ test('a track change re-renders the current rows, not the lists; history renders
   await page.getByTestId('track-play').first().click();
   await openLibrary(page, 'liked');
   await expect(page.getByTestId('liked-list').getByTestId('track-row').first()).toBeVisible();
-  const renders = () => page.evaluate(() => ({ ...(window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.counts }));
-  const reset = () => page.evaluate(() => (window as unknown as { __cyberjukeRenders: Renders }).__cyberjukeRenders.reset());
-  await reset();
+  await resetRenders(page);
   for (let i = 0; i < 3; i++) {
     const title = await page.getByTestId('mini-title').textContent();
     await page.getByTestId('mini-next').click();
     await expect(page.getByTestId('mini-title')).not.toHaveText(title!);
   }
-  const liked = await renders();
+  const liked = await renders(page);
   console.info(`3 track changes on Liked: ${JSON.stringify(liked)}`);
   expect(liked.Library ?? 0).toBe(0);
   expect(liked.TrackRow ?? 0).toBeLessThanOrEqual(6);
@@ -280,14 +271,14 @@ test('a track change re-renders the current rows, not the lists; history renders
   expect(await page.getByTestId('recent-list').getByTestId('track-row').count()).toBeLessThan(150);
 
   // Each track that plays goes on top of Recently played: the rows already there stay as they are.
-  await reset();
+  await resetRenders(page);
   for (let i = 0; i < 3; i++) {
     const title = await page.getByTestId('mini-title').textContent();
     await page.getByTestId('mini-next').click();
     await expect(page.getByTestId('mini-title')).not.toHaveText(title!);
     await expect(page.getByTestId('recent-list').getByTestId('track-title').first()).toHaveText(await page.getByTestId('mini-title').textContent() ?? '');
   }
-  const recent = await renders();
+  const recent = await renders(page);
   console.info(`3 track changes on Recently played: ${JSON.stringify(recent)}`);
   expect(recent.TrackRow ?? 0).toBeLessThanOrEqual(12);
 });

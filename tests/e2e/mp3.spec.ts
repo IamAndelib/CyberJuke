@@ -60,7 +60,7 @@ test('an MP3 can be liked and shared, and stays in Liked and Recently played aft
   await expect(page.getByTestId('toast').last()).toHaveText('Added to Liked');
   // Shared as its post: an MP3 isn't on YouTube.
   await menu(page, row, 'menu-share');
-  await expect.poll(async () => (await musicCalls(page)).filter((c) => c[0] === 'share').map((c) => (c[1] as { url: string }).url)).toEqual([postUrl(first)]);
+  await expect.poll(async () => (await musicCalls(page, 'share')).map((c) => (c[1] as { url: string }).url)).toEqual([postUrl(first)]);
 
   await page.reload();
   await page.getByTestId('tab-library').click();
@@ -112,9 +112,9 @@ test('a liked MP3 is saved for offline by its file name: offline it stays bright
   }
   // Native hears of both by their audio ids (the file names), newest like first.
   const audioIds = [second, first].map((p) => `mp3:${p.file}.mp3`);
-  await expect.poll(async () => (await playerCalls(page)).filter((c) => c[0] === 'setLikedIds').at(-1)).toEqual(['setLikedIds', audioIds]);
+  await expect.poll(async () => (await playerCalls(page, 'setLikedIds')).at(-1)).toEqual(['setLikedIds', audioIds]);
   // Native reports the first one saved whole (as the listening-cache tests do).
-  await page.evaluate((ids) => (window as unknown as { __cyberjukeCache: { saved(ids: string[]): void } }).__cyberjukeCache.saved(ids), [`mp3:${first.file}.mp3`]);
+  await page.evaluate((ids) => window.__cyberjukeCache.saved(ids), [`mp3:${first.file}.mp3`]);
 
   await page.getByTestId('tab-library').click();
   await openLibrary(page, 'liked');

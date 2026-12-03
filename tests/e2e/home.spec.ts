@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks } from '../helpers';
+import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks, queueState } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
 /** Home: the Latest feed, genre chips, Top picks, the new-tracks pill and the CI autoplay hook. */
@@ -161,7 +161,7 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
   const before = latestFetches;
   await page.getByTestId('screen-home').evaluate((el) => el.scrollTo(0, 900));
 
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { check(): Promise<void> } }).__cyberjukeFreshness.check());
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
   const pill = page.getByTestId('new-tracks-pill');
   // The NSFW post isn't counted while NSFW is hidden.
   await expect(pill).toHaveText(/3 new tracks/);
@@ -211,7 +211,7 @@ test('the new-tracks pill on Top picks or a genre chip shows Latest from every g
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
   await page.getByTestId('genre-chip').first().click();
   await page.getByTestId('sort-saved').click();
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { check(): Promise<void> } }).__cyberjukeFreshness.check());
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
   const pill = page.getByTestId('new-tracks-pill');
   await expect(pill).toHaveText(/1 new track/);
   await pill.click();
@@ -241,7 +241,7 @@ test('pulling to refresh refreshes what you see, a genre or Top picks, also whil
   await touchDrag(page, 200, 320, 720, 400);
   await expect(page.getByTestId('ptr')).not.toHaveAttribute('aria-busy', 'true');
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { check(): Promise<void> } }).__cyberjukeFreshness.check());
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
   const pill = page.getByTestId('new-tracks-pill');
   await expect(pill).toHaveText(/1 new track/);
   // New posts are waiting, likely in another genre: a pull still refreshes this genre, and stays on it.
@@ -285,8 +285,6 @@ test('a song picture still on its way leaves a dark box, not a bright square (da
 });
 
 test("Shuffle follows the genre chip: that genre's songs, and more of them after", async ({ page }) => {
-  type Q = { context: { label: string; mode: string } | null; list: { genre: string }[]; autoplay: { genre: string }[] };
-  const queue = () => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => Q }).__cyberjukeQueue());
   await start(page);
   const hero = page.getByTestId('shuffle-all');
   await expect(hero).toContainText('Shuffle the Jukebox');
@@ -297,10 +295,10 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await expect(hero).toContainText(`Shuffle ${genre}`);
   await expect(hero).toContainText(`Random picks from ${genre}`);
   await hero.click();
-  await expect.poll(async () => (await queue()).list.length).toBeGreaterThan(0);
-  expect((await queue()).context?.label).toBe(`Shuffle the Jukebox · ${genre}`);
+  await expect.poll(async () => (await queueState(page)).list.length).toBeGreaterThan(0);
+  expect((await queueState(page)).context?.label).toBe(`Shuffle the Jukebox · ${genre}`);
   // S2: it starts with 25 random songs.
-  const started = (await playerCalls(page)).filter((c) => c[0] === 'setQueue').map((c) => (c[1] as { n: number }).n);
+  const started = (await playerCalls(page, 'setQueue')).map((c) => (c[1] as { n: number }).n);
   expect(started).toEqual([AUTOPLAY_BATCH]);
   // Already random: played in that order, and the Shuffle button stays off for the next list.
   await openNowPlaying(page);
@@ -310,9 +308,9 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   await openNowPlaying(page);
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   await rows.nth(Math.max(0, (await rows.count()) - 5)).locator('.row-main').click();
-  await expect.poll(async () => (await queue()).list.length, { message: 'more of the genre after the list' }).toBeGreaterThan(4);
+  await expect.poll(async () => (await queueState(page)).list.length, { message: 'more of the genre after the list' }).toBeGreaterThan(4);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
-  const q = await queue();
+  const q = await queueState(page);
   expect(q.context).toEqual({ label: `Shuffle the Jukebox · ${genre}`, mode: 'radio' });
   expect(q.autoplay).toEqual([]);
   expect(q.list.every((t) => t.genre === genre)).toBe(true);
