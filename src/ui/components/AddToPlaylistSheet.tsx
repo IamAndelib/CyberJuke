@@ -16,7 +16,7 @@ import { Mosaic } from './Mosaic';
  */
 export function createPlaylistWith(name: string, tracks: readonly Track[]): void {
   const r = createPlaylist(name, tracks);
-  if (r.result === 'full') toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
+  if (r.result === 'full') toast(`Couldn't create a playlist: ${PLAYLISTS_MAX} is the most`);
   if (r.result !== 'created') return;
   toast(`Created ${playlistShown(r.id)?.name ?? name}`, undefined, { label: 'Open', run: () => openPlaylistInLibrary(r.id) });
 }

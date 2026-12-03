@@ -159,7 +159,7 @@ function newPlaylist(): void {
     run: (name) => {
       const r = createPlaylist(name);
       if (r.result === 'created') openUserPlaylist(r.id);
-      else if (r.result === 'full') toast(`You have ${PLAYLISTS_MAX} playlists, the most there can be`);
+      else if (r.result === 'full') toast(`Couldn't create a playlist: ${PLAYLISTS_MAX} is the most`);
     },
   });
 }
