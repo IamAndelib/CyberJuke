@@ -25,7 +25,6 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -70,7 +69,6 @@ import io.github.iamandelib.cyberjuke.net.NetEpochState
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import org.json.JSONArray
 import java.io.EOFException
-import java.io.File
 import java.net.SocketException
 
 /**
@@ -591,7 +589,7 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        ArtStore.init(File(noBackupFilesDir, "art"))
+        ArtStore.init(this)
         // Local music's list (no_backup/local): which file a `loc:` id is, and its cover.
         LocalLibrary.init(this)
         mediaSession = MediaSession.Builder(this, SessionPlayer(exo))
@@ -1447,11 +1445,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun restoredItem(e: LastSession.Entry, durationMs: Long): MediaItem {
         val item = if (e.ytId == LaunchOptions.CI_TONE) {
-            MediaItem.Builder()
-                .setMediaId(e.id)
-                .setUri(JukeUris.forYt(e.ytId))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(e.title).setArtist(e.artist).build())
-                .build()
+            JukeTracks.ciTone(e.id, e.title, e.artist)
         } else {
             JukeTracks.toMediaItem(e.toNativeTrack(), restored = true)
         }

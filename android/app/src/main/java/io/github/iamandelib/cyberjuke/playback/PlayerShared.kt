@@ -299,6 +299,14 @@ internal object JukeTracks {
             .build()
     }
 
+    /** The CI test tone ([LaunchOptions.CI_TONE]): queued by the plugin, restored with what the last session saved of it. */
+    fun ciTone(id: String = LaunchOptions.CI_TONE, title: String? = "CI test tone", artist: String? = "CyberJuke"): MediaItem =
+        MediaItem.Builder()
+            .setMediaId(id)
+            .setUri(JukeUris.forYt(LaunchOptions.CI_TONE))
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build())
+            .build()
+
     private fun JSONObject.str(key: String): String? =
         if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
 }

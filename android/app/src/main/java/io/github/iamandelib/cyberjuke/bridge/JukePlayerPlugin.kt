@@ -12,8 +12,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -452,14 +450,7 @@ class JukePlayerPlugin : Plugin() {
         if (LaunchOptions.autoplay != LaunchOptions.CI_TONE || LaunchOptions.ciToneConsumed) return
         LaunchOptions.ciToneConsumed = true
         Log.i(TAG, "CI: queueing bundled test tone")
-        val item = MediaItem.Builder()
-            .setMediaId(LaunchOptions.CI_TONE)
-            .setUri(JukeUris.forYt(LaunchOptions.CI_TONE))
-            .setMediaMetadata(
-                MediaMetadata.Builder().setTitle("CI test tone").setArtist("CyberJuke").build(),
-            )
-            .build()
-        c.setMediaItems(listOf(item))
+        c.setMediaItems(listOf(JukeTracks.ciTone()))
         c.prepare()
         c.play()
     }
@@ -1223,7 +1214,7 @@ class JukePlayerPlugin : Plugin() {
             // A local song's cover is served on the page's own origin (ArtWebViewClient), when the phone keeps one.
             o.put(
                 "artworkUrl",
-                if (local) id.takeIf { LocalLibrary.songs[it]?.cover == true }?.let { "/_local/art/${it.removePrefix("loc:")}.jpg" } ?: ""
+                if (local) id.takeIf { LocalLibrary.songs[it]?.cover == true }?.let { ArtWebViewClient.localArtPath(it) } ?: ""
                 else item.mediaMetadata.artworkUri?.toString() ?: "",
             )
             extra?.by?.let { o.put("by", it) }
