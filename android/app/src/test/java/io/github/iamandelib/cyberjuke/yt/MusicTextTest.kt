@@ -23,6 +23,17 @@ class MusicTextTest {
     }
 
     @Test
+    fun channelIdForm() {
+        assertTrue(MusicText.isChannelId("UCiMhD4jzUqG-IgPzUmmytRQ"))
+        assertFalse(MusicText.isChannelId(""))
+        assertFalse(MusicText.isChannelId("UCshort"))
+        assertFalse(MusicText.isChannelId("MPREb_abcdefghijk"))
+        assertFalse(MusicText.isChannelId("VLPL1234567890abcdef"))
+        assertFalse(MusicText.isChannelId("UCiMhD4jzUqG-IgPzUmmytRQ/videos"))
+        assertFalse(MusicText.isChannelId("UCiMhD4jzUqG IgPzUmmytRQ"))
+    }
+
+    @Test
     fun artistsFromLinkedRuns() {
         val runs = JSONArray(
             """

@@ -27,6 +27,9 @@ internal object MusicText {
     const val MAX_CREDITS = 10
 
     private val CHANNEL_ID = Regex("""UC[A-Za-z0-9_-]{10,}""")
+
+    /** True for a whole `UC…` channel id, the form every credit and channel URL here carries. */
+    fun isChannelId(id: String): Boolean = CHANNEL_ID.matches(id)
     private val TOPIC = Regex("""\s+-\s+Topic$""", RegexOption.IGNORE_CASE)
 
     /**
@@ -66,7 +69,7 @@ internal object MusicText {
     private fun creditOrNull(name: String?, channelId: String?): YtMusic.Credit? {
         val n = name?.replace(TOPIC, "")?.trim()
         if (n.isNullOrEmpty() || n.length > BridgeLimits.MAX_STRING) return null
-        if (channelId == null || !CHANNEL_ID.matches(channelId)) return null
+        if (channelId == null || !isChannelId(channelId)) return null
         return YtMusic.Credit(n, channelId)
     }
 

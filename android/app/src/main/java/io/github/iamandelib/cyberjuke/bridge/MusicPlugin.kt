@@ -60,8 +60,9 @@ import java.util.concurrent.Executors
  * retries once first (YtGuard), and then holds the music features only, not playback.
  *
  * Rejections carry code BOT_CHECK, NETWORK or UNAVAILABLE. A string argument over the bridge's
- * cap (BridgeLimits, K6) and a playlist URL that isn't https on music.youtube.com,
- * www.youtube.com or youtube.com reject UNAVAILABLE without a request.
+ * cap (BridgeLimits, K6), a playlist URL that isn't https on music.youtube.com,
+ * www.youtube.com or youtube.com, and a channelId that isn't a `UC…` channel id reject
+ * UNAVAILABLE without a request.
  *
  * All NewPipe work runs on a small background pool; lyrics run on their own single thread,
  * one request at a time. `next` (and the artist page's `more` tokens) are opaque tokens
@@ -121,6 +122,7 @@ class MusicPlugin : Plugin() {
         if (url.isNullOrEmpty()) {
             call.reject("url is required", "UNAVAILABLE"); return
         }
+        if (overCap(call, "url" to url)) return
         if (!Hosts.isMusicPageUrl(url)) {
             call.reject("url must be a YouTube Music or YouTube album or playlist", "UNAVAILABLE"); return
         }
@@ -151,6 +153,10 @@ class MusicPlugin : Plugin() {
         val channelId = call.getString("channelId")?.trim()
         if (channelId.isNullOrEmpty()) {
             call.reject("channelId is required", "UNAVAILABLE"); return
+        }
+        if (overCap(call, "channelId" to channelId)) return
+        if (!MusicText.isChannelId(channelId)) {
+            call.reject("channelId must be a YouTube channel id", "UNAVAILABLE"); return
         }
         run(call, "artistPage $channelId") {
             val a = YtMusic.artistPage(channelId)
@@ -195,6 +201,7 @@ class MusicPlugin : Plugin() {
             call.reject("ytId is required", "UNAVAILABLE"); return
         }
         val next = call.getString("next")?.takeIf { it.isNotBlank() }
+        if (overCap(call, "next" to next)) return
         if (refuseWhileBlocked(call)) return
         run(call, "radio $ytId") {
             val page = YtMusic.radio(ytId, next)
