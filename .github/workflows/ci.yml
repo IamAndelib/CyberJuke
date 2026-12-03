@@ -43,13 +43,6 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: web-dist
-          path: dist
-          if-no-files-found: error
-          retention-days: 7
-
   e2e:
     name: E2E (Playwright, shard ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
@@ -81,14 +74,10 @@ jobs:
       # Downloads Chromium only on a cache miss; the system libraries are always installed.
       - run: npx playwright install --with-deps chromium
 
-      # Firestore, the music plugin and auth are stubbed by the shared fixture; tests tagged
-      # @live need the real backends and are left out here.
+      # Firestore, the music plugin and auth are stubbed by the shared fixture; playwright.config.ts
+      # leaves out @live tests and, under CI, adds the github and html reporters.
       - name: Run e2e tests
-        env:
-          PLAYWRIGHT_HTML_OPEN: never
-        run: >-
-          npx playwright test --project=e2e --grep-invert @live
-          --shard=${{ matrix.shard }}/3 --reporter=list,github,html
+        run: npm run e2e -- --shard=${{ matrix.shard }}/3
 
       - name: Upload report and screenshots
         if: ${{ !cancelled() }}
@@ -142,12 +131,7 @@ jobs:
 
       - name: Report Gradle errors as annotations
         if: failure()
-        run: |
-          { grep -E '^e: |FAILED$' "$RUNNER_TEMP/gradle.log" | head -40
-            awk '/What went wrong/{f=1;n=0} f&&n<40{print;n++} /^\* Try:/{f=0}' "$RUNNER_TEMP/gradle.log"
-          } > "$RUNNER_TEMP/errs.txt" || true
-          msg=$(sed -e 's/%/%25/g' "$RUNNER_TEMP/errs.txt" | sed -e ':a;N;$!ba;s/\n/%0A/g')
-          echo "::error title=Gradle failure::${msg}"
+        run: bash scripts/gradle-annotate.sh
 
       - name: Upload test reports
         if: ${{ !cancelled() }}
@@ -203,13 +187,7 @@ jobs:
 
       - name: Report Gradle errors as annotations
         if: failure()
-        run: |
-          # Job logs are not always reachable; annotations are. Surface the key lines.
-          { grep -E '^e: ' "$RUNNER_TEMP/gradle.log" | head -40
-            awk '/What went wrong/{f=1;n=0} f&&n<40{print;n++} /^\* Try:/{f=0}' "$RUNNER_TEMP/gradle.log"
-          } > "$RUNNER_TEMP/errs.txt" || true
-          msg=$(sed -e 's/%/%25/g' "$RUNNER_TEMP/errs.txt" | sed -e ':a;N;$!ba;s/\n/%0A/g')
-          echo "::error title=Gradle failure::${msg}"
+        run: bash scripts/gradle-annotate.sh
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
