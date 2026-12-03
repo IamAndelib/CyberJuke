@@ -247,7 +247,7 @@
   transition: opacity 0.25s steps(3);
 }
 .row.off .row-main {
-  opacity: 0.45;
+  opacity: var(--off-opacity);
 }
 .row.is-current::before {
   content: '';
