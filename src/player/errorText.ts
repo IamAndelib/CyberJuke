@@ -8,15 +8,14 @@ import { OFFLINE, signalLost, skippedOffline } from '../core/offlineText';
 export interface TrackErrorFacts {
   /** The track was skipped (unavailable; with 'network', passed over offline for a saved one). */
   skipped?: boolean;
-  /** 'network': a lost connection, no fault of the track. An older native sends no kind. */
+  /** 'network': a lost connection, no fault of the track. */
   kind?: string;
   /** Native picks up by itself once the connection is back. */
   resumes?: boolean;
 }
 
 /**
- * A lost connection is no fault of the track (native picks up by itself when `resumes`). An
- * older native sends no `kind`: about the track, as before.
+ * A lost connection is no fault of the track (native picks up by itself when `resumes`).
  */
 export function trackErrorText(e: TrackErrorFacts | null | undefined, title: string, local = false): string {
   // A song from a folder on the phone fails only when its file is gone (or the card is out).

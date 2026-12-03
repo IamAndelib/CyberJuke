@@ -238,7 +238,7 @@ export class NativePlayer implements Player {
       // once Liked, history or the catalog know it.
       this.unresolved = queue.some((t) => !hasAudio(t) || this.described.get(t.id) === t);
       const index = st.index >= 0 && st.index < queue.length ? st.index : -1;
-      // Up next rows by the queue index native gives (K1). Without one (an older native),
+      // Up next rows by the queue index native gives (K1). Where it's missing or doesn't fit,
       // the id's next unused slot after the current track, then from the top.
       const used = new Set<number>([index]);
       const n = st.queueIds.length;
@@ -281,9 +281,9 @@ export class NativePlayer implements Player {
       filling: st.filling || autoplayFilling.peek(),
       context,
       seed,
-      currentAuto: st.currentAuto === true,
-      waitingForNetwork: st.waitingForNetwork === true,
-      bufferedAheadMs: st.bufferedAheadMs ?? 0,
+      currentAuto: st.currentAuto,
+      waitingForNetwork: st.waitingForNetwork,
+      bufferedAheadMs: st.bufferedAheadMs,
       synced: true,
     };
   }
