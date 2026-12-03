@@ -1417,7 +1417,9 @@ class PlaybackService : MediaSessionService() {
         if (p.mediaItemCount > 0) return
         val s = lastSession.load(::isRestorable) ?: return
         val items = try {
-            s.entries.mapIndexed { i, e -> restoredItem(e, if (i == s.index) s.durationMs else 0L) }
+            val built = s.entries.mapIndexed { i, e -> restoredItem(e, if (i == s.index) s.durationMs else 0L) }
+            AudioCache.markMembers(JukeTracks.membersOf(s.entries.map { it.toNativeTrack() }))
+            built
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "Last session not restorable: ${e.javaClass.simpleName}")
             lastSession.clear()

@@ -219,11 +219,23 @@ internal object JukeTracks {
     fun parse(arr: JSONArray?): List<MediaItem> {
         if (arr == null) return emptyList()
         BridgeLimits.checkTracks(arr)
-        val items = ArrayList<MediaItem>(arr.length())
-        for (i in 0 until arr.length()) {
-            items.add(toMediaItem(arr.getJSONObject(i)))
-        }
+        val tracks = (0 until arr.length()).map { arr.getJSONObject(it) }
+        val items = tracks.map { toMediaItem(it) }
+        AudioCache.markMembers(membersOf(tracks))
         return items
+    }
+
+    /**
+     * The audio ids of the members-only ones among these valid tracks (a local song has none):
+     * tagged in the listening cache, so a sign-out removes them (an MP3's too). Marked once per
+     * list, so a long one queues one Background task, not one per track.
+     */
+    fun membersOf(tracks: List<JSONObject>): List<String> = tracks.filter { it.optBoolean("membersOnly", false) }.mapNotNull {
+        when (val p = checked(it).second) {
+            is SessionPolicy.Playable.Yt -> p.id
+            is SessionPolicy.Playable.Mp3 -> SessionPolicy.mp3AudioId(p.file)
+            is SessionPolicy.Playable.Local -> null
+        }
     }
 
     /**
@@ -248,6 +260,7 @@ internal object JukeTracks {
      * [restored]: a track of the last session (see [TrackExtras.Extra.restored]). A track plays
      * a YouTube video (`ytId`) or, with `ytId` "", a Jukebox MP3 (`mp3`, a latex.gg link):
      * [SessionPolicy.playableOf]. An MP3's link stays in [TrackExtras], out of its metadata.
+     * A members-only track's audio is the caller's to mark ([membersOf]).
      */
     fun toMediaItem(o: JSONObject, restored: Boolean = false): MediaItem {
         val (id, playable) = checked(o)
@@ -265,13 +278,10 @@ internal object JukeTracks {
         } else {
             o.str("artworkUrl")?.takeIf { SessionPolicy.isAllowedArtwork(it) }?.let { Uri.parse(it) }
         }
-        val membersOnly = o.optBoolean("membersOnly", false)
         TrackExtras.put(
-            id, o.str("by"), o.str("postUrl"), membersOnly, restored, SessionPolicy.mp3UrlForFile(mp3File),
+            id, o.str("by"), o.str("postUrl"), o.optBoolean("membersOnly", false), restored, SessionPolicy.mp3UrlForFile(mp3File),
             MusicText.creditsOf(o.optJSONArray("artists")),
         )
-        // Its audio is tagged in the listening cache, so a sign-out removes it (an MP3's too).
-        if (membersOnly) JukeUris.audioIdOf(uri)?.let { AudioCache.markMembers(listOf(it)) }
         val extras = Bundle().apply { ytId?.let { putString(JukeUris.EXTRA_YT_ID, it) } }
         val metadata = MediaMetadata.Builder()
             .setTitle(o.str("title"))

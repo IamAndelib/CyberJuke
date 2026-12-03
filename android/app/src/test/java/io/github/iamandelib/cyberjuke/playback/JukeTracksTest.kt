@@ -44,6 +44,20 @@ class JukeTracksTest {
     }
 
     @Test
+    fun membersOnlyAudioIdsComeAsOneBatchPerList() {
+        val local = JSONObject().put("id", "loc:0123456789abcdef").put("local", true).put("membersOnly", true)
+        val list = listOf(
+            yt("a").put("membersOnly", true),
+            yt("b").put("ytId", "dQw4w9WgXcQ"),
+            mp3("c").put("membersOnly", true),
+            local,
+        )
+        // parse hands this whole list to AudioCache.markMembers once (one Background task).
+        assertEquals(listOf("fJ9rUzIMcZQ", "mp3:IZq8cMcx.mp3"), JukeTracks.membersOf(list))
+        assertEquals(emptyList<String>(), JukeTracks.membersOf(listOf(yt("d"))))
+    }
+
+    @Test
     fun hasNoSideEffects() {
         JukeTracks.validate(JSONArray().put(yt("validated-only").put("membersOnly", true).put("by", "someone")))
         assertNull(TrackExtras.get("validated-only"))
