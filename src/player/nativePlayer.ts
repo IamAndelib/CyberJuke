@@ -175,9 +175,7 @@ export class NativePlayer implements Player {
       const s = this.s.peek();
       if (s.filling !== filling) this.s.value = { ...s, filling };
     });
-    JukePlayer.getState()
-      .then((st) => this.onState(st))
-      .catch((e) => logError('player.getState', e));
+    this.resync();
   }
 
   private onState(raw: unknown): void {
@@ -340,9 +338,8 @@ export class NativePlayer implements Player {
     } catch (e) {
       // Native never took the list: show what it actually has again.
       this.expect = null;
-      JukePlayer.getState()
-        .then((st) => this.onState(st))
-        .catch(() => {});
+      logError('player.playList', e);
+      this.resync();
       throw e;
     }
   }
