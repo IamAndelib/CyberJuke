@@ -35,19 +35,18 @@ test('tapping a track shows the mini player, which opens Now Playing', async ({ 
 });
 
 test('while native waits for the network, "Waiting for carrier…" replaces the time and the artist', async ({ page }) => {
-  const waiting = (on: boolean) => page.evaluate((v) => (window as unknown as { __cyberjukeWaitingForNetwork: (on: boolean) => void }).__cyberjukeWaitingForNetwork(v), on);
   await start(page);
   await playAndOpen(page, 0);
   await expect(page.getByTestId('time-pos')).toBeVisible();
   await expect(page.getByTestId('np-waiting')).toHaveCount(0);
   // A blip (a saved song buffering from the cache, a handover being checked) is never shown.
-  await waiting(true);
+  await waitingForNetwork(page, true);
   await page.waitForTimeout(400);
   await expect(page.getByTestId('np-waiting')).toHaveCount(0);
-  await waiting(false);
+  await waitingForNetwork(page, false);
   await page.waitForTimeout(1200);
   await expect(page.getByTestId('np-waiting')).toHaveCount(0);
-  await waiting(true);
+  await waitingForNetwork(page, true);
   await expect(page.getByTestId('np-waiting')).toHaveText('Waiting for carrier…');
   await expect(page.getByTestId('np-waiting')).toHaveAttribute('role', 'status');
   await expect(page.getByTestId('time-pos')).toHaveCount(0);
@@ -56,7 +55,7 @@ test('while native waits for the network, "Waiting for carrier…" replaces the 
   await expect(page.getByTestId('mini-waiting')).toHaveText('Waiting for carrier…');
   const artist = page.getByTestId('mini-player').locator('.mini-artist');
   await expect(artist).toHaveCount(1);
-  await waiting(false);
+  await waitingForNetwork(page, false);
   await expect(page.getByTestId('mini-waiting')).toHaveCount(0);
   await expect(artist).not.toHaveText('Waiting for carrier…');
   await expect(artist).not.toHaveText('');
@@ -214,7 +213,7 @@ test.describe('an artist that searching their name does not find', () => {
     await expect(page.getByTestId('artist-chooser')).toBeHidden();
     await expect(page.getByTestId('screen-artist').locator('.topbar-title')).toHaveText('Grover Washington, Jr.');
     await expect(page.getByTestId('artist-top').getByTestId('track-row').first()).toBeVisible();
-    const pages = (await musicCalls(page)).filter((c) => c[0] === 'artistPage');
+    const pages = (await musicCalls(page, 'artistPage'));
     expect(pages).toEqual([['artistPage', expect.stringMatching(/^UC/)]]);
   });
 });
@@ -269,7 +268,7 @@ test('⋯ → Add to queue puts songs under "Queued by you", right after the pla
   await expect(rows.nth(2)).toHaveAttribute('data-section', 'autoplay');
   // A screen reader hears it is queued, as an autoplay row says ", autoplay".
   await expect(queued.first().locator('.row-main')).toHaveAttribute('aria-label', new RegExp(`^Play ${titles[5]} by .+, queued$`));
-  expect((await playerCalls(page)).filter((c) => c[0] === 'addToQueue')).toHaveLength(2);
+  expect(await playerCalls(page, 'addToQueue')).toHaveLength(2);
 
   // With shuffle on they stay next, in their order: they are never shuffled (SH1, QB3).
   await page.getByTestId('np-shuffle').click();
@@ -300,7 +299,7 @@ test('a seek-bar drag held still before release still seeks, and the bar follows
   await page.mouse.up();
   await expect(pos).toHaveText(/^2:5\d$/);
   // One seek for the whole drag, when it ends (not one per step).
-  expect(await page.evaluate(() => (window as unknown as { __ytSeeks?: number }).__ytSeeks)).toBe(1);
+  expect(await page.evaluate(() => window.__ytSeeks)).toBe(1);
   // Next: the new track starts at 1:11 again, and the bar shows that, not the dragged spot.
   await page.getByTestId('np-next').click();
   await expect(pos).toHaveText(/^1:1\d$/);
@@ -345,7 +344,7 @@ test('a scroll that starts on the seek bar scrolls Now Playing and seeks nothing
   // A finger lands on the seek bar (right of the thumb) and pushes the sheet up.
   await touchDrag(page, bar.x + bar.width * 0.85, bar.y + bar.height / 2, bar.y + bar.height / 2 - 300, 300);
   await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(top0 + 50);
-  expect(await page.evaluate(() => (window as unknown as { __ytSeeks?: number }).__ytSeeks ?? 0)).toBe(0);
+  expect(await page.evaluate(() => window.__ytSeeks ?? 0)).toBe(0);
   await expect(pos).toHaveText(/^1:[12]\d$/);
   const seen = await page.evaluate(() => window as unknown as { __seekInputs: number; __times: string[] }).then(() =>
     page.evaluate(() => {
@@ -363,7 +362,7 @@ test('the seek bar by touch: a sideways drag seeks once where it ends, a tap see
   await playAndOpen(page);
   const pos = page.getByTestId('time-pos');
   await expect(pos).toHaveText(/^1:1\d$/);
-  const seeks = () => page.evaluate(() => (window as unknown as { __ytSeeks?: number }).__ytSeeks ?? 0);
+  const seeks = () => page.evaluate(() => window.__ytSeeks ?? 0);
   const bar = await box(page.getByTestId('seek'));
   const y = bar.y + bar.height / 2;
   // The thumb's travel: the bar less the thumb (20px), as drawn.
@@ -535,7 +534,7 @@ test('lyrics replace the art: synced lines follow the position, a tap seeks, oth
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('lyrics-state')).toContainText('Instrumental');
 
-  const req = (await musicCalls(page)).filter((c) => c[0] === 'lyrics').map((c) => c[1] as { ytId: string; title: string; durationSec?: number });
+  const req = (await musicCalls(page, 'lyrics')).map((c) => c[1] as { ytId: string; title: string; durationSec?: number });
   expect(req.length).toBeGreaterThanOrEqual(7);
   for (const r of req) {
     expect(r.ytId).toMatch(/^[A-Za-z0-9_-]{11}$/);
@@ -556,7 +555,7 @@ test('lyrics are fetched only while the lyrics panel shows', async ({ page }) =>
   await playAndOpen(page, 0);
   await page.getByTestId('np-lyrics-toggle').click();
   await expect(page.getByTestId('lyrics-synced')).toBeVisible();
-  const lyricsCalls = async () => (await musicCalls(page)).filter((c) => c[0] === 'lyrics').length;
+  const lyricsCalls = async () => (await musicCalls(page, 'lyrics')).length;
   const n = await lyricsCalls();
   expect(n).toBe(1);
   // Closed sheet (lyrics still chosen): skipping tracks looks nothing up.
@@ -622,7 +621,7 @@ test('Share in the ⋯ menu shares the track title, artist and music.youtube.com
   await expect(page.getByTestId('menu-share-post')).toHaveCount(0);
   await page.getByTestId('menu-share').click();
   await expect(page.getByTestId('track-menu')).not.toBeVisible();
-  const shares = (await musicCalls(page)).filter((c) => c[0] === 'share').map((c) => c[1] as { title: string; text: string; url: string });
+  const shares = (await musicCalls(page, 'share')).map((c) => c[1] as { title: string; text: string; url: string });
   expect(shares).toHaveLength(1);
   expect(shares[0].url).toBe(`https://music.youtube.com/watch?v=${ytId}`);
   expect(shares[0].title.startsWith(title)).toBe(true);
@@ -850,7 +849,7 @@ test('the seek bar: a second finger seeks; the mouse then the keys; a drag throu
   await playAndOpen(page);
   const pos = page.getByTestId('time-pos');
   await expect(pos).toHaveText(/^1:1\d$/);
-  const seeks = () => page.evaluate(() => (window as unknown as { __ytSeeks?: number }).__ytSeeks ?? 0);
+  const seeks = () => page.evaluate(() => window.__ytSeeks ?? 0);
   const bar = await box(page.getByTestId('seek'));
   const y = bar.y + bar.height / 2;
   const xAt = (sec: number) => bar.x + 10 + ((bar.width - 20) * sec) / 247;

@@ -1,6 +1,6 @@
 import { AUTH_USER, AUTH_USER_B, BANNED_POST, expect, MEMBERS_POSTS, test } from '../fixtures';
 import type { Page, Route } from '@playwright/test';
-import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary } from '../helpers';
+import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary, isCatalogQuery, fileKey } from '../helpers';
 
 /** Optional "Sign in to Cyberspace": members-only posts, errors, token refresh, sign-out. */
 
@@ -19,7 +19,7 @@ async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.
 }
 
 /** Where members-only likes and plays wait while signed out, per account (the browser stand-in for the app file). */
-const KEPT = 'cyberjuke.file:data/cyberjuke/members-kept.json';
+const KEPT = fileKey('data/cyberjuke/members-kept.json');
 
 const homeRow = (page: Page, title: string) =>
   page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
@@ -195,7 +195,7 @@ test("signing in or out keeps Home's genre chips while the other catalog loads, 
   let release = () => {};
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 300 && held) await held;
+    if (isCatalogQuery(q) && held) await held;
     return route.fallback();
   });
   const hold = () => (held = new Promise<void>((r) => (release = () => ((held = null), r()))));
@@ -233,7 +233,7 @@ test("signed in, a genre feed opened while the members catalog loads has the mem
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
     // Only the members catalog (signed-in requests carry a token) is held back.
-    if (q?.limit === 300 && held && route.request().headers()['authorization']) await held;
+    if (isCatalogQuery(q) && held && route.request().headers()['authorization']) await held;
     return route.fallback();
   });
   await start(page);
@@ -391,9 +391,17 @@ test.describe('a login the server no longer takes', () => {
   /** Signed in, then the first token and its refresh are refused: the login has expired (or was revoked). */
   async function expire(page: Page) {
     await start(page);
-    await page.route(REFRESH, (route: Route) => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'TOKEN_EXPIRED' } }) }));
+    // The refusal waits until the test has seen "signed in": answered at once, the login can expire
+    // before the check looks (the whole file under load), and the card has already gone.
+    let seen = () => {};
+    const signedInSeen = new Promise<void>((r) => (seen = r));
+    await page.route(REFRESH, async (route: Route) => {
+      await signedInSeen;
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'TOKEN_EXPIRED' } }) });
+    });
     await signIn(page);
     await expect(page.getByTestId('signed-in')).toBeVisible();
+    seen();
     await page.getByTestId('tab-home').click();
     await expect(page.getByTestId('toast')).toContainText('Your Cyberspace login expired');
     await openSettings(page);

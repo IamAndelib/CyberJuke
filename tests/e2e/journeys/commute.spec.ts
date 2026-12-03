@@ -59,7 +59,7 @@ test('a commute: a handover changes nothing; a tunnel pauses the music, which pi
   await waitForTracks(page);
   await expect(home.getByTestId('offline')).toHaveCount(0);
   await expect(page.getByTestId('mini-title')).toHaveText(title);
-  expect((await playerCalls(page)).filter((c) => c[0] === 'setQueue')).toHaveLength(1);
+  expect(await playerCalls(page, 'setQueue')).toHaveLength(1);
   // The one message of the whole trip.
   expect(await toastsSeen(page)).toEqual([`Signal lost. “${title}” picks up when you're back.`]);
 });

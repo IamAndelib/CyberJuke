@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures';
-import { clockStart, isFeedQuery, openNowPlaying, playOn, recordToasts, seedStorage, toastsSeen, tracksEndedIn, openLibrary } from '../../helpers';
+import { clockStart, isFeedQuery, openNowPlaying, playOn, recordToasts, seedStorage, toastsSeen, tracksEndedIn, openLibrary, queueState, isCatalogQuery, isFreshnessQuery } from '../../helpers';
 import { UP_NEXT_MAX } from '../../../src/core/guards';
 
 /**
@@ -32,8 +31,6 @@ const DAY = 86_400_000;
 /** 150 plays from four to ten days ago: the rule keeps the latest 100 of those before the last three days. */
 const OLD_PLAYS = Array.from({ length: 150 }, (_, i) => ({ track: track(i, 'old'), playedAt: Date.now() - 4 * DAY - i * (6 * DAY) / 150 }));
 const OLD_KEPT = 100;
-
-const queueState = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => { current: { title: string } | null; autoplay: unknown[]; list: unknown[] } }).__cyberjukeQueue());
 
 test('four hours of Liked, then autoplay: no message, the history pruned, the lists rendered in chunks', async ({ page, backend }) => {
   await seedStorage(page, { 'CapacitorStorage.liked': LIKED, 'CapacitorStorage.history': OLD_PLAYS });
@@ -80,8 +77,8 @@ test('four hours of Liked, then autoplay: no message, the history pruned, the li
   const overnight = backend.queries.slice(queriesBefore);
   for (const [h, n] of perHour.entries()) expect(n, `checks in hour ${h + 1}`).toBeGreaterThanOrEqual(1);
   expect(overnight.length).toBeLessThanOrEqual(HOURS * 4 + 1);
-  expect(overnight.every((x) => x.limit === 25)).toBe(true);
-  expect(overnight.some((x) => isFeedQuery(x) || x.limit === 300)).toBe(false);
+  expect(overnight.every((x) => isFreshnessQuery(x))).toBe(true);
+  expect(overnight.some((x) => isFeedQuery(x) || isCatalogQuery(x))).toBe(false);
 
   // Recently played: the night's plays (each track once) on top of the 100 old ones kept, rendered 60 rows at a time.
   await page.getByTestId('tab-library').click();

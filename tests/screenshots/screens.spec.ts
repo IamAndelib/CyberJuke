@@ -1,32 +1,13 @@
 import { AUTH_USER, expect, MEMBERS_POSTS, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { nextFrame, openNowPlaying, openSettings, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary } from '../helpers';
+import { settle, THEMES } from './shared';
+import { openNowPlaying, openSettings, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary, isFreshnessQuery, fileKey, pastOpenGuard } from '../helpers';
 
 /**
  * Phone-size screenshots of every screen, written to test-results/screenshots/ (a CI
  * artifact, never committed). Run with: npm run screenshots. The data is the fixture's
  * synthetic Jukebox; YouTube thumbnails and the player are synthetic stand-ins.
  */
-
-const THEMES = ['dark', 'light', 'c64', 'vt320', 'matrix', 'crypt', 'bubblegum', 'brutalist'] as const;
-
-/** Nothing loading, fonts in, every visible image decoded, a frame painted. */
-async function settle(page: Page) {
-  await expect(page.getByTestId('skeleton')).toHaveCount(0);
-  await page.evaluate(() => document.fonts.ready);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.images].every((img) => {
-          const r = img.getBoundingClientRect();
-          const onScreen = r.bottom > 0 && r.top < innerHeight && r.width > 0;
-          return !onScreen || img.complete;
-        }),
-      ),
-    )
-    .toBe(true);
-  await nextFrame(page);
-}
 
 async function open(page: Page, theme = 'dark', width = 412) {
   await page.setViewportSize({ width, height: 915 });
@@ -221,7 +202,7 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 25 && q.select?.fields?.[0]?.fieldPath === 'createdAt') {
+    if (isFreshnessQuery(q) && q.select?.fields?.[0]?.fieldPath === 'createdAt') {
       const rows = [0, 1, 2].map((i) => ({ document: { name: `p/new${i}`, fields: { createdAt: { timestampValue: new Date(future - i * 1000).toISOString() } } } }));
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
     }
@@ -230,7 +211,7 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await page.setViewportSize({ width: 412, height: 915 });
   await page.goto('/');
   await expect(page.getByTestId('track-row').first()).toBeVisible();
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { check(): Promise<void> } }).__cyberjukeFreshness.check());
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
   await expect(page.getByTestId('new-tracks-pill')).toBeVisible();
   await settle(page);
   await shot(page, 'pill');
@@ -241,7 +222,7 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await shot(page, 'history-days');
   await page.getByTestId('tab-home').click();
   await page.getByTestId('track-play').first().click();
-  await page.evaluate(() => (window as unknown as { __cyberjukeBlock: { blocked(e: unknown): void } }).__cyberjukeBlock.blocked({ until: Date.now() + 15 * 60_000, reason: 'BOT_CHECK' }));
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 15 * 60_000, reason: 'BOT_CHECK' }));
   await expect(page.getByTestId('block-banner')).toBeVisible();
   await settle(page);
   await shot(page, 'block-banner');
@@ -303,7 +284,7 @@ for (const theme of ['dark', 'c64'] as const) {
     await page.goto('/');
     await expect(page.getByTestId('track-row').first()).toBeVisible();
     // What native would report as saved for offline.
-    await page.evaluate(() => (window as unknown as { __cyberjukeCache: { saved(ids: string[]): void } }).__cyberjukeCache.saved(['abcdefghij1', 'abcdefghij3']));
+    await page.evaluate(() => window.__cyberjukeCache.saved(['abcdefghij1', 'abcdefghij3']));
     backend.offline = true;
     await page.context().setOffline(true);
     await page.getByTestId('offline-banner-library').click();
@@ -391,10 +372,9 @@ for (const theme of THEMES) {
   }
 }
 
-type ShowToast = (text: string, ms?: number, action?: { label: string; run: () => void }) => number;
 /** Show a message and wait for it to finish sliding in. */
 async function showToast(page: Page, text: string, undo = false) {
-  await page.evaluate(([t, u]) => (window as unknown as { __cyberjukeToast: ShowToast }).__cyberjukeToast(t, 60_000, u ? { label: 'Undo', run: () => {} } : undefined), [text, undo] as const);
+  await page.evaluate(([t, u]) => window.__cyberjukeToast(t, 60_000, u ? { label: 'Undo', run: () => {} } : undefined), [text, undo] as const);
   await expect(page.getByTestId('toast').locator('.toast-text')).toHaveText(text);
   await expect.poll(() => page.getByTestId('toast').evaluate((el) => el.getAnimations().length)).toBe(0);
 }
@@ -503,7 +483,7 @@ test.describe('playlists', () => {
   for (const theme of ['dark', 'c64'] as const) {
     test(`Up next mid-playlist with a queued track (${theme}, 360px)`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 915 });
-      await seedStorage(page, { [SETTINGS_KEY]: { theme, version: 3 }, 'cyberjuke.file:data/cyberjuke/playlists.json': { version: 1, playlists: lists } });
+      await seedStorage(page, { [SETTINGS_KEY]: { theme, version: 3 }, [fileKey('data/cyberjuke/playlists.json')]: { version: 1, playlists: lists } });
       await page.goto('/');
       await expect(page.getByTestId('track-row').first()).toBeVisible();
       await page.getByTestId('tab-library').click();
@@ -527,7 +507,7 @@ test.describe('playlists', () => {
     for (const width of [320, 360]) {
       test(`Library's playlists and a playlist (${theme}, ${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 915 });
-        await seedStorage(page, { [SETTINGS_KEY]: { theme, version: 3 }, 'cyberjuke.file:data/cyberjuke/playlists.json': { version: 1, playlists: lists } });
+        await seedStorage(page, { [SETTINGS_KEY]: { theme, version: 3 }, [fileKey('data/cyberjuke/playlists.json')]: { version: 1, playlists: lists } });
         await page.goto('/');
         await expect(page.getByTestId('track-row').first()).toBeVisible();
         const tag = `${theme}-${width}`;
@@ -539,7 +519,7 @@ test.describe('playlists', () => {
         await expect(page.getByTestId('pl-list')).toBeVisible();
         await settle(page);
         await shot(page, `playlist-page-${tag}`);
-        await page.waitForTimeout(350);
+        await pastOpenGuard(page);
         await page.getByTestId('pl-more').click();
         await expect(page.getByTestId('pl-menu')).toBeVisible();
         await settle(page);

@@ -1,6 +1,8 @@
-/** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
+/** Shared steps and waits for the e2e specs. Waits are on a condition; the few timed ones say what they wait out (pastOpenGuard, gesture pacing). */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
+import { LOCAL_FILE_PREFIX } from '../src/core/storage';
+import { OPEN_GUARD_MS } from '../src/ui/nav';
 import { HOLD_MS } from '../src/ui/rowDrag';
 
 export { FAKE_TRACK_MS };
@@ -14,13 +16,26 @@ export async function waitForTracks(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="skeleton"]:visible')).toHaveCount(0);
 }
 
+type Sized = { limit?: number } | null | undefined;
+// firestore.ts's PAGE_SIZE, CATALOG_PAGE_SIZE and FRESHNESS_LIMIT. Not imported: that module reads
+// import.meta.env through its imports, which Playwright's Node doesn't have.
+const PAGE_SIZE = 24;
+const CATALOG_PAGE_SIZE = 300;
+const FRESHNESS_LIMIT = 25;
 /**
- * A Latest or genre page (PAGE_SIZE rows), not a catalog page (300) or the freshness
- * check (25). All three send a field mask, so the size tells them apart.
+ * A Latest or genre page (PAGE_SIZE rows), not a catalog page (CATALOG_PAGE_SIZE) or the
+ * freshness check (FRESHNESS_LIMIT). All three send a field mask, so the size tells them apart.
  */
-export const isFeedQuery = (q: { limit?: number } | null | undefined): boolean => q?.limit === 24;
+export const isFeedQuery = (q: Sized): boolean => q?.limit === PAGE_SIZE;
+/** A catalog page, as the idle load asks for. */
+export const isCatalogQuery = (q: Sized): boolean => q?.limit === CATALOG_PAGE_SIZE;
+/** The freshness check's query (the newest tracks, to see if there are new ones). */
+export const isFreshnessQuery = (q: Sized): boolean => q?.limit === FRESHNESS_LIMIT;
 
-/** The feed requests (24 rows) the fake backend got for a genre, by name. */
+/** The key a local file has in the browser build's localStorage (the app files' stand-in), e.g. `data/cyberjuke/liked.json`. */
+export const fileKey = (path: string): string => `${LOCAL_FILE_PREFIX}${path}`;
+
+/** The feed requests (PAGE_SIZE rows) the fake backend got for a genre, by name. */
 export const requestsFor = (backend: { queries: { limit?: number; where?: unknown }[] }, genre: string): number =>
   backend.queries.filter((q) => isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)).length;
 
@@ -34,17 +49,23 @@ export const nextRows = (page: Page, section?: 'list' | 'queued' | 'autoplay') =
   return page.locator(section === 'queued' ? queued : section ? after : `${queued}, ${after}`);
 };
 
+/** The queue as the app exposes it to the tests (src/player/index.ts): the next tracks by kind, and the whole queue's ids. */
+export const queueState = (page: Page) => page.evaluate(() => window.__cyberjukeQueue());
+
+/** Preact renders counted per component since the page loaded or the last `resetRenders` (src/core/renderCount.ts). */
+export const renders = (page: Page) => page.evaluate(() => ({ ...window.__cyberjukeRenders.counts }));
+export const resetRenders = (page: Page) => page.evaluate(() => window.__cyberjukeRenders.reset());
+
 /**
  * Next until nothing of the list is left ahead in Up next: its last song plays. (A tap on a row
  * further down plays it but keeps what it jumps over, so it doesn't get there.)
  */
 export async function toListEnd(page: Page): Promise<void> {
   // By the queue, not the rows Up next has rendered so far; each Next moves to another entry (its place and track).
-  const now = () =>
-    page.evaluate(() => {
-      const q = (window as unknown as { __cyberjukeQueue: () => { list: unknown[]; index: number; current: { id: string } | null } }).__cyberjukeQueue();
-      return { left: q.list.length, at: `${q.index}:${q.current?.id}` };
-    });
+  const now = async () => {
+    const q = await queueState(page);
+    return { left: q.list.length, at: `${q.index}:${q.current?.id}` };
+  };
   for (let q = await now(); q.left > 0; q = await now()) {
     await page.getByTestId('np-next').click();
     await expect.poll(async () => (await now()).at).not.toBe(q.at);
@@ -109,6 +130,12 @@ export async function toastsGone(page: Page): Promise<void> {
   await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 10_000 });
 }
 
+/**
+ * A tap where something was just opened, this soon after, is the double tap's second half and is
+ * ignored (nav.ts OPEN_GUARD_MS): wait it out, so the test's next tap is a new one.
+ */
+export const pastOpenGuard = (page: Page) => page.waitForTimeout(OPEN_GUARD_MS + 50);
+
 /** Play the i-th row and open Now Playing, waiting for the sheet to finish sliding in. */
 export async function playAndOpen(page: Page, i = 0): Promise<void> {
   await page.getByTestId('track-play').nth(i).click();
@@ -123,24 +150,75 @@ export async function openNowPlaying(page: Page): Promise<void> {
   await expect.poll(() => np.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
 }
 
-/** Calls the fake JukeMusic plugin received (and shares). */
-export const musicCalls = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeMusicCalls: unknown[][] }).__cyberjukeMusicCalls);
-/** Calls the web player made that the native plugin would receive. */
-export const playerCalls = (page: Page) => page.evaluate(() => window.__cyberjukePlayerCalls ?? []);
+/** Calls the fake JukeMusic plugin received (and shares), of one method if `name` is given. */
+export const musicCalls = (page: Page, name?: string) =>
+  page.evaluate((n) => window.__cyberjukeMusicCalls.filter((c) => !n || c[0] === n), name);
+/** Calls the web player made that the native plugin would receive, of one method if `name` is given. */
+export const playerCalls = (page: Page, name?: string) =>
+  page.evaluate((n) => (window.__cyberjukePlayerCalls ?? []).filter((c) => !n || c[0] === n), name);
 
 /** What the page told the Android window (windowChrome.ts), of one kind: 'bars', 'background' or 'firstScreen'. */
 export const windowChrome = (page: Page, kind: 'bars' | 'background' | 'firstScreen') =>
-  page.evaluate((k) => (window as unknown as { __cyberjukeWindowChrome: [string, string][] }).__cyberjukeWindowChrome.filter(([c]) => c === k).map(([, v]) => v), kind);
+  page.evaluate((k) => window.__cyberjukeWindowChrome.filter(([c]) => c === k).map(([, v]) => v), kind);
 /** Android back, as native sends it to the page while its back callback is on (app/back.ts). */
 export const androidBack = (page: Page) => page.evaluate(() => void document.dispatchEvent(new Event('backbutton')));
 /** What the page told native about back (true: it has something to close) and each move to the background, in order. */
-export const backCalls = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeBack: (boolean | 'background')[] }).__cyberjukeBack.slice());
+export const backCalls = (page: Page) => page.evaluate(() => window.__cyberjukeBack.slice());
 
 /** How much of the current track native reports loaded ahead, in ms (0: the track the app reopens on). */
-export const bufferedAhead = (page: Page, ms: number) => page.evaluate((v) => (window as unknown as { __cyberjukeBufferedAhead(ms: number): void }).__cyberjukeBufferedAhead(v), ms);
+export const bufferedAhead = (page: Page, ms: number) => page.evaluate((v) => window.__cyberjukeBufferedAhead(v), ms);
+
+/** A track as `__cyberjukeQueue` reports it. */
+export interface QueueTrack {
+  id: string;
+  title: string;
+  artist: string;
+  genre: string;
+  by: string;
+  source: string;
+  nsfw: boolean;
+}
+export interface QueueState {
+  context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
+  current: QueueTrack | null;
+  index: number;
+  seed: QueueTrack | null;
+  queued: QueueTrack[];
+  list: QueueTrack[];
+  autoplay: QueueTrack[];
+  /** The whole queue's ids, in play order. */
+  queue: string[];
+}
+export interface BlockHook {
+  blocked(e: { until: number; reason: string }): void;
+  unblocked(): void;
+  extractorBroken(e: { message: string }): void;
+}
+export type ShowToast = (text: string, ms?: number, action?: { label: string; run: () => void }) => number;
 
 declare global {
   interface Window {
+    /** The app's test hooks (core/testHooks.ts exposeForTests), as the specs read them. */
+    __cyberjukeQueue: () => QueueState;
+    __cyberjukeRenders: { counts: Record<string, number>; reset(): void };
+    __cyberjukeBlock: BlockHook;
+    __cyberjukeToast: ShowToast;
+    __cyberjukeFreshness: { check(): Promise<void>; refreshLatest(): Promise<void> };
+    __cyberjukeCache: { saved(ids: string[]): void };
+    __cyberjukeHaptics?: string[];
+    __cyberjukeWindowChrome: [string, string][];
+    __cyberjukeBack: (boolean | 'background')[];
+    __cyberjukeGestureExclusion: unknown[];
+    __cyberjukeBufferedAhead(ms: number): void;
+    __cyberjukeLyricsMode: string;
+    /** The fake JukeMusic plugin's calls, and a hook that lets held artist song pages answer (fixtures/music.ts). */
+    __cyberjukeMusicCalls: unknown[][];
+    __cyberjukeReleaseSongPages(): void;
+    /** The fake JukeLocal plugin's record (fixtures/local.ts). */
+    __localFake: { added: string[]; removed: string[]; disabled: number };
+    /** toastsSeen, and the fake YouTube player's seek count. */
+    __toastsSeen?: string[];
+    __ytSeeks?: number;
     /** recordOpens: the URLs window.open was asked for. */
     __opened?: string[];
     /** The fixture's hook: fake the page's visibility (setVisibility). */
@@ -167,7 +245,7 @@ export const opened = (page: Page) => page.evaluate(() => window.__opened ?? [])
 
 /** Says which liked songs native has saved whole (the browser build's stand-in, `__cyberjukeCache`). */
 export async function saved(page: Page, audioIds: string[]): Promise<void> {
-  await page.evaluate((ids) => (window as unknown as { __cyberjukeCache: { saved(ids: string[]): void } }).__cyberjukeCache.saved(ids), audioIds);
+  await page.evaluate((ids) => window.__cyberjukeCache.saved(ids), audioIds);
 }
 
 /** The device loses (or gets back) its connection: the browser's, the stub backend's and the image hosts'. */
@@ -218,16 +296,15 @@ export const tracksEndedIn = (ms: number) => Math.ceil(ms / (FAKE_TRACK_MS + 200
 /** Record every message shown from now on (toastsSeen), also those gone again by the time a test looks. */
 export const recordToasts = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __toastsSeen: string[] };
-    w.__toastsSeen = [];
+    const seen: string[] = (window.__toastsSeen = []);
     new MutationObserver(() => {
       for (const el of document.querySelectorAll('[data-testid="toast"]')) {
         const text = el.textContent ?? '';
-        if (w.__toastsSeen.at(-1) !== text) w.__toastsSeen.push(text);
+        if (seen.at(-1) !== text) seen.push(text);
       }
     }).observe(document.body, { childList: true, subtree: true });
   });
-export const toastsSeen = (page: Page) => page.evaluate(() => (window as unknown as { __toastsSeen?: string[] }).__toastsSeen ?? []);
+export const toastsSeen = (page: Page) => page.evaluate(() => window.__toastsSeen ?? []);
 
 /**
  * The fake YouTube player (the fixture's hook): the current track stalls, resumes, ends, or fails
@@ -242,7 +319,7 @@ export const fakeYt = (page: Page, action: 'stall' | 'resume' | 'end' | 'error',
  * requests or drops them (`failNext`), and before it reads a chip then taps it.
  */
 export async function homeSettled(page: Page, backend: { queries: { limit?: number }[] }): Promise<void> {
-  await expect.poll(() => backend.queries.some((q) => q.limit === 300)).toBe(true);
+  await expect.poll(() => backend.queries.some(isCatalogQuery)).toBe(true);
   await expect(page.getByTestId('genre-chip')).toHaveCount(24);
 }
 
@@ -260,7 +337,7 @@ export const trackError = (page: Page, e: { skipped?: boolean; kind?: string; re
 /** Native waits for the network (or no longer does): the web player's hook for that state. */
 export const waitingForNetwork = (page: Page, on: boolean) => page.evaluate((v) => window.__cyberjukeWaitingForNetwork(v), on);
 
-export const setLyricsMode = (page: Page, mode: string) => page.evaluate((m) => ((window as unknown as { __cyberjukeLyricsMode: string }).__cyberjukeLyricsMode = m), mode);
+export const setLyricsMode = (page: Page, mode: string) => page.evaluate((m) => (window.__cyberjukeLyricsMode = m), mode);
 
 /** Seed localStorage before the app starts, once per test (not again on reload). */
 export async function seedStorage(page: Page, items: Record<string, unknown>): Promise<void> {
@@ -351,9 +428,7 @@ export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local
   if (!(await row.isVisible())) await tab.click();
   await row.click();
   await expect(page.getByTestId(`screen-${which}`)).toBeVisible();
-  // A tap where the row was, this soon after it opened the page, is the double tap's second
-  // half, and is ignored (nav.ts OPEN_GUARD_MS): the test's next tap is a new one.
-  await page.waitForTimeout(350);
+  await pastOpenGuard(page);
 }
 
 /** A finger held on `target` (left of its middle, clear of any button at its end) until `opens` shows, then lifted: a long press. */

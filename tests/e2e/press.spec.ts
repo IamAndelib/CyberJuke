@@ -392,7 +392,7 @@ test('the tab bar shows no press, the current tab included: it stays as it alway
 test("a pressed Undo shows its press inside the toast's frame, not to its edge", async ({ page }) => {
   await start(page);
   await page.evaluate(() =>
-    (window as unknown as { __cyberjukeToast: (t: string, ms: number, a: { label: string; run: () => void }) => void }).__cyberjukeToast('Removed', 10_000, { label: 'Undo', run: () => {} }),
+    window.__cyberjukeToast('Removed', 10_000, { label: 'Undo', run: () => {} }),
   );
   const undo = page.getByTestId('toast-action');
   await expect(undo).toBeVisible();

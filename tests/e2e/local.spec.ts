@@ -1,5 +1,5 @@
 import { expect, musicFolder, test, type FakeLocalFolder } from '../fixtures';
-import { androidBack, nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, saved, seedStorage, setOffline } from '../helpers';
+import { androidBack, nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, saved, seedStorage, setOffline, pastOpenGuard } from '../helpers';
 
 /**
  * Local music (Settings → Local music, Library → Local) on the fake JukeLocal: the folder
@@ -16,7 +16,7 @@ const localOn = (page: Parameters<typeof seedStorage>[0], more: Record<string, u
   seedStorage(page, { 'CapacitorStorage.settings': { localMusic: true, version: 3 }, ...more });
 const titles = (page: Parameters<typeof seedStorage>[0]) => page.getByTestId('local-list').getByTestId('track-title');
 const fake = (page: Parameters<typeof seedStorage>[0]) =>
-  page.evaluate(() => (window as unknown as { __localFake: { added: string[]; removed: string[]; disabled: number } }).__localFake);
+  page.evaluate(() => window.__localFake);
 
 test.describe('turning it on', () => {
   test.use({ localOptions: { picks: [MUSIC], scanMs: 400 } });
@@ -55,7 +55,7 @@ test.describe('turning it on', () => {
     await page.getByTestId('local-album').first().click();
     await expect(page.getByTestId('screen-local-album')).toBeVisible();
     // A tap right where the card was, this soon, is a double tap's second half (nav.ts OPEN_GUARD_MS).
-    await page.waitForTimeout(350);
+    await pastOpenGuard(page);
     const albumTitles = page.getByTestId('local-album-list').getByTestId('track-title');
     await expect(albumTitles).toHaveText(['Music song M', 'Music song G', 'Music song A']);
     // The album's own page doesn't repeat its name on every row.
@@ -166,7 +166,7 @@ test.describe('a folder with no music', () => {
     await expect(page.getByTestId('screen-local')).toBeVisible();
     await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('local-none-folders')).toBeFocused();
-    await page.waitForTimeout(350); // past the double-tap guard
+    await pastOpenGuard(page);
     await page.getByTestId('local-none-folders').click();
     await expect(page.getByTestId('screen-settings')).toBeVisible();
     await androidBack(page);
@@ -357,7 +357,7 @@ test.describe('playing', () => {
     await page.getByTestId('local-album').last().click();
     await expect(page.getByTestId('screen-local-album')).toContainText('Tracks with no album tag');
     await expect(page.getByTestId('album-artist')).toHaveCount(0);
-    await page.waitForTimeout(350);
+    await pastOpenGuard(page);
     await page.getByTestId('album-play').click();
     await expect(page.getByTestId('mini-title')).toHaveText('voice memo 6');
     await openNowPlaying(page);

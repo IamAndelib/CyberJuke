@@ -1,6 +1,7 @@
 import { expect, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { nextFrame, openNowPlaying, openSearch, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
+import { settle as settleShared, THEMES } from './shared';
+import { openNowPlaying, openSearch, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone } from '../helpers';
 
 /**
  * The repository's media (README highlights, theme gallery, social card): one shot per
@@ -9,25 +10,8 @@ import { nextFrame, openNowPlaying, openSearch, seedStorage, setLyricsMode, SETT
  * fixture's synthetic Jukebox, so no real posts or people appear.
  */
 
-const THEMES = ['dark', 'light', 'c64', 'vt320', 'matrix', 'crypt', 'bubblegum', 'brutalist'] as const;
-
-/** Nothing loading, fonts in, every visible image decoded, toasts gone, a frame painted. */
-async function settle(page: Page) {
-  await expect(page.getByTestId('skeleton')).toHaveCount(0);
-  await toastsGone(page);
-  await page.evaluate(() => document.fonts.ready);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.images].every((img) => {
-          const r = img.getBoundingClientRect();
-          return !(r.bottom > 0 && r.top < innerHeight && r.width > 0) || img.complete;
-        }),
-      ),
-    )
-    .toBe(true);
-  await nextFrame(page);
-}
+/** The shared settle, and no toast showing. */
+const settle = (page: Page) => settleShared(page, true);
 
 async function open(page: Page, theme = 'dark', more: Record<string, unknown> = {}) {
   await page.setViewportSize({ width: 412, height: 915 });

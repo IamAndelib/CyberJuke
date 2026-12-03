@@ -1,47 +1,26 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, dragHandle, expectStable, HELD_MS, touchDrag, fakeYt, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd } from '../helpers';
+import { box, dragHandle, expectStable, fakeYt, HELD_MS, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, queueState, type QueueState, type QueueTrack, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, touchDrag, isCatalogQuery, pastOpenGuard } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
 
 /** Endless radios from feeds (S2, A2), lists that continue into Autoplay (A1, A3), Global radios, and the queue rules. */
 
-interface QTrack {
-  id: string;
-  title: string;
-  artist: string;
-  genre: string;
-  by: string;
-  source: string;
-  nsfw: boolean;
-}
-interface QState {
-  context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
-  current: QTrack | null;
-  seed: QTrack | null;
-  queued: QTrack[];
-  list: QTrack[];
-  autoplay: QTrack[];
-  queue: string[];
-}
-
-const queueState = (page: Page) => page.evaluate(() => (window as unknown as { __cyberjukeQueue: () => QState }).__cyberjukeQueue());
-
 /** Wait until autoplay has added tracks, and return the queue. */
-async function withAutoplay(page: Page, min = 20): Promise<QState> {
+async function withAutoplay(page: Page, min = 20): Promise<QueueState> {
   await expect.poll(async () => (await queueState(page)).autoplay.length, { message: 'autoplay tracks ahead' }).toBeGreaterThanOrEqual(min);
   return queueState(page);
 }
 
 /** Wait until a radio has loaded its next songs, list songs of its own (S2, A2), and return the queue. */
-async function withMore(page: Page, min = 20): Promise<QState> {
+async function withMore(page: Page, min = 20): Promise<QueueState> {
   await expect.poll(async () => (await queueState(page)).list.length, { message: 'the radio\'s songs ahead' }).toBeGreaterThanOrEqual(min);
   return queueState(page);
 }
 
 /** From Home: plays a genre's songs (a list) and waits for its suggestions, which load from its first song (A1). */
-async function playGenre(page: Page, min = 20): Promise<QState> {
+async function playGenre(page: Page, min = 20): Promise<QueueState> {
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-tile').nth(5).click();
   await expect(visible(page, 'track-row').nth(3)).toBeVisible();
@@ -52,7 +31,7 @@ async function playGenre(page: Page, min = 20): Promise<QState> {
 const visible = (page: Page, testid: string) => page.locator(`[data-testid="${testid}"]:visible`);
 
 /** Like the engine: an artist in common, or a genre word or family in common. */
-function alike(a: QTrack, b: QTrack): boolean {
+function alike(a: QueueTrack, b: QueueTrack): boolean {
   const ka = splitArtists(a.artist).map(artistKey);
   if (splitArtists(b.artist).some((x) => ka.includes(artistKey(x)))) return true;
   const wa = new Set(words(a.genre));
@@ -141,7 +120,7 @@ test('Up next: autoplay rows reorder like the others (not with shuffle), and Rem
   await expect(autoRows.nth(1)).toHaveAttribute('data-track-id', first);
   // Still autoplay picks after the move.
   expect((await queueState(page)).autoplay.slice(0, 2).map((t) => t.id)).toEqual([second, first]);
-  await page.waitForTimeout(350); // past the double-tap guard
+  await pastOpenGuard(page);
   const rb = await row.getByTestId('upnext-remove').boundingBox();
   expect(rb!.width).toBeCloseTo(44, 1);
   expect(rb!.height).toBeCloseTo(48, 1);
@@ -193,7 +172,7 @@ test('an album shows its suggestions under Autoplay from its first song, and pla
   expect(q.context?.mode).toBe('list');
   expect(q.list.map((t) => t.title)).toEqual(titles.slice(1));
   expect(q.autoplay.every((t) => t.source === 'ytmusic' && /^Radio \d+$/.test(t.title))).toBe(true);
-  expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(1);
+  expect(await musicCalls(page, 'radio')).toHaveLength(1);
 
   await openNowPlaying(page);
   // Just "Autoplay" (U3), as Now Playing says while one plays.
@@ -265,7 +244,7 @@ test('a tapped suggestion plays where it is, then Previous goes back to the last
   // ✕ then Undo, on two suggestions: each comes back as it was, where it was.
   const order = await rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`));
   for (const row of [rows.first(), rows.nth(1)]) {
-    await page.waitForTimeout(350); // past the double-tap guard
+    await pastOpenGuard(page);
     await row.getByTestId('upnext-remove').click();
     await expect(rows).toHaveCount(order.length - 1);
     await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
@@ -290,7 +269,7 @@ test("a Global result starts a Global radio: its pages are the radio's own songs
   expect(q.seed?.source).toBe('ytmusic');
   expect(q.list.every((t) => t.source === 'ytmusic')).toBe(true);
   const seedYt = q.seed!.id.replace(/^ytm:/, '');
-  const radios = async () => (await musicCalls(page)).filter((c) => c[0] === 'radio').map((c) => c.slice(1));
+  const radios = async () => (await musicCalls(page, 'radio')).map((c) => c.slice(1));
   expect(await radios()).toEqual([[seedYt, null]]);
 
   // A tap on one of them plays it, the ones it jumped over played; near their end the radio's next page follows.
@@ -473,7 +452,7 @@ test("NSFW turned off: the NSFW songs a Home song's radio lined up go, the rest 
   await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', showNsfw: true, quality: 'high' } });
   await start(page);
   // About 1 in 25 Jukebox songs is NSFW: tap Home's songs until a radio lines one up.
-  let q: QState;
+  let q: QueueState;
   for (let i = 0; ; i++) {
     expect(i, 'a radio with an NSFW song').toBeLessThan(15);
     const title = (await visible(page, 'track-title').nth(i).textContent())!.trim();
@@ -540,7 +519,7 @@ test("With Autoplay off, a song tapped on Home or in Search plays alone and stop
   await results.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-title')).toHaveText(found);
   expect([...(await expectStable(() => queueState(page), 1500)).list]).toEqual([]);
-  expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(0);
+  expect(await musicCalls(page, 'radio')).toHaveLength(0);
   await page.getByTestId('search-close').click();
 
   // Home's Shuffle is what it says: it keeps going whatever the setting (S2).
@@ -586,7 +565,7 @@ test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) 
   await expect(nextRows(page)).toHaveCount(0);
   // Just that and [Turn on]: no hint about Add to queue after it.
   await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveText('Autoplay is off. [Turn on]');
-  expect((await musicCalls(page)).filter((c) => c[0] === 'radio')).toHaveLength(0);
+  expect(await musicCalls(page, 'radio')).toHaveLength(0);
   await expect(page.getByTestId('np-next')).toBeDisabled();
 });
 
@@ -745,7 +724,7 @@ test("a track started before the Jukebox catalog has loaded still gets its radio
   const held = new Promise<void>((r) => (release = r));
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 300) await held;
+    if (isCatalogQuery(q)) await held;
     return route.fallback();
   });
   await page.goto('/');
@@ -904,7 +883,7 @@ test('a queued song moves within Queued by you only, shuffled too; ✕ and Undo 
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
   await expect(queued.nth(1).getByTestId('upnext-drag')).toBeFocused();
   // ✕ on the middle one, then Undo: back in the run, at its place.
-  await page.waitForTimeout(350); // past the double-tap guard
+  await pastOpenGuard(page);
   await queued.nth(1).getByTestId('upnext-remove').click();
   await expect(titles).toHaveText([t[1], t[0]]);
   // Focus goes to the queued song that followed it, on its ✕.
@@ -1357,7 +1336,7 @@ test('shuffle on and off from a list started at its 4th song: the list order aga
   await visible(page, 'track-play').nth(3).click();
   await openNowPlaying(page);
   // The list in order, without the suggestions that may arrive meanwhile.
-  const ids = (q: QState) => q.queue.filter((id) => !q.autoplay.some((t) => t.id === id));
+  const ids = (q: QueueState) => q.queue.filter((id) => !q.autoplay.some((t) => t.id === id));
   const order = ids(await queueState(page));
   const first = (await page.getByTestId('np-title').textContent())!.trim();
   await page.getByTestId('np-next').click();

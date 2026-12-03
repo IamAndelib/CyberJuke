@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { isFeedQuery, start, waitForTracks, windowChrome } from '../helpers';
+import { isFeedQuery, start, waitForTracks, windowChrome, isCatalogQuery } from '../helpers';
 
 /**
  * Launch: Home's Latest is always fetched fresh, so the work is in asking for it first.
@@ -42,7 +42,7 @@ test.describe('a Latest page that takes a while', () => {
     await start(page);
     expect(await windowChrome(page, 'firstScreen')).toEqual(['']);
     // The bars and the window's background were set first, in that start's theme.
-    const kinds = await page.evaluate(() => (window as unknown as { __cyberjukeWindowChrome: [string, string][] }).__cyberjukeWindowChrome.map(([k]) => k));
+    const kinds = await page.evaluate(() => window.__cyberjukeWindowChrome.map(([k]) => k));
     expect(kinds).toEqual(['bars', 'background', 'firstScreen']);
     const m = await marks(page);
     expect(m.render).toBeLessThan(m.response);
@@ -53,7 +53,7 @@ test('the catalog download (network) waits until Latest has answered', async ({ 
   const events: string[] = [];
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = queryOf(route);
-    if (q?.limit === 300) events.push('catalog');
+    if (isCatalogQuery(q)) events.push('catalog');
     if (isFirstPage(q) && !events.includes('latest')) {
       // Slower than the idle wait the catalog used to start after (1.5 s), well under the cap (5 s).
       await new Promise((r) => setTimeout(r, 2500));
@@ -101,7 +101,7 @@ test.describe('a Latest request that never answers', () => {
     const held = new Promise<void>((r) => (release = r));
     await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
       const q = queryOf(route);
-      if (q?.limit === 300) catalogAsked = true;
+      if (isCatalogQuery(q)) catalogAsked = true;
       if (hang && isFirstPage(q)) {
         await held;
         return route.abort().catch(() => {});

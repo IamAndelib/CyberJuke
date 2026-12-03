@@ -209,7 +209,7 @@ export function askConfirm(req: ConfirmRequest): void {
 // ---- Taps --------------------------------------------------------------------------
 
 /** M9: taps on a just-opened page are ignored this long when they land where the opening tap did. */
-const OPEN_GUARD_MS = 300;
+export const OPEN_GUARD_MS = 300;
 /** How close (px) a tap must be to the opening tap to count as its double. */
 const OPEN_GUARD_PX = 48;
 

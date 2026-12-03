@@ -1,5 +1,5 @@
 import { ATTACHMENT_ONLY_GENRE, expect, test } from '../fixtures';
-import { isFeedQuery, openNowPlaying, start, waitForTracks } from '../helpers';
+import { isFeedQuery, openNowPlaying, start, waitForTracks, isCatalogQuery } from '../helpers';
 
 /** Genres and Artists grids: Popular / A–Z, favorites, genre pages. */
 
@@ -68,7 +68,7 @@ test('a genre page opened before the catalog has loaded fills in by itself', asy
   const held = new Promise<void>((r) => (release = r));
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 300) await held;
+    if (isCatalogQuery(q)) await held;
     return route.fallback();
   });
   await start(page);
@@ -179,7 +179,7 @@ test('after the catalog failed, Genres says so with Retry even when some genres 
   // Home loads again (the new-tracks pill's reload; Redial would refresh the catalog too):
   // its page brings some genres, the catalog itself is still the failed one.
   await page.getByTestId('tab-home').click();
-  await page.evaluate(() => (window as unknown as { __cyberjukeFreshness: { refreshLatest(): Promise<void> } }).__cyberjukeFreshness.refreshLatest());
+  await page.evaluate(() => window.__cyberjukeFreshness.refreshLatest());
   await expect(page.getByTestId('track-play').first()).toBeVisible();
   await page.getByTestId('tab-genres').click();
   await expect(screen.getByTestId('genre-tile').first()).toBeVisible();

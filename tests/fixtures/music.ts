@@ -1,11 +1,5 @@
 import type { Page } from '@playwright/test';
-import { imageFails } from './youtube';
-
-function hash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
+import { hash, imageFails } from './youtube';
 
 /**
  * A fake `JukeMusic` plugin for the browser build (window.__cyberjukeMusicStub), shaped
@@ -157,7 +151,7 @@ const FAKE_MUSIC = `
         // An album's later pages (albumPages): 8 "Bonus <k>" songs each.
         const url = query;
         const items = [];
-        for (let i = 0; i < 8; i++) items.push(song('Bonus ' + ((Number(n) - 1) * 8 + i + 1), opts.albumArtist || 'Album Artist', url + '|p' + n + '|' + i));
+        for (let i = 0; i < 8; i++) items.push(song('Bonus ' + ((Number(n) - 1) * 8 + i + 1), 'Album Artist', url + '|p' + n + '|' + i));
         const res = { items };
         if (Number(n) + 1 < opts.albumPages) res.next = 'tok|album|' + url + '|' + (Number(n) + 1);
         return wait(res);
@@ -195,7 +189,7 @@ const FAKE_MUSIC = `
       if (opts.noAlbum) return fail('UNAVAILABLE', 'album could not be read');
       const title = ALBUMS[hash(url) % ALBUMS.length];
       const items = [];
-      for (let i = 0; i < 8; i++) items.push(song(SONGS[(hash(url) + i) % SONGS.length], opts.albumArtist || 'Album Artist', url + i));
+      for (let i = 0; i < 8; i++) items.push(song(SONGS[(hash(url) + i) % SONGS.length], 'Album Artist', url + i));
       return wait({ title, subtitle: '', thumbnailUrl: thumb(url), items, ...((opts.albumPages || 1) > 1 && { next: 'tok|album|' + url + '|1' }) });
     },
     artist({ name }) {
