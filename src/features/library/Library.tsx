@@ -194,7 +194,7 @@ function Playlists() {
         </ul>
       ) : (
         <EmptyState title="No playlists yet" testid="lib-playlists-empty">
-          Make one here, or with <Icon name="playlistAdd" size={16} /> in the player.
+          Make one here, or with <Icon name="playlistAdd" size={16} /> on Now Playing.
           <div>
             <button class="btn primary" onClick={(e) => afterPress(e.currentTarget, newPlaylist)} data-testid="lib-make-playlist">
               New playlist
@@ -253,7 +253,7 @@ export function LikedPage() {
           </>
         ) : (
           <EmptyState title="No liked tracks yet">
-            Tap <Icon name="heartOutline" size={16} /> in the player, or Like in a track's ⋯ menu, to keep it here.
+            Tap <Icon name="heartOutline" size={16} /> on Now Playing, or Like in a track's ⋯ menu.
             <BrowseJukebox />
           </EmptyState>
         )}

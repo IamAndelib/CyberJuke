@@ -131,7 +131,7 @@ export function PlaylistPage({ id }: { id: string }) {
       </div>
       {tracks.length === 0 ? (
         <EmptyState title="No tracks yet" testid="pl-empty">
-          Add tracks with <Icon name="playlistAdd" size={16} /> in the player or a track's ⋯ menu.
+          Add tracks with <Icon name="playlistAdd" size={16} /> on Now Playing or in a track's ⋯ menu.
           <BrowseJukebox />
         </EmptyState>
       ) : isEditing ? (
