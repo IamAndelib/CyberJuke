@@ -1,6 +1,8 @@
 /** Shared steps and waits for the e2e specs. No fixed sleeps: every wait is on a condition. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { FAKE_TRACK_MS, setImagesOffline } from './fixtures/youtube';
+import { LOCAL_FILE_PREFIX } from '../src/core/storage';
+import { OPEN_GUARD_MS } from '../src/ui/nav';
 import { HOLD_MS } from '../src/ui/rowDrag';
 
 export { FAKE_TRACK_MS };
@@ -14,13 +16,26 @@ export async function waitForTracks(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="skeleton"]:visible')).toHaveCount(0);
 }
 
+type Sized = { limit?: number } | null | undefined;
+// firestore.ts's PAGE_SIZE, CATALOG_PAGE_SIZE and FRESHNESS_LIMIT. Not imported: that module reads
+// import.meta.env through its imports, which Playwright's Node doesn't have.
+const PAGE_SIZE = 24;
+const CATALOG_PAGE_SIZE = 300;
+const FRESHNESS_LIMIT = 25;
 /**
- * A Latest or genre page (PAGE_SIZE rows), not a catalog page (300) or the freshness
- * check (25). All three send a field mask, so the size tells them apart.
+ * A Latest or genre page (PAGE_SIZE rows), not a catalog page (CATALOG_PAGE_SIZE) or the
+ * freshness check (FRESHNESS_LIMIT). All three send a field mask, so the size tells them apart.
  */
-export const isFeedQuery = (q: { limit?: number } | null | undefined): boolean => q?.limit === 24;
+export const isFeedQuery = (q: Sized): boolean => q?.limit === PAGE_SIZE;
+/** A catalog page, as the idle load asks for. */
+export const isCatalogQuery = (q: Sized): boolean => q?.limit === CATALOG_PAGE_SIZE;
+/** The freshness check's query (the newest tracks, to see if there are new ones). */
+export const isFreshnessQuery = (q: Sized): boolean => q?.limit === FRESHNESS_LIMIT;
 
-/** The feed requests (24 rows) the fake backend got for a genre, by name. */
+/** The key a local file has in the browser build's localStorage (the app files' stand-in), e.g. `data/cyberjuke/liked.json`. */
+export const fileKey = (path: string): string => `${LOCAL_FILE_PREFIX}${path}`;
+
+/** The feed requests (PAGE_SIZE rows) the fake backend got for a genre, by name. */
 export const requestsFor = (backend: { queries: { limit?: number; where?: unknown }[] }, genre: string): number =>
   backend.queries.filter((q) => isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)).length;
 
@@ -114,6 +129,12 @@ export async function scrollTo(page: Page, testid: string, y: number): Promise<v
 export async function toastsGone(page: Page): Promise<void> {
   await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 10_000 });
 }
+
+/**
+ * A tap where something was just opened, this soon after, is the double tap's second half and is
+ * ignored (nav.ts OPEN_GUARD_MS): wait it out, so the test's next tap is a new one.
+ */
+export const pastOpenGuard = (page: Page) => page.waitForTimeout(OPEN_GUARD_MS + 50);
 
 /** Play the i-th row and open Now Playing, waiting for the sheet to finish sliding in. */
 export async function playAndOpen(page: Page, i = 0): Promise<void> {
@@ -298,7 +319,7 @@ export const fakeYt = (page: Page, action: 'stall' | 'resume' | 'end' | 'error',
  * requests or drops them (`failNext`), and before it reads a chip then taps it.
  */
 export async function homeSettled(page: Page, backend: { queries: { limit?: number }[] }): Promise<void> {
-  await expect.poll(() => backend.queries.some((q) => q.limit === 300)).toBe(true);
+  await expect.poll(() => backend.queries.some(isCatalogQuery)).toBe(true);
   await expect(page.getByTestId('genre-chip')).toHaveCount(24);
 }
 
@@ -407,9 +428,7 @@ export async function openLibrary(page: Page, which: 'liked' | 'recent' | 'local
   if (!(await row.isVisible())) await tab.click();
   await row.click();
   await expect(page.getByTestId(`screen-${which}`)).toBeVisible();
-  // A tap where the row was, this soon after it opened the page, is the double tap's second
-  // half, and is ignored (nav.ts OPEN_GUARD_MS): the test's next tap is a new one.
-  await page.waitForTimeout(350);
+  await pastOpenGuard(page);
 }
 
 /** A finger held on `target` (left of its middle, clear of any button at its end) until `opens` shows, then lifted: a long press. */

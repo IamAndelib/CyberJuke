@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures';
 import { failImagesOnce, setImagesOffline } from '../fixtures/youtube';
 import type { Locator, Page } from '@playwright/test';
-import { bufferedAhead, expectStable, isFeedQuery, opened, openNowPlaying, openSearch, playerCalls, recordOpens, scrollTo, seedStorage, setOffline, setVisibility, start, waitForTracks, windowChrome, openLibrary, type BlockHook } from '../helpers';
+import { bufferedAhead, expectStable, isFeedQuery, opened, openNowPlaying, openSearch, playerCalls, recordOpens, scrollTo, seedStorage, setOffline, setVisibility, start, waitForTracks, windowChrome, openLibrary, type BlockHook, fileKey, pastOpenGuard } from '../helpers';
 
 /**
  * When things go wrong: YouTube limiting the network or changing something (Y1),
@@ -131,7 +131,7 @@ async function expectCentred(page: Page, screen: string): Promise<void> {
 test('offline, lists already shown stay with their rows dimmed; lists opened offline ask to connect; all come back by themselves', async ({ page, backend }) => {
   await start(page);
   // The Jukebox is kept on the phone (it loads in idle time after the first list): Search reads it offline.
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('cyberjuke.file:data/cyberjuke/catalog-public.json') != null)).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
   await setOffline(page, backend, true);
   await expect(page.getByTestId('offline-banner')).toHaveText(BANNER);
 
@@ -212,7 +212,7 @@ test('offline, an open genre page and artist page keep their rows, dimmed; a tap
   await expect(rows).toHaveCount(count);
   await expect(genre.getByTestId('offline')).toHaveCount(0);
   // Play sits where the tile was: a tap this soon would be the tile's double tap (M9).
-  await page.waitForTimeout(350); // past the double-tap guard
+  await pastOpenGuard(page);
   // Off (aria-disabled), but tapped anyway it says why (Playwright clicks what's aria-disabled only with force).
   await genre.getByTestId('genre-play-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);

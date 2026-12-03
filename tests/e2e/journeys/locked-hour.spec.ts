@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures';
-import { clockStart, homeSettled, isFeedQuery, playOn, recordToasts, runFor, setVisibility, start, toastsSeen, tracksEndedIn, waitForTracks, openLibrary } from '../../helpers';
+import { clockStart, homeSettled, isFeedQuery, playOn, recordToasts, runFor, setVisibility, start, toastsSeen, tracksEndedIn, waitForTracks, openLibrary, isCatalogQuery } from '../../helpers';
 
 /**
  * An hour with the phone in the pocket, screen locked, music on. In the background the app
@@ -43,7 +43,7 @@ test('an hour locked: nothing is asked in the background; on return one check, o
   const since = backend.queries.slice(asked);
   expect(since.filter(isFeedQuery)).toHaveLength(1);
   // The catalog's refresh asks only for posts newer than the newest it has.
-  expect(JSON.stringify(since.find((q) => q.limit === 300)!.where)).toContain('GREATER_THAN');
+  expect(JSON.stringify(since.find((q) => isCatalogQuery(q))!.where)).toContain('GREATER_THAN');
   // And then nothing more for a while.
   await runFor(page, 10_000);
   expect(limits()).toEqual([24, 25, 300]);

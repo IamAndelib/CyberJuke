@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, box, expectStable, openNowPlaying, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary } from '../helpers';
+import { androidBack, backCalls, box, expectStable, openNowPlaying, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary, isCatalogQuery } from '../helpers';
 
 /**
  * Wave 1c interaction: navigation in place (P4, P5, SM7, M10), undo toasts and confirm
@@ -483,7 +483,7 @@ test('the artist page says when the Jukebox could not load, and Retry loads it (
   let failing = true;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (failing && q?.limit === 300) return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    if (failing && isCatalogQuery(q)) return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     return route.fallback();
   });
   await page.goto('/');

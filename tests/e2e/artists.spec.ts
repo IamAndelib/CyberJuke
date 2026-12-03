@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { expectStable, hold, musicCalls, openSearch, queueState, scrollTo, scrollTopOf, setOffline, start, touchDrag } from '../helpers';
+import { expectStable, hold, musicCalls, openSearch, queueState, scrollTo, scrollTopOf, setOffline, start, touchDrag, pastOpenGuard } from '../helpers';
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
@@ -377,7 +377,7 @@ test('the Jukebox tracks of an artist play from the artist page', async ({ page 
   const jukebox = page.getByTestId('artist-jukebox');
   const first = (await jukebox.getByTestId('track-title').first().textContent())!.trim();
   // Play sits where the tile was: a tap this soon would be the tile's double tap (M9).
-  await page.waitForTimeout(350); // past the double-tap guard
+  await pastOpenGuard(page);
   await page.getByTestId('artist-jukebox-play').click();
   await expect(page.getByTestId('mini-title')).toHaveText(first);
 });

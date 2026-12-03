@@ -1,5 +1,5 @@
 import { ATTACHMENT_ONLY_GENRE, expect, test } from '../fixtures';
-import { isFeedQuery, openNowPlaying, start, waitForTracks } from '../helpers';
+import { isFeedQuery, openNowPlaying, start, waitForTracks, isCatalogQuery } from '../helpers';
 
 /** Genres and Artists grids: Popular / A–Z, favorites, genre pages. */
 
@@ -68,7 +68,7 @@ test('a genre page opened before the catalog has loaded fills in by itself', asy
   const held = new Promise<void>((r) => (release = r));
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 300) await held;
+    if (isCatalogQuery(q)) await held;
     return route.fallback();
   });
   await start(page);

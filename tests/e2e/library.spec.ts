@@ -1,9 +1,9 @@
 import { expect, test } from '../fixtures';
-import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState } from '../helpers';
+import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey } from '../helpers';
 
 /** Library: Liked, Recently played by day, and the one-time move of history into a file. */
 
-const HISTORY_FILE = 'cyberjuke.file:data/cyberjuke/history.json';
+const HISTORY_FILE = fileKey('data/cyberjuke/history.json');
 
 test('like from the track menu adds it to Library, and it survives a reload', async ({ page }) => {
   await start(page);
@@ -256,7 +256,7 @@ test('a song played from Recently played moves to the top with its title in the 
 test('Liked keeps the newest likes first, or A–Z under letters; A–Z plays in its order and stays after a restart', async ({ page }) => {
   // Kept newest first, as the file holds them.
   const likes = [tr('l1', 'Zebra Crossing'), tr('l2', 'Apple Tree'), tr('l3', 'Moon River'), tr('l4', 'Avalanche')];
-  await seedStorage(page, { 'cyberjuke.file:data/cyberjuke/liked.json': likes });
+  await seedStorage(page, { [fileKey('data/cyberjuke/liked.json')]: likes });
   await page.goto('/');
   await openLibrary(page, 'liked');
   const titles = page.getByTestId('liked-list').getByTestId('track-title');

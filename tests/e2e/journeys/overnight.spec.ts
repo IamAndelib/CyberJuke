@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures';
-import { clockStart, isFeedQuery, openNowPlaying, playOn, recordToasts, seedStorage, toastsSeen, tracksEndedIn, openLibrary, queueState } from '../../helpers';
+import { clockStart, isFeedQuery, openNowPlaying, playOn, recordToasts, seedStorage, toastsSeen, tracksEndedIn, openLibrary, queueState, isCatalogQuery, isFreshnessQuery } from '../../helpers';
 import { UP_NEXT_MAX } from '../../../src/core/guards';
 
 /**
@@ -77,8 +77,8 @@ test('four hours of Liked, then autoplay: no message, the history pruned, the li
   const overnight = backend.queries.slice(queriesBefore);
   for (const [h, n] of perHour.entries()) expect(n, `checks in hour ${h + 1}`).toBeGreaterThanOrEqual(1);
   expect(overnight.length).toBeLessThanOrEqual(HOURS * 4 + 1);
-  expect(overnight.every((x) => x.limit === 25)).toBe(true);
-  expect(overnight.some((x) => isFeedQuery(x) || x.limit === 300)).toBe(false);
+  expect(overnight.every((x) => isFreshnessQuery(x))).toBe(true);
+  expect(overnight.some((x) => isFeedQuery(x) || isCatalogQuery(x))).toBe(false);
 
   // Recently played: the night's plays (each track once) on top of the 100 old ones kept, rendered 60 rows at a time.
   await page.getByTestId('tab-library').click();

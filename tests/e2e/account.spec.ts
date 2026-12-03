@@ -1,6 +1,6 @@
 import { AUTH_USER, AUTH_USER_B, BANNED_POST, expect, MEMBERS_POSTS, test } from '../fixtures';
 import type { Page, Route } from '@playwright/test';
-import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary } from '../helpers';
+import { expectStable, openSettings, playerCalls, seedStorage, start, toastsGone, waitForTracks, openLibrary, isCatalogQuery, fileKey } from '../helpers';
 
 /** Optional "Sign in to Cyberspace": members-only posts, errors, token refresh, sign-out. */
 
@@ -19,7 +19,7 @@ async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.
 }
 
 /** Where members-only likes and plays wait while signed out, per account (the browser stand-in for the app file). */
-const KEPT = 'cyberjuke.file:data/cyberjuke/members-kept.json';
+const KEPT = fileKey('data/cyberjuke/members-kept.json');
 
 const homeRow = (page: Page, title: string) =>
   page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
@@ -195,7 +195,7 @@ test("signing in or out keeps Home's genre chips while the other catalog loads, 
   let release = () => {};
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 300 && held) await held;
+    if (isCatalogQuery(q) && held) await held;
     return route.fallback();
   });
   const hold = () => (held = new Promise<void>((r) => (release = () => ((held = null), r()))));
@@ -233,7 +233,7 @@ test("signed in, a genre feed opened while the members catalog loads has the mem
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
     // Only the members catalog (signed-in requests carry a token) is held back.
-    if (q?.limit === 300 && held && route.request().headers()['authorization']) await held;
+    if (isCatalogQuery(q) && held && route.request().headers()['authorization']) await held;
     return route.fallback();
   });
   await start(page);

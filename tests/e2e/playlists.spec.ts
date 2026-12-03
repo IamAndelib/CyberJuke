@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start, queueState } from '../helpers';
+import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start, queueState, fileKey, pastOpenGuard } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
-const FILE = 'cyberjuke.file:data/cyberjuke/playlists.json';
+const FILE = fileKey('data/cyberjuke/playlists.json');
 
 const tr = (n: number) => ({
   id: `post${n}`,
@@ -31,7 +31,7 @@ async function openPlaylist(page: Page, name: string) {
   await page.getByTestId('lib-playlist').filter({ hasText: name }).click();
   await expect(page.getByTestId('screen-playlist')).toBeVisible();
   // A tap where the row was, this soon, is the opening tap's double (nav.ts OPEN_GUARD_MS).
-  await page.waitForTimeout(350);
+  await pastOpenGuard(page);
 }
 
 test('with no playlists Library says so; New playlist names one and opens it, empty, and it is there after a restart', async ({ page }) => {
@@ -711,7 +711,7 @@ test('two playlists of the same name are two lists: the playing song tapped in t
   const setQueues = async () => (await playerCalls(page, 'setQueue')).length;
   await page.getByTestId('tab-library').click();
   await page.getByTestId('lib-playlist').nth(0).click();
-  await page.waitForTimeout(350);
+  await pastOpenGuard(page);
   await page.getByTestId('pl-list').getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-title')).toHaveText('Song 1');
   expect(await setQueues()).toBe(1);

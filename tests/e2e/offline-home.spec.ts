@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { openSearch, playerCalls, saved, seedStorage, setOffline, start } from '../helpers';
+import { openSearch, playerCalls, saved, seedStorage, setOffline, start, fileKey, pastOpenGuard } from '../helpers';
 
 /**
  * Opened offline, Home and Search still lead to music: Home's hero shuffles the liked songs
@@ -12,7 +12,7 @@ import { openSearch, playerCalls, saved, seedStorage, setOffline, start } from '
 /** Reopens the app with the device offline from the start (navigator.onLine, as the Network plugin reads it on the web). */
 async function relaunchOffline(page: Page, backend: { offline: boolean }) {
   // The Jukebox is kept on the phone first (it loads in idle time after the first list).
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('cyberjuke.file:data/cyberjuke/catalog-public.json') != null)).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false });
   });
@@ -96,7 +96,7 @@ test('offline, Play and Shuffle with nothing under them that plays look off (ari
   const play = screen.getByTestId('genre-play-all');
   await expect(play).not.toHaveAttribute('aria-disabled');
   // Play sits where the tile was: a tap this soon would be the tile's double tap (M9).
-  await page.waitForTimeout(350);
+  await pastOpenGuard(page);
   await setOffline(page, backend, true);
   for (const b of [play, screen.getByTestId('genre-shuffle')]) {
     await expect(b).toHaveAttribute('aria-disabled', 'true');

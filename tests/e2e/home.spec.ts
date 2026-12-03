@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks, queueState } from '../helpers';
+import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, start, toastsGone, touchDrag, waitForTracks, queueState, isFreshnessQuery } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
 /** Home: the Latest feed, genre chips, Top picks, the new-tracks pill and the CI autoplay hook. */
@@ -140,7 +140,7 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
     if (route.request().method() === 'OPTIONS') return route.fallback();
     const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
     const fields: string[] = q.select?.fields?.map((f: { fieldPath: string }) => f.fieldPath) ?? [];
-    if (fields[0] === 'createdAt' && q.limit === 25) {
+    if (fields[0] === 'createdAt' && isFreshnessQuery(q)) {
       // The freshness check: createdAt (and, NSFW hidden, isNSFW) mask, createdAt > newest.
       expect(fields).toEqual(['createdAt', 'isNSFW']);
       expect(JSON.stringify(q.where)).toContain('GREATER_THAN');
@@ -198,7 +198,7 @@ test('the new-tracks pill on Top picks or a genre chip shows Latest from every g
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
     const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && q.limit === 25) {
+    if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && isFreshnessQuery(q)) {
       const rows = [{ document: { name: 'projects/p/databases/(default)/documents/posts/new0', fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } } }, readTime: new Date().toISOString() }];
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
     }
@@ -227,7 +227,7 @@ test('pulling to refresh refreshes what you see, a genre or Top picks, also whil
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
     const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && q.limit === 25) {
+    if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && isFreshnessQuery(q)) {
       const rows = [{ document: { name: 'projects/p/databases/(default)/documents/posts/new0', fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } } }, readTime: new Date().toISOString() }];
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
     }

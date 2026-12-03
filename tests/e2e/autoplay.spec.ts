@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, dragHandle, expectStable, fakeYt, HELD_MS, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, queueState, type QueueState, type QueueTrack, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, touchDrag } from '../helpers';
+import { box, dragHandle, expectStable, fakeYt, HELD_MS, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, queueState, type QueueState, type QueueTrack, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, touchDrag, isCatalogQuery, pastOpenGuard } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -120,7 +120,7 @@ test('Up next: autoplay rows reorder like the others (not with shuffle), and Rem
   await expect(autoRows.nth(1)).toHaveAttribute('data-track-id', first);
   // Still autoplay picks after the move.
   expect((await queueState(page)).autoplay.slice(0, 2).map((t) => t.id)).toEqual([second, first]);
-  await page.waitForTimeout(350); // past the double-tap guard
+  await pastOpenGuard(page);
   const rb = await row.getByTestId('upnext-remove').boundingBox();
   expect(rb!.width).toBeCloseTo(44, 1);
   expect(rb!.height).toBeCloseTo(48, 1);
@@ -244,7 +244,7 @@ test('a tapped suggestion plays where it is, then Previous goes back to the last
   // ✕ then Undo, on two suggestions: each comes back as it was, where it was.
   const order = await rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`));
   for (const row of [rows.first(), rows.nth(1)]) {
-    await page.waitForTimeout(350); // past the double-tap guard
+    await pastOpenGuard(page);
     await row.getByTestId('upnext-remove').click();
     await expect(rows).toHaveCount(order.length - 1);
     await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
@@ -724,7 +724,7 @@ test("a track started before the Jukebox catalog has loaded still gets its radio
   const held = new Promise<void>((r) => (release = r));
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (q?.limit === 300) await held;
+    if (isCatalogQuery(q)) await held;
     return route.fallback();
   });
   await page.goto('/');
@@ -883,7 +883,7 @@ test('a queued song moves within Queued by you only, shuffled too; ✕ and Undo 
   await expect(titles).toHaveText([t[1], t[2], t[0]]);
   await expect(queued.nth(1).getByTestId('upnext-drag')).toBeFocused();
   // ✕ on the middle one, then Undo: back in the run, at its place.
-  await page.waitForTimeout(350); // past the double-tap guard
+  await pastOpenGuard(page);
   await queued.nth(1).getByTestId('upnext-remove').click();
   await expect(titles).toHaveText([t[1], t[0]]);
   // Focus goes to the queued song that followed it, on its ✕.
