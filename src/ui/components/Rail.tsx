@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { arrowIndex } from '../arrowChoice';
 
 export interface RailItem<T extends string> {
   id: T;
@@ -41,12 +42,8 @@ export function Rail<T extends string>({
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const tabs = kind === 'tabs';
   const move = (e: KeyboardEvent, i: number) => {
-    let j = -1;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % items.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + items.length) % items.length;
-    else if (e.key === 'Home') j = 0;
-    else if (e.key === 'End') j = items.length - 1;
-    if (j < 0) return;
+    const j = arrowIndex(e.key, i, items.length);
+    if (j === null) return;
     e.preventDefault();
     onChange(items[j].id);
     const el = refs.current[j];
