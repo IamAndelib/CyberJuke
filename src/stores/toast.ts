@@ -28,7 +28,7 @@ interface Toast {
  * what changed and reach for Undo), or a lot to read. Wait: something under way, dismissed when
  * it's done; this long at most.
  */
-export type ToastLength = 'brief' | 'long' | 'wait';
+type ToastLength = 'brief' | 'long' | 'wait';
 const LENGTH_MS: Record<ToastLength | 'default', number> = { brief: 1800, default: 3200, long: 4000, wait: 30_000 };
 
 export const toasts = signal<Toast[]>([]);
@@ -54,7 +54,7 @@ export function dismissToast(id: number): void {
   deadlines.delete(id);
   held.delete(id);
   unwatch(id);
-  if (toasts.value.some((t) => t.id === id)) toasts.value = toasts.value.filter((x) => x.id !== id);
+  if (toasts.peek().some((t) => t.id === id)) toasts.value = toasts.peek().filter((x) => x.id !== id);
   action?.done?.();
 }
 
@@ -134,9 +134,9 @@ export function releaseToast(id: number): void {
 
 /** The toast's button was tapped: run its action once and dismiss it. */
 export function runToastAction(id: number): void {
-  const action = toasts.value.find((x) => x.id === id)?.action;
+  const action = toasts.peek().find((x) => x.id === id)?.action;
   // Tapped: what it held back stays held (the button goes first, so dismissing doesn't settle it).
-  if (action) toasts.value = toasts.value.map((t) => (t.id === id ? { id: t.id, text: t.text } : t));
+  if (action) toasts.value = toasts.peek().map((t) => (t.id === id ? { id: t.id, text: t.text } : t));
   dismissToast(id);
   action?.run();
 }
