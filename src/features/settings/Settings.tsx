@@ -192,7 +192,7 @@ function ListeningCacheSetting() {
       confirm: 'Clear cache',
       run: () =>
         clearListeningCache().then(
-          () => void toast('Cache cleared'),
+          () => void toast('Audio cache cleared'),
           () => void toast("Couldn't clear the cache"),
         ),
     });
@@ -285,7 +285,7 @@ function SignInForm() {
       toast(
         user.saved
           ? `Signed in as ${user.name}`
-          : `Signed in as ${user.name} for this session only: the login couldn't be saved on this phone`,
+          : `Signed in as ${user.name} until you close the app: couldn't save the login`,
         user.saved ? 'brief' : 'long',
       );
     } catch (err) {

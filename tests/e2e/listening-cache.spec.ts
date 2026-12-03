@@ -320,7 +320,7 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
   expect(await clears()).toBe(0);
   await page.getByTestId('cache-clear').click();
   await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('toast')).toHaveText('Cache cleared');
+  await expect(page.getByTestId('toast')).toHaveText('Audio cache cleared');
   expect(await clears()).toBe(1);
 
   await page.reload();
