@@ -169,12 +169,12 @@ test('Audio quality: Auto by default, three choices that say what they do, sent 
   const group = page.getByRole('radiogroup', { name: 'Audio quality' });
   await expect(group.getByRole('radio')).toHaveText(['Auto', 'High', 'Low']);
   await expect(page.getByTestId('quality-auto')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('quality-desc')).toHaveText('Best quality the connection can keep up with');
+  await expect(page.getByTestId('quality-desc')).toHaveText('Adapts to your connection.');
   await page.getByTestId('quality-high').click();
-  await expect(page.getByTestId('quality-desc')).toHaveText('Always the best audio');
+  await expect(page.getByTestId('quality-desc')).toHaveText('Always the best audio.');
   await page.getByTestId('quality-low').click();
   await expect(page.getByTestId('quality-low')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByTestId('quality-desc')).toHaveText('Uses the least data');
+  await expect(page.getByTestId('quality-desc')).toHaveText('Uses the least data.');
   await expect.poll(sent).toEqual([{ quality: 'auto' }, { quality: 'high' }, { quality: 'low' }]);
   await page.reload();
   await expect.poll(sent).toEqual([{ quality: 'low' }]);

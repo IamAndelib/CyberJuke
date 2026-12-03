@@ -127,9 +127,9 @@ function LocalMusicSetting() {
 
 const QUALITY_LABELS: Record<Quality, string> = { auto: 'Auto', high: 'High', low: 'Low' };
 const QUALITY_DESCS: Record<Quality, string> = {
-  auto: 'Best quality the connection can keep up with',
-  high: 'Always the best audio',
-  low: 'Uses the least data',
+  auto: 'Adapts to your connection.',
+  high: 'Always the best audio.',
+  low: 'Uses the least data.',
 };
 
 const CROSSFADE_LABELS: Record<CrossfadeMs, string> = { 0: 'Off', 3000: '3 s', 6000: '6 s', 10000: '10 s' };
@@ -666,7 +666,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Show NSFW tracks</div>
             <div class="setting-desc" id="nsfw-desc">
-              Hidden by default.
+              Off: tracks marked NSFW stay hidden.
             </div>
           </div>
           <Toggle on={s.showNsfw} onChange={(v) => updateSettings({ showNsfw: v })} label="Show NSFW tracks" describedBy="nsfw-desc" testid="nsfw-toggle" />
@@ -683,7 +683,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Save liked tracks on mobile data</div>
             <div class="setting-desc" id="mobile-data-desc">
-              Off: they save on Wi-Fi only.
+              Liked tracks save to play offline. Off: on Wi-Fi only.
             </div>
           </div>
           <Toggle on={s.downloadOnMobileData} onChange={(v) => updateSettings({ downloadOnMobileData: v })} label="Save liked tracks on mobile data" describedBy="mobile-data-desc" testid="mobile-data-toggle" />

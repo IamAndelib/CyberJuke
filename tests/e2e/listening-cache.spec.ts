@@ -334,7 +334,7 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
   const toggle = page.getByTestId('mobile-data-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(toggle).toHaveAccessibleName('Save liked tracks on mobile data');
-  await expect(toggle).toHaveAccessibleDescription('Off: they save on Wi-Fi only.');
+  await expect(toggle).toHaveAccessibleDescription('Liked tracks save to play offline. Off: on Wi-Fi only.');
   await expect.poll(mobileData).toEqual([{ enabled: false }]);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');

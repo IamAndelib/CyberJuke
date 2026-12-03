@@ -508,7 +508,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
   await expect(page.locator('#autoplay-desc')).toHaveText('When a list ends, similar tracks keep playing.');
-  for (const line of ['Hidden by default.', 'Best quality the connection can keep up with', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
+  for (const line of ['Off: tracks marked NSFW stay hidden.', 'Adapts to your connection.', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }
   // Every description is one short line (STYLE.md §10), the sign-in form's too; the connection line is a readout.
