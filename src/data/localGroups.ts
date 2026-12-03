@@ -35,7 +35,6 @@ export interface LocalArtist {
   songs: LocalSong[];
 }
 
-export { UNKNOWN_ARTIST };
 const UNKNOWN_ALBUM = 'Unknown album';
 /** The Unknown album's key: no real album's (theirs hold a line break between name and artist). */
 export const UNKNOWN_ALBUM_KEY = '\n';

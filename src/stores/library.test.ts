@@ -133,13 +133,13 @@ describe('favorite genres', () => {
   it('toggles, keeps insertion order and persists under favGenres', async () => {
     await lib.loadLibrary();
     expect(lib.favoriteGenres.value).toEqual([]);
-    expect(lib.toggleFavoriteGenre('jazz')).toBe(true);
-    expect(lib.toggleFavoriteGenre('city pop')).toBe(true);
-    expect(lib.toggleFavoriteGenre('ambient')).toBe(true);
+    expect(lib.favGenres.toggle('jazz')).toBe(true);
+    expect(lib.favGenres.toggle('city pop')).toBe(true);
+    expect(lib.favGenres.toggle('ambient')).toBe(true);
     expect(lib.favoriteGenres.value).toEqual(['jazz', 'city pop', 'ambient']);
-    expect(lib.isFavoriteGenre('city pop')).toBe(true);
-    expect(lib.toggleFavoriteGenre('city pop')).toBe(false);
-    expect(lib.isFavoriteGenre('city pop')).toBe(false);
+    expect(lib.favGenres.is('city pop')).toBe(true);
+    expect(lib.favGenres.toggle('city pop')).toBe(false);
+    expect(lib.favGenres.is('city pop')).toBe(false);
     expect(lib.favoriteGenres.value).toEqual(['jazz', 'ambient']);
     await flush();
     expect(JSON.parse(store.get('favGenres')!)).toEqual(['jazz', 'ambient']);
@@ -159,11 +159,11 @@ describe('favorite artists', () => {
   it('toggles by normalized name, keeps insertion order and persists under favArtists', async () => {
     await lib.loadLibrary();
     expect(lib.favoriteArtists.value).toEqual([]);
-    expect(lib.toggleFavoriteArtist('Björk')).toBe(true);
-    expect(lib.toggleFavoriteArtist('The Jesus and Mary Chain')).toBe(true);
-    expect(lib.isFavoriteArtist('bjork')).toBe(true);
+    expect(lib.favArtists.toggle('Björk')).toBe(true);
+    expect(lib.favArtists.toggle('The Jesus and Mary Chain')).toBe(true);
+    expect(lib.favArtists.is('bjork')).toBe(true);
     expect(lib.favoriteArtists.value).toEqual(['Björk', 'The Jesus and Mary Chain']);
-    expect(lib.toggleFavoriteArtist('BJORK')).toBe(false);
+    expect(lib.favArtists.toggle('BJORK')).toBe(false);
     expect(lib.favoriteArtists.value).toEqual(['The Jesus and Mary Chain']);
     await flush();
     expect(JSON.parse(store.get('favArtists')!)).toEqual(['The Jesus and Mary Chain']);
@@ -549,17 +549,17 @@ describe('Undo puts an item back next to its neighbour', () => {
 
   it('favourite genres and artists too', async () => {
     await lib.loadLibrary();
-    for (const g of ['jazz', 'house', 'ambient']) lib.toggleFavoriteGenre(g);
-    const rj = lib.removeFavoriteGenre('jazz')!;
-    const rh = lib.removeFavoriteGenre('house')!;
-    lib.restoreFavoriteGenre(rj);
-    lib.restoreFavoriteGenre(rh);
+    for (const g of ['jazz', 'house', 'ambient']) lib.favGenres.toggle(g);
+    const rj = lib.favGenres.remove('jazz')!;
+    const rh = lib.favGenres.remove('house')!;
+    lib.favGenres.restore(rj);
+    lib.favGenres.restore(rh);
     expect(lib.favoriteGenres.value).toEqual(['jazz', 'house', 'ambient']);
-    for (const a of ['Aphex Twin', 'Boards of Canada', 'Caribou']) lib.toggleFavoriteArtist(a);
-    const rc = lib.removeFavoriteArtist('caribou')!;
-    lib.toggleFavoriteArtist('Daft Punk');
-    lib.removeFavoriteArtist('Aphex Twin');
-    lib.restoreFavoriteArtist(rc);
+    for (const a of ['Aphex Twin', 'Boards of Canada', 'Caribou']) lib.favArtists.toggle(a);
+    const rc = lib.favArtists.remove('caribou')!;
+    lib.favArtists.toggle('Daft Punk');
+    lib.favArtists.remove('Aphex Twin');
+    lib.favArtists.restore(rc);
     expect(lib.favoriteArtists.value).toEqual(['Boards of Canada', 'Caribou', 'Daft Punk']);
   });
 });

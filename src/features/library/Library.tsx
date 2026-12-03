@@ -5,7 +5,8 @@ import { useCallback, useMemo, useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
 import { historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
-import { UNKNOWN_ALBUM_KEY, UNKNOWN_ARTIST, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
+import { UNKNOWN_ARTIST } from '../../data/model';
+import { UNKNOWN_ALBUM_KEY, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
 import { localAvailable } from '../../data/local';
 import { groupAZ } from '../../ui/azSections';
 import { AZHead } from '../../ui/components/GridSort';
@@ -24,7 +25,7 @@ import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, popToRoot, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
@@ -36,11 +37,6 @@ const LIKED_CTX = list('Liked');
 const RECENT_CTX = list('Recently played');
 const LOCAL_CTX = list('Local');
 const RECENT_LIST = listKey(RECENT_CTX);
-
-/** Library's list, from anywhere (the offline line, at the top and in Now Playing, and the offline toast's button). */
-export function openLibrary(): void {
-  jumpToTab('library', () => popToRoot('library'));
-}
 
 /** M3: clearing history asks first, and can still be undone from the toast. It counts what the tab counts. */
 function confirmClear(): void {
@@ -243,7 +239,7 @@ export function LikedPage() {
       {tracks.length > 0 && (
         <>
           <PlayShuffle tracks={tracks} ctx={LIKED_CTX} testid="lib" playTestid="lib-play-all" />
-          <OrderRow prefix="liked" first="newest" order={likedOrder as Signal<string>} />
+          <OrderRow prefix="liked" first="newest" order={likedOrder} />
         </>
       )}
       {tracks.length > 0 && az ? (
@@ -504,13 +500,13 @@ function SongsAZ({ tracks, ctx, testid, inLocal, dimUnsaved, glow }: { tracks: T
 }
 
 /** Newest | A–Z (songs), or Most songs | A–Z (albums, artists): [prefix]-order-<id> test ids. */
-const orders = (prefix: string, first: 'newest' | 'songs') => [
-  { id: first, label: first === 'newest' ? 'Newest' : 'Most tracks', testid: `${prefix}-order-${first}` },
-  { id: 'az', label: 'A–Z', testid: `${prefix}-order-az` },
+const orders = <T extends string>(prefix: string, first: 'newest' | 'songs'): { id: T; label: string; testid: string }[] => [
+  { id: first as T, label: first === 'newest' ? 'Newest' : 'Most tracks', testid: `${prefix}-order-${first}` },
+  { id: 'az' as T, label: 'A–Z', testid: `${prefix}-order-az` },
 ];
 
 /** A list's order on the right, and how many there are on the left (Liked's count is its subtitle already). */
-function OrderRow({ count, prefix, first, order }: { count?: string; prefix: string; first: 'newest' | 'songs'; order: Signal<string> }) {
+function OrderRow<T extends string>({ count, prefix, first, order }: { count?: string; prefix: string; first: 'newest' | 'songs'; order: Signal<T> }) {
   return (
     <div class="local-order">
       {count && (
@@ -518,7 +514,7 @@ function OrderRow({ count, prefix, first, order }: { count?: string; prefix: str
           {count}
         </span>
       )}
-      <Rail<string> items={orders(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
+      <Rail<T> items={orders<T>(prefix, first)} value={order.value} onChange={(v) => (order.value = v)} kind="radio" label="Order" testid={`${prefix}-order`} />
     </div>
   );
 }
@@ -528,7 +524,7 @@ function LocalOrderRow({ view }: { view: LocalView }) {
   const g = localGroups.value;
   const count = view === 'albums' ? plural(g.albums.length, 'album') : view === 'artists' ? plural(g.artists.length, 'artist') : plural(localTracks.value.length, 'track');
   const order = view === 'songs' ? localSongsOrder : view === 'albums' ? localAlbumsOrder : localArtistsOrder;
-  return <OrderRow count={count} prefix="local" first={view === 'songs' ? 'newest' : 'songs'} order={order as Signal<string>} />;
+  return <OrderRow count={count} prefix="local" first={view === 'songs' ? 'newest' : 'songs'} order={order} />;
 }
 
 /** The current view's order is A–Z: its letters and the fast scroller's letter show. */

@@ -42,17 +42,12 @@ function commandFailed(message: string): void {
   toast(block.blocked.peek() ? 'Playback is paused while YouTube is limiting requests' : message);
 }
 
-/** Opens Library (the app sets it: the player can't reach the screens). */
+/** Opens Library (the app sets it: the player can't reach the screens). Screens use ui/nav's openLibrary. */
 let openLibrary: (() => void) | null = null;
 
 /** Where the offline toast's Library button (and the offline line, ui/components/OfflineLine) goes. */
 export function setOpenLibrary(open: () => void): void {
   openLibrary = open;
-}
-
-/** Opens Library's list (closing Now Playing first): for screens that can't import the Library. */
-export function goToLibrary(): void {
-  openLibrary?.();
 }
 
 /**

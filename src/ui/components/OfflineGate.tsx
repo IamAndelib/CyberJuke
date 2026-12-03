@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { online, recheckNetwork } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 import { Icon } from '../icons';
-import { goToLibrary } from '../../player';
+import { openLibrary } from '../nav';
 import { offlinePlays } from '../../stores/local';
 
 /** Redial shows it's dialling at least this long, so a tap that changes nothing still shows. */
@@ -59,7 +59,7 @@ export function OfflineState({
         {busy ? <span class="spinner" aria-hidden="true" /> : <Icon name="refresh" size={18} />} {OFFLINE.redial}
       </button>
       {offlinePlays.value && (
-        <button class="btn primary" onClick={goToLibrary} data-testid={`${testid}-library`}>
+        <button class="btn primary" onClick={openLibrary} data-testid={`${testid}-library`}>
           <Icon name="library" size={18} /> {OFFLINE.libraryAction}
         </button>
       )}

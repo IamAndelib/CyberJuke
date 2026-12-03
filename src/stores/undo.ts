@@ -8,17 +8,11 @@ import { hasAudio } from '../core/guards';
 import {
   type Removed,
   clearRecent,
-  isFavoriteArtist,
-  isFavoriteGenre,
+  favArtists,
+  favGenres,
   isLiked,
-  removeFavoriteArtist,
-  removeFavoriteGenre,
-  restoreFavoriteArtist,
-  restoreFavoriteGenre,
   restoreHistory,
   restoreLike,
-  toggleFavoriteArtist,
-  toggleFavoriteGenre,
   toggleLike,
   unlike,
 } from './library';
@@ -49,10 +43,10 @@ export function toggleLikeWithUndo(track: Track): boolean {
 /** Favourite or unfavourite [name] through [f]; an unfavourite can be undone. Returns the new state. */
 function toggleFavoriteWithUndo(
   name: string,
-  f: { is: (name: string) => boolean; add: (name: string) => unknown; remove: (name: string) => Removed<string> | null; restore: (r: Removed<string>) => void },
+  f: { is: (name: string) => boolean; toggle: (name: string) => unknown; remove: (name: string) => Removed<string> | null; restore: (r: Removed<string>) => void },
 ): boolean {
   if (!f.is(name)) {
-    f.add(name);
+    f.toggle(name);
     toast(`Added ${name} to Favourites`, 'brief');
     return true;
   }
@@ -61,11 +55,8 @@ function toggleFavoriteWithUndo(
   return false;
 }
 
-const GENRE = { is: isFavoriteGenre, add: toggleFavoriteGenre, remove: removeFavoriteGenre, restore: restoreFavoriteGenre };
-const ARTIST = { is: isFavoriteArtist, add: toggleFavoriteArtist, remove: removeFavoriteArtist, restore: restoreFavoriteArtist };
-
-export const toggleFavoriteGenreWithUndo = (name: string): boolean => toggleFavoriteWithUndo(name, GENRE);
-export const toggleFavoriteArtistWithUndo = (name: string): boolean => toggleFavoriteWithUndo(name, ARTIST);
+export const toggleFavoriteGenreWithUndo = (name: string): boolean => toggleFavoriteWithUndo(name, favGenres);
+export const toggleFavoriteArtistWithUndo = (name: string): boolean => toggleFavoriteWithUndo(name, favArtists);
 
 /** Clear Recently played, with Undo. */
 export function clearHistoryWithUndo(): void {
