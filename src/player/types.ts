@@ -313,11 +313,12 @@ export function livePosition(s: PlayerState, now = performance.now()): number {
 }
 
 /**
- * NSFW turned off: the NSFW picks the app lined up go, a list's suggestions or an endless queue's songs (a list
- * you chose stays). The whole queue ahead, not Up next's 50 rows: the player tells a list's suggestions apart (autoOnly).
+ * Take the queue's tracks that match `pred` out (each id once). `ahead`: only the songs after the current one, and
+ * of those only what the app lined up (a list's suggestions), unless the queue is endless: a list you chose stays.
+ * The whole queue, not Up next's 50 rows: the player tells a list's suggestions apart (autoOnly).
  */
-export function dropNsfwAutoplay(p: Player): Promise<void> {
+export function dropFromQueue(p: Player, pred: (t: Track) => boolean, opts?: { ahead?: boolean }): Promise<void> {
   const s = p.state.peek();
-  const ids = [...new Set(s.queue.slice(s.index + 1).filter((t) => t.nsfw).map((t) => t.id))];
-  return ids.length ? p.removeIds(ids, { autoOnly: !endless(s.context) }) : Promise.resolve();
+  const ids = [...new Set((opts?.ahead ? s.queue.slice(s.index + 1) : s.queue).filter(pred).map((t) => t.id))];
+  return ids.length ? p.removeIds(ids, opts?.ahead ? { autoOnly: !endless(s.context) } : undefined) : Promise.resolve();
 }

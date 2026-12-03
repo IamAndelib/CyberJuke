@@ -31,7 +31,7 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { dropNsfwAutoplay, moreCanCome, queueViewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
+import { dropFromQueue, moreCanCome, queueViewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -288,18 +288,6 @@ export function startPlayerPrefs(): void {
   });
 }
 
-/** Signed out: members-only tracks leave the queue (K5, S8). */
-function dropMembersFromQueue(): Promise<void> {
-  const ids = [...new Set(state.peek().queue.filter((t) => t.membersOnly).map((t) => t.id))];
-  return ids.length ? player.removeIds(ids) : Promise.resolve();
-}
-
-/** Local music turned off: its songs leave the queue (they can't play any more). */
-function dropLocalFromQueue(): Promise<void> {
-  const ids = [...new Set(state.peek().queue.filter(isLocal).map((t) => t.id))];
-  return ids.length ? player.removeIds(ids) : Promise.resolve();
-}
-
 let purging = false;
 
 /** The queue holds a members-only track (recomputed only when the list itself changes). */
@@ -312,19 +300,19 @@ const localMusic = computed(() => settings.value.localMusic);
 export function startQueuePurge(): void {
   if (purging) return;
   purging = true;
-  // Signed out with members-only tracks queued: on signing out, and at startup (the app
+  // Signed out: members-only tracks leave the queue (K5, S8). With them queued: on signing out, and at startup (the app
   // reopens on the last session, which may be from before a sign-out).
   effect(() => {
-    if (auth.state.value.status === 'signedOut' && queuedMembersOnly.value) untracked(() => void dropMembersFromQueue());
+    if (auth.state.value.status === 'signedOut' && queuedMembersOnly.value) untracked(() => void dropFromQueue(player, (t) => t.membersOnly === true));
   });
   let nsfwWas = showNsfw.peek();
   effect(() => {
     const nsfw = showNsfw.value;
-    if (nsfwWas && !nsfw) untracked(() => void dropNsfwAutoplay(player));
+    if (nsfwWas && !nsfw) untracked(() => void dropFromQueue(player, (t) => t.nsfw === true, { ahead: true }));
     nsfwWas = nsfw;
   });
-  // Local music off with local songs queued: on turning it off, and at startup.
+  // Local music turned off: its songs leave the queue (they can't play any more). With local songs queued: on turning it off, and at startup.
   effect(() => {
-    if (!localMusic.value && queuedLocal.value) untracked(() => void dropLocalFromQueue());
+    if (!localMusic.value && queuedLocal.value) untracked(() => void dropFromQueue(player, isLocal));
   });
 }
