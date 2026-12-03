@@ -391,9 +391,17 @@ test.describe('a login the server no longer takes', () => {
   /** Signed in, then the first token and its refresh are refused: the login has expired (or was revoked). */
   async function expire(page: Page) {
     await start(page);
-    await page.route(REFRESH, (route: Route) => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'TOKEN_EXPIRED' } }) }));
+    // The refusal waits until the test has seen "signed in": answered at once, the login can expire
+    // before the check looks (the whole file under load), and the card has already gone.
+    let seen = () => {};
+    const signedInSeen = new Promise<void>((r) => (seen = r));
+    await page.route(REFRESH, async (route: Route) => {
+      await signedInSeen;
+      await route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'TOKEN_EXPIRED' } }) });
+    });
     await signIn(page);
     await expect(page.getByTestId('signed-in')).toBeVisible();
+    seen();
     await page.getByTestId('tab-home').click();
     await expect(page.getByTestId('toast')).toContainText('Your Cyberspace login expired');
     await openSettings(page);
