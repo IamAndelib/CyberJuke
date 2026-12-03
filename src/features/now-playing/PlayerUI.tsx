@@ -14,6 +14,7 @@ import {
   isPlaying,
   livePosition,
   nextRepeat,
+  onAir,
   playContext,
   player,
   playWanted,
@@ -34,7 +35,7 @@ import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
-import { dialNeighbour, stationOfTrackId, stationPlaying } from '../../player/radio';
+import { dialNeighbour, stationOfTrackId } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { addToQueue } from '../../ui/addToQueue';
@@ -703,7 +704,7 @@ function NowPlayingContent() {
  * While the station itself plays (paused too), ‹ › either side tune to the one before or after it on the dial, YM and ZM
  * together, wrapping round. Its song played from Liked or a playlist has none, so a stray tap can't replace that list.
  */
-function SignalSource({ track }: { track: Track }) {
+export function SignalSource({ track }: { track: Track }) {
   const s = stationOfTrackId(track.id);
   const text = `On Signal Radio · ${track.genre}`;
   if (!s)
@@ -713,7 +714,7 @@ function SignalSource({ track }: { track: Track }) {
       </p>
     );
   const card = <SourceCard text={text} to="open the station on Radio" icon="radio" onOpen={() => openStation(s.id)} testid="np-signal" />;
-  if (stationPlaying(playContext.value, player.state.value.seed?.id) !== s) return card;
+  if (onAir.value !== s) return card;
   // Offline dimmed, as Scan is: tuning in needs the network (a tap says so).
   const off = !online.value;
   const hop = (step: 1 | -1) => {

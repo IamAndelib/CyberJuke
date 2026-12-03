@@ -25,6 +25,7 @@ import { OFFLINE } from '../core/offlineText';
 import { exposeForTests } from '../core/testHooks';
 import { isLocal, type Track } from '../data/model';
 import { isSaved, savedOffline, savedTracks } from '../stores/savedOffline';
+import { stationPlaying, type Station } from './radio';
 import { createAutoplay, type Autoplay } from './autoplay';
 import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
@@ -139,6 +140,9 @@ export const canSkipNext = computed(() => state.value.upNext.length > 0 || state
 
 /** The context the current list was started with (C2); null before the first. Changes only with the list. */
 export const playContext = computed<PlayContext | null>(() => state.value.context);
+
+/** The station playing now (its list, started on the Radio tab, with its seed one of its tracks), or null. Changes only with the station. */
+export const onAir = computed<Station | null>(() => stationPlaying(state.value.context, state.value.seed?.id));
 
 let lastView: QueueView = { runs: [], loading: false };
 

@@ -1,16 +1,16 @@
 import { useEffect } from 'preact/hooks';
 import { online } from '../../core/network';
-import { canStartPlayback, currentPlaysOffline, isPlaying } from '../../player';
-import { BAND_NAMES, STATIONS, stationById, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTracks, type Band, type Station } from '../../player/radio';
+import { currentPlaysOffline, isPlaying, onAir } from '../../player';
+import { BAND_NAMES, STATIONS, stationById, stationFreq, stationOfTrackId, stationTracks, type Band, type Station } from '../../player/radio';
 import type { Track } from '../../data/model';
 import { radioBand, type RadioBand } from '../../stores/prefs';
 import { Icon } from '../../ui/icons';
 import { Rail, type RailItem } from '../../ui/components/Rail';
 import { Screen } from '../../ui/components/Screen';
 import { askConfirm, stationToShow, useSearchContext } from '../../ui/nav';
-import { playAll, radio, tuneStation } from '../../ui/playAll';
+import { openOrPlay, tuneStation } from '../../ui/playAll';
 import { plural } from '../../core/text';
-import { onAir, tapOnAir } from './onAir';
+import { onAirLabel } from './onAir';
 import { OnAirCard } from './OnAirCard';
 
 const BANDS: readonly Band[] = ['ym', 'zm'];
@@ -31,7 +31,7 @@ const allTracks = () => (allStationTracks ??= STATIONS.flatMap((s) => stationTra
  * so offline a refused play opens nothing). Any other station needs the network.
  */
 function tuneIn(s: Station): void {
-  if (onAir.peek() === s) return tapOnAir();
+  if (onAir.peek() === s) return openOrPlay();
   // Offline it is refused ("No carrier"), as its dimmed row says, even with a song of it saved.
   void tuneStation(s);
 }
@@ -42,8 +42,7 @@ function tuneIn(s: Station): void {
  */
 function playStationTrack(t: Track): void {
   const s = stationOfTrackId(t.id);
-  if (!s || !canStartPlayback()) return;
-  void playAll([t, ...stationQueue(s, t.ytId).filter((x) => x.id !== t.id)], { shuffle: false, ctx: radio(stationLabel(s)) });
+  if (s) void tuneStation(s, t);
 }
 
 function showInfo(s: Station): void {
@@ -70,7 +69,7 @@ function StationRow({ s, on }: { s: Station; on: boolean }) {
         class="row-main"
         aria-disabled={off || undefined}
         onClick={() => tuneIn(s)}
-        aria-label={on ? `${s.callsign}, ${freq}, on air${playing ? ': open Now Playing' : ', paused: tap to play'}` : `Tune in to ${s.callsign}, ${freq}`}
+        aria-label={on ? onAirLabel(s, null, playing) : `Tune in to ${s.callsign}, ${freq}`}
         data-testid="station-tune"
       >
         <span class="station-freq" aria-hidden="true">

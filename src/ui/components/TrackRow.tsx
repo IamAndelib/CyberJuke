@@ -4,13 +4,13 @@ import { useId } from 'preact/hooks';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { plural } from '../../core/text';
-import { currentId, currentPlaysOffline, isPlaying, playContext, player, queuedIds, type UpItem } from '../../player';
-import { listKey } from '../playAll';
+import { currentId, currentPlaysOffline, isPlaying, playContext, queuedIds, type UpItem } from '../../player';
+import { listKey, openOrPlay } from '../playAll';
 import { glow } from '../../stores/glow';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { haptic } from '../haptics';
 import { Icon } from '../icons';
-import { nowPlayingOpen, openMenu } from '../nav';
+import { openMenu } from '../nav';
 import { Art } from './Art';
 
 /** M9: a second tap on the same row this soon is the tail of a double tap. */
@@ -32,8 +32,7 @@ function tapRow(track: Track, list: string | undefined, play: () => void, now = 
   lastRowTap = { id: track.id, at: now };
   // Offline, a new list from it couldn't load (savedQueue, or no re-prepare): the old way, any list.
   if (currentId.peek() === track.id && (list == null || !online.peek() || list === listKey(playContext.peek()))) {
-    if (isPlaying.peek()) nowPlayingOpen.value = true;
-    else void player.play();
+    openOrPlay();
     return;
   }
   play();

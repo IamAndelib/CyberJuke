@@ -13,7 +13,7 @@ vi.mock('../../player', async () => {
   const { signal: s } = await import('@preact/signals');
   const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
   // a playing, b from the list, then c, a suggestion.
-  return { player: { ...fake, state: s({ queue, queueKinds: ['l', 'l', 'a'], index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a') };
+  return { player: { ...fake, state: s({ queue, queueKinds: ['l', 'l', 'a'], index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a'), repeatMode: s('off') };
 });
 
 const { movesOf, removeWithUndo } = await import('./UpNext');
