@@ -27,7 +27,7 @@ import { app, checkFailed, checkForUpdates, checking, installUnknown, lastCheck,
 import { Screen } from '../../ui/components/Screen';
 import { Icon } from '../../ui/icons';
 import { openExternal } from '../../ui/links';
-import { arrowChoice } from '../../ui/arrowChoice';
+import { SegChoice } from '../../ui/components/SegChoice';
 import { askConfirm, closeSettings, usePageActive } from '../../ui/nav';
 import { BackButton } from '../../ui/components/BackButton';
 import { Toggle } from '../../ui/components/Toggle';
@@ -155,7 +155,6 @@ function A({ href, children }: { href: string; children: string }) {
 /** "Check for new tracks": how often Home asks whether anything new was posted. */
 function CheckEverySetting() {
   const cur = settings.value.checkEvery;
-  const onKey = arrowChoice(CHECK_EVERY_OPTIONS, cur, (v) => updateSettings({ checkEvery: v }));
   return (
     <div class="setting stack">
       <div class="setting-text">
@@ -164,22 +163,16 @@ function CheckEverySetting() {
         </div>
         <div class="setting-desc">Shows a button on Home when new tracks are posted.</div>
       </div>
-      <div class="seg-grid" role="radiogroup" aria-labelledby="check-every-label" onKeyDown={onKey} data-testid="check-every">
-        {CHECK_EVERY_OPTIONS.map((v) => (
-          <button
-            key={v}
-            role="radio"
-            aria-checked={cur === v}
-            tabIndex={cur === v ? 0 : -1}
-            class={(cur === v ? 'on' : '') + (v === 0 ? ' wide' : '')}
-            onClick={() => updateSettings({ checkEvery: v })}
-            data-value={v}
-            data-testid={`check-every-${v}`}
-          >
-            {CHECK_EVERY_LABELS[v]}
-          </button>
-        ))}
-      </div>
+      <SegChoice
+        options={CHECK_EVERY_OPTIONS}
+        value={cur}
+        onChange={(v) => updateSettings({ checkEvery: v })}
+        text={(v) => CHECK_EVERY_LABELS[v]}
+        testid="check-every"
+        groupTestid="check-every"
+        wide={(v) => v === 0}
+        labelledBy="check-every-label"
+      />
     </div>
   );
 }
@@ -191,7 +184,6 @@ function CheckEverySetting() {
  */
 function ListeningCacheSetting() {
   const cur = settings.value.cacheMb;
-  const onKey = arrowChoice(CACHE_SIZES, cur, (mb) => updateSettings({ cacheMb: mb }));
   // M3: it asks first.
   const clear = () =>
     askConfirm({
@@ -214,22 +206,16 @@ function ListeningCacheSetting() {
           Keeps music playing when the signal drops.
         </div>
       </div>
-      <div class="seg-grid three" role="radiogroup" aria-labelledby="cache-label" aria-describedby="cache-desc" onKeyDown={onKey}>
-        {CACHE_SIZES.map((mb) => (
-          <button
-            key={mb}
-            role="radio"
-            aria-checked={cur === mb}
-            tabIndex={cur === mb ? 0 : -1}
-            data-value={mb}
-            class={cur === mb ? 'on' : ''}
-            onClick={() => updateSettings({ cacheMb: mb })}
-            data-testid={`cache-${mb}`}
-          >
-            {mb} MB
-          </button>
-        ))}
-      </div>
+      <SegChoice
+        options={CACHE_SIZES}
+        value={cur}
+        onChange={(mb) => updateSettings({ cacheMb: mb })}
+        text={(mb) => `${mb} MB`}
+        testid="cache"
+        three
+        labelledBy="cache-label"
+        describedBy="cache-desc"
+      />
       <button class="btn" onClick={clear} data-testid="cache-clear">
         Clear cache
       </button>
@@ -240,7 +226,6 @@ function ListeningCacheSetting() {
 /** "Crossfade": Off, or how long the end of a track blends into the next (on the phone). */
 function CrossfadeSetting() {
   const cur = settings.value.crossfadeMs;
-  const onKey = arrowChoice(CROSSFADES, cur, (ms) => updateSettings({ crossfadeMs: ms }));
   return (
     <div class="setting stack">
       <div class="setting-text">
@@ -251,22 +236,15 @@ function CrossfadeSetting() {
           Blends the end of a track into the next.
         </div>
       </div>
-      <div class="seg-grid" role="radiogroup" aria-labelledby="crossfade-label" aria-describedby="crossfade-desc" onKeyDown={onKey}>
-        {CROSSFADES.map((ms) => (
-          <button
-            key={ms}
-            role="radio"
-            aria-checked={cur === ms}
-            tabIndex={cur === ms ? 0 : -1}
-            data-value={ms}
-            class={cur === ms ? 'on' : ''}
-            onClick={() => updateSettings({ crossfadeMs: ms })}
-            data-testid={`crossfade-${ms}`}
-          >
-            {CROSSFADE_LABELS[ms]}
-          </button>
-        ))}
-      </div>
+      <SegChoice
+        options={CROSSFADES}
+        value={cur}
+        onChange={(ms) => updateSettings({ crossfadeMs: ms })}
+        text={(ms) => CROSSFADE_LABELS[ms]}
+        testid="crossfade"
+        labelledBy="crossfade-label"
+        describedBy="crossfade-desc"
+      />
     </div>
   );
 }
@@ -650,28 +628,16 @@ export function Settings() {
               {QUALITY_DESCS[s.quality]}
             </div>
           </div>
-          <div
-            class="seg-grid three"
-            role="radiogroup"
-            aria-label="Audio quality"
-            aria-describedby="quality-desc"
-            onKeyDown={arrowChoice(QUALITIES, s.quality, (q) => updateSettings({ quality: q }))}
-          >
-            {QUALITIES.map((q) => (
-              <button
-                key={q}
-                role="radio"
-                aria-checked={s.quality === q}
-                tabIndex={s.quality === q ? 0 : -1}
-                data-value={q}
-                class={s.quality === q ? 'on' : ''}
-                onClick={() => updateSettings({ quality: q })}
-                data-testid={`quality-${q}`}
-              >
-                {QUALITY_LABELS[q]}
-              </button>
-            ))}
-          </div>
+          <SegChoice
+            options={QUALITIES}
+            value={s.quality}
+            onChange={(q) => updateSettings({ quality: q })}
+            text={(q) => QUALITY_LABELS[q]}
+            testid="quality"
+            three
+            label="Audio quality"
+            describedBy="quality-desc"
+          />
         </div>
         <div class="setting">
           <div class="setting-text">
@@ -731,22 +697,15 @@ export function Settings() {
             <div class="setting-name">IPv4</div>
             <div class="setting-desc">If tracks often fail to play, try Always.</div>
           </div>
-          <div class="seg-grid three" role="radiogroup" aria-label="IPv4" onKeyDown={arrowChoice(IPV4_MODES, s.ipv4, (m) => updateSettings({ ipv4: m }))}>
-            {IPV4_MODES.map((m) => (
-              <button
-                key={m}
-                role="radio"
-                aria-checked={s.ipv4 === m}
-                tabIndex={s.ipv4 === m ? 0 : -1}
-                data-value={m}
-                class={s.ipv4 === m ? 'on' : ''}
-                onClick={() => updateSettings({ ipv4: m })}
-                data-testid={`ipv4-${m}`}
-              >
-                {IPV4_LABELS[m]}
-              </button>
-            ))}
-          </div>
+          <SegChoice
+            options={IPV4_MODES}
+            value={s.ipv4}
+            onChange={(m) => updateSettings({ ipv4: m })}
+            text={(m) => IPV4_LABELS[m]}
+            testid="ipv4"
+            three
+            label="IPv4"
+          />
         </div>
         <NetStatusLine />
       </section>
