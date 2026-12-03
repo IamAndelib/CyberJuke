@@ -20,7 +20,7 @@ if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$want" ]; then
 fi
 
 # playwright.config.ts picks up the sandbox Chromium in /opt/pw-browsers by itself.
-if [ ! -x /opt/pw-browsers/chromium-1194/chrome-linux/chrome ] && [ -z "${PW_CHROMIUM_PATH:-}" ]; then
+if ! compgen -G '/opt/pw-browsers/chromium-*/chrome-linux/chrome' > /dev/null && [ -z "${PW_CHROMIUM_PATH:-}" ]; then
   echo "Note: no sandbox Chromium found; npm run e2e may need PW_CHROMIUM_PATH."
 fi
 

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -12,8 +12,16 @@ import { defineConfig, devices } from '@playwright/test';
  * (PW_CHROMIUM_PATH, or /opt/pw-browsers if present), and HTTPS_PROXY is passed to the
  * browser while localhost bypasses it (only @live tests leave the machine).
  */
-const SANDBOX_CHROMIUM = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const executablePath = process.env.PW_CHROMIUM_PATH || (existsSync(SANDBOX_CHROMIUM) ? SANDBOX_CHROMIUM : undefined);
+const SANDBOX_BROWSERS = '/opt/pw-browsers';
+const sandboxChromium = existsSync(SANDBOX_BROWSERS)
+  ? readdirSync(SANDBOX_BROWSERS)
+      .filter((d) => d.startsWith('chromium-'))
+      .sort()
+      .reverse()
+      .map((d) => `${SANDBOX_BROWSERS}/${d}/chrome-linux/chrome`)
+      .find(existsSync)
+  : undefined;
+const executablePath = process.env.PW_CHROMIUM_PATH || sandboxChromium;
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 // Playwright's `proxy` option also proxies loopback, so pass Chromium flags directly.
 const args = proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=localhost;127.0.0.1'] : [];

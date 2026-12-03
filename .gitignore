@@ -25,3 +25,7 @@ CyberJuke-secrets.txt
 cyberjuke-keys/
 # Claude Code agent worktrees
 .claude/worktrees/
+# Local scratch
+.superpowers/
+reports/
+research_notes/
