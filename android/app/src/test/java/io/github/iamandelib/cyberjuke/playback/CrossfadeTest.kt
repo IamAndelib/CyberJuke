@@ -747,6 +747,24 @@ class CrossfadeTest {
     }
 
     @Test
+    fun theHandOverOutOfAPlayingQueuedSongDropsIt() {
+        // A fade from x, queued and playing, into b: x leaves as b begins, as after Next (D31, as in Spotify).
+        val r = QueueRulesTest.Rig(1L)
+        r.setList(listOf("a", "b"), 0)
+        r.queue.addToQueue(listOf("x")) // a x b
+        r.player.next()
+        assertEquals("x", r.player.ids[r.player.current])
+        val (h, c) = fading()
+        val incoming = r.player.incoming()
+        h.onHandOver = { r.handOver(incoming) }
+        c.settle()
+        assertTrue(r.player === incoming)
+        assertEquals(listOf("a", "b"), r.player.ids)
+        assertEquals("b", r.player.ids[r.player.current])
+        r.assertInStep()
+    }
+
+    @Test
     fun offlineTheHandOverAtTheRepeatAllWrapOntoASavedSongPastTheFirstPlaysIt() {
         // Offline, repeat all: a fade from c, the last song, into b, the next saved one past a; x, queued and played, left
         // as b began (QB4).
