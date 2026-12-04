@@ -761,6 +761,9 @@ test('after Next twice, Up next still shows the tracks that played above the one
   expect(rows.slice(0, 3)).toEqual(titles);
   await expect(upNext.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[2]);
   await expect(upNext.locator('[aria-current="true"] .row-title')).toHaveText(titles[2]);
+  // TalkBack hears where playback is, and each heading (WebView TalkBack may not announce aria-current).
+  await expect(upNext.getByTestId('upnext-playing').locator('.row-main')).toHaveAccessibleName(/, playing$/);
+  await expect(upNext.getByRole('listitem').filter({ hasText: /^Next from / })).toHaveCount(1);
   // No heading of its own, and no count.
   await expect(upNext.locator('.section-head')).toHaveCount(0);
   // Previous plays the song before again: the mark moves up to it (a Previous past a song's first seconds restarts it first).

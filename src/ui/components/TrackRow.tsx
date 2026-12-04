@@ -207,7 +207,7 @@ export const TrackRow = memo(function TrackRow({
         aria-disabled={off || undefined}
         {...press}
         onClick={() => tapRow(track, list, () => onPlay(index))}
-        aria-label={`Play ${track.title} by ${track.artist}${queued ? ', queued' : ''}${unsaved ? ', not saved to play offline' : ''}`}
+        aria-label={`Play ${track.title} by ${track.artist}${isCurrent ? ', playing' : queued ? ', queued' : ''}${unsaved ? ', not saved to play offline' : ''}`}
         aria-describedby={hasMeta ? metaId : undefined}
         aria-current={isCurrent || undefined}
         data-testid="track-play"

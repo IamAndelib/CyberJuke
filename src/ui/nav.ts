@@ -310,6 +310,11 @@ function focusPage(t: Tab, el: HTMLElement | null = null, frames = FOCUS_FRAMES)
   });
 }
 
+/** Focus the current tab's page title (once it isn't inert): for an action whose opener is gone, such as Close player. */
+export function focusCurrentPage(): void {
+  focusPage(tab.value);
+}
+
 /** Open a page on top of the current tab (closing Now Playing and menus first); focus goes to its title. */
 function pushPage(page: Page): void {
   const opener = focused();
