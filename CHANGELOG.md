@@ -35,7 +35,7 @@
 - Starting something new starts with Shuffle off, unless you start it with **Shuffle**; the tracks you queued still play next.
 - A track you queue plays once, as in Spotify: it leaves the queue as soon as another track plays (it stays in **Recently played**), so **Previous** while it plays goes to the track before it, and **Repeat all** doesn't bring it back.
 - A suggestion you tap in Up next plays where it is, as any other track does, and the suggestions that follow come from it.
-- The track playing has ✕ and a drag handle in Up next, like every other track: ✕ skips to the next track and takes it out of the list (Undo plays it again), and dragging moves it while it keeps playing. Any track can now be dragged past the one playing.
+- The track playing has ✕ and a drag handle in Up next, like every other track: ✕ skips to the next track and takes it out of the list (on the last track it stops on the first, or plays the first with **Repeat all**; Undo plays it again), and dragging moves it while it keeps playing. Any track can now be dragged past the one playing.
 - Turning on **Repeat all** while a suggestion plays keeps it until another track plays: then it goes, like the other suggestions did.
 - With **Repeat all**, Up next ends with the track it goes round to ("↻ Then from the top: …"), so the last track no longer shows an empty Up next.
 - **Previous** goes back a track only in a track's first 5 seconds (before, 3); after that it restarts the track.

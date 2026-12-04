@@ -624,7 +624,7 @@ test.describe('adding songs', () => {
   });
 
   for (const theme of ['dark', 'c64']) {
-    test(`at 320 px [Save as playlist] sits at the right above Up next's first heading, which shows whole (${theme})`, async ({ page }) => {
+    test(`at 320 px [Save as playlist] sits at the left above Up next's first heading, which shows whole (${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 760 });
       await seedStorage(page, { [SETTINGS_KEY]: { theme } });
       await start(page);

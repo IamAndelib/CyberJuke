@@ -149,10 +149,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 "move" -> q.move(s.getInt("from"), s.getInt("to"))
                 "setShuffle" -> p.setShuffleMode(s.getBoolean("on"))
                 "setRepeat" -> p.setRepeatMode(repeatMode(s.getString("mode")))
-                "expect" -> expect(
-                    p.ids, p.current, p.kinds,
-                    q.originalIndices()?.map { p.ids[it] } ?: p.ids, s, where,
-                )
+                "expect" -> {
+                    expect(p.ids, p.current, p.kinds, q.originalIndices()?.map { p.ids[it] } ?: p.ids, s, where)
+                    if (s.has("stopped")) assertEquals("stopped in $where", s.getBoolean("stopped"), p.paused)
+                }
                 else -> throw IllegalArgumentException("unknown op in $where")
             }
             r.assertInStep(where)

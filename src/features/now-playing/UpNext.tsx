@@ -34,6 +34,8 @@ interface Refocus {
   id: string | null;
   kind?: Kind;
   index: number | null;
+  /** With no index: of the copies, the one nearest this place (a moved row, where the queue put it: QB5 may shift it). */
+  near?: number;
   /** Its button: this one, else Remove; or the row itself. */
   button: RowButton | 'main';
   /** Not before this row (the one removed: id and index) has gone. */
@@ -55,7 +57,9 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
   if (root.closest('[inert]') || (r.gone && root.querySelector(rowAt(...r.gone)))) return false;
   if (r.id == null) return focusTitle();
   const index = r.index == null ? '' : `[data-index="${r.index}"]`;
-  const row = root.querySelector(`li[data-section="${r.kind}"][data-track-id="${CSS.escape(r.id)}"]${index}`);
+  const rows = [...root.querySelectorAll<HTMLElement>(`li[data-section="${r.kind}"][data-track-id="${CSS.escape(r.id)}"]${index}`)];
+  const far = (el: HTMLElement) => (r.near == null ? 0 : Math.abs(Number(el.dataset.index) - r.near));
+  const row = rows.reduce<HTMLElement | undefined>((best, el) => (!best || far(el) < far(best) ? el : best), undefined);
   if (!row) return false;
   const pick = r.button === 'main' ? ['main'] : [r.button, 'remove'];
   for (const b of pick) {
@@ -73,7 +77,7 @@ function focusRow(root: HTMLElement, r: Refocus): boolean {
 
 /**
  * The row focus goes to once `li`'s has gone: the next under its heading, else the one before, else the next row
- * further down; none: the title. Never onto the playing row (its ✕ would stop the song), so never back up across it.
+ * further down; none: the title. Never onto the playing row (its ✕ would skip the song), so never back up across it.
  */
 function neighbour(li: Element): { id: string | null; kind?: Kind } {
   const kind = (li as HTMLElement).dataset.section;
@@ -116,7 +120,8 @@ export function movesOf(view: QueueView, shuffled: boolean, it: UpItem): { kind:
  * screen reader hears where. Focus goes to its `button` at its new place, if that row's button had it.
  */
 export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | null): void {
-  if (button) refocus = { id: it.track.id, kind, index: to.index, button, until: performance.now() + REFOCUS_MS };
+  // Near `to`, not at it: the queued songs stay right after the playing one (QB3), so a move past it may land a place off.
+  if (button) refocus = { id: it.track.id, kind, index: null, near: to.index, button, gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
   glowRow('queue', it.track.id, to.index);
   void player.move(it.index, to.index, it.track.id);
 }
@@ -160,6 +165,9 @@ function saveQueue(): void {
   });
 }
 
+/** The player's state when ✕ removed the playing row, until a new one comes. */
+let removingFrom: unknown = null;
+
 /**
  * Removes an Up next row with Undo: back at its places by the token the remove gave (J2). Its
  * message says what it left: "queue" is only ever the songs you queued (Queued by you), anything else is Up next. The
@@ -173,6 +181,9 @@ export function removeWithUndo(it: UpItem): void {
   // The song playing: the next one plays, and the Undo goes once another starts after that one.
   let playing = s.current?.id ?? null;
   const stops = it.index === s.index;
+  // Its row stays until the player answers (native: showRemoved leaves the playing row): a second ✕ before then is the same one.
+  if (stops && removingFrom === s) return;
+  if (stops) removingFrom = s;
   const kind = s.queueKinds[it.index];
   // A suggestion, or a song's radio's similar song (D28), comes back only while Autoplay is on (and for a
   // suggestion, repeat all off: MusicQueue.restore): else the Undo goes.
@@ -210,9 +221,12 @@ let guardUntil = 0;
 /** A drag under way: it ends where it started once Up next changes under it (a song started, rows came or went). */
 let cancelDrag: () => void = () => {};
 
-/** ✕ on row `it`: removed with Undo, focus staying in the list (on the row next to it) if the button had it. */
+/**
+ * ✕ on row `it`: removed with Undo, focus staying in the list (on the row next to it) if the button had it; on the
+ * playing row, the song's title, which names the song now playing.
+ */
 function onRemove(b: HTMLButtonElement, it: QueueRow): void {
-  const to = neighbour(b.closest('li')!);
+  const to = it.playing ? { id: null } : neighbour(b.closest('li')!);
   afterPress(b, () => {
     if (performance.now() < guardUntil) return;
     guardUntil = performance.now() + REMOVE_GUARD_MS;
@@ -276,7 +290,7 @@ export const UpRow = memo(function UpRow({ row, kind, handle, lit }: { row: Queu
       <div class="upnext-actions">
         <button
           class="icon-btn"
-          aria-label={`Remove ${track.title} from ${kind === 'queued' ? 'queue' : 'Up next'}`}
+          aria-label={playing ? `Skip and remove ${track.title}` : `Remove ${track.title} from ${kind === 'queued' ? 'queue' : 'Up next'}`}
           onClick={(e) => onRemove(e.currentTarget, row)}
           data-role="remove"
           data-testid="upnext-remove"
@@ -465,15 +479,15 @@ export function ToPlaying() {
   );
 }
 
-/** The row the glow is on: the moved song where it is now (the copy nearest its target), with its place in its part. */
-function movedRow(g: Glow | null, parts: QueueRow[][]): { item: QueueRow; place: number; of: number } | null {
+/** The row the glow is on: the moved song where it is now (the copy nearest its target), with its place under its heading. */
+function movedRow(g: Glow | null, runs: QueueRow[][]): { item: QueueRow; place: number; of: number } | null {
   if (!g) return null;
   let best: { item: QueueRow; place: number; of: number } | null = null;
-  for (const part of parts)
-    part.forEach((item, k) => {
+  for (const run of runs)
+    run.forEach((item, k) => {
       // Without a place (an Undo), the first copy.
       const far = (u: QueueRow) => (g.to == null ? 0 : Math.abs(u.index - g.to));
-      if (item.track.id === g.id && (!best || far(item) < far(best.item))) best = { item, place: k + 1, of: part.length };
+      if (item.track.id === g.id && (!best || far(item) < far(best.item))) best = { item, place: k + 1, of: run.length };
     });
   return best;
 }

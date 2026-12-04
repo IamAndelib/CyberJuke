@@ -1962,6 +1962,51 @@ test('a tapped Autoplay row plays where it is', async ({ page }) => {
   expect((await idsOf(rows)).slice(0, 11)).toEqual(before.slice(0, 11));
 });
 
+test('✕ on the playing last song stops on the first, as a list that played out; Undo puts it back', async ({ page }) => {
+  const titles = await playLiked(page, 4, 3, { autoplay: false });
+  const toggle = page.getByTestId('np-toggle');
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
+  const x = page.getByTestId('upnext-playing').getByTestId('upnext-remove');
+  await expect(x).toHaveAccessibleName(`Skip and remove ${titles[3]}`);
+  await x.click();
+  await expect(page.getByTestId('np-title')).toHaveText(titles[0]);
+  await expect(toggle).toHaveAttribute('aria-label', 'Play');
+  await expect(allRows(page)).toHaveCount(3);
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
+  await expect(page.getByTestId('np-title')).toHaveText(titles[3]);
+  await expect(allRows(page)).toHaveCount(4);
+});
+
+test('✕ on the playing last song under Repeat all plays the first, as the wrap does', async ({ page }) => {
+  const titles = await playLiked(page, 4, 3, { autoplay: false });
+  await page.getByTestId('np-repeat').click();
+  await expect(page.getByTestId('upnext-wrap')).toContainText(titles[0]);
+  await page.getByTestId('upnext-playing').getByTestId('upnext-remove').click();
+  await expect(page.getByTestId('np-title')).toHaveText(titles[0]);
+  await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Pause');
+});
+
+test('↓ on the playing row\'s handle past a queued song: it plays on, the queued song stays next, and its handle keeps focus', async ({ page }) => {
+  const songs = Array.from({ length: 6 }, (_, i) => ({ id: `un${i}`, ytId: `upnext${String(i).padStart(5, '0')}`, title: `Up Next Song ${i + 1}`, artist: 'Artist', genre: 'test', by: 'someone' }));
+  await seedStorage(page, { 'CapacitorStorage.liked': songs, [SETTINGS_KEY]: { autoplay: false } });
+  await start(page);
+  await openLibrary(page, 'liked');
+  const list = page.getByTestId('liked-list');
+  await list.getByTestId('track-play').nth(1).click();
+  await expect(page.getByTestId('mini-title')).toHaveText(songs[1].title);
+  await queueRow(page, 4);
+  await openNowPlaying(page);
+  await expect(page.locator('[data-testid="upnext-row"][data-section="queued"]')).toHaveCount(1);
+  const playing = page.getByTestId('upnext-playing');
+  await nudge(playing, 'ArrowDown');
+  await expect.poll(async () => (await queueState(page)).current?.id).toBe('un1');
+  await expect(playing).toHaveAttribute('data-index', '2');
+  await expect(playing.getByTestId('upnext-drag')).toBeFocused();
+  // The queued song plays next, right after it.
+  expect((await queueState(page)).queue[3]).toBe('un4');
+  await expect(page.getByTestId('np-title')).toHaveText(songs[1].title);
+});
+
 test('R2: a suggestion playing as Repeat all goes on stays while it plays, and goes once an album track plays', async ({ page }) => {
   await playAlbum(page);
   const q = await withAutoplay(page, 5);

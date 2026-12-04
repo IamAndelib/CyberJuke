@@ -685,7 +685,7 @@ button.lyr-line {
   content: '~ ';
 }
 
-/* [Save as playlist]: on a row of its own at the right, above the first block's heading (Up next has no heading
+/* [Save as playlist]: on a row of its own at the left, above the first block's heading (Up next has no heading
    of its own), so every heading has the whole width to wrap in. */
 .upnext-save {
   display: block;

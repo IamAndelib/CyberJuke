@@ -303,14 +303,25 @@ export class MusicQueue<T extends { id: string }> {
     this.i = moved.indexOf(current);
   }
 
-  /** J2. MusicQueue.removeAt for one entry: the next one slides into its place. Returns an Undo token, or 0. */
+  /** Whether removing `index` stops the player: the playing last entry, unless repeat all wraps (J2). */
+  stopsAt(index: number): boolean {
+    return index === this.i && index === this.entries.length - 1 && this.rep !== 'all';
+  }
+
+  /**
+   * J2. MusicQueue.removeAt for one entry: the next one slides into its place. The playing last one goes to the first, as
+   * Media3 does (removeMediaItemsInternal): under repeat all the wrap plays it, else the player stops there
+   * (stopsAt). Returns an Undo token, or 0.
+   */
   remove(index: number): number {
     const e = this.entries[index];
     if (!e) return 0;
     const next = index === this.i ? this.entries[index + 1] : undefined;
     const requeue = next?.kind === 'queued' ? next : undefined;
     const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue };
+    const last = index === this.i && index === this.entries.length - 1;
     this.drop([e]);
+    if (last && this.entries.length) this.i = 0;
     const token = this.nextToken++;
     this.removals.set(token, { ...r, currentIndexAfterRemoval: this.i });
     for (const old of this.removals.keys()) if (this.removals.size > UNDO_MAX) this.removals.delete(old);

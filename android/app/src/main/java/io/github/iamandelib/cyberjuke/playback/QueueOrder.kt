@@ -258,7 +258,11 @@ internal class NativeQueue<T>(
      * J2: ✕. Returns the Undo token, 0 for none. Of the playing song mid-fade, the one fading in
      * takes over first and plays on where it is (D15): the song removed is then a played one.
      */
-    fun remove(index: Int): Long = edit(0L, settles = index == model.currentIndex) { model.removeAt(index) }
+    fun remove(index: Int): Long = edit(0L, settles = index == model.currentIndex) {
+        // The playing last song: paused on the list's first, as a list that played out (J2).
+        if (model.stopsAt(index)) host.pause()
+        model.removeAt(index)
+    }
 
     /**
      * J2: Undo by [remove]'s token; false when it is unknown (a new list started since) or an

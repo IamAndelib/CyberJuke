@@ -485,15 +485,17 @@ export class WebPlayer implements Player {
       this.publish();
       return 0;
     }
-    return this.edit(() => this.q.remove(index));
+    // The playing last track removed: the list's first is current, paused there, as a list that played out (J2).
+    const stops = this.q.stopsAt(index);
+    return this.edit(() => this.q.remove(index), stops);
   }
 
-  /** Runs a queue edit; when it changed the playing track (J2), that one loads, playing if it was. */
-  private async edit<R>(run: () => R): Promise<R> {
+  /** Runs a queue edit; when it changed the playing track (J2), that one loads, playing if it was, unless it `stops`. */
+  private async edit<R>(run: () => R, stops = false): Promise<R> {
     const before = this.q.current;
     const r = run();
     this.publish();
-    if (this.q.current !== before) await this.loadCurrent(this.s.value.isPlaying, true);
+    if (this.q.current !== before) await this.loadCurrent(this.s.value.isPlaying && !stops, true);
     return r;
   }
 
