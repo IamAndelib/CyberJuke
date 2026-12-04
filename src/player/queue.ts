@@ -173,13 +173,13 @@ export class MusicQueue<T extends { id: string }> {
   /**
    * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
    * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
-   * one, in their order, in both lists.
+   * one, in their order, in both lists. R2: under repeat all, so does a suggestion that was playing as it went on.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
-    if (this.drop(this.entries.filter((e) => e.kind === 'once' && e !== current))) return;
+    if (this.drop(this.entries.filter((e) => (e.kind === 'once' || (this.rep === 'all' && e.kind === 'auto')) && e !== current))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;
@@ -303,14 +303,25 @@ export class MusicQueue<T extends { id: string }> {
     this.i = moved.indexOf(current);
   }
 
-  /** J2. MusicQueue.removeAt for one entry: the next one slides into its place. Returns an Undo token, or 0. */
+  /** Whether removing `index` stops the player: the playing last entry, unless repeat all wraps (J2). */
+  stopsAt(index: number): boolean {
+    return index === this.i && index === this.entries.length - 1 && this.rep !== 'all';
+  }
+
+  /**
+   * J2. MusicQueue.removeAt for one entry: the next one slides into its place. The playing last one goes to the first, as
+   * Media3 does (removeMediaItemsInternal): under repeat all the wrap plays it, else the player stops there
+   * (stopsAt). Returns an Undo token, or 0.
+   */
   remove(index: number): number {
     const e = this.entries[index];
     if (!e) return 0;
     const next = index === this.i ? this.entries[index + 1] : undefined;
     const requeue = next?.kind === 'queued' ? next : undefined;
     const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue };
+    const last = index === this.i && index === this.entries.length - 1;
     this.drop([e]);
+    if (last && this.entries.length) this.i = 0;
     const token = this.nextToken++;
     this.removals.set(token, { ...r, currentIndexAfterRemoval: this.i });
     for (const old of this.removals.keys()) if (this.removals.size > UNDO_MAX) this.removals.delete(old);

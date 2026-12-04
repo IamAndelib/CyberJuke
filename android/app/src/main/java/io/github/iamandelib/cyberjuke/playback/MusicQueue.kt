@@ -125,7 +125,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /**
      * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
      * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
-     * one, in their order, in both lists.
+     * one, in their order, in both lists. R2: under repeat all, so does a suggestion that was playing as it went on.
      * The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext() {
@@ -134,7 +134,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
-        if (dropEntries(entries.filter { it.kind == Kind.ONCE && it.key != cur.key }) > 0) return
+        if (dropEntries(entries.filter { (it.kind == Kind.ONCE || (repeatAll && it.auto)) && it.key != cur.key }) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries
@@ -244,12 +244,21 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         currentIndex = moved.at(cur)
     }
 
-    /** J2. MusicQueue.removeAt for one entry: the next one slides into its place. Returns an Undo token, or 0. */
+    /** Whether removing [index] stops the player: the playing last entry, unless repeat all wraps (J2). */
+    fun stopsAt(index: Int): Boolean = index == currentIndex && index == entries.lastIndex && !repeatAll
+
+    /**
+     * J2. MusicQueue.removeAt for one entry: the next one slides into its place. The playing last one goes to the first, as
+     * Media3 does (removeMediaItemsInternal): under repeat all the wrap plays it, else the player stops there
+     * ([stopsAt]). Returns an Undo token, or 0.
+     */
     fun removeAt(index: Int): Long {
         val e = entries.getOrNull(index) ?: return 0L
         val requeue = if (index == currentIndex) entries.getOrNull(index + 1)?.takeIf { it.queued }?.key else null
         val r = Removal(e.item, e.kind, index, original.at(e), currentIndex, -1, isShuffled, requeue)
+        val last = index == currentIndex && index == entries.lastIndex
         dropEntries(listOf(e))
+        if (last && entries.isNotEmpty()) currentIndex = 0
         r.currentIndexAfterRemoval = currentIndex
         val token = nextToken++
         removals[token] = r

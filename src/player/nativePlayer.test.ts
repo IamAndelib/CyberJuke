@@ -411,6 +411,20 @@ describe('NativePlayer: edits (K2)', () => {
     ]);
   });
 
+  it('a move past the playing song shows the queued songs right after it, where native puts them (QB3)', async () => {
+    const p = new NativePlayer();
+    emit('state', state({ queueIds: ['A', 'B', 'Q', 'C', 'D'], queueKinds: 'llqll', index: 1, trackId: 'B', upNextIds: ['Q', 'C', 'D'], upNextKinds: 'qll', upNextIndex: [2, 3, 4] }));
+    let answer: () => void = () => {};
+    fake.plugin.moveItem.mockImplementationOnce(() => new Promise<void>((r) => (answer = r)));
+    const done = p.move(1, 3, 'B');
+    expect(p.state.value.queue.map((t) => t.id)).toEqual(['A', 'C', 'B', 'Q', 'D']);
+    expect(p.state.value.queueKinds).toEqual(['l', 'l', 'l', 'q', 'l']);
+    expect(p.state.value.index).toBe(2);
+    fake.plugin.getState.mockResolvedValueOnce(state({ queueIds: ['A', 'C', 'B', 'Q', 'D'], queueKinds: 'lllql', index: 2, trackId: 'B', upNextIds: ['Q', 'D'], upNextKinds: 'ql', upNextIndex: [3, 4] }));
+    answer();
+    await done;
+  });
+
   it('state events from before an edit is answered are held back, then the state is fetched', async () => {
     const p = new NativePlayer();
     list(p);
