@@ -216,7 +216,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
     return (
       <>
         {loading && <HereLoading />}
-        <ChunkedTracks tracks={tracks} ctx={list(ctx.label)} chunkKey={`search:here:${ctx.label}:`} testid="here-list" />
+        <ChunkedTracks tracks={tracks} ctx={list(ctx.label, ctx.key)} play={ctx.play} chunkKey={`search:here:${ctx.label}:`} testid="here-list" />
       </>
     );
   }

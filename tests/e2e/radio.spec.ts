@@ -385,6 +385,18 @@ test('Here on the Radio tab searches every station track, and plays the one foun
   await expect(page.locator(`[data-testid="station"][data-station="${s.id}"]`)).toHaveAttribute('aria-current', 'true');
 });
 
+test('Here on the Radio tab with nothing typed: a tapped track plays its station too', async ({ page }) => {
+  await start(page);
+  await openRadio(page);
+  await openSearch(page);
+  const row = page.getByTestId('here-list').getByTestId('track-title').nth(5);
+  const title = (await row.textContent())!.trim();
+  await row.click();
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  const s = STATIONS.find((x) => x.tracks.some((t) => t.title === title))!;
+  expect((await queueState(page)).context).toEqual({ label: `Signal Radio · ${s.callsign}`, mode: 'radio' });
+});
+
 test('with nothing on air the card says "Feeling lucky? / Scan the dial / Tunes to a random station", and Scan plays a random station', async ({ page }) => {
   await start(page);
   await openRadio(page);
