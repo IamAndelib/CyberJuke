@@ -482,6 +482,17 @@ test.describe('a song found with Search in Library', () => {
     await expect(page.getByTestId('np-title')).toHaveText('Song 3');
     await expect(page.getByTestId('np-from')).toHaveText('Playing from Night drive');
   });
+
+  test('with nothing typed too: a tapped song plays the list it comes from', async ({ page }) => {
+    await seedStorage(page, { ...seeded([NIGHT, EMPTY]), 'CapacitorStorage.liked': [tr(2), tr(1)] });
+    await page.goto('/');
+    await page.getByTestId('tab-library').click();
+    await page.getByTestId('search-fab').click();
+    await page.getByTestId('here-list').getByTestId('track-title').getByText('Song 3', { exact: true }).click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-title')).toHaveText('Song 3');
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Night drive');
+  });
 });
 
 test.describe('adding songs', () => {
