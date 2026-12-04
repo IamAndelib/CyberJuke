@@ -105,6 +105,7 @@
 - When Global can't be reached, album, playlist and artist pages say "Couldn't reach Global" instead of naming Global search.
 
 ### Fixed
+- A Global track paused for hours goes on from where it was when it plays again, instead of sometimes starting over.
 - Offline, the dimmed rows are easier to read in every theme. On a small phone (320 px wide) the five tab labels no longer run together.
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).

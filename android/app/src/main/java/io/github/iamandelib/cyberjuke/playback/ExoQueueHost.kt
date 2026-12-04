@@ -46,7 +46,9 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
     override fun adopt(index: Int, item: MediaItem, kind: MusicQueue.Kind) =
         p.replaceMediaItem(index, tagged(p.getMediaItemAt(index).buildUpon().setMediaMetadata(item.mediaMetadata).build(), kind))
 
-    override fun seekTo(index: Int) = p.seekTo(index, 0L)
+    override val positionMs: Long get() = p.currentPosition
+
+    override fun seekTo(index: Int, positionMs: Long) = p.seekTo(index, positionMs)
 
     override val ended: Boolean get() = p.playbackState == Player.STATE_ENDED
 
