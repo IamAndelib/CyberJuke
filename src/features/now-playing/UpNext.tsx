@@ -1,7 +1,7 @@
 import { Fragment } from 'preact';
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currentId, currentIndex, currentPlaysOffline, isPlaying, player, playContext, queueView, repeatMode, shuffleOn, wrapsTo, type QueueRow, type QueueRun, type QueueView, type UpItem } from '../../player';
+import { autoplayWouldHelp, currentId, currentIndex, currentPlaysOffline, isPlaying, player, playContext, queueView, repeatMode, shuffleOn, wrapsTo, type QueueRow, type QueueRun, type QueueView, type UpItem } from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings, updateSettings } from '../../stores/library';
@@ -421,7 +421,7 @@ export function UpNext() {
           </span>
         </div>
       )}
-      {atEnd && repeat !== 'all' && !settings.value.autoplay && !view.loading && (
+      {atEnd && !settings.value.autoplay && autoplayWouldHelp.value && !view.loading && (
         <div class="dim small upnext-empty">
           Autoplay is off.{' '}
           {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}

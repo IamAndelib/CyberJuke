@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, dragHandle, expectStable, fakeYt, HELD_MS, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, queueState, type QueueState, type QueueTrack, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, touchDrag, isCatalogQuery, pastOpenGuard } from '../helpers';
+import { box, dragHandle, expectStable, fakeYt, HELD_MS, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, playAndOpen, queueState, type QueueState, type QueueTrack, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, touchDrag, isCatalogQuery, pastOpenGuard } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -567,6 +567,21 @@ test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) 
   await expect(page.getByTestId('up-next').locator('.upnext-empty')).toHaveText('Autoplay is off. [Turn on]');
   expect(await musicCalls(page, 'radio')).toHaveLength(0);
   await expect(page.getByTestId('np-next')).toBeDisabled();
+});
+
+test('"Autoplay is off. [Turn on]" shows only where Autoplay would bring more: not offline, not under Repeat one', async ({ page, backend }) => {
+  await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
+  await start(page);
+  await playAndOpen(page, 0);
+  const turnOn = page.getByTestId('upnext-autoplay-on');
+  await expect(turnOn).toBeVisible();
+  await setOffline(page, backend, true);
+  await expect(turnOn).toHaveCount(0);
+  await setOffline(page, backend, false);
+  await expect(turnOn).toBeVisible();
+  await page.getByTestId('np-repeat').click();
+  await expect(page.getByTestId('np-repeat')).toHaveAttribute('aria-label', /Repeat one/);
+  await expect(turnOn).toHaveCount(0);
 });
 
 test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autoplay on, and similar tracks follow (H)", async ({ page }) => {
