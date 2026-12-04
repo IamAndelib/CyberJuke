@@ -419,16 +419,18 @@ export class NativePlayer implements Player {
     const n = s.queue.length;
     if (from === to || from < 0 || to < 0 || from >= n || to >= n) return;
     if (expectId != null && s.queue[from].id !== expectId) return;
-    const queue = s.queue.slice();
-    queue.splice(to, 0, ...queue.splice(from, 1));
-    const kinds = s.queueKinds.slice();
-    kinds.splice(to, 0, ...kinds.splice(from, 1));
-    const map = (j: number) => (j === from ? to : from < to ? (j > from && j <= to ? j - 1 : j) : j >= to && j < from ? j + 1 : j);
-    const upNext = s.upNext.slice();
-    const kf = upNext.findIndex((u) => u.index === from);
-    const kt = upNext.findIndex((u) => u.index === to);
-    if (kf >= 0 && kt >= 0) upNext.splice(kt, 0, ...upNext.splice(kf, 1));
-    this.show(queue, kinds, map(s.index), upNext.map((u) => ({ ...u, index: map(u.index) })));
+    // The old places in their new order; then the queued songs right after the playing one, as native puts them (QB3, QB5).
+    let order = [...s.queue.keys()];
+    order.splice(to, 0, ...order.splice(from, 1));
+    const queued = order.filter((j) => s.queueKinds[j] === 'q');
+    if (queued.length && s.index >= 0) {
+      order = order.filter((j) => s.queueKinds[j] !== 'q');
+      order.splice(order.indexOf(s.index) + 1, 0, ...queued);
+    }
+    const at = (j: number) => order.indexOf(j);
+    const index = at(s.index);
+    const upNext = s.upNext.map((u) => ({ ...u, index: at(u.index) })).filter((u) => u.index > index);
+    this.show(order.map((j) => s.queue[j]), order.map((j) => s.queueKinds[j]), index, upNext.sort((a, b) => a.index - b.index));
   }
 
   /** A remove of an Up next row, shown now. */

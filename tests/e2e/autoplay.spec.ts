@@ -1975,6 +1975,8 @@ test('✕ on the playing last song stops on the first, as a list that played out
   await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
   await expect(page.getByTestId('np-title')).toHaveText(titles[3]);
   await expect(allRows(page)).toHaveCount(4);
+  // It plays again, as it did.
+  await expect(toggle).toHaveAttribute('aria-label', 'Pause');
 });
 
 test('✕ on the playing last song under Repeat all plays the first, as the wrap does', async ({ page }) => {

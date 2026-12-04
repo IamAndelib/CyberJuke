@@ -190,6 +190,8 @@ export function removeWithUndo(it: UpItem): void {
   const auto = kind === 'a';
   const queued = kind === 'q';
   const similar = !queued && !auto && playContext.peek()?.mode === 'song';
+  // The playing last song: the player stopped on the first (J2), so Undo plays it again.
+  const resume = stops && it.index === s.queue.length - 1 && s.repeat !== 'all' && s.isPlaying;
   const removal = player.remove(it.index, it.track.id);
   const ctx0 = playContext.peek();
   toast(queued ? 'Removed from queue' : 'Removed from Up next', undefined, {
@@ -200,6 +202,7 @@ export function removeWithUndo(it: UpItem): void {
       void removal.then(async (r) => {
         if (!r) return;
         await player.restore(r);
+        if (resume) void player.play();
         glowRow('queue', it.track.id);
       }),
     stale: () => {
