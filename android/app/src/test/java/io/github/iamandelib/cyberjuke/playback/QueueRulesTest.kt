@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 12) { "queue-rules.json is version ${spec.getInt("version")}, not 12" }
+            check(spec.getInt("version") == 13) { "queue-rules.json is version ${spec.getInt("version")}, not 13" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }

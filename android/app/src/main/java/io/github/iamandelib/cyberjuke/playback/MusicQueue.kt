@@ -125,7 +125,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     /**
      * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
      * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
-     * one, in their order, in both lists.
+     * one, in their order, in both lists. R2: under repeat all, so does a suggestion that was playing as it went on.
      * The adapter calls it when the player moved on by itself.
      */
     fun keepQueuedNext() {
@@ -134,7 +134,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             cur = cur.copy(kind = Kind.ONCE)
             retag(cur)
         }
-        if (dropEntries(entries.filter { it.kind == Kind.ONCE && it.key != cur.key }) > 0) return
+        if (dropEntries(entries.filter { (it.kind == Kind.ONCE || (repeatAll && it.auto)) && it.key != cur.key }) > 0) return
         val queued = entries.filter { it.queued }
         entries = entries.queuedAfter(cur, queued)
         original = if (isShuffled) original.queuedAfter(cur, queued) else entries

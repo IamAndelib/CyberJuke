@@ -173,13 +173,13 @@ export class MusicQueue<T extends { id: string }> {
   /**
    * QB3, QB4 (CyberJuke 1.4.0's keepQueuedNext): the current entry is no longer queued, a queued song that played leaves
    * the queue as soon as another entry is current, as in Spotify (D31), and the queued ones are right after the current
-   * one, in their order, in both lists.
+   * one, in their order, in both lists. R2: under repeat all, so does a suggestion that was playing as it went on.
    */
   private keepQueuedNext(): void {
     const current = this.entries[this.i];
     if (!current) return;
     if (current.kind === 'queued') current.kind = 'once';
-    if (this.drop(this.entries.filter((e) => e.kind === 'once' && e !== current))) return;
+    if (this.drop(this.entries.filter((e) => (e.kind === 'once' || (this.rep === 'all' && e.kind === 'auto')) && e !== current))) return;
     const queued = this.entries.filter((e) => e.kind === 'queued');
     this.entries = queuedAfter(this.entries, current, queued);
     this.original = this.shuf ? queuedAfter(this.original, current, queued) : this.entries;

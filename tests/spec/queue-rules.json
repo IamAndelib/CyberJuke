@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "about": "The queue rules, shared by the web MusicQueue (src/player/queue.ts, run by src/player/queueRules.test.ts) and the native queue (run by QueueRulesTest). Both are Metrolist's MusicQueue with its default settings (legacy shuffle), with a Queued by you run as CyberJuke 1.4.0 had it in place of Metrolist's playNext and addToQueue (QB1–QB5). Each entry is a list, queued or autoplay song, or a queued song that played (QB4). A case is {name, list, start, shuffled?, repeat?, steps}: repeat is set first, then `list` starts at `start` (an entries index) through setList, shuffled when `shuffled` is true, then `steps` run in order. Ids are track ids and may repeat: each copy is its own entry. Ops: setList {ids, start, shuffled?} (a new queue); addBatch {ids, auto} (appended at the end of both lists, autoplay songs when auto is true); addToQueue {ids}; skipTo {id} and remove {id} (both act on the first entry with that id after the current one, else the first entry); next (a user skip); nextAuto (the song ended by itself); prev {positionMs}; removeRow {id} (as remove, keeping the Undo token it returns); undo (restores that token); removeIds {ids, autoOnly?} (every entry with one of these ids goes; with autoOnly, only the autoplay ones); dropAuto (the Autoplay setting turned off: the upcoming autoplay songs go); dropList (the Autoplay setting turned off on a song's radio: its upcoming list songs go, D28; shuffled, the ones before the top of the shuffled order in list order, played before Shuffle went on, stay, moved to the front as history); trimHistory {all} (keeps the last 50 played autoplay songs, or played songs of any kind when all); move {from, to} (entries indices); setShuffle {on}; setRepeat {mode}. An expect step checks: current (id, or null); index; entries (every id in play order); history (the ids before the current one); upNext (the ids after it); upNextStartsWith and upNextEndsWith (its first or last ids); upNextSet (the ids after it in any order); autoIds and queuedIds (the autoplay or queued entries' ids, in play order); original (the list order kept for shuffle off; skipped by a runner that can't see it). Shuffled cases assert with sets and fixed positions only, and both runners run them with 25 seeds.",
   "rule": {
     "S1": "A list starts as entries = original = the list with the tapped song current, replacing the whole queue but the queued songs, which stay right after it (D20), less the start song's own queued copies, so it plays once (D22); unshuffled unless started with a Shuffle button, which puts the start song first with shuffle on.",
@@ -15,7 +15,7 @@
     "J1": "A tap on a row plays it where it is, an autoplay song too (D31), and every row stays where it is but the queued songs, which stay right after the new current one (QB3).",
     "J2": "✕ removes an entry from both lists (removing the playing song plays the next), and Undo puts it back at its places, playing the same song again if the current one hasn't changed since, unless a new queue has started. An autoplay song doesn't come back under repeat all, and its places follow the songs removed meanwhile.",
     "J3": "A move unshuffled becomes the list order; a move while shuffled is lost on shuffle off. The queued songs stay one run right after the current one: a queued song moved past either end of it stops at that end, and another song moved into it lands right after it.",
-    "R2": "Repeat all removes every autoplay song but the playing one and wraps from the last entry to the first, without a reshuffle.",
+    "R2": "Repeat all removes every autoplay song but the playing one, which goes too once another song plays, and wraps from the last entry to the first, without a reshuffle.",
     "R3": "Repeat one replays the song when it ends by itself, while Next and Previous still move.",
     "P1": "Previous restarts the song from 5 s played or on the first song, else goes back one; under repeat all on the first song within 5 s it wraps to the last.",
     "P2": "With repeat off, the end of the last song stops there.",
@@ -387,6 +387,37 @@
         { "op": "addBatch", "ids": ["s3"], "auto": true },
         { "op": "setRepeat", "mode": "all" },
         { "op": "expect", "upNext": ["s2", "b"], "autoIds": [], "queuedIds": ["s2"] }
+      ]
+    },
+    {
+      "name": "R2: a suggestion playing as repeat all goes on stays while it plays, and goes once a list song plays",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s1", "s2"], "auto": true },
+        { "op": "skipTo", "id": "s1" },
+        { "op": "setRepeat", "mode": "all" },
+        { "op": "expect", "current": "s1", "entries": ["a", "b", "c", "s1"], "autoIds": ["s1"] },
+        { "op": "skipTo", "id": "b" },
+        { "op": "expect", "current": "b", "entries": ["a", "b", "c"], "autoIds": [] }
+      ]
+    },
+    {
+      "name": "R2: a suggestion playing as repeat all goes on goes when the wrap plays the first song, by Next or by itself",
+      "list": ["a", "b", "c"],
+      "start": 0,
+      "steps": [
+        { "op": "addBatch", "ids": ["s1"], "auto": true },
+        { "op": "skipTo", "id": "s1" },
+        { "op": "setRepeat", "mode": "all" },
+        { "op": "next" },
+        { "op": "expect", "current": "a", "entries": ["a", "b", "c"], "autoIds": [] },
+        { "op": "setRepeat", "mode": "off" },
+        { "op": "addBatch", "ids": ["s2"], "auto": true },
+        { "op": "skipTo", "id": "s2" },
+        { "op": "setRepeat", "mode": "all" },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "a", "entries": ["a", "b", "c"], "autoIds": [] }
       ]
     },
     {
