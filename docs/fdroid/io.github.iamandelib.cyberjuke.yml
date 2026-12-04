@@ -20,9 +20,9 @@ Repo: https://github.com/IamAndelib/CyberJuke.git
 Binaries: https://github.com/IamAndelib/CyberJuke/releases/download/v%v/CyberJuke-%v.apk
 
 Builds:
-  - versionName: 1.4.0
-    versionCode: 1004000
-    commit: 16fe0a8b688942f06501ffeb0018d29adb1afc8b
+  - versionName: 1.5.0
+    versionCode: 1005000
+    commit: 26dbc7b7f75d71f081704a723b09e96e434d3ca5
     subdir: android/app
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -42,5 +42,5 @@ AllowedAPKSigningKeys: 1c007729638d095f68160456af0fb9799d75ba4682faf18ca520a5842
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 1.4.0
-CurrentVersionCode: 1004000
+CurrentVersion: 1.5.0
+CurrentVersionCode: 1005000
