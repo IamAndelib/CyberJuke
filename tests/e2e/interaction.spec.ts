@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, box, expectStable, openNowPlaying, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary, isCatalogQuery } from '../helpers';
+import { androidBack, backCalls, box, clockStart, expectStable, openNowPlaying, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary, isCatalogQuery } from '../helpers';
 
 /**
  * Wave 1c interaction: navigation in place (P4, P5, SM7, M10), undo toasts and confirm
@@ -280,6 +280,19 @@ test('a toast swiped left or right goes; a short drag springs back; a swipe from
   await touchSwipe(page, undo.x + undo.width / 2, undo.x + undo.width / 2 - b.width * 0.6, undo.y + undo.height / 2, 200);
   await expect(page.getByTestId('toast')).toHaveCount(0);
   await expect(star).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('an Undo message stays while its button has focus (TalkBack, a keyboard), and runs its time once focus leaves', async ({ page }) => {
+  await clockStart(page);
+  await page.goto('/');
+  await genresLoaded(page);
+  const { toast } = await removedToast(page, 2);
+  await toast.getByTestId('toast-action').focus();
+  await page.clock.runFor(10_000);
+  await expect(toast).toBeVisible();
+  await page.getByTestId('tab-home').focus();
+  await page.clock.runFor(5_000);
+  await expect(page.getByTestId('toast')).toHaveCount(0);
 });
 
 test('after swiping a toast away, the next tap on the heart works the first time', async ({ page }) => {

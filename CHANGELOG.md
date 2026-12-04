@@ -120,6 +120,7 @@
 - Signed in, a members-only track in Up next shows **[members]**, as it does in every other list.
 - With TalkBack, a title too long for its line (in the mini player, Now Playing and its pinned header) is read once, not twice while it scrolls.
 - Choosing a folder for Local music no longer closes the app, and stops the music, when Android has closed CyberJuke's screen in the background meanwhile.
+- With TalkBack or a keyboard on a message's **Undo**, the message waits for you instead of going after 4 seconds.
 
 ## [1.4.0] - 2026-11-04
 

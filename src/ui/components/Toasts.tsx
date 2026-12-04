@@ -213,6 +213,9 @@ function ToastItem({ id, text, action }: { id: number; text: string; action?: st
             if (swiped.current) return;
             runToastAction(id);
           }}
+          // On the button (TalkBack, a keyboard), the message waits for you, as a finger on it does.
+          onFocus={() => holdToast(id)}
+          onBlur={() => releaseToast(id)}
           data-testid="toast-action"
         >
           [{action}]
