@@ -22,7 +22,7 @@ The recipe holds only the newest release (fdroiddata asks for that until an app 
    cd android && ./gradlew assembleRelease
    pipx run apksigcopier==1.1.1 compare CyberJuke-1.0.1.apk --unsigned app/build/outputs/apk/release/*.apk
    ```
-   `apksigcopier` calls `apksigner`, so put the SDK build-tools on `PATH` first. `diffoscope` shows the differences if the comparison fails. Use the same JDK (Temurin 21) as CI.
+   `apksigcopier` calls `apksigner`, so put the SDK build-tools on `PATH` first. `diffoscope` shows the differences if the comparison fails. Use a JDK 21 (CI uses Temurin; the F-Droid buildserver uses Debian's OpenJDK, which the Reproducible build check doesn't cover).
 4. **Lint the recipe** in an fdroiddata checkout, if you have `fdroidserver`:
    ```bash
    cp docs/fdroid/io.github.iamandelib.cyberjuke.yml ../fdroiddata/metadata/
