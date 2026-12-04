@@ -507,7 +507,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   const toggle = page.getByTestId('autoplay-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
-  await expect(page.locator('#autoplay-desc')).toHaveText('When a list ends, similar tracks keep playing.');
+  await expect(page.locator('#autoplay-desc')).toHaveText('When a list or a track ends, similar tracks keep playing.');
   for (const line of ['Off: tracks marked NSFW stay hidden.', 'Adapts to your connection.', 'Shows a button on Home when new tracks are posted.', 'If tracks often fail to play, try Always.']) {
     await expect(settings).toContainText(line);
   }

@@ -297,7 +297,7 @@ export function GlobalError({
   testid?: string;
   /** What offline says it needs the connection for (by default, Global search). */
   offlineBody?: string;
-  /** What to say when it isn't the network or a block (by default, that Global search isn't available). */
+  /** What to say when it isn't the network or a block (by default, that Global isn't available). */
   unavailable?: string;
 }) {
   if (!online.value) return <OfflineState body={offlineBody} onRedial={onRetry} alert compact />;

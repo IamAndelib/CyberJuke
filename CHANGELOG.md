@@ -69,7 +69,7 @@
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the track's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 - Section headings start with "//", like Up next's labels ("// ALBUMS", "// ACCOUNT"), instead of ">".
 - **Settings → Network → IPv4** explains itself plainly: "If tracks often fail to play, try Always."
-- Every setting is explained in one short line: **Autoplay** now says only "When a list ends, similar tracks keep playing."
+- Every setting is explained in one short line: **Autoplay** now says only "When a list or a track ends, similar tracks keep playing."
 - Signed out, **Settings → Account** shows **[+] Sign in to Cyberspace (optional)** instead of the whole form: it opens the email and password fields in place, and tapping it again (**[-]**) folds them away, as **How it works** does.
 - A message with a button, such as **Undo** or **Settings**, stays its 4 seconds while you scroll or tap elsewhere, so you can look for what changed and still undo it. It goes when its time is up, when another message comes, or when you use its button. Messages without a button still go as soon as you touch the screen.
 - When your Cyberspace login expires, **Settings → Account** says so ("Your Cyberspace login expired. Sign in again.") until you sign in again or tap **[Dismiss]**, also after the app restarts, so it isn't missed with the message.
@@ -103,6 +103,7 @@
 - Settings' switches say **Off** and **On**, as Crossfade's **Off** does, instead of OFF and ON.
 - In Now Playing, the genre under the title is a rounded chip, like Home's genre chips, as tapping it opens the genre, instead of looking like the plain genre labels in lists. It stays the same small size, so nothing below it moves down.
 - With TalkBack, **Settings → Account**'s **[Show]** beside the password is "Show password" and says whether it's on, instead of turning into [Hide]; it lights up while the password shows.
+- When Global can't be reached, album, playlist and artist pages say "Couldn't reach Global" instead of naming Global search.
 
 ### Fixed
 - Offline, the dimmed rows are easier to read in every theme. On a small phone (320 px wide) the five tab labels no longer run together, and **[Save as playlist]** sits on its own row above Up next's first heading, so the heading no longer wraps around it. Many messages and Settings lines are shorter and plainer.

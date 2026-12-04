@@ -4,7 +4,7 @@ import { lineCount, musicCalls, nextRows, openNowPlaying, openSearch, openSettin
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
-const BOT_TEXT = "Global search isn't available on this network right now. Try again later.";
+const BOT_TEXT = "Global isn't available on this network right now. Try again later.";
 
 test('search opens straight to the latest tracks, in chunks, with no hint text', async ({ page }) => {
   await start(page);

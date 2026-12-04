@@ -4,7 +4,7 @@ import { expectStable, hold, musicCalls, openSearch, queueState, scrollTo, scrol
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
-const BOT_TEXT = "Global search isn't available on this network right now. Try again later.";
+const BOT_TEXT = "Global isn't available on this network right now. Try again later.";
 const y = async (l: Locator) => (await l.boundingBox())!.y;
 
 async function openFirstArtist(page: Page): Promise<string> {
