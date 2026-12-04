@@ -99,16 +99,18 @@ export function Tracks({
 
 /**
  * A long list rendered in chunks of 60 as you scroll (the first `first` rows, if given); tapping
- * a row plays the whole list from there. `chunkKey` remembers how many rows were shown (scroll memory).
+ * a row plays the whole list from there, or its own way (`play`, as in Tracks). `chunkKey` remembers how many
+ * rows were shown (scroll memory).
  */
-export function ChunkedTracks({ tracks, ctx, chunkKey, testid, first }: { tracks: Track[]; ctx: PlayContext; chunkKey: string; testid?: string; first?: number }) {
+export function ChunkedTracks({ tracks, ctx, chunkKey, testid, first, play: playTrack }: { tracks: Track[]; ctx: PlayContext; chunkKey: string; testid?: string; first?: number; play?: (track: Track) => void }) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey, undefined, { first });
-  const play = useRowPlayer(tracks, ctx);
+  const play = useRowPlayer(tracks, ctx, { play: playTrack });
+  const rowList = playTrack ? undefined : listKey(ctx);
   return (
     <div data-testid={testid}>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} list={listKey(ctx)} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} list={rowList} onPlay={play} />
         ))}
       </ul>
       {more ? <div ref={sentinel} class="list-foot" aria-hidden="true" /> : <div class="list-foot end">— end of tape —</div>}
