@@ -1,6 +1,6 @@
-- A track you add to the queue that's already in Up next moves up instead of playing twice
+- Up next shows the whole queue: what you queued on top, then your list, then Autoplay; drag any track by its handle
 - Shuffle, Repeat and Autoplay work as in most music apps; stations and Shuffle keep going, and Autoplay off means off
-- Hold any track in Up next to remove it
-- Radio: the station on air with Scan for a random one, All | YM | ZM bands, and ‹ › in Now Playing to change station
+- Add a whole album or playlist to the queue from its ⋯
+- Radio: the station on air with Scan, All | YM | ZM bands, and ‹ › in Now Playing
 - Undo after deleting a playlist
-- Many smaller fixes
+- Clearer words throughout, and many smaller fixes
