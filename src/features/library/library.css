@@ -133,7 +133,7 @@
 .local-order > .rail {
   margin-left: auto;
 }
-/* "Playlist · 6 songs" stays one line beside a narrow phone's cover. */
-.pl-count {
+/* "Playlist · 6 tracks" beside a narrow phone's cover: it wraps at " · " rather than leave the screen. */
+.pl-count > span {
   white-space: nowrap;
 }

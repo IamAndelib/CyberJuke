@@ -125,7 +125,7 @@ export function PlaylistPage({ id }: { id: string }) {
             {p.name}
           </h2>
           <div class="dim small pl-count" data-testid="pl-count">
-            Playlist · {plural(tracks.length, 'track')}
+            <span>Playlist ·</span> <span>{plural(tracks.length, 'track')}</span>
           </div>
         </div>
       </div>

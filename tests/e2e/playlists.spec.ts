@@ -58,6 +58,21 @@ test('with no playlists Library says so; New playlist names one and opens it, em
   await expect(page.getByTestId('lib-playlist')).toContainText('0 tracks');
 });
 
+test('on a 320 px phone the count line stays on screen in every theme: it wraps at " · "', async ({ page }) => {
+  // A video id is 11 characters (tr's are, up to 9).
+  const many = { ...NIGHT, tracks: Array.from({ length: 1000 }, (_, k) => ({ ...tr(k + 1), ytId: `v${String(k).padStart(10, '0')}` })) };
+  await page.setViewportSize({ width: 320, height: 760 });
+  for (const theme of ['dark', 'c64', 'vt320']) {
+    await seedStorage(page, { ...seeded([many]), [SETTINGS_KEY]: { theme } });
+    await page.goto('/');
+    await openPlaylist(page, 'Night drive');
+    const count = page.getByTestId('pl-count');
+    await expect(count).toHaveText('Playlist · 1000 tracks');
+    const fits = await count.evaluate((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth);
+    expect(fits, theme).toBe(true);
+  }
+});
+
 test.describe('a playlist', () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, seeded([NIGHT, EMPTY]));
