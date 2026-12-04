@@ -129,8 +129,8 @@ export function toMusicError(e: unknown): MusicError {
 
 /** What the UI shows for a failed Global request. Never names the provider. */
 export function musicErrorText(e: { code: MusicErrorCode } | null | undefined): string {
-  if (e?.code === 'NETWORK') return "Couldn't reach Global search. Check your connection and try again.";
-  return "Global search isn't available on this network right now. Try again later.";
+  if (e?.code === 'NETWORK') return "Couldn't reach Global. Check your connection and try again.";
+  return "Global isn't available on this network right now. Try again later.";
 }
 
 /** An expired/unknown paging token is reported as UNAVAILABLE: treat it as the end of the list. */

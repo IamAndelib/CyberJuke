@@ -84,7 +84,9 @@ describe('errors', () => {
 
   it('never names the provider in UI text', () => {
     for (const code of ['BOT_CHECK', 'NETWORK', 'UNAVAILABLE'] as const) expect(m.musicErrorText({ code })).not.toMatch(/youtube/i);
-    expect(m.musicErrorText({ code: 'BOT_CHECK' })).toBe("Global search isn't available on this network right now. Try again later.");
+    // Shown on album, playlist and artist pages too: it names Global, not Global search.
+    expect(m.musicErrorText({ code: 'NETWORK' })).toBe("Couldn't reach Global. Check your connection and try again.");
+    expect(m.musicErrorText({ code: 'BOT_CHECK' })).toBe("Global isn't available on this network right now. Try again later.");
   });
 });
 
