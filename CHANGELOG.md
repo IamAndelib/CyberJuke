@@ -122,6 +122,7 @@
 - With TalkBack, a title too long for its line (in the mini player, Now Playing and its pinned header) is read once, not twice while it scrolls.
 - Turning Shuffle off while a song near the end of a list played no longer closes the app.
 - Choosing a folder for Local music no longer closes the app, and stops the music, when Android has closed CyberJuke's screen in the background meanwhile.
+- With TalkBack or a keyboard on a message's **Undo**, the message waits for you instead of going after 4 seconds.
 
 ## [1.4.0] - 2026-11-04
 

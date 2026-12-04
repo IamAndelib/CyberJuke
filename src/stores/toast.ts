@@ -116,7 +116,7 @@ export function dismissPlainToasts(): void {
   for (const t of toasts.peek()) if (!t.action) dismissToast(t.id);
 }
 
-/** A finger is dragging the toast: it doesn't time out meanwhile. */
+/** A finger is dragging the toast, or its button has focus: it doesn't time out meanwhile. */
 export function holdToast(id: number): void {
   if (held.has(id) || !timers.has(id)) return;
   clearTimeout(timers.get(id));
