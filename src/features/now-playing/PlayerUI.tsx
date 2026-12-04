@@ -950,14 +950,15 @@ export function TrackMenu() {
   // It removes the row held, else the first waiting copy.
   const waiting = playing ? undefined : rows.find((u) => u.kind === 'q' && u.track.id === t?.id);
   const removable = row ?? waiting;
-  // Opened by a tap on a row's drag handle (TalkBack, which can't drag), it moves the row one place, as a drag would;
-  // focus then goes back to the handle. Held or from ⋯, the handle is enough: no Move up or Move down.
+  // Opened by a tap on a row's drag handle (TalkBack, which can't drag), it moves the row one place, as a drag would,
+  // the playing one too; focus then goes back to the handle. Held or from ⋯, the handle is enough: no Move up or Move down.
   const fromGrip = menuFromGrip.value;
-  const moves = row && fromGrip ? movesOf(view, shuffleOn.value, row) : null;
+  const gripRow = held && fromGrip ? rows.find((u) => u.index === held.index && u.track.id === held.track.id) : undefined;
+  const moves = gripRow ? movesOf(view, shuffleOn.value, gripRow) : null;
   const up = moves?.items[moves.at - 1];
   const down = moves?.items[moves.at + 1];
   const move = (to: UpItem) => {
-    if (row && moves) moveRow(row, to, moves.kind, 'grip');
+    if (gripRow && moves) moveRow(gripRow, to, moves.kind, 'grip');
     close();
   };
   // Whether the song waited when this menu opened: once it leaves (it starts playing), the menu

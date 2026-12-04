@@ -638,11 +638,12 @@ test.describe('adding songs', () => {
       await expect(label).toHaveText(/ · Shuffled · Repeat all$/);
       // Never cut off: it wraps, with no "…".
       expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
-      // The button is on its own row above it, at the right, the heading's text clear of it.
+      // The button is on its own row above it, at the left with the heading's text, clear of it.
       const [l, b] = [(await label.boundingBox())!, (await page.getByTestId('upnext-save').boundingBox())!];
       expect(b.height).toBeGreaterThanOrEqual(44);
       expect(b.y + b.height).toBeLessThanOrEqual(l.y + 1);
-      expect(Math.abs(b.x + b.width - (l.x + l.width))).toBeLessThanOrEqual(24);
+      const gutter = await label.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+      expect(Math.abs(b.x + 4 - (l.x + gutter))).toBeLessThanOrEqual(2);
     });
   }
 

@@ -690,5 +690,5 @@ button.lyr-line {
 .upnext-save {
   display: block;
   width: fit-content;
-  margin: 4px calc(var(--gutter) - 4px) 0 auto;
+  margin: 4px auto 0 calc(var(--gutter) - 4px);
 }
