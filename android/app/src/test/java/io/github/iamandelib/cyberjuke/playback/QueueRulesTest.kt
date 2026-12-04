@@ -434,9 +434,13 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             timelineChanged()
         }
 
+        /** The playing item's position: Media3 starts a replaced playing item from 0 (getPeriodPositionUsAfterTimelineChanged). */
+        override var positionMs = 0L
+
         /** Media3 adds the new item after the old one and removes the old one: playing, it moves on to the new one. */
         override fun replaceAt(index: Int, item: String) {
             require(index in ids.indices)
+            if (index == current) positionMs = 0L
             ids[index] = item
             uids[index] = nextUid++
             if (index == current) timelineChanged(transition) else timelineChanged()
@@ -461,9 +465,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             if (itemTagOf(kind) != item) timelineChanged()
         }
 
-        override fun seekTo(index: Int) {
+        override fun seekTo(index: Int, positionMs: Long) {
             require(index in ids.indices)
             ended = false
+            this.positionMs = positionMs
             if (index == current) return
             current = index
             emit(transition)
@@ -556,7 +561,8 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                 override fun kindAt(index: Int) = call(player.kindAt(index))
                 override fun setKindAt(index: Int, kind: MusicQueue.Kind) = call(player.setKindAt(index, kind))
                 override fun adopt(index: Int, item: String, kind: MusicQueue.Kind) = call(player.adopt(index, item, kind))
-                override fun seekTo(index: Int) = call(player.seekTo(index))
+                override val positionMs get() = call(player.positionMs)
+                override fun seekTo(index: Int, positionMs: Long) = call(player.seekTo(index, positionMs))
                 // Read before every edit: a state flag, not work on the playlist, so not counted.
                 override val ended get() = player.ended
                 override fun pause() = call(player.pause())

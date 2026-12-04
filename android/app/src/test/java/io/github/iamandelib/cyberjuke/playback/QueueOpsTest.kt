@@ -38,6 +38,17 @@ class QueueOpsTest {
     }
 
     @Test
+    fun aRefreshedLinkGoesOnWhereThePlayingSongWas() {
+        val r = rig((0 until 4).map { "t$it" }, start = 1)
+        r.player.positionMs = 95_000L
+        // An expired manifest: back to the song's own link (PlaybackService.reResolveAndRetry).
+        r.queue.replace(1, "t1")
+        assertEquals(1, r.player.current)
+        assertEquals(95_000L, r.player.positionMs)
+        r.assertInStep()
+    }
+
+    @Test
     fun turningShuffleOnAgainShufflesAfresh() {
         for (seed in 0L until 20L) {
             val r = rig((0 until 12).map { "t$it" }, start = 3, seed = seed)

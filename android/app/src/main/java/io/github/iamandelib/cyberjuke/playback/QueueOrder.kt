@@ -89,8 +89,8 @@ internal interface QueueHost<T> {
 
     /**
      * Swaps the item at [index] for [item] (Player.replaceMediaItem). With another source Media3
-     * adds it after the old one and removes the old one: if it was playing, playback moves on to it
-     * ([NativeQueue.replace] puts it back).
+     * adds it after the old one and removes the old one: if it was playing, playback moves on to it,
+     * at its start ([NativeQueue.replace] puts it back where it was).
      */
     fun replaceAt(index: Int, item: T)
 
@@ -106,8 +106,11 @@ internal interface QueueHost<T> {
      */
     fun adopt(index: Int, item: T, kind: MusicQueue.Kind)
 
-    /** A jump to [index] (Player.seekTo(index, 0)). */
-    fun seekTo(index: Int)
+    /** The playing item's position (Player.getCurrentPosition). */
+    val positionMs: Long
+
+    /** A jump to [index] at [positionMs] (Player.seekTo). */
+    fun seekTo(index: Int, positionMs: Long = 0L)
 
     /** The player has ended (Player.STATE_ENDED); masked at once after an edit, as Media3 resolves it. */
     val ended: Boolean
@@ -304,15 +307,16 @@ internal class NativeQueue<T>(
 
     /**
      * The same song from another source (a fresh stream link, or its manifest): it keeps its place
-     * and, if it was playing, stays the one playing ([QueueHost.replaceAt]).
+     * and, if it was playing, stays the one playing where it was ([QueueHost.replaceAt]).
      */
     fun replace(index: Int, item: T) {
         if (busy || index !in 0 until host.count) return
         val playing = index == host.currentIndex
+        val at = if (playing) host.positionMs else 0L
         quiet {
             host.replaceAt(index, item)
             model.replace(index, item)
-            if (playing && host.currentIndex != index) host.seekTo(index)
+            if (playing && (host.currentIndex != index || host.positionMs != at)) host.seekTo(index, at)
         }
         changed()
     }
