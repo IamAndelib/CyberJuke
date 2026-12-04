@@ -434,10 +434,10 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
             timelineChanged()
         }
 
-        /** Media3 adds the new item after the old one and removes the old one: playing, it moves on to the new one. */
         /** The playing item's position: Media3 starts a replaced playing item from 0 (getPeriodPositionUsAfterTimelineChanged). */
         override var positionMs = 0L
 
+        /** Media3 adds the new item after the old one and removes the old one: playing, it moves on to the new one. */
         override fun replaceAt(index: Int, item: String) {
             require(index in ids.indices)
             if (index == current) positionMs = 0L
