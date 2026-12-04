@@ -93,7 +93,7 @@ Keep both `.jks` files and their passwords backed up outside the repository (`*.
 ## Dependencies
 
 - **Renovate** ([`.github/renovate.json`](.github/renovate.json)) proposes grouped updates every Monday, and NewPipeExtractor updates at any time. It needs the [Renovate GitHub App](https://github.com/apps/renovate) installed on the repository by its owner.
-- **NewPipeExtractor** is pinned in `android/variables.gradle` (`newPipeExtractorVersion`) to the commit the NewPipe app ships. When YouTube breaks playback, updating it is usually the fix; the daily canary opens a `youtube-breakage` issue when that happens.
+- **NewPipeExtractor** is pinned in `android/variables.gradle` (`newPipeExtractorVersion`) to the version the NewPipe app ships. When YouTube breaks playback, updating it is usually the fix; the daily canary opens a `youtube-breakage` issue when that happens.
 - **Signal Radio's stations** come from [hyphen8d/signal](https://github.com/hyphen8d/signal) at the commit pinned in `scripts/update-stations.mjs` (`COMMIT`). Renovate doesn't follow it: a refresh is a reviewed PR that bumps `COMMIT` and runs `npm run stations`.
 - **Artist names that hold a comma** ("Earth, Wind & Fire", kept whole when credits are split) come from the MusicBrainz full export pinned in `scripts/update-artist-names.mjs` (`DUMP`, `TABLE_SHA256`), ranked by ListenBrainz listeners (both CC0). MetaBrainz keeps only the latest few exports: a refresh is a reviewed PR that bumps both and runs `npm run artist-names`. Behind the session proxy, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
 - **GitHub Actions** are pinned to full commit SHAs with a `# vX.Y.Z` comment. Keep it that way when adding one: `git ls-remote --tags https://github.com/<owner>/<action>` gives the SHA.

@@ -23,9 +23,9 @@ import org.schabi.newpipe.extractor.stream.VideoStream
 import java.io.IOException
 
 /**
- * The ONLY file that touches the NewPipeExtractor stream API (checked against commit
- * 65cabc2ba5216ee871ace4a9963c08bdbf5d5dc0, which only asks YouTube's visionOS client for
- * streams: the ANDROID, iOS and WEB_EMBEDDED_PLAYER clients were removed upstream, PR #1529).
+ * The ONLY file that touches the NewPipeExtractor stream API (checked against v0.27.1, which
+ * only asks YouTube's visionOS client for streams: the ANDROID, iOS and WEB_EMBEDDED_PLAYER
+ * clients were removed upstream, PR #1529).
  * If a NewPipeExtractor bump breaks compilation, the fix should be confined to this file (and
  * [LeanRequests], which knows which of the extractor's requests streams don't need).
  */

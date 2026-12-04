@@ -31,8 +31,9 @@ class LeanResolverTest {
             val body = when {
                 url.contains("/visitor_id") -> VISITOR
                 url.contains("/player") -> player(VIDEO)
-                // The WEB client version, fetched once per process (static in the extractor).
-                url.endsWith("/sw.js") -> "self.x={\"INNERTUBE_CONTEXT_CLIENT_VERSION\":\"2.20260805.01.00\"}"
+                // The WEB client version, fetched once per process (static in the extractor):
+                // since v0.27.1 from sw.js_data, a JSON array with it at [0][2][0][0][16].
+                url.endsWith("/sw.js_data") -> ")]}'[[null,null,[[[${"null,".repeat(16)}\"2.20260805.01.00\"]]]]]"
                 else -> throw IOException("offline: $url")
             }
             return Response(200, "OK", mapOf("Content-Type" to listOf("application/json")), body, url)

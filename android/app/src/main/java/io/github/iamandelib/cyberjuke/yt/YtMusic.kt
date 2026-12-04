@@ -23,7 +23,7 @@ import kotlin.math.abs
 
 /**
  * YouTube Music data (search, albums, playlists). Like [YtCompat], this is the ONLY file of
- * the music feature that touches the NewPipeExtractor API (checked against commit 65cabc2b);
+ * the music feature that touches the NewPipeExtractor API (checked against v0.27.1);
  * everything it returns is plain data. All calls are blocking network calls: never call them
  * on the main thread.
  */
