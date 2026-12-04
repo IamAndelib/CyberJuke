@@ -16,13 +16,17 @@ export function ConfirmSheet() {
   return (
     <div class={'sheet-wrap' + (req ? ' open' : '')} aria-hidden={!req} inert={!req}>
       <div class="scrim" onClick={close} />
-      <div class="sheet confirm-sheet" ref={sheet} role={r?.info ? 'dialog' : 'alertdialog'} aria-modal="true" aria-label={r?.title ?? 'Confirm'} data-testid="confirm-sheet">
+      <div class="sheet confirm-sheet" ref={sheet} role={r?.info ? 'dialog' : 'alertdialog'} aria-modal="true" aria-label={r?.title ?? 'Confirm'} aria-describedby={r?.body ? 'confirm-body' : undefined} data-testid="confirm-sheet">
         {r && (
           <>
             <div class="sheet-head confirm-head">
               <div class="row-text">
                 <div class="row-title">{r.title}</div>
-                {r.body && <div class="row-artist confirm-body">{r.body}</div>}
+                {r.body && (
+                  <div class="row-artist confirm-body" id="confirm-body">
+                    {r.body}
+                  </div>
+                )}
               </div>
             </div>
             <button

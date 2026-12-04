@@ -688,6 +688,8 @@ test("paused, Now Playing's ⋯ offers Close player (no swipe needed, TalkBack t
   await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
   await expect(page.getByTestId('toast')).toContainText('Player closed');
+  // Focus lands on the page's title, not on nothing (the menu's opener and the mini player are gone).
+  await expect.poll(() => page.evaluate(() => document.activeElement?.classList.contains('topbar-title'))).toBe(true);
   await page.getByTestId('toast-action').click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
 });

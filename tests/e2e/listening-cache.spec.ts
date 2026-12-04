@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { bufferedAhead, openNowPlaying, openSettings, playAndOpen, playerCalls, recordToasts, saved, seedStorage, setOffline, start, toastsSeen, openLibrary } from '../helpers';
+import { bufferedAhead, openNowPlaying, openSettings, playAndOpen, playerCalls, recordToasts, saved, seedStorage, setOffline, start, toastsSeen, openLibrary, pastOpenGuard } from '../helpers';
 
 /**
  * The listening cache (native): liked songs saved on the phone play offline, from any list,
@@ -110,6 +110,8 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await openLibrary(page, 'recent');
   await page.getByTestId('tab-home').click();
   await expect(page.getByTestId('shuffle-all')).toContainText('Shuffle liked tracks');
+  // A tap this soon after the tab switch is ignored as a double tap's second half (OPEN_GUARD_MS).
+  await pastOpenGuard(page);
   await page.getByTestId('screen-home').locator('.row.off').first().getByTestId('track-play').click({ force: true });
   await expect(page.getByTestId('toast')).toContainText(TAP_LIKED);
   await page.getByTestId('toast-action').click();
@@ -122,6 +124,7 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await expect(banner).toHaveText(BANNER);
   await expect(page.getByTestId('offline-banner-library')).toHaveCount(0);
   await page.getByTestId('tab-home').click();
+  await pastOpenGuard(page);
   // Dimmed (aria-disabled) with nothing saved; tapped anyway, it says why.
   await page.getByTestId('shuffle-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP);

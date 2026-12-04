@@ -29,7 +29,7 @@ import { block } from '../../stores/block';
 import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
+import { artistChoice, focusCurrentPage, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -1107,6 +1107,8 @@ export function TrackMenu() {
                   close();
                   nowPlayingOpen.value = false;
                   closePlayer();
+                  // The menu's opener (in Now Playing) and the mini player are gone: the page's title, as a page closing does.
+                  focusCurrentPage();
                 }}
                 data-testid="menu-close-player"
               >

@@ -286,7 +286,7 @@ export const UpRow = memo(function UpRow({ row, kind, handle, lit }: { row: Queu
         aria-current={playing || undefined}
         {...longPress(track, row)}
         onClick={(e) => afterPress(e.currentTarget, () => tapRow(row))}
-        aria-label={`Play ${track.title} by ${track.artist}${playing ? '' : { queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
+        aria-label={`Play ${track.title} by ${track.artist}${playing ? ', playing' : { queued: ', queued', list: '', autoplay: ', autoplay' }[kind]}`}
       >
         <RowBody track={track} playing={playing} />
       </button>
@@ -387,7 +387,7 @@ export function UpNext() {
           (r, k) =>
             starts[k] < shown && (
               <Fragment key={keys[k]}>
-                <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`} aria-hidden="true">
+                <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
                   {titles[r.heading]}
                   {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
                   {k === listRun && (shuffle || repeat !== 'off') && (
