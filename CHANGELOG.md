@@ -124,6 +124,7 @@
 - Choosing a folder for Local music no longer closes the app, and stops the music, when Android has closed CyberJuke's screen in the background meanwhile.
 - With TalkBack or a keyboard on a message's **Undo**, the message waits for you instead of going after 4 seconds.
 - With TalkBack, Up next's headings are read, the track playing says "playing" in every list, a confirm sheet reads its explanation with its title, and **Close player** lands on the page's title instead of nowhere.
+- On a small phone (320 px wide) a playlist's "Playlist · 1000 tracks" line wraps instead of running off the screen.
 
 ## [1.4.0] - 2026-11-04
 
