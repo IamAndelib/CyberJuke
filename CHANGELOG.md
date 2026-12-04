@@ -2,10 +2,10 @@
 
 ## [Unreleased]
 
-## [1.5.0] - 2026-11-30
+## [1.5.0] - 2026-12-04
 
 ### Added
-- Press and hold any track in Up next, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a track you queued.
+- Press and hold any track in Up next but the one playing, a suggestion too, and its menu offers **Remove from Up next**, below **Add to queue**, or **Remove from queue** in its place for a track you queued.
 - In a long Up next, an arrow button (like back to top) appears over Now Playing once you've scrolled down past the player; tap it to jump back up to it.
 - After you delete a playlist, **Undo** brings it back where it was, with all its tracks.
 - A track waiting under Queued by you shows Up next's accent **+** before its title wherever it's listed (Home, an album, a genre or artist page, Search, Liked, a playlist, Recently played, Local), so you can see what you queued from where you queued it; TalkBack says "queued". The **+** goes once it plays or you remove it.
@@ -36,10 +36,9 @@
 - A track you queue plays once, as in Spotify: it leaves the queue as soon as another track plays (it stays in **Recently played**), so **Previous** while it plays goes to the track before it, and **Repeat all** doesn't bring it back.
 - A suggestion you tap in Up next plays where it is, as any other track does, and the suggestions that follow come from it.
 - The track playing has ✕ and a drag handle in Up next, like every other track: ✕ skips to the next track and takes it out of the list (on the last track it stops on the first, or plays the first with **Repeat all**; Undo plays it again), and dragging moves it while it keeps playing. Any track can now be dragged past the one playing.
-- Turning on **Repeat all** while a suggestion plays keeps it until another track plays: then it goes, like the other suggestions did.
 - With **Repeat all**, Up next ends with the track it goes round to ("↻ Then from the top: …"), so the last track no longer shows an empty Up next.
 - **Previous** goes back a track only in a track's first 5 seconds (before, 3); after that it restarts the track.
-- Up next shows the whole queue, as the major music apps do. As in Spotify, the tracks you queued come first, under **Queued by you**, since they play next; then your list whole, under one heading, the tracks that played above the one playing, marked in its row as on Home, and the rest below; then **Autoplay**. A track you tap further down plays where it is and the mark moves there; nothing above or below it disappears, and the tracks you queued stay next. Suggestions and a station's next tracks appear at the bottom as they load, and "Loading…" shows only while more is really loading. Up next has no heading and no track count of its own, which jumped as tracks came: it starts with its first heading, **[Save as playlist]** at its left, and your list's heading says when Shuffle or Repeat is on ("Next from Thriller · Shuffled · Repeat all").
+- Up next shows the whole queue, as the major music apps do. As in Spotify, the tracks you queued come first, under **Queued by you**, since they play next; then your list whole, under one heading, the tracks that played above the one playing, marked in its row as on Home, and the rest below; then **Autoplay**. A track you tap further down plays where it is and the mark moves there; nothing above or below it disappears, and the tracks you queued stay next. Suggestions and a station's next tracks appear at the bottom as they load, and "Loading…" shows only while more is really loading. Up next has no heading and no track count of its own, which jumped as tracks came: it starts with **[Save as playlist]** on a row of its own, then its first heading, and your list's heading says when Shuffle or Repeat is on ("Next from Thriller · Shuffled · Repeat all").
 - Offline, **Previous** goes back to the nearest saved track, from the notification and Bluetooth too, and restarts the track when there is none.
 - Now Playing says only where the music comes from ("Playing from …", or just "Autoplay" while a suggestion plays), without "3 of 8": Up next changes as you add, move and suggest, so a count would not stay true.
 - **Undo** after ✕ in Up next puts a track back exactly where it was, as what it was: one of your list's tracks stays in your list, even with Autoplay off, and a suggestion stays a suggestion.
@@ -64,7 +63,7 @@
 - Now Playing's ⋯ for the track playing no longer offers **Add to queue**: it is playing already.
 - In Up next, the tracks after one you tapped on Home or in Search are headed **Similar tracks**, which is what they are, instead of "Next from Home · Latest". A list's still say "Next from <list>", and a station's or Shuffle the Jukebox's theirs.
 - When Up next says "Autoplay is off.", a **[Turn on]** beside it turns Settings → Autoplay back on, and suggestions or similar tracks load as usual. The line ends there, without the tip about Add to queue.
-- Your list's heading in Up next says **Repeat one** ("Next from Thriller · Repeat one") instead of "Repeat track", as the Repeat button and the notification do.
+- Your list's heading in Up next says **Repeat one** ("Next from Thriller · Repeat one") instead of "Repeat song", as the Repeat button and the notification do.
 - With Shuffle on, the tracks under Queued by you keep their handle in Up next, so you can still reorder what you queued (they are never shuffled); the shuffled tracks show only ✕.
 - With TalkBack, after ✕, or **Add to queue**, **Remove from queue** or **Remove from Up next** in a held row's menu, in Up next, focus goes to the row next to it, or to the track's title in the player when none is left, where a double tap plays or pauses nothing by surprise.
 - Section headings start with "//", like Up next's labels ("// ALBUMS", "// ACCOUNT"), instead of ">".
@@ -98,14 +97,14 @@
 - With TalkBack, every back arrow is called "Back" (Search's was "Close search", an artist's **[Show all]** page's "Back to <artist>"), and Now Playing's ⋯ says what it's for ("More options for <title>") and that it opens a menu, as every other ⋯ does.
 - Messages at the bottom, the offline state (**[ NO CARRIER ]**) and Home's new-tracks button appear at once, with no slide or fade, as everything else in the app does. The new-tracks button also goes at once, once the new tracks have loaded, instead of fading away.
 - Offline, **Play** and **Shuffle** on a list, and Home's **Shuffle**, are dimmed like the tracks when nothing under them is saved to play offline (TalkBack says "disabled", then "no carrier · connect to play"); a tap still says why. Everything that can't be used right now is dimmed the same way.
-- Messages stay one of three lengths: short notes such as "Signed in as …" and "Signed out of Cyberspace" briefly, most a little longer, and those with a button, or a lot to read, 6 seconds.
+- Messages stay one of three lengths: short notes such as "Signed in as …" and "Signed out of Cyberspace" briefly, most a little longer, and those with a button, or a lot to read, 4 seconds.
 - Settings' buttons follow one rule: the main action of a card spans it (**Sign in**, **Buy me a coffee**), and any other is as wide as its label, at the left (**Clear cache**, **Add folder**, **Sign in to Cyberspace (optional)**).
 - Settings' switches say **Off** and **On**, as Crossfade's **Off** does, instead of OFF and ON.
 - In Now Playing, the genre under the title is a rounded chip, like Home's genre chips, as tapping it opens the genre, instead of looking like the plain genre labels in lists. It stays the same small size, so nothing below it moves down.
 - With TalkBack, **Settings → Account**'s **[Show]** beside the password is "Show password" and says whether it's on, instead of turning into [Hide]; it lights up while the password shows.
 
 ### Fixed
-- Offline, the dimmed rows are easier to read in every theme. On a small phone (320 px wide) the five tab labels no longer run together, and **[Save as playlist]** sits on its own row above Up next's first heading, so the heading no longer wraps around it. Many messages and Settings lines are shorter and plainer.
+- Offline, the dimmed rows are easier to read in every theme. On a small phone (320 px wide) the five tab labels no longer run together.
 - On an artist page, when **More by** or **Albums** can't load, it says so ("Couldn't load more by this artist.") instead of that Global search isn't available on this network; offline it says it needs the connection to load them, not to search Global.
 - A name you start typing the moment the New playlist or Rename sheet opens is no longer wiped (on a busy phone the field could clear itself a moment after it showed).
 - After you tap a suggestion in Up next and go back with **Previous**, your list's tracks stay under their own heading instead of under Autoplay. When suggestions and your list's tracks take turns, each gets its heading again.
@@ -120,7 +119,6 @@
 - An artist's **[Show all]** page that comes back empty ("No albums found") offers **Retry**, which asks Global again, instead of "Try again later." with nothing to tap.
 - Signed in, a members-only track in Up next shows **[members]**, as it does in every other list.
 - With TalkBack, a title too long for its line (in the mini player, Now Playing and its pinned header) is read once, not twice while it scrolls.
-- Turning Shuffle off while a song near the end of a list played no longer closes the app.
 - Choosing a folder for Local music no longer closes the app, and stops the music, when Android has closed CyberJuke's screen in the background meanwhile.
 
 ## [1.4.0] - 2026-11-04
