@@ -7,7 +7,7 @@ import { Screen } from '../../ui/components/Screen';
 import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
 import { plural } from '../../core/text';
-import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS, albumFeedKey, albumLoader, openAlbumMenu } from '../../ui/components/Music';
+import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS, albumFeedKey, albumLoader, loadWhole, openAlbumMenu } from '../../ui/components/Music';
 import { useFeed } from '../../ui/usePaged';
 import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
@@ -75,7 +75,7 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
         </div>
       </div>
       <OfflineGate body={loadThis(kindWord)}>
-        <PlayShuffle tracks={tracks} ctx={ctx} testid="album" />
+        <PlayShuffle tracks={tracks} ctx={ctx} testid="album" whole={snap.hasMore ? () => loadWhole(feed) : undefined} />
         {snap.status === 'loading' ? (
           <SkeletonRows n={6} />
         ) : snap.status === 'error' && snap.error ? (

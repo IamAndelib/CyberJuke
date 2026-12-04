@@ -28,7 +28,8 @@ import type { LoadError } from '../../core/errors';
 import { online } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 import { plural } from '../../core/text';
-import { feeds, loadAll, type FeedLoader, type FeedOptions } from '../../stores/feed';
+import { feeds, loadAll, type Feed, type FeedLoader, type FeedOptions } from '../../stores/feed';
+import { dismissToast, toast } from '../../stores/toast';
 import { BRIDGE_MAX_ITEMS } from '../../player/native';
 import { Icon } from '../icons';
 import { OfflineState } from './OfflineGate';
@@ -77,6 +78,14 @@ export function albumLoader(album: AlbumRef): FeedLoader<Track, string, AlbumMet
       meta: { title: p.title || album.title, subtitle, thumbnailUrl: p.thumbnailUrl || album.thumbnailUrl },
     };
   };
+}
+
+/** A Global album's or playlist's every track (to the bridge's cap), its later pages loaded first: Play and Shuffle on its page. */
+export async function loadWhole<C, M>(feed: Feed<Track, C, M>): Promise<Track[]> {
+  const loading = toast('Loading tracks…', 'wait');
+  const r = await loadAll(feed, BRIDGE_MAX_ITEMS);
+  dismissToast(loading);
+  return r.items;
 }
 
 /**

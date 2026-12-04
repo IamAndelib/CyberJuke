@@ -240,8 +240,11 @@ export function PlayShuffle({
   disabled,
   playTestid = `${testid}-play`,
   shuffleTestid = `${testid}-shuffle`,
+  whole,
 }: {
   tracks: Track[] | (() => Track[]);
+  /** The whole list, when pages are still to come (a Global album or playlist): loaded first, as its ⋯ does. */
+  whole?: () => Promise<Track[]>;
   ctx: PlayContext;
   testid: string;
   disabled?: boolean;
@@ -252,12 +255,18 @@ export function PlayShuffle({
   const none = disabled ?? !get().length;
   // Offline with none of them saved, nothing plays: they look off, and a tap still says why (playAll).
   const off = !none && !online.value && !savedTracks(get(), savedOffline.value).length;
+  const play = (shuffle: boolean) => {
+    if (!whole) return playAll(get(), { shuffle, ctx });
+    void whole().then((all) => {
+      if (all.length) void playAll(all, { shuffle, ctx });
+    });
+  };
   return (
     <div class="actions">
-      <button class={'btn primary' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => playAll(get(), { shuffle: false, ctx })} data-testid={playTestid}>
+      <button class={'btn primary' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(false)} data-testid={playTestid}>
         <Icon name="play" size={18} /> Play
       </button>
-      <button class={'btn' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => playAll(get(), { shuffle: true, ctx })} data-testid={shuffleTestid}>
+      <button class={'btn' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(true)} data-testid={shuffleTestid}>
         <Icon name="shuffle" size={18} /> Shuffle
       </button>
     </div>
