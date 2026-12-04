@@ -562,6 +562,24 @@ test.describe('an album that has more pages than are loaded', () => {
     await expect.poll(async () => (await queued()).length).toBe(24);
     expect((await queued()).slice(8)).toEqual(Array.from({ length: 16 }, (_, i) => `Bonus ${i + 1}`));
   });
+
+  test('Play and Shuffle load the rest first and play all of it', async ({ page }) => {
+    await start(page);
+    await page.getByTestId('tab-artists').click();
+    await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+    await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+    const album = page.getByTestId('screen-album');
+    await expect(album.getByTestId('track-row')).toHaveCount(8);
+    const whole = async () => {
+      const q = await queueState(page);
+      return [q.current, ...q.list].filter(Boolean).length;
+    };
+    await page.getByTestId('album-play').click();
+    await expect.poll(whole).toBe(24);
+    expect((await queueState(page)).list.at(-1)?.title).toBe('Bonus 16');
+    await page.getByTestId('album-shuffle').click();
+    await expect.poll(whole).toBe(24);
+  });
 });
 
 test.describe('a See all that comes back empty', () => {
