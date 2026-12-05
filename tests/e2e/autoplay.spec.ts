@@ -698,10 +698,21 @@ test('Shuffle and Repeat both show on the list\'s heading, whole, never on Queue
   await expect(up.locator('.upnext-label').first()).toHaveText('Queued by you');
   const list = page.getByTestId('upnext-list-label');
   await expect(list).toHaveText(/^Next from .+ · Shuffled · Repeat all$/);
-  await expect(page.getByTestId('upnext-modes')).toHaveText(' · Shuffled · Repeat all');
+  await expect(page.getByTestId('upnext-modes')).toHaveText('· Shuffled · Repeat all');
   // Nothing is cut off: the modes move together to a line under the name instead.
   expect(await list.evaluate((el) => [...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth + 1))).toBe(true);
   await expect(page.getByTestId('upnext-repeat')).toHaveCount(0);
+  // On a wider phone, where they fit after the name, a space shows before the "·" (one starting an inline-block collapses).
+  await page.setViewportSize({ width: 600, height: 800 });
+  const gap = await list.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el.firstChild!);
+    const name = [...r.getClientRects()].at(-1)!;
+    const modes = el.querySelector('.upnext-modes')!.getBoundingClientRect();
+    return { sameLine: modes.top < name.bottom - 1, gap: modes.left - name.right };
+  });
+  expect(gap.sameLine).toBe(true);
+  expect(gap.gap).toBeGreaterThan(3);
 });
 
 test('Add to queue says "Added to queue"; a song ahead in the list moves into Queued by you, leaving its place (QB2), and the list goes on after them (QB6)', async ({ page }) => {

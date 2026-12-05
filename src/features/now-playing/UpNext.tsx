@@ -390,11 +390,17 @@ export function UpNext() {
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
                   {titles[r.heading]}
                   {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
+                  {/* The space goes before the span: one starting an inline-block collapses. */}
                   {k === listRun && (shuffle || repeat !== 'off') && (
-                    <span class="upnext-modes" data-testid="upnext-modes">
-                      {shuffle && ' · Shuffled'}
-                      {repeat !== 'off' && ` · ${repeat === 'one' ? 'Repeat one' : 'Repeat all'}`}
-                    </span>
+                    <>
+                      {' '}
+                      <span class="upnext-modes" data-testid="upnext-modes">
+                        {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
+                          .filter(Boolean)
+                          .map((m) => '· ' + m)
+                          .join(' ')}
+                      </span>
+                    </>
                   )}
                 </li>
                 {runRows(r, shown - starts[k], shuffle, glowing?.item)}
