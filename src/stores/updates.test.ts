@@ -52,14 +52,12 @@ describe('automatic checks', () => {
 });
 
 describe("GitHub's latest release", () => {
-  it('becomes a version and its page; drafts, pre-releases and odd tags are ignored', () => {
-    expect(releaseOf({ tag_name: 'v1.0.4', html_url: `${RELEASES_URL}/tag/v1.0.4` })).toEqual({ version: '1.0.4', url: `${RELEASES_URL}/tag/v1.0.4` });
-    // A page elsewhere is never opened: the releases page instead.
-    expect(releaseOf({ tag_name: 'v1.0.4', html_url: 'https://evil.example/x' })?.url).toBe(`${RELEASES_URL}/latest`);
-    expect(releaseOf({ tag_name: 'v1.1.0-beta.1' })).toBeNull();
-    expect(releaseOf({ tag_name: 'v1.0.4', prerelease: true })).toBeNull();
-    expect(releaseOf({ tag_name: 'v1.0.4', draft: true })).toBeNull();
-    expect(releaseOf({ tag_name: 'preview' })).toBeNull();
+  it('becomes a version and its page; pre-release and odd tags are ignored', () => {
+    expect(releaseOf('v1.0.4')).toEqual({ version: '1.0.4', url: `${RELEASES_URL}/tag/v1.0.4` });
+    expect(releaseOf('v1.1.0-beta.1')).toBeNull();
+    expect(releaseOf('1.0.4')).toBeNull();
+    expect(releaseOf('preview')).toBeNull();
+    expect(releaseOf('v1.0.4/../x')).toBeNull();
     expect(releaseOf(null)).toBeNull();
   });
 });

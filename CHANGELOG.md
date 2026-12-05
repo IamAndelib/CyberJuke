@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+Hotfix.
+
+### Fixed
+- **Check for updates** works again on networks that share one internet address (common with many ISPs), where it kept saying "Couldn't check".
+
 ## [1.5.0] - 2026-12-04
 
 ### Added

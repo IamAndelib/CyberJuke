@@ -161,6 +161,8 @@ interface JukePlayerPlugin {
   getLaunchOptions(): Promise<{ autoplay?: 'latest' }>;
   /** The installed versionName ("1.0.3", "1.0.3-preview") and the package that installed it (F-Droid's client, …). */
   getAppInfo(): Promise<{ version: string; installer?: string }>;
+  /** The latest stable release's tag ("v1.5.1"), from github.com's /releases/latest redirect; rejects when it can't tell. */
+  latestRelease(): Promise<{ tag: string }>;
   /** The network-wide back-off in force, if any (until 0 = none). */
   getBlockState(): Promise<{ until: number; reason?: string }>;
   /**

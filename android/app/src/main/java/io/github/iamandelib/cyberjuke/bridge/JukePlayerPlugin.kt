@@ -31,6 +31,7 @@ import io.github.iamandelib.cyberjuke.net.BlockReason
 import io.github.iamandelib.cyberjuke.net.Families
 import io.github.iamandelib.cyberjuke.net.Family
 import io.github.iamandelib.cyberjuke.net.Ipv4Mode
+import io.github.iamandelib.cyberjuke.net.LatestRelease
 import io.github.iamandelib.cyberjuke.net.NetBlock
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import io.github.iamandelib.cyberjuke.playback.ArtStore
@@ -65,7 +66,7 @@ import kotlin.math.roundToInt
  *   setQueue, addToQueue, removeItem, moveItem, play, pause, seekTo, skipToNext,
  *   skipToPrevious, skipToIndex, setShuffle, setRepeat, setQuality, setCrossfade, setGapless, getState,
  *   setCanGoBack (Android back then comes as the `backbutton` document event),
- *   getAppInfo, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
+ *   getAppInfo, latestRelease, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
  *   setGestureExclusion, setThemeBackground, firstScreenShown, addAutoplay, setAutoplay, restore,
  *   removeIds, setLikedIds,
  *   setCacheLimit, setDownloadOnMobileData, clearCache, signedOut, signedIn, cachedIds; events 'state', 'trackError',
@@ -968,6 +969,18 @@ class JukePlayerPlugin : Plugin() {
         }
         installer?.let { out.put("installer", it) }
         call.resolve(out)
+    }
+
+    /** Settings → Updates: the latest release's tag, from github.com ([LatestRelease]). */
+    @PluginMethod
+    fun latestRelease(call: PluginCall) {
+        Thread({
+            try {
+                call.resolve(JSObject().apply { put("tag", LatestRelease.fetch()) })
+            } catch (e: Exception) {
+                call.reject(e.message ?: e.javaClass.simpleName, "UNAVAILABLE")
+            }
+        }, "JukeUpdates").start()
     }
 
     @PluginMethod

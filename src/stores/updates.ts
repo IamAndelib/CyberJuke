@@ -1,6 +1,8 @@
 /**
- * Updates: is a newer stable release out? Asks GitHub for the latest release (the one the
- * README's download link points to) and compares it with this install.
+ * Updates: is a newer stable release out? Asks github.com which release is the latest (the
+ * native app reads its /releases/latest redirect: JukePlayer.latestRelease) and compares it
+ * with this install. Not GitHub's API: its 60 requests an hour per IP address run out on an
+ * ISP's shared address.
  * - Automatic (Settings → Updates, off until turned on): at most once a day, when the app opens or
  *   comes back to the foreground (after a failed check, not again for an hour); offline it
  *   waits, and checks on reconnecting. "Check now" any time.
@@ -15,15 +17,14 @@ import { Capacitor } from '@capacitor/core';
 import { RELEASES_URL } from '../data/model';
 import { kv, readJson, writeJson } from '../core/storage';
 import { logError } from '../core/log';
+import { TEST_HOOKS } from '../core/testHooks';
 import { online, onReconnect } from '../core/network';
 import { settings } from './library';
 
-const LATEST_API = 'https://api.github.com/repos/IamAndelib/CyberJuke/releases/latest';
 /** Automatic checks: at most this often. */
 export const AUTO_CHECK_MS = 24 * 60 * 60 * 1000;
-/** After a failed check (offline, GitHub's rate limit), no automatic one for this long. */
+/** After a failed check (offline, GitHub unreachable), no automatic one for this long. */
 export const RETRY_AFTER_FAILURE_MS = 60 * 60 * 1000;
-const TIMEOUT_MS = 10_000;
 const K_UPDATES = 'updates';
 
 /** Installers that are F-Droid clients: they update the app themselves. */
@@ -78,15 +79,24 @@ export function autoCheckDue(checkedAt: number, now = Date.now(), failedAt = 0, 
   return !checkedAt || now - checkedAt >= AUTO_CHECK_MS || now < checkedAt;
 }
 
-/** GitHub's latest-release answer as an AppRelease (a stable x.y.z tag), or null. */
-export function releaseOf(json: unknown): AppRelease | null {
-  const o = (json ?? {}) as { tag_name?: unknown; html_url?: unknown; draft?: unknown; prerelease?: unknown };
-  if (typeof o.tag_name !== 'string' || o.draft === true || o.prerelease === true) return null;
-  const p = parseVersion(o.tag_name);
-  if (!p || /[-+]/.test(o.tag_name)) return null;
-  const url = typeof o.html_url === 'string' && o.html_url.startsWith(`${RELEASES_URL}/`) ? o.html_url : `${RELEASES_URL}/latest`;
-  return { version: p.join('.'), url };
+/** The latest release's tag as an AppRelease (a stable vX.Y.Z tag and its page), or null. */
+export function releaseOf(tag: unknown): AppRelease | null {
+  if (typeof tag !== 'string' || !/^v\d+\.\d+\.\d+$/.test(tag)) return null;
+  return { version: tag.slice(1), url: `${RELEASES_URL}/tag/${tag}` };
 }
+
+declare global {
+  interface Window {
+    /** e2e: stands in for JukePlayer.latestRelease in the browser build. */
+    __cyberjukeLatestTag?: () => Promise<string>;
+  }
+}
+
+/** The latest release's tag: the native app's (startUpdates), or the e2e stand-in. */
+let latestTag = async (): Promise<string> => {
+  if (TEST_HOOKS && typeof window !== 'undefined' && window.__cyberjukeLatestTag) return window.__cyberjukeLatestTag();
+  throw new Error('no release source');
+};
 
 /**
  * This install: its version, and whether F-Droid updates it (null in the app until Android
@@ -115,13 +125,9 @@ let failedAt = 0;
 export async function checkForUpdates(): Promise<void> {
   if (checking.peek() || app.peek().fdroid !== false) return;
   checking.value = true;
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(LATEST_API, { headers: { Accept: 'application/vnd.github+json' }, signal: ctl.signal, cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const latest = releaseOf(await res.json());
-    if (!latest) throw new Error('no stable release in the answer');
+    const latest = releaseOf(await latestTag());
+    if (!latest) throw new Error('no stable release tag');
     lastCheck.value = { checkedAt: Date.now(), latest };
     checkFailed.value = false;
     failedAt = 0;
@@ -131,7 +137,6 @@ export async function checkForUpdates(): Promise<void> {
     failedAt = Date.now();
     logError('update check', e);
   } finally {
-    clearTimeout(timer);
     checking.value = false;
   }
 }
@@ -144,19 +149,23 @@ function maybeAutoCheck(): void {
 
 let started = false;
 
-/** What the native app says about this install (JukePlayer.getAppInfo). */
-type AppInfo = () => Promise<{ version: string; installer?: string }>;
+/** What the native app gives (the real app only): this install (getAppInfo) and the latest tag (latestRelease). */
+interface Native {
+  appInfo: () => Promise<{ version: string; installer?: string }>;
+  latestTag: () => Promise<string>;
+}
 
 /**
- * Once at startup (after the library has loaded): what this install is (`appInfo`, the real
- * app only), the saved check, then the automatic checks.
+ * Once at startup (after the library has loaded): what this install is, the saved check,
+ * then the automatic checks.
  */
-export async function startUpdates(appInfo?: AppInfo): Promise<void> {
+export async function startUpdates(native?: Native): Promise<void> {
   if (started) return;
   started = true;
-  if (appInfo) {
+  if (native) {
+    latestTag = native.latestTag;
     try {
-      const info = await appInfo();
+      const info = await native.appInfo();
       app.value = {
         version: info.version || __APP_VERSION__,
         fdroid: isFdroidInstaller(info.installer),
