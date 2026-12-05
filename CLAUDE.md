@@ -25,9 +25,11 @@ Human docs come first, so don't duplicate them here:
   | `JukeMusic` | `src/data/ytmusic.ts` | `bridge/MusicPlugin.kt` → `yt/` |
   | `SecureStore` | `src/data/secureStore.ts` | `bridge/SecureStorePlugin.kt` |
   | `JukeLocal` | `src/data/local.ts` | `bridge/LocalPlugin.kt` → `local/` |
+  | `JukeNetwork` | `src/core/network.ts` | `bridge/NetworkPlugin.kt` → `net/NetRule.kt` |
+  | `JukeHaptics` | `src/ui/haptics.ts` | `bridge/HapticsPlugin.kt` |
 
 - `tests/spec/queue-rules.json` is one queue spec shared by `src/player/queue.ts`, `QueueOrder.kt` and their tests. Keep the TS and Kotlin sides in step.
-- Only `yt/YtCompat.kt` (streams) and `yt/YtMusic.kt` (YouTube Music) touch NewPipeExtractor's API. It is pinned in `android/variables.gradle` (`newPipeExtractorVersion`).
+- Only `yt/` touches NewPipeExtractor's API. Extraction stays in `yt/YtCompat.kt` (streams) and `yt/YtMusic.kt` (YouTube Music); the rest of `yt/` uses only its helpers, exceptions and `Downloader` interface. It is pinned in `android/variables.gradle` (`newPipeExtractorVersion`).
 - Tests:
   - Vitest units next to the code (`src/**/*.test.ts`).
   - Playwright `tests/e2e/` runs on a test build with stubbed backend, music plugin and YouTube (`tests/fixtures/`); `@live` tests hit the real Firestore.

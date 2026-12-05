@@ -11,7 +11,7 @@ Key places (under `android/app/src/main/java/io/github/iamandelib/cyberjuke/`):
 - `RadioFeeder`, `StreamResolver`, `StreamCache` and `YtDataSpecResolver`, which maps `cyberjuke://yt/<id>`.
 - Policies: `TrackErrorPolicy`, `JukeLoadErrorPolicy`, `SessionPolicy`, `LastSession`.
 - `bridge/`: the Capacitor plugins `JukePlayer`, `JukeMusic` and `SecureStore`, plus `StateEncoder` and `PluginArgs`.
-- `yt/`: only `YtCompat.kt` (streams) and `YtMusic.kt` (YouTube Music) may touch NewPipeExtractor's API. `YtGuard` handles back-off.
+- `yt/`: no code outside it may touch NewPipeExtractor's API. Extraction stays in `YtCompat.kt` (streams) and `YtMusic.kt` (YouTube Music); the rest of `yt/` uses only its helpers, exceptions and `Downloader` interface. `YtGuard` handles back-off.
 - `net/` and `lyrics/`.
 - `MainActivity.java`.
 - Manifest, `res/xml/*backup*`, `proguard-rules.pro`, `app/build.gradle`, `variables.gradle`.
