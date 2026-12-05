@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Shuffle** on a list of more than 2,000 songs picks from the whole list, not just the 2,000 around where it starts.
+
 ## [1.5.1] - 2026-12-05
 
 A hotfix for 1.5.0.
