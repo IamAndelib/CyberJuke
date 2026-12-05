@@ -370,7 +370,6 @@ test('Licenses: every bundled library is listed and the full texts open in the a
   }
 });
 
-
 test('Updates: Check now finds a newer release (banner, dot on the Settings button), or says it is up to date, or that it could not check', async ({ page }) => {
   // JukePlayer.latestRelease's tag (github.com's /releases/latest redirect), or its failure.
   let answer: string | Error = 'v99.0.0';
