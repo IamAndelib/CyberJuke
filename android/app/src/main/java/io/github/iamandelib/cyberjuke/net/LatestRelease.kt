@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  */
 internal object LatestRelease {
     private const val RELEASES = "https://github.com/IamAndelib/CyberJuke/releases"
-    const val URL = "$RELEASES/latest"
+    private const val URL = "$RELEASES/latest"
     private const val TAG_PAGE = "$RELEASES/tag/"
     private val TAG = Regex("^v\\d+\\.\\d+\\.\\d+$")
 
