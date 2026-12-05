@@ -207,6 +207,20 @@
       ]
     },
     {
+      "name": "QB1, QB4: queued during a list's middle song, the queued songs play next, then the list goes on with the song after it",
+      "list": ["a", "b", "c", "d", "e"],
+      "start": 2,
+      "steps": [
+        { "op": "addToQueue", "ids": ["X", "Y"] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "X", "upNext": ["Y", "d", "e"] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "Y", "upNext": ["d", "e"], "queuedIds": [] },
+        { "op": "nextAuto" },
+        { "op": "expect", "current": "d", "entries": ["a", "b", "c", "d", "e"], "upNext": ["e"] }
+      ]
+    },
+    {
       "name": "QB4: the queued songs play first in, first out, and each leaves the queue once the next one plays",
       "list": ["a", "b"],
       "start": 0,

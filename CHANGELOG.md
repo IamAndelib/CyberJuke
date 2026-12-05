@@ -6,6 +6,7 @@ Hotfix.
 
 ### Fixed
 - **Check for updates** works again on networks that share one internet address (common with many ISPs), where it kept saying "Couldn't check".
+- A queued track that's playing stays under **Queued by you** in Up next, highlighted, instead of moving into the list.
 
 ## [1.5.0] - 2026-12-04
 

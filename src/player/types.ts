@@ -109,7 +109,7 @@ export interface QueueRow {
   playing: boolean;
 }
 
-/** Rows under one heading. A queued track playing (o) runs with the rows around it. */
+/** Rows under one heading. A queued track playing (o) stays under Queued by you, first. */
 export interface QueueRun {
   heading: 'list' | 'queued' | 'autoplay';
   rows: QueueRow[];
@@ -125,9 +125,9 @@ const HEADING = { l: 'list', q: 'queued', a: 'autoplay' } as const;
 
 /**
  * Up next as Spotify lays it out: the tracks you queued on top ("Next in queue": they play right after the playing
- * one, where the queue holds them), then the rest of the queue in play order, each run of a kind under its heading:
- * the list whole and unsplit with the playing row marked in place (Metrolist, InnerTune, YouTube Music), then
- * Autoplay. `more`: moreCanCome for this state.
+ * one, where the queue holds them), the one of them playing first and marked, then the rest of the queue in play
+ * order, each run of a kind under its heading: the list whole and unsplit with the playing row marked in place
+ * (Metrolist, InnerTune, YouTube Music), then Autoplay. `more`: moreCanCome for this state.
  */
 export function queueViewOf(s: PlayerState, more: boolean): QueueView {
   const queued: QueueRow[] = [];
@@ -135,9 +135,9 @@ export function queueViewOf(s: PlayerState, more: boolean): QueueView {
   s.queue.forEach((track, index) => {
     const kind = s.queueKinds[index] ?? 'l';
     const row: QueueRow = { track, index, kind, playing: index === s.index };
-    if (kind === 'q') return void queued.push(row);
+    if (kind === 'q' || kind === 'o') return void queued.push(row);
     const run = runs.at(-1);
-    const heading = kind === 'o' ? (run?.heading ?? 'list') : HEADING[kind];
+    const heading = HEADING[kind];
     if (run?.heading === heading) run.rows.push(row);
     else runs.push({ heading, rows: [row] });
   });

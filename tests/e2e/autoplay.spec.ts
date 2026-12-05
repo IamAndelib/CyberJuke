@@ -1842,7 +1842,7 @@ test('Queued by you showing on top keeps the list rows above and at the playing 
   expect(await rows.evaluateAll((els) => els.filter((el) => (el as Kept).kept).map((el) => el.getAttribute('data-track-id')))).toEqual(['un0', 'un1', 'un2', 'un3', 'un4']);
 });
 
-test('a queued track leaves Up next once the next track plays, and Previous then goes to the row above it', async ({ page }) => {
+test('a queued track plays under Queued by you, leaves once the next track plays, and Previous then goes to the row above it', async ({ page }) => {
   // Autoplay off: the queue is Liked and the song queued (A3).
   const titles = await playLiked(page, 5, 0, { autoplay: false });
   await page.getByTestId('np-close').click();
@@ -1856,9 +1856,11 @@ test('a queued track leaves Up next once the next track plays, and Previous then
   await expect(row).toHaveAttribute('data-section', 'queued');
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).toHaveText(queued);
-  // Playing, it is marked in its place, under no heading of its own.
+  // Playing, it stays under Queued by you, marked, first; the list stays whole under its own heading.
   await expect(row).toHaveAttribute('data-playing', 'true');
-  await expect(page.getByTestId('upnext-queued-label')).toHaveCount(0);
+  await expect(row).toHaveAttribute('data-section', 'queued');
+  await expect(page.getByTestId('up-next').locator('li.upnext-label')).toHaveText(['Queued by you', /^Next from /]);
+  await expect(page.getByTestId('up-next').locator('li[data-track-id] .row-title')).toHaveText([queued, ...titles]);
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).toHaveText(titles[1]);
   // Played once, as in Spotify: it is in Recently played, not Up next.

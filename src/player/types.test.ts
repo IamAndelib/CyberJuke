@@ -93,11 +93,19 @@ describe('queueViewOf (Up next shows the whole queue, the playing track marked i
     ]);
   });
 
-  it('a queued track playing (o) runs with the rows around it, under no heading of its own', () => {
-    expect(runs(queueViewOf(state('aqbc', 'loll', 1), false))).toEqual([['list', 'a q* b c']]);
+  it('a queued track playing (o) stays under Queued by you, first, marked; the list around it stays one run', () => {
+    expect(runs(queueViewOf(state('aobc', 'loll', 1), false))).toEqual([
+      ['queued', 'o*'],
+      ['list', 'a b c'],
+    ]);
+    expect(runs(queueViewOf(state('aoqrbc', 'loqqll', 1), false))).toEqual([
+      ['queued', 'o* q r'],
+      ['list', 'a b c'],
+    ]);
     expect(runs(queueViewOf(state('abxoy', 'llaoa', 3), false))).toEqual([
+      ['queued', 'o*'],
       ['list', 'a b'],
-      ['autoplay', 'x o* y'],
+      ['autoplay', 'x y'],
     ]);
   });
 
