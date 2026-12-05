@@ -149,7 +149,6 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
-    implementation "androidx.core:core-ktx:$androidxCoreVersion"
     implementation project(':capacitor-android')
 
     // Native player

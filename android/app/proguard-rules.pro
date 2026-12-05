@@ -17,19 +17,10 @@
 }
 
 # ---- Capacitor: plugins and their @PluginMethod methods are found by reflection ----
-# The bridge core is kept whole: it is reached from the WebView (JavascriptInterface) and by
-# reflection in ways its consumer rules do not fully describe, and it is small.
+# Capacitor's consumer rules keep every Plugin subclass whole; @JavascriptInterface methods are
+# kept by the Android defaults. The bridge core is kept whole too: it is reached by reflection in
+# ways its consumer rules do not fully describe, and it is small.
 -keep class com.getcapacitor.** { *; }
--keep @com.getcapacitor.annotation.CapacitorPlugin public class * {
-    @com.getcapacitor.PluginMethod public <methods>;
-    @com.getcapacitor.annotation.PermissionCallback <methods>;
-    @com.getcapacitor.annotation.ActivityCallback <methods>;
-    public <init>(...);
-}
--keep public class * extends com.getcapacitor.Plugin { *; }
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
 
 # ---- Our own code: no blanket keep. The plugins are kept by the Capacitor rules above, the
 # activity and PlaybackService by the manifest (AAPT rules); nothing else uses reflection.
@@ -57,7 +48,7 @@
 -dontwarn java.beans.**
 
 # jsoup and OkHttp ship their own consumer rules (jsoup's optional re2j engine, OkHttp's
-# optional TLS providers), so no blanket -dontwarn for them.
+# optional TLS providers: conscrypt, bouncycastle, openjsse), so no -dontwarn for them here.
 # jsr305 annotations (javax.annotation.Nonnull etc.) are compile-only in NewPipeExtractor:
 # annotation types only, nothing is loaded at runtime.
 -dontwarn javax.annotation.**
@@ -68,12 +59,6 @@
     private void writeObject(java.io.ObjectOutputStream);
     private void readObject(java.io.ObjectInputStream);
 }
-
-# ---- OkHttp / Okio: optional TLS providers OkHttp probes for and never finds on Android.
-# OkHttp 4.12's consumer rules list these too; kept explicitly as they are optional by design.
--dontwarn org.conscrypt.**
--dontwarn org.bouncycastle.**
--dontwarn org.openjsse.**
 
 # ---- Media3: ships its own consumer rules (including the reflective HLS factory), so no
 # keep and no blanket -dontwarn here: a missing Media3 class should fail the release build.
