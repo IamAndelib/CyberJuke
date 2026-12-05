@@ -4,7 +4,7 @@ import io.github.iamandelib.cyberjuke.net.NetBlock
 
 /**
  * When to try again after an outage pause while the network still looks up. A weak link that
- * stalls a track stays validated, so the network callback's resume never comes; these tries
+ * stalls a track stays online, so the network callback's resume never comes; these tries
  * do: [STEPS_MS] after each outage pause, then every [THEN_EVERY_MS], and none after the window
  * ([NetBlock.RESUME_WINDOW_MS] from the streak's first outage pause) is over. The window's end
  * is the last event: the wait ends then, not at the last try.

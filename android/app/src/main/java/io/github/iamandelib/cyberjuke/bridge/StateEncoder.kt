@@ -97,7 +97,7 @@ internal object StateEncoder {
                 playWhenReady = c.playWhenReady,
                 buffering = c.playbackState == Player.STATE_BUFFERING,
                 outagePause = NetBlock.waitingForNetwork(),
-                validated = AudioCache.online,
+                online = AudioCache.online,
             ),
         )
         return state

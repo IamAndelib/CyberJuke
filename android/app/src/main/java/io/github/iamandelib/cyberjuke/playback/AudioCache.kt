@@ -164,7 +164,7 @@ internal object AudioCache {
     fun removeOnlineListener(l: OnlineListener) = onlineListeners.remove(l)
 
     /**
-     * The device has a validated network (PlaybackService's network callback): online, a lower
+     * The app is online (PlaybackService's network callback, by NetRule): a lower
      * copy doesn't stand in, and the `state` event's waiting for carrier reads it. A flip reaches
      * the [OnlineListener]s (the plugin sends a state).
      */
