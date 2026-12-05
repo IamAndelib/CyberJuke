@@ -70,10 +70,12 @@ Requires Android 7.0 (API 24) or newer. It asks for no permissions: the playback
 
 ### With Obtainium (automatic updates)
 
-<a href="https://github.com/ImranR98/Obtainium/releases/latest"><img src="media/brand/get-it-on-obtainium.png" alt="Get it on Obtainium" height="48"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.iamandelib.cyberjuke%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FIamAndelib%2FCyberJuke%22%2C%22author%22%3A%22IamAndelib%22%2C%22name%22%3A%22CyberJuke%22%7D"><img src="media/brand/get-it-on-obtainium.png" alt="Get it on Obtainium" height="48"></a>
 
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), a free app that installs apps from their release pages and keeps them updated.
-2. In Obtainium, open **Add app**, paste `https://github.com/IamAndelib/CyberJuke` and tap **Add**.
+2. On your phone, tap the button above: Obtainium opens with CyberJuke ready to add. Or, in Obtainium, open **Add app**, paste `https://github.com/IamAndelib/CyberJuke` and tap **Add**.
+
+The button goes through Obtainium's website, which has its own analytics and ads; pasting the address doesn't.
 
 Obtainium then installs CyberJuke and lets you know when a new release is out. It skips the Preview builds.
 
