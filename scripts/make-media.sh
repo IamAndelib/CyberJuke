@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates the repository's media from the app itself (npm run media):
 #   media/screenshots/*.png         README highlights, one per part of the app
-#   media/themes/<theme>.png        Home in each theme, and media/themes/themes.png (all 8)
+#   media/themes/themes.png         Home in all 8 themes
 #   media/brand/social-preview.png  1280x640 card for GitHub's social preview
 #   fastlane/.../phoneScreenshots/  the store listing's screenshots (F-Droid), full size
 # The shots come from tests/screenshots/media.spec.ts: the app's own web build, at phone
@@ -18,6 +18,8 @@ FONT=$(fc-match -f '%{file}' 'DejaVu Sans Mono:bold' 2>/dev/null || true)
 
 npx playwright test --project=screenshots tests/screenshots/media.spec.ts
 SHOTS=test-results/screenshots
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 
 # A palette PNG (256 colours, no dithering: the themes have few colours) at a given width.
 PNG8=(-strip +dither -colors 256 -define png:compression-level=9)
@@ -41,8 +43,8 @@ LABELS=(Dark Light C64 VT320 Matrix Crypt Bubblegum Brutalist)
 args=()
 for i in "${!THEMES[@]}"; do
   t=${THEMES[$i]}
-  shrink "$SHOTS/media-theme-$t.png" "media/themes/$t.png" 360
-  args+=(-label "${LABELS[$i]}" "media/themes/$t.png")
+  shrink "$SHOTS/media-theme-$t.png" "$tmp/$t.png" 360
+  args+=(-label "${LABELS[$i]}" "$tmp/$t.png")
 done
 montage -font "$FONT" -pointsize 20 -fill '#efe5c0' -background '#000000' \
   "${args[@]}" -tile 4x2 -geometry 270x+14+14 miff:- | convert - "${PNG8[@]}" "PNG8:media/themes/themes.png"
@@ -51,8 +53,6 @@ montage -font "$FONT" -pointsize 20 -fill '#efe5c0' -background '#000000' \
 # Left: the banner's jukebox and wordmark; right: three phone screens; the checkered rule
 # along the bottom, as on the banner.
 B=media/brand/banner.png
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
 convert "$B" -crop 330x380+148+102 +repage -resize 188x "$tmp/jukebox.png"
 convert "$B" -crop 690x250+560+195 +repage -resize 470x "$tmp/wordmark.png"
 convert "$B" -crop 1280x40+0+600 +repage "$tmp/rule.png"
