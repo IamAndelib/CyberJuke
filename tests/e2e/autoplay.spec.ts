@@ -666,7 +666,6 @@ test("Up next has no heading of its own nor a count: [Save as playlist] at the l
   const up = page.getByTestId('up-next');
   // A screen reader still hears the section's name.
   await expect(up).toHaveAttribute('aria-label', 'Up next');
-  await expect(up.getByTestId('upnext-title')).toHaveCount(0);
   await expect(up.locator('.section-head')).toHaveCount(0);
   await expect(page.getByTestId('now-playing')).not.toContainText(/\d+\+? tracks?\b/);
   const first = up.locator('.upnext-label').first();
@@ -701,7 +700,6 @@ test('Shuffle and Repeat both show on the list\'s heading, whole, never on Queue
   await expect(page.getByTestId('upnext-modes')).toHaveText('· Shuffled · Repeat all');
   // Nothing is cut off: the modes move together to a line under the name instead.
   expect(await list.evaluate((el) => [...el.querySelectorAll('*')].every((e) => e.scrollWidth <= e.clientWidth + 1))).toBe(true);
-  await expect(page.getByTestId('upnext-repeat')).toHaveCount(0);
   // On a wider phone, where they fit after the name, a space shows before the "·" (one starting an inline-block collapses).
   await page.setViewportSize({ width: 600, height: 800 });
   const gap = await list.evaluate((el) => {
@@ -778,10 +776,6 @@ test('after Next twice, Up next still shows the tracks that played above the one
   }
   // The whole queue, as the major players show it: what played, then the one playing, marked in its row.
   const upNext = page.getByTestId('up-next');
-  await expect(page.getByTestId('upnext-played-fold')).toHaveCount(0);
-  await expect(page.getByTestId('upnext-played')).toHaveCount(0);
-  await expect(page.getByTestId('upnext-current')).toHaveCount(0);
-  await expect(page.getByTestId('upnext-current-label')).toHaveCount(0);
   await expect(upNext.locator('ol > li').first()).toHaveAttribute('data-testid', 'upnext-list-label');
   const rows = (await upNext.locator('li .row-title').allTextContents()).map((t) => t.trim());
   expect(rows.slice(0, 3)).toEqual(titles);

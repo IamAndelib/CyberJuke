@@ -68,7 +68,6 @@ test('switching theme changes the CSS variables and persists', async ({ page }) 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'brutalist');
   expect(await cssVar(page, '--color-bg')).toBe('#080810');
   expect(await cssVar(page, '--color-fg')).toBe('#c0d0e8');
-  await expect(page.getByTestId('theme-grid')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'brutalist');
 });

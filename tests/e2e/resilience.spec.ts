@@ -236,7 +236,7 @@ test('offline, an open genre page and artist page keep their rows, dimmed; a tap
 });
 
 test('launched offline: no carrier on Home, Genres and Artists (no intro, in the middle), then the lists once back', async ({ page, backend }) => {
-  // The device is offline from the start (navigator.onLine, which the Network plugin reads on the web).
+  // The device is offline from the start (navigator.onLine, which core/network.ts reads on the web).
   await page.addInitScript(() => {
     const w = window as unknown as { __netUp: boolean };
     w.__netUp = false;
@@ -381,7 +381,7 @@ test('a list that failed during a handover blip loads again when the OS reports 
   await expect(page.getByTestId('offline')).toBeVisible();
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   await setOffline(page, backend, false);
-  // The OS says "connected" again (the Network plugin's report at the end of a handover).
+  // The OS says "connected" again (the browser's online event, at the end of a handover).
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   // No tap on Redial: the list loads by itself.
   await waitForTracks(page);

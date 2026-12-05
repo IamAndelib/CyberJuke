@@ -618,7 +618,7 @@ test('Share in the ⋯ menu shares the track title, artist and music.youtube.com
   await page.getByTestId('np-more').click();
   // One Share item: the track link (no separate "Share post").
   await expect(page.getByTestId('menu-share')).toHaveText('Share');
-  await expect(page.getByTestId('menu-share-post')).toHaveCount(0);
+  await expect(page.getByTestId('track-menu').getByRole('button', { name: /share/i })).toHaveCount(1);
   await page.getByTestId('menu-share').click();
   await expect(page.getByTestId('track-menu')).not.toBeVisible();
   const shares = (await musicCalls(page, 'share')).map((c) => c[1] as { title: string; text: string; url: string });

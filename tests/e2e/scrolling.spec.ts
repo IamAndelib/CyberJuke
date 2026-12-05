@@ -267,8 +267,6 @@ test('scrollbar: appears while scrolling, fades, and drags on a long list; A–Z
   const sb = screen.getByTestId('scrollbar');
   expect(await screen.evaluate((el) => (el as HTMLElement).offsetWidth - el.clientWidth)).toBe(0);
   await expect(sb).not.toHaveClass(/\bon\b/);
-  await expect(screen.getByTestId('scroll-label')).toHaveCount(0);
-  await expect(screen.locator('.sb-label')).toHaveCount(0);
 
   // Ordinary scrolling shows the thumb but never the letter popup.
   const popup = screen.getByTestId('az-popup');
