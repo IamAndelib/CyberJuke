@@ -1,6 +1,5 @@
 package io.github.iamandelib.cyberjuke.yt
 
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
