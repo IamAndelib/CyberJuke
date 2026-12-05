@@ -162,7 +162,7 @@ jobs:
             f=${name#/}
             [[ "$f" =~ ^CyberJuke-[0-9]+\.[0-9]+\.[0-9]+\.apk$ && -f "$f" ]] || fail "The index lists $name"
             [[ "$(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f") $signer" == "$sha $size $cert" ]] || fail "$f doesn't match the index"
-            [[ "$("$bt/apksigner" verify --print-certs "$f" | sed -n 's/^Signer.* certificate SHA-256 digest: //p' | sort -u)" == "$cert" ]] || fail "$f isn't signed by the release key alone"
+            [[ "$("$bt/apksigner" verify --print-certs "$f" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)" == "$cert" ]] || fail "$f isn't signed by the release key alone"
             n=$((n + 1))
           done < <(jq -rn --arg app "$APP" 'input as $v2 | input as $v1 |
             ($v2.packages[$app].versions[] | [.file.name, .file.sha256, .file.size, .manifest.signer.sha256[0]]),
