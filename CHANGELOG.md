@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Track rows credit the poster as **@name**, so the genre tag has room instead of shrinking to a letter.
+
 ### Fixed
 - Up next's heading has its space back before **· Shuffled** and **· Repeat**.
 - **Shuffle** on a list of more than 2,000 songs picks from the whole list, not just the 2,000 around where it starts.
