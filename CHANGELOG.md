@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Turning **Autoplay** off on a shuffled song's radio keeps the right songs as played, even after the song you shuffled from was removed.
+
 ## [1.5.2] - 2026-12-05
 
 ### Changed

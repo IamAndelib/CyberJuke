@@ -82,6 +82,20 @@ class MusicQueueTest {
     }
 
     @Test
+    fun shuffleOnWithNothingPlayingThenUndoDoesNotCountTheSongAsPlayed() {
+        // D28: a queue with no current song (not on the player, which always has one when it has songs).
+        val q = queue()
+        q.setQueue(listOf("a", "b"), -1)
+        val token = q.removeAt(0)
+        q.toggleShuffle()
+        assertTrue(q.restore(token))
+        q.skipTo(1) // b
+        q.move(0, 1) // a after it
+        q.dropUpcomingList()
+        assertEquals(listOf("b"), ids(q))
+    }
+
+    @Test
     fun aSongsRadiosSimilarSongRemovedDoesNotComeBackAfterAutoplayOff() {
         // D28: Autoplay off on a song's radio dropped its similar songs; an Undo would bring one back.
         val q = queue()

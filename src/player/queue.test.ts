@@ -46,6 +46,18 @@ describe('MusicQueue', () => {
     expect(q.kinds).toEqual(['l', 'o', 'q', 'l', 'a']);
   });
 
+  it("D28: Shuffle on with nothing playing (the native player always has a song): a song brought back with Undo isn't counted as played", () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('a'), t('b')], -1);
+    const token = q.remove(0);
+    q.setShuffle(true);
+    expect(q.restore(token)).toBe(true);
+    q.skipTo(1); // b
+    q.move(0, 1); // a after it
+    q.dropList();
+    expect(ids(q)).toEqual(['b']);
+  });
+
   it('keeps the last 20 Undo tokens', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(30, 'l'), 0);

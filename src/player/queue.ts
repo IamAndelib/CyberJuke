@@ -44,6 +44,8 @@ interface Removal<T> {
   wasShuffled: boolean;
   /** The queued entry that ✕ on the playing one made current: Undo queues it again. */
   requeue?: Entry<T>;
+  /** The Shuffle (`shuffles`) in which it was one of `beforeTop`: Undo then makes the new entry one; else -1. */
+  beforeTop: number;
 }
 
 /** `entry` inserted at `index`, or at the end: Metrolist's mergeRestoredEntries for one entry. */
@@ -67,6 +69,9 @@ export class MusicQueue<T extends { id: string }> {
   private original: Entry<T>[] = [];
   private i = -1;
   private shuf = false;
+  /** D28: the entries before the one Shuffle went on at, in list order (they played before it), and which Shuffle that was. */
+  private beforeTop = new Set<Entry<T>>();
+  private shuffles = 0;
   private rep: RepeatMode = 'off';
   /** Undo tokens of this queue (Metrolist's undoIdentity): setList clears them. */
   private removals = new Map<number, Removal<T>>();
@@ -237,6 +242,11 @@ export class MusicQueue<T extends { id: string }> {
     }
     const prefix = current ? [current] : [];
     const upcoming = (kind: Kind) => this.original.filter((e) => e !== current && e.kind === kind);
+    const top = this.original.indexOf(current); // -1 with nothing playing: no song before it
+    this.beforeTop = new Set(this.original.slice(0, Math.max(0, top)));
+    this.shuffles++;
+    // A song ✕ took away before Shuffle and Undo brings back before the top was one of them.
+    for (const r of this.removals.values()) r.beforeTop = r.originalIndex <= top ? this.shuffles : -1;
     this.shuf = true;
     // SH1, QB3: the queued songs stay next, unshuffled (QB4: a played queued song is only ever the current one).
     this.entries = [...prefix, ...upcoming('queued'), ...shuffled(upcoming('list'), this.rand), ...upcoming('auto')];
@@ -260,15 +270,14 @@ export class MusicQueue<T extends { id: string }> {
 
   /**
    * Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs.
-   * Shuffled, those before the top of the shuffled order (SH1: the song Shuffle went on at) in `original` played
+   * Shuffled, those before the song Shuffle went on at (SH1, `beforeTop`: it may be gone since) in `original` played
    * before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order
    * after them. Pending Undo tokens go then, as their places no longer hold. Returns how many went.
    */
   dropList(): number {
     const current = this.entries[this.i];
     if (!current) return 0;
-    const top = this.original.indexOf(this.entries[0]);
-    const before = new Set(this.original.slice(0, Math.max(0, top)));
+    const before = this.shuf ? this.beforeTop : new Set<Entry<T>>();
     const ahead = this.entries.slice(this.i + 1);
     const played = new Set(ahead.filter((e) => e.kind === 'list' && before.has(e)));
     if (played.size) {
@@ -318,7 +327,7 @@ export class MusicQueue<T extends { id: string }> {
     if (!e) return 0;
     const next = index === this.i ? this.entries[index + 1] : undefined;
     const requeue = next?.kind === 'queued' ? next : undefined;
-    const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue };
+    const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue, beforeTop: this.shuf && this.beforeTop.has(e) ? this.shuffles : -1 };
     const last = index === this.i && index === this.entries.length - 1;
     this.drop([e]);
     if (last && this.entries.length) this.i = 0;
@@ -341,6 +350,7 @@ export class MusicQueue<T extends { id: string }> {
     this.removals.delete(token);
     if ((r.kind === 'auto' && (!autoplay || this.rep === 'all')) || (r.kind === 'list' && !list)) return false;
     const e = this.entry(r.item, r.kind);
+    if (r.beforeTop === this.shuffles) this.beforeTop.add(e);
     const before = this.i;
     const current = this.entries[before];
     const canonical = merged(this.original, r.originalIndex, e);
