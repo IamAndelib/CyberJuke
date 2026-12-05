@@ -156,11 +156,11 @@ class LocalPlugin : Plugin() {
         val id = call.getString("id")
         onCalls(call) {
             val known = id != null && LocalLibrary.edit(context) { i ->
-                (i.folders.any { it.id == id }).also { if (it) i.removeFolder(id!!) }
+                (i.folders.any { it.id == id }).also { if (it) i.removeFolder(id) }
             }
             if (known) {
                 if (scanning == id) scanner?.cancelled = true
-                release(id!!)
+                release(id)
                 unreachable.remove(id)
                 emit(done = scanning == null)
             }

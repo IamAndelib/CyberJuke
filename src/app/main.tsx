@@ -158,7 +158,7 @@ async function boot(): Promise<void> {
   // Cyberspace login. Liked and history, files that can be large, are read alongside
   // and may arrive just after it.
   const settingsRead = loadSettings().catch((e) => logError('loadSettings', e));
-  const listsRead = loadLists().catch((e) => logError('loadLibrary', e));
+  const listsRead = loadLists().catch((e) => logError('loadLists', e));
   void loadPlaylists().catch((e) => logError('loadPlaylists', e));
   const stored = Promise.all([settingsRead, listsRead]).then(() => undefined);
   await auth.restore();

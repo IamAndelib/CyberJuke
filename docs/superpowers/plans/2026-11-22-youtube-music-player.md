@@ -1,6 +1,6 @@
 # YouTube Music player behaviour: implementation plan
 
-Status: built in #168–#173 and the 1.5.0 release fixes; ships in 1.5.0.
+Status: built in #168–#173 and the 1.5.0 release fixes; shipped in 1.5.0.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

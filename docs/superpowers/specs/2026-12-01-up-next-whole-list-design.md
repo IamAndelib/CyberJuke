@@ -35,7 +35,7 @@ Our player already keeps this one queue (the state's `queue`/`index`); Up next j
 6. **No "Up next" heading and no track count** (the maintainer, 2026-12-03, M3: "redundant"). The section starts with its first block's heading, [Save as playlist] at its right, and keeps "Up next" as its accessible name. The big apps show no count, and ours was the number that jumped.
    - **Shuffle and Repeat** (M4) show on the list's own heading: "Next from Thriller · Shuffled · Repeat all". Never on Queued by you or Autoplay.
 7. **Nothing scrolls by itself.** Up next shows the queue from its first row. There is no "↓ Playing" button (the maintainer, 2026-12-03, M1: "not necessary"). The arrow back to the player (U2) stays.
-8. **It ships in 1.5.0.**
+8. **It shipped in 1.5.0.**
 
 ## Claude's calls (the builder can raise them)
 

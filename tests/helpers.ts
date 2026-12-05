@@ -194,7 +194,7 @@ export interface BlockHook {
   unblocked(): void;
   extractorBroken(e: { message: string }): void;
 }
-export type ShowToast = (text: string, ms?: number, action?: { label: string; run: () => void }) => number;
+type ShowToast = (text: string, ms?: number, action?: { label: string; run: () => void }) => number;
 
 declare global {
   interface Window {

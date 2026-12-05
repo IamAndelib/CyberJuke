@@ -152,7 +152,7 @@ If `android/gradle/verification-metadata.xml` is ever committed, dependency PRs 
    - `npm run e2e` **twice**;
    - CI green including android-unit and the emulator smoke test;
    - the maintainer has tried a Preview on a phone.
-4. Draft the `## [x.y.z] - YYYY-MM-DD` CHANGELOG section from `[Unreleased]`, in a PR. The fastlane changelog is written by the Release workflow; it has a 500-character limit, so keep the section's essence short enough.
+4. Draft the `## [x.y.z] - YYYY-MM-DD` CHANGELOG section from `[Unreleased]`, in a PR. Write the store note `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` by hand in the same PR (500 characters at most, plain text); the Release workflow only falls back to the section's raw text when it's missing.
 
 **Publishing:** the maintainer runs **Actions → Release** with the version. versionCode = major×1,000,000 + minor×1,000 + patch.
 
@@ -163,7 +163,7 @@ If `android/gradle/verification-metadata.xml` is ever committed, dependency PRs 
    - the signing certificate digest must equal the one in README → "Verifying a release APK".
 
    `apksigner` needs Android build-tools, so if it isn't available, ask the maintainer for that one check.
-2. Ask the maintainer to run **Actions → Reproducible build check** on the tag.
+2. Ask the maintainer to run **Actions → Reproducible build check** on the tag, twice: as it is, and with `debian_node: forky` (the recipe's Node).
 3. Open a PR moving `docs/fdroid/io.github.iamandelib.cyberjuke.yml` to the new version, versionCode and commit. Keep the `fdroid rewritemeta` format with no comments and only the newest build.
 
 ## §7 Cadence

@@ -207,7 +207,7 @@ function saveHistory(entries: HistoryEntry[]): void {
 }
 
 /**
- * Read the whole library. At startup the app reads the small keys first (loadSettings,
+ * Tests: read the whole library at once. The app reads the small keys first (loadSettings,
  * before the first render) and Liked and history (loadLists) alongside, without waiting.
  */
 export async function loadLibrary(): Promise<void> {

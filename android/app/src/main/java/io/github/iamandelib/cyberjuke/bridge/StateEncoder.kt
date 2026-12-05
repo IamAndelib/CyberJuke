@@ -8,7 +8,6 @@ import com.getcapacitor.JSObject
 import io.github.iamandelib.cyberjuke.net.NetBlock
 import io.github.iamandelib.cyberjuke.playback.AudioCache
 import io.github.iamandelib.cyberjuke.playback.MusicQueue
-import io.github.iamandelib.cyberjuke.playback.QueueCommands
 import io.github.iamandelib.cyberjuke.playback.QueueInfo
 import io.github.iamandelib.cyberjuke.playback.kindOf
 import org.json.JSONObject
@@ -42,13 +41,7 @@ internal object StateEncoder {
             val item = c.getMediaItemAt(i)
             upNext.add(item.mediaId)
             upNextIndex.put(i)
-            val extras = item.mediaMetadata.extras
-            kinds.append(
-                StateEvents.kindLetter(
-                    auto = extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
-                    queued = extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
-                ),
-            )
+            kinds.append(LETTERS.getValue(kindOf(item)))
         }
 
         // Not loaded yet (a restored session): the length it had when it was saved.
@@ -93,7 +86,7 @@ internal object StateEncoder {
             state.put("context", JSONObject.NULL)
         }
         state.put("seedId", (if (count > 0) QueueInfo.seedId else null) ?: JSONObject.NULL)
-        state.put("currentAuto", index >= 0 && c.currentMediaItem?.mediaMetadata?.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true)
+        state.put("currentAuto", index >= 0 && c.currentMediaItem?.let(::kindOf) == MusicQueue.Kind.AUTO)
         // The music waits for the carrier: an outage paused it (it resumes by itself once the
         // network is back), or it stalled with the network gone (WaitingRule).
         state.put(

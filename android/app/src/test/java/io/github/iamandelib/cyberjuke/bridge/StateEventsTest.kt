@@ -69,13 +69,6 @@ class StateEventsTest {
     }
 
     @Test
-    fun upNextSaysWhichSongsAreQueuedByYou() {
-        assertEquals('q', StateEvents.kindLetter(auto = false, queued = true))
-        assertEquals('a', StateEvents.kindLetter(auto = true, queued = false))
-        assertEquals('l', StateEvents.kindLetter(auto = false, queued = false))
-    }
-
-    @Test
     fun anUnknownBufferIsNone() {
         // C.TIME_UNSET minus a position would wrap around to a huge positive number.
         assertEquals(0L, StateEvents.bufferedAheadMs(bufferedMs = C.TIME_UNSET, positionMs = 70_000L))

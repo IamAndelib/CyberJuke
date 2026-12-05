@@ -8,7 +8,7 @@
 import type { Page } from '@playwright/test';
 import { silentMp3 } from './latex';
 
-export interface FakeLocalSong {
+interface FakeLocalSong {
   /** 16 hex: the song's id is `loc:` + this. */
   hex: string;
   title: string;
@@ -33,7 +33,7 @@ export interface FakeLocalFolder {
 }
 
 /** What the picker gives, in order: a folder, one inside a chosen one (by its name), or backing out. */
-export type FakePick = FakeLocalFolder | { inside: string } | 'cancel';
+type FakePick = FakeLocalFolder | { inside: string } | 'cancel';
 
 export interface LocalStubOptions {
   /** Folders already chosen (local music must be on in the settings too). */

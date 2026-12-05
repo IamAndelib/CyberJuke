@@ -22,7 +22,6 @@ import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHas, playlists, removeFro
 
 const UNDO = 'Undo';
 
-
 /** Like or unlike; an unlike can be undone. Returns the new liked state. */
 export function toggleLikeWithUndo(track: Track): boolean {
   // A track not known yet (a placeholder while the player's list resolves) can't be saved.

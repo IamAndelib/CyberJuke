@@ -11,13 +11,9 @@
 import { signal } from '@preact/signals';
 import { Network } from '@capacitor/network';
 import { logError } from './log';
-import { TEST_HOOKS, exposeForTests } from './testHooks';
+import { TEST_HOOKS } from './testHooks';
 
 export const online = signal(typeof navigator === 'undefined' ? true : navigator.onLine !== false);
-
-export type Connection = 'wifi' | 'cellular' | 'none' | 'unknown';
-/** The OS's kind of connection (Capacitor Network), for what the app says about saving on Wi-Fi. */
-export const connection = signal<Connection>('unknown');
 
 /** How long "not connected" has to last before the app counts as offline. */
 export const OFFLINE_GRACE_MS = 3000;
@@ -92,14 +88,7 @@ export function watchNetwork(): void {
   if (watching) return;
   watching = true;
   Network.getStatus()
-    .then((s) => {
-      connection.value = s.connectionType;
-      setOnline(s.connected);
-    })
+    .then((s) => setOnline(s.connected))
     .catch(() => {});
-  Network.addListener('networkStatusChange', (s) => {
-    connection.value = s.connectionType;
-    networkChanged(s.connected);
-  }).catch(() => {});
-  exposeForTests('__cyberjukeConnection', (c: Connection) => (connection.value = c));
+  Network.addListener('networkStatusChange', (s) => networkChanged(s.connected)).catch(() => {});
 }

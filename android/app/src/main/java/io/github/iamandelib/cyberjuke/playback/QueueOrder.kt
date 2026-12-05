@@ -148,7 +148,7 @@ internal class NativeQueue<T>(
     /** In an operation: the host's own callbacks on the way (a transition as the playing item goes) are ours. */
     private var busy = false
 
-    /** The model's entries, in play order: the host's items. */
+    /** Tests only: the model's entries, in play order (the host's items). */
     val entries: List<MusicQueue.Entry<T>> get() = model.entries
 
     /**
