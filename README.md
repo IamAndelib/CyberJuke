@@ -15,7 +15,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 
 > **Unofficial.** CyberJuke is a fan-made app. It is not made, endorsed or supported by Cyberspace or its creator.
 
-**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)**, or [get it with Obtainium](#with-obtainium-automatic-updates) for automatic updates · Android 7.0 or newer · free and open source (GPL-3.0)
+**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)**, or get it with [Obtainium](#with-obtainium-automatic-updates) or [F-Droid](#with-f-droid-automatic-updates) for automatic updates · Android 7.0 or newer · free and open source (GPL-3.0)
 
 <p align="center">
   <a href="https://ko-fi.com/iamandelib"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Buy Me a Coffee at ko-fi.com" height="54"></a>
@@ -79,13 +79,30 @@ The button goes through Obtainium's website, which has its own analytics and ads
 
 Obtainium then installs CyberJuke and lets you know when a new release is out. It skips the Preview builds.
 
+### With F-Droid (automatic updates)
+
+CyberJuke has its own F-Droid repository, with the same APKs as the release page, updated with each release.
+
+<img src="media/brand/fdroid-repo-qr.svg" alt="QR code of the repository's address" width="160">
+
+1. Install an F-Droid app: [F-Droid](https://f-droid.org) or [Droid-ify](https://github.com/Droid-ify/client/releases/latest).
+2. On your phone, open [the repository's page](https://iamandelib.github.io/CyberJuke/repo/) and tap **Add it to F-Droid**. Or, in the app, add a repository with this address, or scan the code above from another screen:
+
+   ```
+   https://iamandelib.github.io/CyberJuke/repo?fingerprint=e0ec1e388bbd39cc8c589bb0d02871f3d944675328c60ccc78fad727c612ec97
+   ```
+
+3. Find CyberJuke in the app and install it.
+
+The fingerprint is how the app checks that the repository is really this one. The app then updates CyberJuke with each release, and CyberJuke's own update check stays off.
+
 ### From the release page
 
 1. Download the latest `CyberJuke-<version>.apk` from [Releases](../../releases).
 2. Optional: verify it (see [Verifying a release APK](#verifying-a-release-apk)).
 3. Open the APK on your phone and allow installing from this source when Android asks.
 
-All three ways (Obtainium, the release page and, once it's listed, F-Droid) install the same APK, signed with the same key, so each one updates an install from the others.
+Every way (Obtainium, the F-Droid repository, the release page and, once it's listed, the main F-Droid) installs the same APK, signed with the same key, so each one updates an install from the others.
 
 CyberJuke is not on the Play Store and won't be (see [YouTube](#youtube)). It's [submitted to F-Droid](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856) and waiting for review.
 
