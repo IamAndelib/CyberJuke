@@ -41,10 +41,36 @@ gh auth status >/dev/null 2>&1 || die "gh is not logged in. Run: gh auth login"
   || die "Log in to gh as an admin of $REPO (gh auth login)."
 ok "openssl, gh; admin of $REPO"
 
+# env_exists NAME: true or false; stops on any answer but "not found", so a network error
+# can never look like a missing environment (and lead to a new key).
+env_exists() {
+  local out
+  if out=$(gh api "repos/$REPO/environments/$1" 2>&1 >/dev/null); then return 0; fi
+  [[ "$out" == *"HTTP 404"* ]] && return 1
+  die "Couldn't read the '$1' environment: $out"
+}
+
+# main_only NAME: the environment exists and deploys from main only.
+main_only() {
+  if [[ "$(gh api "repos/$REPO/environments/$1" --jq '.deployment_branch_policy.custom_branch_policies // false' 2>/dev/null)" != true ]]; then
+    printf '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
+      | gh api -X PUT "repos/$REPO/environments/$1" --input - >/dev/null || die "Couldn't set up the '$1' environment."
+  fi
+  if ! gh api "repos/$REPO/environments/$1/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main; then
+    printf '{"name":"main","type":"branch"}' \
+      | gh api -X POST "repos/$REPO/environments/$1/deployment-branch-policies" --input - >/dev/null \
+      || die "Couldn't allow main in the '$1' environment."
+  fi
+  ok "'$1' environment deploys from main only"
+}
+
 step "2/5  Repository signing key in $KEYS_DIR"
 mkdir -p "$KEYS_DIR"; chmod 700 "$KEYS_DIR" 2>/dev/null || true
 P12="$KEYS_DIR/fdroid-repo.p12"
-HAVE=$(gh secret list --env "$ENV" --repo "$REPO" --json name --jq '.[].name' 2>/dev/null || true)
+HAVE=
+if env_exists "$ENV"; then
+  HAVE=$(gh secret list --env "$ENV" --repo "$REPO" --json name --jq '.[].name') || die "Couldn't read the '$ENV' secrets."
+fi
 NEW=false
 if [[ -f "$P12" ]]; then
   while true; do
@@ -64,10 +90,11 @@ else
     [[ "$PW" == "$P2" ]] && break || warn "They don't match."
   done
   TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-  ( umask 077
-    openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -nodes -subj "/CN=CyberJuke F-Droid repository" \
-      -keyout "$TMP/key.pem" -out "$TMP/cert.pem" 2>/dev/null
-    PW="$PW" openssl pkcs12 -export -inkey "$TMP/key.pem" -in "$TMP/cert.pem" -name "$ALIAS" \
+  # The private key is encrypted with the password from the start, never plain on disk.
+  ( umask 077; export PW
+    openssl req -x509 -newkey rsa:4096 -sha256 -days 10000 -subj "/CN=CyberJuke F-Droid repository" \
+      -keyout "$TMP/key.pem" -passout env:PW -out "$TMP/cert.pem" 2>/dev/null
+    openssl pkcs12 -export -inkey "$TMP/key.pem" -passin env:PW -in "$TMP/cert.pem" -name "$ALIAS" \
       -out "$P12" -passout env:PW ) || die "openssl couldn't create the key."
   NEW=true
   ok "key created: $P12"
@@ -78,16 +105,7 @@ FP=$(cert_der | openssl dgst -sha256 -r | cut -d' ' -f1)
 [[ ${#FP} == 64 ]] || die "Couldn't read the key's certificate."
 
 step "3/5  The '$ENV' environment (deploy from main only) and its secrets"
-if ! gh api "repos/$REPO/environments/$ENV" >/dev/null 2>&1; then
-  printf '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
-    | gh api -X PUT "repos/$REPO/environments/$ENV" --input - >/dev/null || die "Couldn't create the '$ENV' environment."
-  printf '{"name":"main","type":"branch"}' \
-    | gh api -X POST "repos/$REPO/environments/$ENV/deployment-branch-policies" --input - >/dev/null \
-    || die "Couldn't allow main in the '$ENV' environment."
-  ok "'$ENV' environment, deploys from main only"
-else
-  skip "'$ENV' environment"
-fi
+main_only "$ENV"
 put() { printf '%s' "$2" | gh secret set "$1" --env "$ENV" --repo "$REPO" >/dev/null || die "Couldn't set $1."; }
 if $NEW || [[ $(grep -cxE 'FDROID_REPO_(KEYSTORE|PASSWORD|KEY_ALIAS)' <<<"$HAVE") != 3 ]]; then
   put FDROID_REPO_KEYSTORE "$(base64 < "$P12" | tr -d '\n\r')"
@@ -112,6 +130,7 @@ else
   gh api -X PUT "repos/$REPO/pages" -f build_type=workflow >/dev/null || die "Couldn't switch Pages to GitHub Actions."
   ok "Pages now built by GitHub Actions"
 fi
+main_only github-pages
 URL="$(gh api "repos/$REPO/pages" --jq .html_url)repo"
 
 step "5/5  The repository's address"
