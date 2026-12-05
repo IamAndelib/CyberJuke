@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { expectStable, hold, musicCalls, openSearch, queueState, scrollTo, scrollTopOf, setOffline, start, touchDrag, pastOpenGuard } from '../helpers';
+import { expectStable, hold, musicCalls, openSearch, playerCalls, queueState, scrollTo, scrollTopOf, setOffline, start, touchDrag, pastOpenGuard } from '../helpers';
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
@@ -579,6 +579,36 @@ test.describe('an album that has more pages than are loaded', () => {
     expect((await queueState(page)).list.at(-1)?.title).toBe('Bonus 16');
     await page.getByTestId('album-shuffle').click();
     await expect.poll(whole).toBe(24);
+  });
+
+  test.describe('while the rest loads', () => {
+    test.use({ musicOptions: { albumPages: 3, holdSongPages: true } });
+    test('Play waits, once, and a song started meanwhile keeps playing', async ({ page }) => {
+      await start(page);
+      await page.getByTestId('tab-artists').click();
+      await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+      await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+      const album = page.getByTestId('screen-album');
+      await expect(album.getByTestId('track-row')).toHaveCount(8);
+      await page.getByTestId('album-play').click();
+      // Loading: a second tap can't start it twice.
+      await expect(page.getByTestId('album-play')).toBeDisabled();
+      await expect(page.getByTestId('album-shuffle')).toBeDisabled();
+      // Something else starts meanwhile: a Home song.
+      await page.getByTestId('tab-home').click();
+      const feed = page.getByTestId('screen-home');
+      const home = (await feed.getByTestId('track-title').first().textContent())!.trim();
+      await pastOpenGuard(page);
+      await feed.getByTestId('track-play').first().click();
+      await expect(page.getByTestId('mini-title')).toHaveText(home);
+      const starts = (await playerCalls(page, 'setQueue')).length;
+      await page.evaluate(() => window.__cyberjukeReleaseSongPages!());
+      await expect(page.getByTestId('toast')).toHaveCount(0);
+      // The album loaded, but the Home song stays.
+      await page.waitForTimeout(500);
+      expect((await playerCalls(page, 'setQueue')).length).toBe(starts);
+      await expect(page.getByTestId('mini-title')).toHaveText(home);
+    });
   });
 });
 

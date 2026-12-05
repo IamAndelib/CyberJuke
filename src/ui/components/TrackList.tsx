@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Track } from '../../data/model';
 import { catalog } from '../../stores/catalog';
@@ -6,7 +6,7 @@ import { mark } from '../../core/marks';
 import type { Paged } from '../usePaged';
 import { useChunks } from '../useChunks';
 import { Icon } from '../icons';
-import { listKey, playAll, playFrom, playWithin } from '../playAll';
+import { listKey, playAll, playFrom, playWithin, startedSoFar } from '../playAll';
 import type { PlayContext } from '../../player';
 import { SkeletonRows, TrackRow } from './TrackRow';
 import { OfflineState } from './OfflineGate';
@@ -244,7 +244,7 @@ export function PlayShuffle({
 }: {
   tracks: Track[] | (() => Track[]);
   /** The whole list, when pages are still to come (a Global album or playlist): loaded first, as its ⋯ does. */
-  whole?: () => Promise<Track[]>;
+  whole?: () => Promise<{ tracks: Track[] }>;
   ctx: PlayContext;
   testid: string;
   disabled?: boolean;
@@ -252,13 +252,19 @@ export function PlayShuffle({
   shuffleTestid?: string;
 }) {
   const get = () => (typeof tracks === 'function' ? tracks() : tracks);
-  const none = disabled ?? !get().length;
+  // Loading the whole list: both buttons wait, so a second tap can't start it twice.
+  const [loading, setLoading] = useState(false);
+  const none = disabled ?? (!get().length || loading);
   // Offline with none of them saved, nothing plays: they look off, and a tap still says why (playAll).
   const off = !none && !online.value && !savedTracks(get(), savedOffline.value).length;
   const play = (shuffle: boolean) => {
     if (!whole) return playAll(get(), { shuffle, ctx });
-    void whole().then((all) => {
-      if (all.length) void playAll(all, { shuffle, ctx });
+    const before = startedSoFar();
+    setLoading(true);
+    void whole().then(({ tracks: all }) => {
+      setLoading(false);
+      // Something else started playing meanwhile: that stays.
+      if (startedSoFar() === before) void playAll(all, { shuffle, ctx });
     });
   };
   return (
