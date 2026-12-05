@@ -10,6 +10,7 @@ import { toast } from '../stores/toast';
 import { LOCAL_ID_RE, UP_NEXT_MAX, YT_ID_RE, hasAudio, isLocalTrack, isMp3Url, parseNativeState, parseTrackArtists } from '../core/guards';
 import { localArtUrl } from '../data/local';
 import { logError } from '../core/log';
+import { shuffled } from '../core/shuffle';
 import { trackErrorText } from './errorText';
 import { stationTrack } from './radio';
 import { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING, JukePlayer, STALE_INDEX, type NativeState, type NativeTrack, type RepeatMode } from './native';
@@ -43,6 +44,17 @@ export function bridgeWindow<T>(items: T[], start: number): { items: T[]; start:
   if (items.length <= BRIDGE_MAX_ITEMS) return { items, start };
   const lo = Math.max(0, Math.min(start - Math.floor(BRIDGE_MAX_ITEMS / 2), items.length - BRIDGE_MAX_ITEMS));
   return { items: items.slice(lo, lo + BRIDGE_MAX_ITEMS), start: start - lo };
+}
+
+/**
+ * K6 for a shuffled start (SH1): the start track and BRIDGE_MAX_ITEMS - 1 others drawn from the
+ * whole list, kept in its order (native shuffles them). A window would leave the rest out for good.
+ */
+export function bridgeSample<T>(items: T[], start: number): { items: T[]; start: number } {
+  if (items.length <= BRIDGE_MAX_ITEMS) return { items, start };
+  const others = shuffled(Array.from(items.keys()).filter((j) => j !== start)).slice(0, BRIDGE_MAX_ITEMS - 1);
+  const keep = [start, ...others].sort((a, b) => a - b);
+  return { items: keep.map((j) => items[j]), start: keep.indexOf(start) };
 }
 
 /** Native refused an index command: the list changed under it (K2). */
@@ -298,14 +310,14 @@ export class NativePlayer implements Player {
       if (all.length) toast("Can't play this track");
       return;
     }
-    // K6: at most BRIDGE_MAX_ITEMS, around the start track.
-    const win = bridgeWindow(ok, Math.max(0, ok.indexOf(start!)));
+    // K6: at most BRIDGE_MAX_ITEMS, around the start track (shuffled: from the whole list).
+    const shuffle = opts?.shuffle === true;
+    const win = (shuffle ? bridgeSample : bridgeWindow)(ok, Math.max(0, ok.indexOf(start!)));
     const tracks = win.items;
     const i = win.start;
     this.remember(tracks);
     // Optimistic: show the mini player immediately; native state events follow. The new list
     // replaces the whole queue (S1); shuffled, native picks the order, so only the start shows.
-    const shuffle = opts?.shuffle === true;
     const queue = shuffle ? [tracks[i]] : tracks;
     const index = shuffle ? 0 : i;
     const context: PlayContext = { label: ctx.label, mode: ctx.mode, ...(ctx.key && { key: ctx.key }) };

@@ -576,6 +576,21 @@ describe('NativePlayer: starting a list', () => {
   });
 });
 
+describe('NativePlayer: shuffling a list longer than the bridge takes', () => {
+  it(`sends the start track and ${BRIDGE_MAX_ITEMS - 1} others from the whole list, in its order (SH1, K6)`, async () => {
+    const p = new NativePlayer();
+    const all = Array.from({ length: BRIDGE_MAX_ITEMS + 500 }, (_, i) => tr(`t${i}`));
+    await p.playList(all, 0, { label: '', mode: 'list' }, { shuffle: true });
+    const call = fake.plugin.setQueue.mock.calls[0][0];
+    const at: number[] = call.tracks.map((t: { id: string }) => Number(t.id.slice(1)));
+    expect(at).toHaveLength(BRIDGE_MAX_ITEMS);
+    expect(at[call.startIndex]).toBe(0);
+    expect(at).toEqual([...new Set(at)].sort((a, b) => a - b));
+    // A window around the start never reached past t1999: songs late in the list never came up.
+    expect(at.filter((i) => i >= BRIDGE_MAX_ITEMS).length).toBeGreaterThan(200);
+  });
+});
+
 describe('NativePlayer: running low', () => {
   it('a listener added after the signal (autoplay starts late on a reloaded page) still hears it', async () => {
     const p = new NativePlayer();
