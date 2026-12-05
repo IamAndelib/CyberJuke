@@ -179,8 +179,7 @@ export async function startUpdates(native?: Native): Promise<void> {
   // A broken saved check reads as none: ask again.
   const saved = await readJson<Partial<Saved> | null>(kv, K_UPDATES, null);
   if (saved && typeof saved.checkedAt === 'number') {
-    const latest = saved.latest && typeof saved.latest.version === 'string' && typeof saved.latest.url === 'string' ? saved.latest : null;
-    lastCheck.value = { checkedAt: saved.checkedAt, latest };
+    lastCheck.value = { checkedAt: saved.checkedAt, latest: releaseOf(`v${saved.latest?.version}`) };
   }
   maybeAutoCheck();
   onReconnect(maybeAutoCheck);

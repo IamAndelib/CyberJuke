@@ -16,7 +16,7 @@ import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
 /**
- * The HTTP client for extraction, audio streaming and lyrics. Extraction and streaming must
+ * The HTTP client for extraction, audio streaming, lyrics and the update check ([LatestRelease]). Extraction and streaming must
  * share it: googlevideo URLs are bound to the IP that resolved them, so both have to leave
  * through the same address family (see [NetPrefs]). Streaming uses [streaming], the same
  * clients with shorter timeouts.
