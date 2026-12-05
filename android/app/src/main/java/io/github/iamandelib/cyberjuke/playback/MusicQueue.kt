@@ -38,6 +38,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         val wasShuffled: Boolean,
         /** The key of the queued entry that ✕ on the playing one made current: Undo queues it again. */
         val requeue: Long?,
+        /** The Shuffle ([shuffles]) in which it was one of [beforeTop]: Undo then makes the new entry one; else -1. */
+        var beforeTop: Int,
     )
 
     // Lists are replaced, never changed in place, as in Metrolist: `entries` and `original` may be one list.
@@ -50,6 +52,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         }
     var isShuffled = false
         private set
+
+    /** D28: keys of the entries before the one Shuffle went on at, in list order (they played before it), and which Shuffle that was. */
+    private var beforeTop: Set<Long> = emptySet()
+    private var shuffles = 0
     var repeatAll = false
         private set
     private var nextKey = 0L
@@ -179,6 +185,11 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         }
         val prefix = listOfNotNull(cur)
         fun upcoming(kind: Kind) = original.filter { it != cur && it.kind == kind }
+        val top = original.at(cur) // -1 with nothing playing: no song before it
+        beforeTop = original.take(top.coerceAtLeast(0)).mapTo(HashSet()) { it.key }
+        shuffles++
+        // A song ✕ took away before Shuffle and Undo brings back before the top was one of them.
+        for (r in removals.values) r.beforeTop = if (r.originalIndex <= top) shuffles else -1
         isShuffled = true
         // SH1, QB3: the queued songs stay next, unshuffled (QB4: a played queued song is only ever the current one).
         entries = prefix + upcoming(Kind.QUEUED) + upcoming(Kind.LIST).shuffled(random) + upcoming(Kind.AUTO)
@@ -203,13 +214,13 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
 
     /**
      * Our addition (D28): Autoplay turned off on a song's radio removes its upcoming list entries, its similar songs.
-     * Shuffled, those before the top of the shuffled order (SH1: the song Shuffle went on at) in `original` played
+     * Shuffled, those before the song Shuffle went on at (SH1, [beforeTop]: it may be gone since) in `original` played
      * before it: they move to the front, in list order, as history, and stay; the songs heard since keep their order
      * after them. Pending Undo tokens go then, as their places no longer hold. Returns how many went.
      */
     fun dropUpcomingList(): Int {
         val cur = current ?: return 0
-        val before = original.take(original.at(entries.first()).coerceAtLeast(0)).mapTo(HashSet()) { it.key }
+        val before = if (isShuffled) beforeTop else emptySet()
         val ahead = entries.drop(currentIndex + 1)
         val played = ahead.filter { it.kind == Kind.LIST && it.key in before }.mapTo(HashSet()) { it.key }
         if (played.isNotEmpty()) {
@@ -255,7 +266,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun removeAt(index: Int): Long {
         val e = entries.getOrNull(index) ?: return 0L
         val requeue = if (index == currentIndex) entries.getOrNull(index + 1)?.takeIf { it.queued }?.key else null
-        val r = Removal(e.item, e.kind, index, original.at(e), currentIndex, -1, isShuffled, requeue)
+        val r = Removal(e.item, e.kind, index, original.at(e), currentIndex, -1, isShuffled, requeue, if (isShuffled && e.key in beforeTop) shuffles else -1)
         val last = index == currentIndex && index == entries.lastIndex
         dropEntries(listOf(e))
         if (last && entries.isNotEmpty()) currentIndex = 0
@@ -277,6 +288,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         val r = removals.remove(token) ?: return false
         if ((r.kind == Kind.AUTO && (!autoplay || repeatAll)) || (r.kind == Kind.LIST && !list)) return false
         val e = entry(r.item, r.kind)
+        if (r.beforeTop == shuffles) beforeTop = beforeTop + e.key
         val before = currentIndex
         val cur = current
         val canonical = merged(original, r.originalIndex, e)
@@ -347,6 +359,8 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
             ?.map(byKey::getValue)
             ?: entries
         isShuffled = shuffled && saved.isNotEmpty()
+        // A saved session doesn't keep it: the top of the shuffled order is the best guess.
+        beforeTop = original.take(original.at(entries.firstOrNull()).coerceAtLeast(0)).mapTo(HashSet()) { it.key }
         nextKey = maxOf(nextKey, (entries.maxOfOrNull { it.key } ?: -1L) + 1L)
         currentIndex = current
         keepQueuedNext()

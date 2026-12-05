@@ -483,6 +483,69 @@
       ]
     },
     {
+      "name": "D28: Autoplay off on a shuffled song's radio after the song Shuffle went on at was removed: the songs before it in list order still count as played",
+      "list": ["a", "b", "c"],
+      "start": 2,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "next" },
+        { "op": "remove", "id": "c" },
+        { "op": "dropList" },
+        { "op": "expect", "index": 1, "upNext": [] }
+      ]
+    },
+    {
+      "name": "D28: a song played before Shuffle, removed with ✕ and brought back with Undo, still counts as played",
+      "list": ["a", "b", "c"],
+      "start": 2,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "removeRow", "id": "a" },
+        { "op": "undo" },
+        { "op": "dropList" },
+        { "op": "expect", "current": "c", "history": ["a", "b"], "upNext": [] }
+      ]
+    },
+    {
+      "name": "D28: a played song removed with ✕ before Shuffle and brought back with Undo after it still counts as played",
+      "list": ["a", "b", "c", "d"],
+      "start": 3,
+      "steps": [
+        { "op": "removeRow", "id": "b" },
+        { "op": "setShuffle", "on": true },
+        { "op": "undo" },
+        { "op": "dropList" },
+        { "op": "expect", "current": "d", "history": ["a", "b", "c"], "upNext": [] }
+      ]
+    },
+    {
+      "name": "D28: once the song Shuffle went on at is gone, the radio's next page still isn't counted as played",
+      "list": ["a", "b", "c"],
+      "start": 2,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "remove", "id": "c" },
+        { "op": "addBatch", "ids": ["d", "e"], "auto": false },
+        { "op": "dropList" },
+        { "op": "expect", "index": 1, "upNext": [] }
+      ]
+    },
+    {
+      "name": "D28: an Undo from an earlier Shuffle doesn't change which songs count as played in the new one (here none: it went on at the first song)",
+      "list": ["a", "b", "c", "d"],
+      "start": 2,
+      "steps": [
+        { "op": "setShuffle", "on": true },
+        { "op": "removeRow", "id": "c" },
+        { "op": "setShuffle", "on": false },
+        { "op": "skipTo", "id": "a" },
+        { "op": "setShuffle", "on": true },
+        { "op": "undo" },
+        { "op": "dropList" },
+        { "op": "expect", "current": "c", "entries": ["c"] }
+      ]
+    },
+    {
       "name": "QB3: a Shuffle start keeps the queued songs next, unshuffled",
       "list": ["a", "b", "c"],
       "start": 0,
