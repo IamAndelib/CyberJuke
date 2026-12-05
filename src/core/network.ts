@@ -1,7 +1,8 @@
 /**
- * The one `online` signal the app reads (Capacitor Network: the OS's view on
- * Android, online/offline events in the browser). `onReconnect` runs callbacks on
- * every report that the connection is there.
+ * The one `online` signal the app reads: on Android the JukeNetwork plugin (NetworkPlugin.kt,
+ * by NetRule: a network that can reach the internet counts, validated or not, as Metrolist
+ * and Chromium count it), in the browser its online/offline events. `onReconnect` runs
+ * callbacks on every report that the connection is there.
  *
  * Handover grace: switching between Wi-Fi and mobile data, the OS briefly reports
  * "not connected". So a loss only counts once it has lasted OFFLINE_GRACE_MS (the usual
@@ -9,9 +10,23 @@
  * and an answer we asked for (the first status, Redial) applies as it is.
  */
 import { signal } from '@preact/signals';
-import { Network } from '@capacitor/network';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { logError } from './log';
 import { TEST_HOOKS } from './testHooks';
+
+interface Status {
+  connected: boolean;
+}
+interface JukeNetworkPlugin {
+  getStatus(): Promise<Status>;
+  addListener(event: 'networkStatusChange', fn: (s: Status) => void): Promise<PluginListenerHandle>;
+}
+const JukeNetwork = registerPlugin<JukeNetworkPlugin>('JukeNetwork');
+
+/** Online now, as the OS (or the browser) sees it. */
+async function connectedNow(): Promise<boolean> {
+  return Capacitor.isNativePlatform() ? (await JukeNetwork.getStatus()).connected : navigator.onLine !== false;
+}
 
 export const online = signal(typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
@@ -74,7 +89,7 @@ function reportedConnected(): void {
 /** Ask the OS again (Redial: a change its listener missed). True when online. */
 export async function recheckNetwork(): Promise<boolean> {
   try {
-    if ((await Network.getStatus()).connected) reportedConnected();
+    if (await connectedNow()) reportedConnected();
     else setOnline(false);
   } catch {
     // Keep what we had.
@@ -87,8 +102,13 @@ let watching = false;
 export function watchNetwork(): void {
   if (watching) return;
   watching = true;
-  Network.getStatus()
-    .then((s) => setOnline(s.connected))
+  connectedNow()
+    .then(setOnline)
     .catch(() => {});
-  Network.addListener('networkStatusChange', (s) => networkChanged(s.connected)).catch(() => {});
+  if (Capacitor.isNativePlatform()) {
+    JukeNetwork.addListener('networkStatusChange', (s) => networkChanged(s.connected)).catch(() => {});
+  } else {
+    addEventListener('online', () => networkChanged(true));
+    addEventListener('offline', () => networkChanged(false));
+  }
 }

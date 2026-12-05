@@ -28,15 +28,15 @@ class StateEventsTest {
         playWhenReady: Boolean = true,
         buffering: Boolean = true,
         outagePause: Boolean = false,
-        validated: Boolean = false,
-    ) = WaitingRule.waiting(count, isPlaying, playWhenReady, buffering, outagePause, validated)
+        online: Boolean = false,
+    ) = WaitingRule.waiting(count, isPlaying, playWhenReady, buffering, outagePause, online)
 
     @Test
-    fun theMusicWaitsForTheCarrierAsSoonAsItStallsWithoutAValidatedNetwork() {
-        // Play wanted, buffering, no validated network: waiting now, not once the retries ran out.
+    fun theMusicWaitsForTheCarrierAsSoonAsItStallsOffline() {
+        // Play wanted, buffering, offline: waiting now, not once the retries ran out.
         assertTrue(waiting())
-        // The same stall on a validated network is a slow connection, not a wait for the carrier.
-        assertFalse(waiting(validated = true))
+        // The same stall while online is a slow connection, not a wait for the carrier.
+        assertFalse(waiting(online = true))
         // Paused during the stall (the user, or an outage pause that hasn't registered yet): no.
         assertFalse(waiting(playWhenReady = false))
         // Ready while the network is gone: the buffer plays on, nothing waits.
@@ -47,8 +47,8 @@ class StateEventsTest {
 
     @Test
     fun anOutagePausePendingWaitsWhateverTheNetworkSays() {
-        assertTrue(waiting(playWhenReady = false, buffering = false, outagePause = true, validated = true))
-        assertTrue(waiting(playWhenReady = false, buffering = false, outagePause = true, validated = false))
+        assertTrue(waiting(playWhenReady = false, buffering = false, outagePause = true, online = true))
+        assertTrue(waiting(playWhenReady = false, buffering = false, outagePause = true, online = false))
     }
 
     @Test

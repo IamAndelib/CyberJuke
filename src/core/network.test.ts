@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const status = { connected: true };
-vi.mock('@capacitor/network', () => ({
-  Network: {
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => true },
+  registerPlugin: () => ({
     getStatus: vi.fn(() => Promise.resolve({ ...status })),
     addListener: vi.fn(() => Promise.resolve({ remove: () => {} })),
-  },
+  }),
 }));
 
 import { networkChanged, OFFLINE_GRACE_MS, online, onReconnect, recheckNetwork, watchNetwork } from './network';

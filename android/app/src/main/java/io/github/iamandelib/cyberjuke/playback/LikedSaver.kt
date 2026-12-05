@@ -111,12 +111,12 @@ internal class LikedSaver(private val handler: Handler, private val host: Host) 
         }
     }
 
-    /** The default network: [validated] (online) and [unmetered] (Wi-Fi). Only a change counts. */
-    fun onNetwork(validated: Boolean, unmetered: Boolean) {
-        if (validated == online && unmetered == this.unmetered) return
+    /** The default network: [online] ([io.github.iamandelib.cyberjuke.net.NetRule]) and [unmetered] (Wi-Fi). Only a change counts. */
+    fun onNetwork(online: Boolean, unmetered: Boolean) {
+        if (online == this.online && unmetered == this.unmetered) return
         // Back online, or onto another kind of network: the stops so far start afresh.
-        if (validated) strikes.clear()
-        online = validated
+        if (online) strikes.clear()
+        this.online = online
         this.unmetered = unmetered
         check()
     }

@@ -18,6 +18,7 @@ import io.github.iamandelib.cyberjuke.bridge.ArtWebViewClient;
 import io.github.iamandelib.cyberjuke.bridge.HapticsPlugin;
 import io.github.iamandelib.cyberjuke.bridge.JukePlayerPlugin;
 import io.github.iamandelib.cyberjuke.bridge.MusicPlugin;
+import io.github.iamandelib.cyberjuke.bridge.NetworkPlugin;
 import io.github.iamandelib.cyberjuke.bridge.LocalPlugin;
 import io.github.iamandelib.cyberjuke.bridge.SecureStorePlugin;
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions;
@@ -62,6 +63,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecureStorePlugin.class);
         registerPlugin(LocalPlugin.class);
         registerPlugin(HapticsPlugin.class);
+        registerPlugin(NetworkPlugin.class);
         Intent launch = getIntent();
         // Recreated from its saved state in a new process (Android stopped the app; the launcher
         // or Recents brought it back): the intent is the one that first opened it, not a new tap.

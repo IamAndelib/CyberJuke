@@ -4,6 +4,7 @@
 
 ### Fixed
 - **Shuffle** on a list of more than 2,000 songs picks from the whole list, not just the 2,000 around where it starts.
+- On Wi-Fi that Android marks "Connected, no internet" (common with a VPN, Private DNS or a strict firewall), the app tries the network instead of saying you're offline.
 
 ## [1.5.1] - 2026-12-05
 

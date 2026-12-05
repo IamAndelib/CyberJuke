@@ -67,6 +67,7 @@ import io.github.iamandelib.cyberjuke.net.NetBlock
 import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.NetEpochState
 import io.github.iamandelib.cyberjuke.net.NetPrefs
+import io.github.iamandelib.cyberjuke.net.NetRule
 import org.json.JSONArray
 import java.io.EOFException
 import java.net.SocketException
@@ -159,7 +160,7 @@ class PlaybackService : MediaSessionService() {
     private val rebuffers = RebufferDetector()
 
     /**
-     * Retries after an outage pause while the network stays validated (a weak link stalled
+     * Retries after an outage pause while the app stays online (a weak link stalled
      * the track: no callback will come). One postDelayed at most, only while that pause is
      * pending; cancelled on a pause by the user, becoming noisy, stop and onDestroy.
      */
@@ -290,14 +291,14 @@ class PlaybackService : MediaSessionService() {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
             // The IPv4 setting's Auto memory is per kind of network.
             if (NetPrefs.onNetwork(networkKey(caps))) StreamResolver.clear()
-            // Online, and on Wi-Fi (unmetered): the liked saver's saves (it acts on a change only).
-            val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            // Online ([NetRule]), and on Wi-Fi (unmetered): the liked saver's saves (it acts on a change only).
+            val online = NetRule.online(caps, blocked = false)
             val unmetered = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            AudioCache.online = validated
-            handler.post { likedSaver.onNetwork(validated, unmetered) }
-            // Online again (validated): playback an outage stopped picks up again.
-            // (Validated fires again and again on a network that's up: at most every few seconds.)
-            if (validated && NetBlock.resumePending() &&
+            AudioCache.online = online
+            handler.post { likedSaver.onNetwork(online, unmetered) }
+            // Online again: playback an outage stopped picks up again.
+            // (This fires again and again on a network that's up: at most every few seconds.)
+            if (online && NetBlock.resumePending() &&
                 SystemClock.elapsedRealtime() - lastNetResumeAt > NET_RESUME_GAP_MS
             ) {
                 lastNetResumeAt = SystemClock.elapsedRealtime()
@@ -312,7 +313,7 @@ class PlaybackService : MediaSessionService() {
 
         override fun onLost(network: Network) {
             AudioCache.online = false
-            handler.post { likedSaver.onNetwork(validated = false, unmetered = false) }
+            handler.post { likedSaver.onNetwork(online = false, unmetered = false) }
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
@@ -350,9 +351,10 @@ class PlaybackService : MediaSessionService() {
         Log.i(TAG, "Default network changed (generation ${NetEpoch.generation}): stream URLs bound to $families dropped")
     }
 
-    private fun isNetworkValidated(): Boolean = try {
+    /** Online now, by [NetRule]. */
+    private fun isOnline(): Boolean = try {
         val cm = connectivity()
-        cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        NetRule.online(cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }, blocked = false)
     } catch (e: Exception) { // SecurityException without ACCESS_NETWORK_STATE
         true
     }
@@ -611,7 +613,7 @@ class PlaybackService : MediaSessionService() {
         updateModeButtons()
         // The network as it is now (the callback then tells of changes).
         val caps = runCatching { connectivity().let { it.getNetworkCapabilities(it.activeNetwork) } }.getOrNull()
-        AudioCache.online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: isNetworkValidated()
+        AudioCache.online = caps?.let { NetRule.online(it, blocked = false) } ?: isOnline()
         caps?.let { likedSaver.onNetwork(AudioCache.online, it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) }
         Log.i(TAG, "PlaybackService created")
     }
@@ -1557,7 +1559,7 @@ class PlaybackService : MediaSessionService() {
             ioNetwork = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                 error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
             ioOther = ioOther,
-            networkValidated = isNetworkValidated(),
+            networkOnline = isOnline(),
             playedThisItem = trackId == lastReadyId,
             isCurrent = isCurrent,
             hasNext = p.hasNextMediaItem(),
@@ -1663,8 +1665,8 @@ class PlaybackService : MediaSessionService() {
         if (!wasPlaying) return
         NetBlock.wantResume(outage = !afterBlock)
         if (!afterBlock) {
-            // An outage: back when the network is validated again, or on the next try while
-            // it stays validated (a weak link).
+            // An outage: back when the app is online again, or on the next try while it
+            // stays online (a weak link).
             resumeSchedule.onOutagePause(SystemClock.elapsedRealtime())
             armOutageRetry()
             return
@@ -1678,7 +1680,7 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * The next outage try, or the window's end (one pending at most), with the phone kept awake
-     * until then: on a weak link that stays validated no network callback wakes it, so a locked
+     * until then: on a weak link that stays online no network callback wakes it, so a locked
      * phone would make the try wait for the screen to come on.
      */
     private fun armOutageRetry() {
@@ -1699,9 +1701,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * An outage try: with a validated network, resume (resumeAfterBlock's checks apply: other
-     * audio, headphones gone, Android 12+ background start). A new outage pause arms the next
-     * try; without a validated network the callback resumes, and the try after it is armed.
+     * An outage try: online, resume (resumeAfterBlock's checks apply: other audio, headphones
+     * gone, Android 12+ background start). A new outage pause arms the next try; offline the
+     * network callback resumes, and the try after it is armed.
      */
     private fun retryAfterOutage() {
         if (!NetBlock.waitingForNetwork()) {
@@ -1714,7 +1716,7 @@ class PlaybackService : MediaSessionService() {
             return
         }
         resumeSchedule.attempted(now)
-        if (isNetworkValidated()) {
+        if (isOnline()) {
             Log.i(TAG, "Outage: trying again")
             lastNetResumeAt = now
             resumeAfterBlock()

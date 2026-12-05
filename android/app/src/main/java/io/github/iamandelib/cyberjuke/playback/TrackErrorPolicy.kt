@@ -9,7 +9,7 @@ import io.github.iamandelib.cyberjuke.net.FailureKind
  * Only real per-video failures skip ahead; a block, a network failure or a broken extractor
  * pauses on the item, because every other track would fail the same way. So does an I/O
  * failure that is not clearly the network (a reset connection, a stream that ends early) when
- * the next track would fail too: no validated network, or this track had been playing. A
+ * the next track would fail too: offline ([io.github.iamandelib.cyberjuke.net.NetRule]), or this track had been playing. A
  * stream refusal
  * (429, or 403 on a fresh URL) gets one fresh link first, over IPv4 when it came over IPv6 and
  * the setting is Auto; only a second refusal is a block. A Jukebox MP3 fails on its own host
@@ -54,11 +54,11 @@ internal object TrackErrorPolicy {
         val ioNetwork: Boolean = false,
         /**
          * Another I/O failure with no HTTP status: unspecified, a stream that ended early, a
-         * reset connection. The network, or this file: [networkValidated] and [playedThisItem] tell.
+         * reset connection. The network, or this file: [networkOnline] and [playedThisItem] tell.
          */
         val ioOther: Boolean = false,
-        /** The device has a validated network now. */
-        val networkValidated: Boolean = true,
+        /** The app is online now ([io.github.iamandelib.cyberjuke.net.NetRule]). */
+        val networkOnline: Boolean = true,
         /** The last item that played is this one: its stream worked until now. */
         val playedThisItem: Boolean = false,
         /** [ioOther] failures of this item at about this position before this one ([FailureSpot]). */
@@ -143,7 +143,7 @@ internal object TrackErrorPolicy {
             // good track is not skipped, and a flapping link doesn't stop playback.
             // But the same failure at the same spot again is the file (broken at that point):
             // skip it rather than loop on it.
-            if (f.ioOther && (!f.networkValidated || f.playedThisItem) && f.failuresHere + 1 < MAX_FAILURES_HERE) {
+            if (f.ioOther && (!f.networkOnline || f.playedThisItem) && f.failuresHere + 1 < MAX_FAILURES_HERE) {
                 return outage(f)
             }
         }
@@ -174,7 +174,7 @@ internal object TrackErrorPolicy {
      */
     private fun mp3(f: Facts): Action {
         if (f.httpCode == null && (f.ioNetwork || f.ioOther)) {
-            if (!f.networkValidated) return outage(f)
+            if (!f.networkOnline) return outage(f)
             if (f.playedThisItem && f.failuresHere + 1 < MAX_FAILURES_HERE) return outage(f)
         }
         return perVideo(f)

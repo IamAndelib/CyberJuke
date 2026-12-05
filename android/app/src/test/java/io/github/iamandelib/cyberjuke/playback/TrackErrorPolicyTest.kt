@@ -106,7 +106,7 @@ class TrackErrorPolicyTest {
 
     @Test
     fun aJukeboxMp3FailingOnLatexIsSkippedNeverABlock() {
-        val mp3 = Facts(kind = null, mp3 = true, networkValidated = true)
+        val mp3 = Facts(kind = null, mp3 = true, networkOnline = true)
         // A refusal, an expired-looking 403, latex.gg down, the file gone: this track's, skipped.
         // No fresh link, no IPv4 switch, no YouTube back-off: those are about YouTube.
         for (code in listOf(403, 404, 410, 429, 500, 502, 503)) {
@@ -124,8 +124,8 @@ class TrackErrorPolicyTest {
     fun aJukeboxMp3PausesForAnOutageOnlyWhenTheConnectionIsGone() {
         val mp3 = Facts(kind = null, mp3 = true)
         // No network: every track would fail, so wait for it as for a video.
-        assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(mp3.copy(ioNetwork = true, networkValidated = false)))
-        assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(mp3.copy(ioOther = true, networkValidated = false)))
+        assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(mp3.copy(ioNetwork = true, networkOnline = false)))
+        assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(mp3.copy(ioOther = true, networkOnline = false)))
         // The connection dropped while it played: resume it, once at that spot.
         val midTrack = mp3.copy(ioOther = true, playedThisItem = true)
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(midTrack))
@@ -172,9 +172,9 @@ class TrackErrorPolicyTest {
 
     @Test
     fun anUnclearIoFailureIsAnOutageWhenTheNetworkIsDown() {
-        // A reset connection or an early end of stream, and no validated network: the next
+        // A reset connection or an early end of stream, and offline: the next
         // track would fail too, so pause and resume instead of skipping a good track.
-        val noNetwork = Facts(kind = null, ioOther = true, networkValidated = false)
+        val noNetwork = Facts(kind = null, ioOther = true, networkOnline = false)
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(noNetwork))
         // ...also with failures before it: no five-in-a-row stop on a flapping link.
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(noNetwork.copy(consecutiveFailures = 4)))
@@ -185,7 +185,7 @@ class TrackErrorPolicyTest {
     @Test
     fun anUnclearIoFailureIsAnOutageWhenThisTrackWasPlaying() {
         // Its stream worked until now: the link dropped, not the file.
-        val midTrack = Facts(kind = null, ioOther = true, networkValidated = true, playedThisItem = true)
+        val midTrack = Facts(kind = null, ioOther = true, networkOnline = true, playedThisItem = true)
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(midTrack))
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(midTrack.copy(consecutiveFailures = 4)))
     }
@@ -193,17 +193,17 @@ class TrackErrorPolicyTest {
     @Test
     fun anUnclearIoFailureOnAFreshTrackWithTheNetworkUpIsTheTracks() {
         // Never played, and the network is fine: this file, so skip it as before.
-        val fresh = Facts(kind = null, ioOther = true, networkValidated = true, playedThisItem = false)
+        val fresh = Facts(kind = null, ioOther = true, networkOnline = true, playedThisItem = false)
         assertEquals(Action.Skip, TrackErrorPolicy.decide(fresh))
         assertEquals(Action.Stop, TrackErrorPolicy.decide(fresh.copy(consecutiveFailures = 4)))
         assertEquals(Action.PauseAtEnd, TrackErrorPolicy.decide(fresh.copy(hasNext = false)))
         // A plain per-video failure is unchanged by the network's state.
-        assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = null, networkValidated = false)))
+        assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = null, networkOnline = false)))
     }
 
     @Test
     fun anUnclearIoFailureNeverOverridesWhatAStatusOrTheResolverSays() {
-        val down = Facts(kind = null, ioOther = true, networkValidated = false, playedThisItem = true)
+        val down = Facts(kind = null, ioOther = true, networkOnline = false, playedThisItem = true)
         // An HTTP status is its own answer (a refusal, an expired link).
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(down.copy(httpCode = 403, urlAgeMs = 3L * 3600_000L)))
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(down.copy(httpCode = 429)))
@@ -216,13 +216,13 @@ class TrackErrorPolicyTest {
     @Test
     fun aTrackBrokenAtOneSpotIsSkippedTheSecondTimeThere() {
         // The network is up and the track played up to here: once an outage...
-        val midTrack = Facts(kind = null, ioOther = true, networkValidated = true, playedThisItem = true)
+        val midTrack = Facts(kind = null, ioOther = true, networkOnline = true, playedThisItem = true)
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(midTrack.copy(failuresHere = 0)))
         // ...but failing at the same spot again, it's the file: skip it instead of looping.
         assertEquals(Action.Skip, TrackErrorPolicy.decide(midTrack.copy(failuresHere = 1)))
         assertEquals(Action.PauseAtEnd, TrackErrorPolicy.decide(midTrack.copy(failuresHere = 1, hasNext = false)))
         // With the network down too: the first time there an outage, the second the file's.
-        val down = midTrack.copy(networkValidated = false)
+        val down = midTrack.copy(networkOnline = false)
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(down))
         assertEquals(Action.Skip, TrackErrorPolicy.decide(down.copy(failuresHere = 1)))
         assertEquals(Action.Skip, TrackErrorPolicy.decide(down.copy(playedThisItem = false, failuresHere = 1)))
@@ -279,7 +279,7 @@ class TrackErrorPolicyTest {
         // callback may add one or two.
         val tries = 6
         assertEquals(true, TrackErrorPolicy.MAX_OUTAGE_RESUMES > tries + 1)
-        val unclear = Facts(kind = null, ioOther = true, networkValidated = false)
+        val unclear = Facts(kind = null, ioOther = true, networkOnline = false)
         assertEquals(Action.Pause(resume = true), TrackErrorPolicy.decide(unclear.copy(outagePauses = tries)))
         assertEquals(
             Action.Pause(resume = false),
@@ -376,7 +376,7 @@ class TrackErrorPolicyTest {
     @Test
     fun aLocalFileThatCantBeReadIsSkippedNeverAnOutageOrABlock() {
         // Whatever the failure looks like (an I/O error, offline), it is the file's: skip it.
-        assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = null, local = true, ioOther = true, networkValidated = false)))
+        assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = null, local = true, ioOther = true, networkOnline = false)))
         assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = null, local = true, ioNetwork = true)))
         assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = null, local = true, blocked = true)))
         assertEquals(Action.PauseAtEnd, TrackErrorPolicy.decide(Facts(kind = null, local = true, hasNext = false)))
