@@ -208,7 +208,9 @@ async function boot(): Promise<void> {
   mark('render');
   firstScreenShown();
   startCatalog(firstPage);
-  afterFirstPage(firstPage, () => void startUpdates(native ? () => JukePlayer.getAppInfo() : undefined));
+  afterFirstPage(firstPage, () =>
+    void startUpdates(native ? { appInfo: () => JukePlayer.getAppInfo(), latestTag: async () => (await JukePlayer.latestRelease()).tag } : undefined),
+  );
   startFreshness();
   startLocal();
   maybeAutoplay().catch((e) => logError('autoplay', e));

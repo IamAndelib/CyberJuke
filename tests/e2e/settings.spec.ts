@@ -370,12 +370,13 @@ test('Licenses: every bundled library is listed and the full texts open in the a
   }
 });
 
-const LATEST = 'https://api.github.com/repos/IamAndelib/CyberJuke/releases/latest';
-const latest = (tag: string) => ({ tag_name: tag, html_url: `https://github.com/IamAndelib/CyberJuke/releases/tag/${tag}`, draft: false, prerelease: false });
-
 test('Updates: Check now finds a newer release (banner, dot on the Settings button), or says it is up to date, or that it could not check', async ({ page }) => {
-  let answer: { status: number; body?: unknown } = { status: 200, body: latest('v99.0.0') };
-  await page.route(LATEST, (route) => route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.body ?? {}) }));
+  // JukePlayer.latestRelease's tag (github.com's /releases/latest redirect), or its failure.
+  let answer: string | Error = 'v99.0.0';
+  await page.exposeFunction('__cyberjukeLatestTag', () => {
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
   await start(page);
   await openSettings(page);
   const card = page.getByTestId('updates');
@@ -402,7 +403,7 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
 
   // The latest release is not newer than this version: up to date, no banner, no dot.
   // (While an update is shown, Download replaces Check now: start afresh.)
-  answer = { status: 200, body: latest('v0.0.1') };
+  answer = 'v0.0.1';
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await waitForTracks(page);
@@ -413,7 +414,7 @@ test('Updates: Check now finds a newer release (banner, dot on the Settings butt
   await expect(page.getByTestId('settings-update-dot')).toHaveCount(0);
 
   // GitHub unreachable: says so; nothing else changes.
-  answer = { status: 503 };
+  answer = new Error('HTTP 503, no release tag');
   await page.getByTestId('updates').getByTestId('updates-check').click();
   await expect(page.getByTestId('updates-status')).toHaveText("Couldn't check. Try again later.");
 });
