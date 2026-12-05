@@ -1,6 +1,6 @@
 # Signal Radio page: Scan, band filters, full taglines, station hop
 
-Status: approved through Q&A with the maintainer on 2026-12-01, from mockups (`01`/`02` for the top card, `08`/`09`/`09b` for the filters). Built in #191; ships in 1.5.0.
+Status: approved through Q&A with the maintainer on 2026-12-01, from mockups (`01`/`02` for the top card, `08`/`09`/`09b` for the filters). Built in #191; shipped in 1.5.0.
 
 ## Intent and the why
 
