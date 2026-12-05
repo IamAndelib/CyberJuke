@@ -32,7 +32,9 @@ class NetworkPlugin : Plugin() {
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = report()
 
+        // Android calls it after every onAvailable too: only a change is news (each report reruns onReconnect work).
         override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+            if (this@NetworkPlugin.blocked == blocked) return
             this@NetworkPlugin.blocked = blocked
             report()
         }
