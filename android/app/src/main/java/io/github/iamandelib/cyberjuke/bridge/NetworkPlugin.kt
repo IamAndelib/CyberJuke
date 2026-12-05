@@ -12,10 +12,9 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import io.github.iamandelib.cyberjuke.net.NetRule
 
 /**
- * Online or not, as the web side reads it (src/core/network.ts), by [NetRule]: Capacitor's Network
- * plugin, which we used before, counts only a network Android validated. Its lifecycle is kept:
- * the default-network callback runs while the app is in the foreground, and on coming back a
- * change it missed is reported. Contract:
+ * Online or not, as the web side reads it (src/core/network.ts), by [NetRule]. The default-network
+ * callback runs while the app is in the foreground; on coming back, a change it missed is
+ * reported. Contract:
  *
  *   getStatus(): Promise<{ connected: boolean }>
  *   addListener('networkStatusChange', (s: { connected: boolean }) => void)
@@ -45,9 +44,7 @@ class NetworkPlugin : Plugin() {
         }
     }
 
-    private fun connected(): Boolean = runCatching {
-        NetRule.online(cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }, blocked)
-    }.getOrDefault(true) // SecurityException without ACCESS_NETWORK_STATE: let requests decide
+    private fun connected(): Boolean = NetRule.online(cm, blocked)
 
     private fun status(connected: Boolean) = JSObject().put("connected", connected)
 
