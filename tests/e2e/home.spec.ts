@@ -330,16 +330,21 @@ test('pressed, the Shuffle card inverts and its round button keeps its whole siz
   await expect(hero.locator('.hero-btn')).toHaveCSS('box-shadow', 'none');
 });
 
-for (const width of [360, 412]) {
-  test(`at ${width} px a row's "posted by @name" shows whole: the genre tag gives way first`, async ({ page }) => {
+for (const width of [320, 360, 412]) {
+  test(`at ${width} px a row's genre keeps at least a few letters: a long @name gives way first`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await start(page);
-    const cut = await page.getByTestId('screen-home').locator('.row-meta .poster').evaluateAll((els) =>
-      els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+    const meta = page.getByTestId('screen-home').locator('.row-meta');
+    expect(await meta.locator('.genre').count()).toBeGreaterThan(5);
+    // Squeezed by [members] and a long name, the genre showed one letter ("e"): it keeps about 5 now.
+    const squeezed = await meta.locator('.genre').evaluateAll((els) =>
+      els.filter((el) => el.clientWidth < Math.min(el.scrollWidth, 50)).map((el) => el.textContent),
     );
-    const posters = await page.getByTestId('screen-home').locator('.row-meta .poster').count();
-    expect(posters).toBeGreaterThan(5);
-    expect(cut).toEqual([]);
+    expect(squeezed).toEqual([]);
+    // The credit is the @name; "posted by" is there for screen readers only.
+    const poster = meta.locator('.poster').first();
+    await expect(poster).toContainText(/^posted by @/);
+    await expect(poster.locator('.sr-only')).toHaveText('posted by ');
   });
 }
 

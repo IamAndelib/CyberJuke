@@ -233,7 +233,11 @@ export const TrackRow = memo(function TrackRow({
             {album && <span class="by">{album}</span>}
             {track.membersOnly && <MembersTag />}
             {track.genre && !hideGenre && <span class="tag genre">{track.genre}</span>}
-            {track.by && <span class="by poster">posted by @{track.by}</span>}
+            {track.by && (
+              <span class="by poster">
+                <span class="sr-only">posted by </span>@{track.by}
+              </span>
+            )}
           </div>
         </div>
       </button>
