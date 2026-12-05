@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Up next's heading has its space back before **· Shuffled** and **· Repeat**.
 - **Shuffle** on a list of more than 2,000 songs picks from the whole list, not just the 2,000 around where it starts.
 - On Wi-Fi that Android marks "Connected, no internet" (common with a VPN, Private DNS or a strict firewall), the app tries the network instead of saying you're offline.
 
