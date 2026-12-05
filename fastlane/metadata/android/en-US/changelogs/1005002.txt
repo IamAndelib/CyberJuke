@@ -1,0 +1,4 @@
+- On Wi-Fi that Android marks "Connected, no internet" (VPN, Private DNS, strict firewall), the app tries the network instead of saying you're offline.
+- Shuffle on a list of more than 2,000 songs picks from the whole list.
+- Track rows credit the poster as @name, so the genre tag keeps its room.
+- Up next's heading has its space back before "· Shuffled".
