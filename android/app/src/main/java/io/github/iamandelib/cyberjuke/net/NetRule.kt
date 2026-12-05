@@ -5,10 +5,11 @@ import android.net.NetworkCapabilities
 /**
  * When the app counts as online, for the web side (NetworkPlugin) and the player alike: the
  * default network can reach the internet (INTERNET), it isn't a Wi-Fi login page (CAPTIVE_PORTAL)
- * and the app isn't blocked from it (Doze, Battery Saver, data saver). Android's VALIDATED
- * doesn't count: its check fails on VPNs, Private DNS, firewalls and in some countries while
- * YouTube works. As Metrolist (GlobalPlaybackNetworkMonitor: network, INTERNET and not blocked)
- * and Chromium's navigator.onLine (INTERNET only) do; a request that fails says the rest.
+ * and the app isn't blocked from it (Doze, Battery Saver, data saver; only NetworkPlugin tracks
+ * that: the player's foreground service isn't blocked, and its LikedSaver hears it apart).
+ * Android's VALIDATED doesn't count: its check fails on VPNs, Private DNS, firewalls and in some
+ * countries while YouTube works. As Metrolist (GlobalPlaybackNetworkMonitor: network, INTERNET and
+ * not blocked) and Chromium's navigator.onLine (INTERNET only) do; a request that fails says the rest.
  */
 internal object NetRule {
     fun online(internet: Boolean, captivePortal: Boolean, blocked: Boolean): Boolean = internet && !captivePortal && !blocked
