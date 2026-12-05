@@ -109,7 +109,7 @@ jobs:
           "$RUNNER_TEMP/fd/bin/pip" install -q "$FDROIDSERVER"
           "$RUNNER_TEMP/fd/bin/fdroid" update --nosign --use-date-from-apk
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-repo
           path: work/repo
@@ -133,7 +133,7 @@ jobs:
             docs/fdroid
           sparse-checkout-cone-mode: false
 
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned-repo
           path: site/repo
@@ -224,7 +224,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/repo.p12"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: site
@@ -238,7 +238,7 @@ jobs:
     timeout-minutes: 10
     permissions: {}
     steps:
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
           path: site
@@ -281,7 +281,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}repo/
     steps:
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
           path: site
