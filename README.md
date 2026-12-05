@@ -15,7 +15,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 
 > **Unofficial.** CyberJuke is a fan-made app. It is not made, endorsed or supported by Cyberspace or its creator.
 
-**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)** · Android 7.0 or newer · free and open source (GPL-3.0)
+**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)**, or [get it with Obtainium](#with-obtainium-automatic-updates) for automatic updates · Android 7.0 or newer · free and open source (GPL-3.0)
 
 <p align="center">
   <a href="https://ko-fi.com/iamandelib"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Buy Me a Coffee at ko-fi.com" height="54"></a>
@@ -66,13 +66,28 @@ Eight Cyberspace themes, switchable any time in Settings:
 
 ## Install
 
+Requires Android 7.0 (API 24) or newer. It asks for no permissions: the playback controls in the notification don't need one.
+
+### With Obtainium (automatic updates)
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.iamandelib.cyberjuke%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FIamAndelib%2FCyberJuke%22%2C%22author%22%3A%22IamAndelib%22%2C%22name%22%3A%22CyberJuke%22%7D"><img src="media/brand/get-it-on-obtainium.png" alt="Get it on Obtainium" height="48"></a>
+
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), a free app that installs apps from their release pages and keeps them updated.
+2. On your phone, tap the button above: Obtainium opens with CyberJuke ready to add. Or, in Obtainium, open **Add app**, paste `https://github.com/IamAndelib/CyberJuke` and tap **Add**.
+
+The button goes through Obtainium's website, which has its own analytics and ads; pasting the address doesn't.
+
+Obtainium then installs CyberJuke and lets you know when a new release is out. It skips the Preview builds.
+
+### From the release page
+
 1. Download the latest `CyberJuke-<version>.apk` from [Releases](../../releases).
 2. Optional: verify it (see [Verifying a release APK](#verifying-a-release-apk)).
 3. Open the APK on your phone and allow installing from this source when Android asks.
 
-Requires Android 7.0 (API 24) or newer. It asks for no permissions: the playback controls in the notification don't need one.
+All three ways (Obtainium, the release page and, once it's listed, F-Droid) install the same APK, signed with the same key, so each one updates an install from the others.
 
-CyberJuke is not on the Play Store and won't be (see [YouTube](#youtube)). It is being prepared for [F-Droid](#f-droid).
+CyberJuke is not on the Play Store and won't be (see [YouTube](#youtube)). It's [submitted to F-Droid](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856) and waiting for review.
 
 ### Preview builds
 
@@ -195,7 +210,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the emulator smoke test
 
 ## F-Droid
 
-CyberJuke is being prepared for [F-Droid](https://f-droid.org):
+CyberJuke is [submitted to F-Droid](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856) and waiting for review. It's built for [F-Droid](https://f-droid.org):
 
 - No proprietary libraries: no Google Play Services, Firebase SDK or `google-services` plugin.
 - Store listing in [`fastlane/metadata/android/en-US/`](fastlane/metadata/android/en-US).
@@ -203,7 +218,7 @@ CyberJuke is being prepared for [F-Droid](https://f-droid.org):
 - Reproducible builds (no dependency-metadata block, no build timestamps), so F-Droid can ship the same developer-signed APK as GitHub and the two update each other.
 - F-Droid will mark it **NonFreeNet**: it depends on YouTube, on Cyberspace's backend and on latex.gg (Jukebox MP3s).
 
-The draft recipe and the submission steps are in [`docs/fdroid/`](docs/fdroid).
+The recipe and the submission steps are in [`docs/fdroid/`](docs/fdroid).
 
 Maintainers: the publishing steps (signing keys, test builds, releases, F-Droid submission) are in [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
