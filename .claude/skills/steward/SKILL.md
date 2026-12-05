@@ -117,7 +117,7 @@ Renovate opens grouped PRs early on Monday (UTC), lockfile maintenance on the 1s
 
    The maintainer merges.
 
-If `android/gradle/verification-metadata.xml` is ever committed, dependency PRs also need it regenerated. Ask the maintainer to run **Actions → Gradle verification metadata** and commit the artifact.
+`android/gradle/verification-metadata.xml` is committed, so a Gradle dependency PR also needs it regenerated: **Actions → Gradle verification metadata**, then commit the artifact over the file.
 
 ## §5 YouTube breakage runbook (`/yt-breakage`)
 
@@ -181,7 +181,6 @@ If `android/gradle/verification-metadata.xml` is ever committed, dependency PRs 
 
 Backlog, each to be done as its own PR when the maintainer agrees:
 
-- `android/gradle/verification-metadata.xml` isn't committed, so Gradle dependency verification is off. Generating it needs the maintainer to run the workflow.
 - Rule tags in code comments (R1, S1, P1, L4/L5/L7, K1, C2, H1, Y3/Y4, AP3) have no index. A short `docs/RULES.md` would help reviewers.
 
 Remove items here as they're done.

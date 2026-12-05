@@ -11,7 +11,7 @@ Input: `$ARGUMENTS` can be an issue number or a canary run id. Otherwise, start 
 2. Pin down what broke: the failing test case in `YouTubeCanaryTest`, and the call it makes.
 3. Find the NewPipeExtractor commit the latest NewPipe app release ships, and compare it with `newPipeExtractorVersion` in `android/variables.gradle`.
 4. If an open Renovate NewPipeExtractor PR exists, review and extend it via `/deps`. Otherwise open a PR from a `claude/*` branch that:
-   - bumps the pin;
+   - bumps the pin, and regenerates `android/gradle/verification-metadata.xml` (**Actions → Gradle verification metadata** on the branch, artifact committed over the file);
    - adapts only `yt/YtCompat.kt` / `yt/YtMusic.kt` (and our own InnerTube parsing in `yt/` when that's what broke);
    - updates or adds the JVM tests and fixtures in `android/app/src/test/`;
    - adds a CHANGELOG `[Unreleased]` "Fixed" line.
