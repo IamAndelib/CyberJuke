@@ -127,7 +127,7 @@ const FAKE_MUSIC = `
     return out;
   };
   let releaseCalls = 0;
-  // holdSongPages: the artist's later song pages wait for the test (no race with the clock).
+  // holdSongPages: the artist's and an album's later song pages wait for the test (no race with the clock).
   const heldPages = [];
   window.__cyberjukeReleaseSongPages = () => {
     opts.holdSongPages = false;
@@ -154,7 +154,7 @@ const FAKE_MUSIC = `
         for (let i = 0; i < 8; i++) items.push(song('Bonus ' + ((Number(n) - 1) * 8 + i + 1), 'Album Artist', url + '|p' + n + '|' + i));
         const res = { items };
         if (Number(n) + 1 < opts.albumPages) res.next = 'tok|album|' + url + '|' + (Number(n) + 1);
-        return wait(res);
+        return opts.holdSongPages ? new Promise((r) => heldPages.push(() => r(wait(res)))) : wait(res);
       }
       if (filter === 'top') {
         const pages = opts.topSongPages || 1;
@@ -282,7 +282,7 @@ export interface MusicStubOptions {
   topSongPages?: number;
   /** Pages of every album or playlist (default 1): after the first 8 songs, 8 "Bonus <k>" songs a page. */
   albumPages?: number;
-  /** Those later pages wait until the test calls `window.__cyberjukeReleaseSongPages()`. */
+  /** Those later pages (the songs playlist's, an album's) wait until the test calls `window.__cyberjukeReleaseSongPages()`. */
   holdSongPages?: boolean;
   /** Songs credited to exactly this name carry it in `artists`, with its channel (as native search gives it). */
   linkedArtist?: string;

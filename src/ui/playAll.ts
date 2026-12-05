@@ -17,11 +17,16 @@ export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
 /** A list; `key` (a playlist's or album's id) tells it apart from another of the same name. */
 export const list = (label: string, key?: string): PlayContext => (key ? { label, mode: 'list', key } : { label, mode: 'list' });
 
+/** How many lists the UI has started: a Play that waited for its list to load plays only if none started meanwhile. */
+let started = 0;
+export const startedSoFar = (): number => started;
+
 /**
  * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28).
  * The song playing (tapped in another list) goes on where it is, now in this list.
  */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
+  started++;
   const s = player.state.peek();
   const at = tracks[i] && tracks[i].id === s.current?.id ? { positionMs: livePosition(s) } : undefined;
   return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }, at) : player.playList(tracks, i, ctx, at);
@@ -51,6 +56,7 @@ export function playWithin(all: Track[], rows: Track[], i: number, ctx: PlayCont
 export async function playAll(all: Track[], { shuffle, ctx }: { shuffle: boolean; ctx: PlayContext }): Promise<void> {
   const tracks = all.length ? playableNow(all) : null;
   if (!tracks?.length) return;
+  started++;
   if (shuffle) await player.playList(tracks, Math.floor(Math.random() * tracks.length), ctx, { shuffle: true });
   else await player.playList(tracks, 0, ctx);
 }

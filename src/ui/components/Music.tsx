@@ -80,12 +80,12 @@ export function albumLoader(album: AlbumRef): FeedLoader<Track, string, AlbumMet
   };
 }
 
-/** A Global album's or playlist's every track (to the bridge's cap), its later pages loaded first: Play and Shuffle on its page. */
-export async function loadWhole<C, M>(feed: Feed<Track, C, M>): Promise<Track[]> {
+/** A Global album's or playlist's every track (to the bridge's cap), its later pages loaded first ("Loading tracks…"): Play, Shuffle and its ⋯. */
+export async function loadWhole<C, M>(feed: Feed<Track, C, M>): Promise<{ tracks: Track[]; complete: boolean }> {
   const loading = toast('Loading tracks…', 'wait');
   const r = await loadAll(feed, BRIDGE_MAX_ITEMS);
   dismissToast(loading);
-  return r.items;
+  return { tracks: r.items, complete: r.complete };
 }
 
 /**
@@ -101,7 +101,7 @@ export function openAlbumMenu(album: AlbumRef): void {
     label: album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist'),
     tracks: s.items,
     cover: s.meta?.thumbnailUrl ?? album.thumbnailUrl,
-    ...((s.status !== 'ready' || s.hasMore) && { all: () => loadAll(feed, BRIDGE_MAX_ITEMS).then((r) => ({ tracks: r.items, complete: r.complete })) }),
+    ...((s.status !== 'ready' || s.hasMore) && { all: () => loadWhole(feed) }),
   };
 }
 
