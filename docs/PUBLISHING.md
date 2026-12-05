@@ -89,7 +89,22 @@ After each release, run **Actions → Reproducible build check** on the new tag 
 5. F-Droid's volunteers review it. Expect questions and a few days to weeks. The app gets the **NonFreeNet** label, because it uses YouTube, latex.gg and Cyberspace's servers; that's normal for apps like NewPipe.
 6. **Reproducible builds:** F-Droid builds the same commit itself, and when its build matches yours, it ships **your** signed APK. So F-Droid and GitHub installs update each other.
 
-## 8. Optional
+## 8. Your own F-Droid repository (once)
+
+CyberJuke's own repository, at `https://iamandelib.github.io/CyberJuke/repo`, lets people get automatic updates in F-Droid, Droid-ify or Neo Store before (and alongside) the F-Droid listing. It offers the same signed APKs as the GitHub releases, so installs from either update each other. The [`F-Droid repo`](../.github/workflows/fdroid-repo.yml) workflow rebuilds it after every Release.
+
+1. On your computer, with `openssl` and `gh`:
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IamAndelib/CyberJuke/main/scripts/setup-fdroid-repo.sh
+   bash setup-fdroid-repo.sh
+   ```
+
+   It makes the repository's signing key in `~/cyberjuke-keys/fdroid-repo.p12` and stores it in a protected `fdroid-repo` environment. It also publishes the key's public certificate (the `FDROID_REPO_PUBKEY` variable), turns on GitHub Pages and prints the repository's address with its fingerprint.
+2. **Back up** `fdroid-repo.p12` and its password with the other keys. Losing it means everyone has to add the repository again.
+3. Run **Actions → F-Droid repo** once. After that it runs by itself after each Release.
+
+## 9. Optional
 
 - **Dependency updates:** install the [Renovate app](https://github.com/apps/renovate) on the repository. It opens a weekly pull request with updates, and opens one sooner when a new NewPipeExtractor commit lands. When YouTube breaks playback, that update is usually the fix. The daily **YouTube canary** run opens an issue when that happens.
 - **Dependency checksums:** run **Actions → Gradle verification metadata** once, then ask me to commit the file it produces. After that, every build checks each library's SHA-256.
@@ -103,3 +118,4 @@ After each release, run **Actions → Reproducible build check** on the new tag 
 | Preview or Release run fails at "Check signing secrets" | The error lists the missing names: add them (step 2), or rerun the script. |
 | Release run stops at "prepare" with a push error | `main` has a branch rule. Add `github-actions[bot]` to its bypass list (the script warns about this). |
 | Lost a key | Restore it from your backup into `~/cyberjuke-keys/` and run the script again. |
+| F-Droid repo run fails at "Check the public key" or "Decode keystore" | Run `setup-fdroid-repo.sh` (step 8). |
