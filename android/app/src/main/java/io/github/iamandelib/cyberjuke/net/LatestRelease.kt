@@ -14,8 +14,9 @@ import java.util.concurrent.TimeUnit
  * and an ISP's shared address (carrier-grade NAT) uses that up for everyone behind it.
  */
 internal object LatestRelease {
-    const val URL = "https://github.com/IamAndelib/CyberJuke/releases/latest"
-    private const val TAG_PAGE = "https://github.com/IamAndelib/CyberJuke/releases/tag/"
+    private const val RELEASES = "https://github.com/IamAndelib/CyberJuke/releases"
+    const val URL = "$RELEASES/latest"
+    private const val TAG_PAGE = "$RELEASES/tag/"
     private val TAG = Regex("^v\\d+\\.\\d+\\.\\d+$")
 
     /** The tag ("v1.5.1") a redirect to this repo's release page names, or null. */
