@@ -10,7 +10,8 @@
 #    notification shade
 # 5. dumps logcat (full + filtered) into <output dir>/logs
 #
-# Phase 1 plays the latest live track (a YouTube bot check on the runner IP is only a warning).
+# Phase 1 plays the latest live track (a YouTube bot check on the runner IP, or YouTube saying that
+# video is unavailable, is only a warning).
 # Phase 2 plays a bundled test tone (debug builds) and must reach PLAYING and keep playing in
 # the background; otherwise the exit code is non-zero.
 # Phase 2b (hard, debug builds) ends the page's WebView renderer while it plays, the way Android
@@ -189,7 +190,7 @@ wait_playing() { # $1 = timeout seconds; returns 0 once PLAYING
 # ---- Phase 1: live path (web UI -> plugin -> NewPipeExtractor -> YouTube) -----------------
 # YouTube often answers GitHub runner IPs with "Sign in to confirm you're not a bot", so this
 # phase only fails the job if the app itself is broken (no resolve attempt, crash, or a
-# non-bot-check error). A bot check is reported as a warning.
+# non-bot-check error). A bot check, or YouTube saying the video is unavailable, is a warning.
 log "Phase 1: launching with autoplay=latest (live YouTube)"
 adb shell am start -W -n "$PKG/.MainActivity" --es autoplay latest
 live="fail"
@@ -219,6 +220,15 @@ if [[ $live != "pass" ]]; then
     echo "::warning title=Live YouTube playback not verified::$msg"
     summary "### :robot: Live YouTube: bot check (runner IP), not verified"
     grep -E "resolve\(|BOT_CHECK" "$P1" | head -n 3 | sed 's/^/    /'
+  elif grep -qE "TRACK_ERROR .*UNAVAILABLE: Got error (UNPLAYABLE|ERROR)" "$P1"; then
+    # YouTube's own answer for that video (its playabilityStatus): the newest Jukebox post is
+    # gone or blocked there. The extractor reached YouTube and read the reply; the app showed
+    # "Can't play", as it should for a song that won't play. Phase 2 still checks the player.
+    live="unavailable"
+    msg="YouTube says the newest Jukebox post is not available, so live playback could not be verified here. The web -> native -> resolver path did run (see logs)."
+    echo "::warning title=Live YouTube playback not verified::$msg"
+    summary "### :no_entry: Live YouTube: the newest post is unavailable there, not verified"
+    grep -E "TRACK_ERROR" "$P1" | head -n 3 | sed 's/^/    /'
   else
     diagnostics
     finish 1 "Live phase: playback never reached PLAYING and it was not a YouTube bot check"
