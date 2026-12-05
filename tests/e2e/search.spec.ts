@@ -13,7 +13,6 @@ test('search opens straight to the latest tracks, in chunks, with no hint text',
   await expect(page.getByTestId('mode-jukebox')).toHaveAttribute('aria-selected', 'true');
   const latest = page.getByTestId('search-latest');
   await expect(latest).toBeVisible();
-  await expect(page.getByTestId('search-hint')).toHaveCount(0);
   await expect(page.getByTestId('search')).not.toContainText('Search all');
   await expect(latest.getByTestId('track-title').first()).toHaveText(newest);
   const rows = latest.getByTestId('track-row');

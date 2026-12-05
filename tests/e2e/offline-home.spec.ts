@@ -9,7 +9,7 @@ import { openSearch, playerCalls, saved, seedStorage, setOffline, start, fileKey
  */
 
 
-/** Reopens the app with the device offline from the start (navigator.onLine, as the Network plugin reads it on the web). */
+/** Reopens the app with the device offline from the start (navigator.onLine, as core/network.ts reads it on the web). */
 async function relaunchOffline(page: Page, backend: { offline: boolean }) {
   // The Jukebox is kept on the phone first (it loads in idle time after the first list).
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);

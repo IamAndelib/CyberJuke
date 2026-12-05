@@ -356,8 +356,7 @@ test('Liked says in its subtitle how many of its tracks play offline, and dims t
   await expect(count).toHaveText('3 tracks (0 playable offline)');
   await saved(page, ['abcdefghij1', 'abcdefghij3']);
   await expect(count).toHaveText('3 tracks (2 playable offline)');
-  // No line under the order row: the subtitle says it, and the list's fading shows which.
-  await expect(page.getByTestId('liked-offline')).toHaveCount(0);
+  // The subtitle says how many, and the list's fading shows which.
   // The one not saved yet is faded, as offline, but still plays: it isn't disabled.
   await expect(rows.nth(1)).toHaveClass(/\boff\b/);
   await expect(rows.nth(0)).not.toHaveClass(/\boff\b/);

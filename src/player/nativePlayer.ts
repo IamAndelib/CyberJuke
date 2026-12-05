@@ -50,7 +50,7 @@ export function bridgeWindow<T>(items: T[], start: number): { items: T[]; start:
  * K6 for a shuffled start (SH1): the start track and BRIDGE_MAX_ITEMS - 1 others drawn from the
  * whole list, kept in its order (native shuffles them). A window would leave the rest out for good.
  */
-export function bridgeSample<T>(items: T[], start: number): { items: T[]; start: number } {
+function bridgeSample<T>(items: T[], start: number): { items: T[]; start: number } {
   if (items.length <= BRIDGE_MAX_ITEMS) return { items, start };
   const others = shuffled(Array.from(items.keys()).filter((j) => j !== start)).slice(0, BRIDGE_MAX_ITEMS - 1);
   const keep = [start, ...others].sort((a, b) => a - b);

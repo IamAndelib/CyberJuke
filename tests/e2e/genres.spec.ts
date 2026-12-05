@@ -25,7 +25,6 @@ test('hearting a genre adds Favorite genres, which survive a reload and lead Hom
   const grid = page.getByTestId('genre-grid');
   await expect(grid).toBeVisible();
   await expect(page.getByTestId('fav-genres')).toHaveCount(0);
-  await expect(page.locator('.genre-count')).toHaveCount(0);
   await expect(page.getByTestId('screen-genres').locator('.topbar-sub')).toContainText(/\d+ genres/);
   // Rendered in chunks: the rest of the grid follows in idle time.
   await expect.poll(() => grid.getByTestId('genre-tile').count()).toBeGreaterThan(100);

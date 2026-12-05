@@ -1,6 +1,6 @@
 /**
  * Paged lists that survive remounts. A Feed holds one list's pages (items, cursor,
- * status) outside any component, and `feedFor` keeps one Feed per key in a
+ * status) outside any component, and a `FeedCache` (`feeds`) keeps one Feed per key in a
  * module-level cache, so leaving a screen and coming back gets everything already
  * loaded instantly, with no refetch. Pure TS, no Preact: hooks subscribe to it.
  */

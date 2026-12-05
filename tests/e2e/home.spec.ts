@@ -13,7 +13,7 @@ test('tracks load on Home', async ({ page }) => {
   await expect(rows.first()).toContainText('posted by @');
   await expect(page.getByTestId('sort-latest')).toHaveAttribute('aria-checked', 'true');
   // Home has no Play all (genre pages and Library keep theirs).
-  await expect(page.getByTestId('home-play-all')).toHaveCount(0);
+  await expect(page.getByTestId('screen-home').locator('.actions')).toHaveCount(0);
   // Signed out: no members-only, banned or deleted posts.
   await expect(page.getByTestId('members-tag')).toHaveCount(0);
 });
