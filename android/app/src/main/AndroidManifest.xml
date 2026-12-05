@@ -60,7 +60,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- PlaybackService's default-network callback (stream URLs are bound to the network). -->
+    <!-- The default-network callbacks: PlaybackService's (stream URLs are bound to the network) and NetworkPlugin's. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
