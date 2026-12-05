@@ -120,7 +120,8 @@ printf '%s' "$PUBKEY" | gh variable set FDROID_REPO_PUBKEY --repo "$REPO" >/dev/
 ok "variable: FDROID_REPO_PUBKEY (the public certificate)"
 
 step "4/5  GitHub Pages, built by GitHub Actions"
-BUILD=$(gh api "repos/$REPO/pages" --jq .build_type 2>/dev/null || true)
+# Not on yet: gh prints the 404 body, whose .build_type is null.
+BUILD=$(gh api "repos/$REPO/pages" --jq '.build_type // ""' 2>/dev/null) || BUILD=
 if [[ "$BUILD" == workflow ]]; then
   skip "Pages"
 elif [[ -z "$BUILD" ]]; then
