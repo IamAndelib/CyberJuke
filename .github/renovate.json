@@ -76,6 +76,16 @@
       "groupName": "GitHub Actions"
     },
     {
+      "description": "gradle/actions v6 moves caching into a proprietary component under Gradle's Terms of Use; stay on v5 unless the maintainer accepts them.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "gradle/actions"
+      ],
+      "allowedVersions": "<6"
+    },
+    {
       "description": "Media3 artifacts share one version.",
       "matchManagers": [
         "gradle"
