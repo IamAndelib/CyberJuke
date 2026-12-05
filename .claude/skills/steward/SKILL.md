@@ -164,6 +164,7 @@ If `android/gradle/verification-metadata.xml` is ever committed, dependency PRs 
 
    `apksigner` needs Android build-tools, so if it isn't available, ask the maintainer for that one check.
 2. Ask the maintainer to run **Actions → Reproducible build check** on the tag, twice: as it is, and with `debian_node: forky` (the recipe's Node).
+   Check that **Actions → F-Droid repo**, which starts by itself after the Release, passed: CyberJuke's own repository now offers the new version.
 3. Open a PR moving `docs/fdroid/io.github.iamandelib.cyberjuke.yml` to the new version, versionCode and commit. Keep the `fdroid rewritemeta` format with no comments and only the newest build.
 
 ## §7 Cadence

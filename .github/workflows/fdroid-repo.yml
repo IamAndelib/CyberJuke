@@ -1,0 +1,286 @@
+name: F-Droid repo
+
+# CyberJuke's own F-Droid repository on GitHub Pages (https://iamandelib.github.io/CyberJuke/repo),
+# rebuilt after each Release from the newest stable GitHub releases: the same signed APKs,
+# nothing rebuilt. Four jobs, each one after the one before:
+#   build   fdroidserver (PyPI) makes the unsigned index; read-only token, no secrets
+#   sign    checks that index without PyPI (each APK it lists: hash, size, the release key),
+#           then signs it with apksigner and jarsigner only, in the "fdroid-repo" environment
+#   check   verifies the signed index against the repository's public key with fdroidserver's
+#           own reader, with no permissions
+#   deploy  publishes the sign job's output to GitHub Pages (no secrets)
+# Setup, once: scripts/setup-fdroid-repo.sh (docs/PUBLISHING.md).
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fdroid-repo
+  cancel-in-progress: false
+
+env:
+  FDROIDSERVER: fdroidserver==2.4.6
+  KEEP: 3 # the newest stable releases the repository offers
+  APP: io.github.iamandelib.cyberjuke
+
+jobs:
+  build:
+    name: Build the index
+    # By hand, or after this repository's own Release run on main (workflow_run matches any
+    # workflow named Release, a fork's pull request included).
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'workflow_dispatch' &&
+        github.event.workflow_run.path == '.github/workflows/release.yml' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # the config and store listing, and the releases' APKs
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fdroid/config.yml
+            docs/fdroid
+            fastlane/metadata/android
+          sparse-checkout-cone-mode: false
+
+      - name: Check the public key
+        env:
+          REPO_PUBKEY: ${{ vars.FDROID_REPO_PUBKEY }}
+        run: |
+          if [[ ! "$REPO_PUBKEY" =~ ^[0-9a-f]{200,}$ ]]; then
+            echo "::error title=No repository key::Set up the repository first: scripts/setup-fdroid-repo.sh (docs/PUBLISHING.md)."; exit 1
+          fi
+
+      # The newest stable releases' APKs, checked against their .sha256 and dated by their
+      # release (fdroidserver's --use-date-from-apk reads the file's time). Each gets a build
+      # entry (versionCode = major*1,000,000 + minor*1,000 + patch), oldest first, which is how
+      # fdroidserver attaches its fastlane changelog; the newest is CurrentVersionCode, the
+      # version F-Droid apps suggest (anything above it would be marked Beta).
+      - name: Release APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work/repo
+          tags=$(gh release list -R "$GITHUB_REPOSITORY" --exclude-pre-releases --exclude-drafts -L "$KEEP" --json tagName -q '.[].tagName')
+          [[ -n "$tags" ]] || { echo "::error::No stable release found"; exit 1; }
+          builds=
+          for tag in $tags; do
+            v=${tag#v}; apk="CyberJuke-$v.apk"
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$apk" -p "$apk.sha256" -D work/repo
+            (cd work/repo && sha256sum -c "$apk.sha256" && rm "$apk.sha256")
+            touch -d "$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json publishedAt -q .publishedAt)" "work/repo/$apk"
+            IFS=. read -r major minor patch <<<"$v"
+            code=$(( major * 1000000 + minor * 1000 + patch ))
+            [[ -n "$builds" ]] || echo "NEWEST_CODE=$code" >> "$GITHUB_ENV"
+            builds=$(printf '  - versionName: %s\n    versionCode: %s\n%s' "$v" "$code" "$builds")
+          done
+          printf 'Builds:\n%s\n' "$builds" > work/builds.yml
+
+      # The F-Droid recipe's listing fields (AntiFeatures, License, AllowedAPKSigningKeys, ...)
+      # with the builds above instead of its own, and the fastlane store listing.
+      - name: Metadata
+        env:
+          REPO_PUBKEY: ${{ vars.FDROID_REPO_PUBKEY }}
+        run: |
+          mkdir -p "work/metadata/$APP"
+          { cat fdroid/config.yml; echo "repo_pubkey: $REPO_PUBKEY"; } > work/config.yml
+          chmod 600 work/config.yml
+          { sed -e '/^Builds:/,/^$/d' -e '/^CurrentVersion/d' -e '/^Binaries:/d' "docs/fdroid/$APP.yml"
+            cat work/builds.yml; echo "CurrentVersionCode: $NEWEST_CODE"; } > "work/metadata/$APP.yml"
+          rm work/builds.yml
+          cat "work/metadata/$APP.yml"
+          cp -r fastlane/metadata/android/. "work/metadata/$APP/"
+          cp fastlane/metadata/android/en-US/images/icon.png work/cyberjuke.png # repo_icon; fdroidserver copies it to repo/icons
+
+      - name: Index (unsigned)
+        working-directory: work
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fd"
+          "$RUNNER_TEMP/fd/bin/pip" install -q "$FDROIDSERVER"
+          "$RUNNER_TEMP/fd/bin/fdroid" update --nosign --use-date-from-apk
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: unsigned-repo
+          path: work/repo
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    name: Check and sign the index
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: fdroid-repo
+    permissions:
+      contents: read # the recipe's release certificate and the repository's address
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            fdroid/config.yml
+            docs/fdroid
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: unsigned-repo
+          path: site/repo
+
+      # The key signs only what this job has checked itself, without fdroidserver or anything
+      # else from PyPI: the index lists just this app, and every APK it lists is here with that
+      # size and SHA-256, signed by the release key alone (the recipe's AllowedAPKSigningKeys).
+      # fdroidserver's legacy index.xml (for F-Droid apps from before 2017) and its web page go:
+      # nothing checks them. The pages below link to the repository with its fingerprint.
+      - name: Check the index
+        env:
+          REPO_PUBKEY: ${{ vars.FDROID_REPO_PUBKEY }}
+        run: |
+          fail() { echo "::error title=Not signed::$1"; exit 1; }
+          cert=$(sed -n 's/^AllowedAPKSigningKeys: *//p' "docs/fdroid/$APP.yml")
+          url=$(sed -n 's/^repo_url: *//p' fdroid/config.yml)
+          [[ "$cert" =~ ^[0-9a-f]{64}$ && "$url" =~ ^https://[A-Za-z0-9./-]+$ ]] || fail "No release certificate or repository address"
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          cd site/repo
+          rm -f index.xml index_unsigned.jar index.html index.css index.png
+          jq -e --arg app "$APP" '(.packages | keys) == [$app]' index-v2.json >/dev/null || fail "index-v2.json lists other apps"
+          jq -e --arg app "$APP" '(.packages | keys) == [$app] and ([.apps[].packageName] == [$app])' index-v1.json >/dev/null || fail "index-v1.json lists other apps"
+          [[ "$(jq -r '.index.name + " " + .index.sha256' entry.json)" == "/index-v2.json $(sha256sum index-v2.json | cut -d' ' -f1)" ]] || fail "entry.json doesn't match index-v2.json"
+          apks=(*.apk) n=0
+          while IFS=$'\t' read -r name sha size signer; do
+            f=${name#/}
+            [[ "$f" =~ ^CyberJuke-[0-9]+\.[0-9]+\.[0-9]+\.apk$ && -f "$f" ]] || fail "The index lists $name"
+            [[ "$(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f") $signer" == "$sha $size $cert" ]] || fail "$f doesn't match the index"
+            [[ "$("$bt/apksigner" verify --print-certs "$f" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)" == "$cert" ]] || fail "$f isn't signed by the release key alone"
+            n=$((n + 1))
+          done < <(jq -rn --arg app "$APP" 'input as $v2 | input as $v1 |
+            ($v2.packages[$app].versions[] | [.file.name, .file.sha256, .file.size, .manifest.signer.sha256[0]]),
+            ($v1.packages[$app][] | [.apkName, .hash, .size, .signer])
+            | map(tostring) | @tsv' index-v2.json index-v1.json)
+          (( n == 2 * ${#apks[@]} )) || fail "The indexes don't list each of the ${#apks[@]} APKs once"
+          fp=$(printf '%s' "$REPO_PUBKEY" | xxd -r -p | sha256sum | cut -d' ' -f1)
+          [[ ${#fp} == 64 ]] || fail "No repository key"
+          cat > index.html <<EOF
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+          <title>CyberJuke F-Droid repository</title>
+          <h1>CyberJuke F-Droid repository</h1>
+          <p>The same developer-signed APKs as <a href="https://github.com/IamAndelib/CyberJuke/releases">CyberJuke's GitHub releases</a>, updated with each release.</p>
+          <p><a href="fdroidrepos://${url#https://}?fingerprint=$fp">Add it to F-Droid, Droid-ify or Neo Store</a>, or add this address in the app:</p>
+          <p><code>$url?fingerprint=$fp</code></p>
+          EOF
+          echo '<!doctype html><meta http-equiv="refresh" content="0; url=repo/"><a href="repo/">CyberJuke F-Droid repository</a>' > ../index.html
+          echo "::notice title=Checked::${#apks[@]} APKs, each signed by the release key $cert"
+
+      - name: Decode keystore
+        env:
+          FDROID_REPO_KEYSTORE: ${{ secrets.FDROID_REPO_KEYSTORE }}
+        run: |
+          umask 077
+          printf '%s' "$FDROID_REPO_KEYSTORE" | base64 -d > "$RUNNER_TEMP/repo.p12"
+          if [[ ! -s "$RUNNER_TEMP/repo.p12" ]]; then
+            echo "::error title=No repository key::Add FDROID_REPO_KEYSTORE to the 'fdroid-repo' environment: scripts/setup-fdroid-repo.sh (docs/PUBLISHING.md)."; exit 1
+          fi
+
+      # As fdroidserver's signindex does: each JSON file alone in a JAR, signed v1 only.
+      # entry.jar (index v2) with apksigner's current algorithms; index-v1.jar with
+      # SHA1withRSA, which old Androids need.
+      - name: Sign
+        working-directory: site/repo
+        env:
+          KS: ${{ runner.temp }}/repo.p12
+          KS_PASS: ${{ secrets.FDROID_REPO_PASSWORD }}
+          ALIAS: ${{ secrets.FDROID_REPO_KEY_ALIAS }}
+        run: |
+          bt="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          for f in entry index-v1; do
+            python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1] + ".jar", "w", zipfile.ZIP_DEFLATED).write(sys.argv[1] + ".json")' "$f"
+          done
+          "$bt/apksigner" sign --min-sdk-version 23 --max-sdk-version 24 \
+            --v1-signing-enabled true --v2-signing-enabled false --v3-signing-enabled false --v4-signing-enabled false \
+            --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$ALIAS" --key-pass env:KS_PASS entry.jar
+          jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KS_PASS \
+            -digestalg SHA1 -sigalg SHA1withRSA index-v1.jar "$ALIAS"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/repo.p12"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: site
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    name: Check the signed index
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: site
+          path: site
+
+      # What an F-Droid app checks, with fdroidserver's own reader: each index JAR signed once,
+      # by the key whose public certificate the repository publishes; index-v2.json matches
+      # entry.jar's hash; and the index lists the app with every APK in the repository.
+      - name: Verify
+        env:
+          REPO_PUBKEY: ${{ vars.FDROID_REPO_PUBKEY }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fd"
+          "$RUNNER_TEMP/fd/bin/pip" install -q "$FDROIDSERVER"
+          "$RUNNER_TEMP/fd/bin/python" - <<'EOF'
+          import glob, hashlib, json, os
+          from fdroidserver import common, index
+          common.config = common.read_config()  # finds apksigner through ANDROID_HOME
+          fp = hashlib.sha256(bytes.fromhex(os.environ["REPO_PUBKEY"])).hexdigest()
+          entry, _, _ = index.get_index_from_jar("site/repo/entry.jar", fp)
+          v2 = open("site/repo/index-v2.json", "rb").read()
+          assert hashlib.sha256(v2).hexdigest() == entry["index"]["sha256"], "index-v2.json doesn't match entry.jar"
+          index.get_index_from_jar("site/repo/index-v1.jar", fp, allow_deprecated=True)
+          listed = {v["file"]["name"].lstrip("/") for v in json.loads(v2)["packages"][os.environ["APP"]]["versions"].values()}
+          apks = {os.path.basename(a) for a in glob.glob("site/repo/*.apk")}
+          assert listed == apks, f"index lists {sorted(listed)}, repo has {sorted(apks)}"
+          print(f"::notice title=Signed index::{len(apks)} APKs, signed by the repository key {fp}")
+          EOF
+
+
+  # Publishes the sign job's artifact as it is (the check job only reads it).
+  deploy:
+    name: Publish to GitHub Pages
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # publish the site
+      id-token: write # deploy-pages proves the deployment came from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}repo/
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: site
+          path: site
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

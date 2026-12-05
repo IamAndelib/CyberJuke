@@ -1,0 +1,10 @@
+# fdroidserver's config for CyberJuke's own F-Droid repository, built and published by
+# .github/workflows/fdroid-repo.yml. That workflow adds repo_pubkey, the repository's public
+# certificate (the FDROID_REPO_PUBKEY variable); the signing key never meets fdroidserver.
+repo_url: https://iamandelib.github.io/CyberJuke/repo
+repo_name: CyberJuke
+repo_icon: cyberjuke.png
+repo_description: >-
+  CyberJuke's own repository: the same developer-signed APKs as its GitHub releases,
+  updated with each release. CyberJuke is an unofficial app for the Cyberspace Jukebox.
+archive_older: 0
