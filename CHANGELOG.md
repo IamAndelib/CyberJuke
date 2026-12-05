@@ -2,10 +2,12 @@
 
 ## [Unreleased]
 
-Hotfix.
+## [1.5.1] - 2026-12-05
+
+A hotfix for 1.5.0.
 
 ### Fixed
-- **Check for updates** works again on networks that share one internet address (common with many ISPs), where it kept saying "Couldn't check".
+- **Settings → Updates** works again on networks that share one internet address (common with many ISPs), where it kept saying "Couldn't check".
 - A queued track that's playing stays under **Queued by you** in Up next, highlighted, instead of moving into the list.
 - **Play** and **Shuffle** on a long Global album wait while it loads, and no longer cut off a song you start meanwhile.
 

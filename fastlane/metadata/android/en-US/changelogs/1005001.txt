@@ -1,0 +1,5 @@
+A hotfix for 1.5.0.
+
+- Up next: a queued track that's playing stays under Queued by you, highlighted.
+- Play and Shuffle on a long Global album wait while it loads, and no longer cut off a song you start meanwhile.
+- Settings → Updates works again on networks that share one internet address (GitHub installs; F-Droid installs update through F-Droid).
