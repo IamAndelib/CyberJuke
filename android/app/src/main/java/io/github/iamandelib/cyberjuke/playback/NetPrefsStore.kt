@@ -10,8 +10,6 @@ import io.github.iamandelib.cyberjuke.net.NetPrefs
  * or plugin start, before anything touches the network.
  */
 internal object NetPrefsStore {
-    /** Before 1.0.0 the setting was an on/off "Prefer IPv4": on is ALWAYS, off is the new AUTO. */
-    private const val KEY_PREFER_IPV4 = "prefer_ipv4"
     private const val KEY_MODE = "ipv4_mode"
     private const val KEY_AUTO = "ipv4_auto"
 
@@ -22,7 +20,7 @@ internal object NetPrefsStore {
         if (loaded) return
         val prefs = context.applicationContext.getSharedPreferences(PlayerPrefsStore.PREFS, Context.MODE_PRIVATE)
         val mode = prefs.getString(KEY_MODE, null)?.let { runCatching { Ipv4Mode.valueOf(it) }.getOrNull() }
-            ?: if (prefs.getBoolean(KEY_PREFER_IPV4, false)) Ipv4Mode.ALWAYS else Ipv4Mode.AUTO
+            ?: Ipv4Mode.AUTO
         if (NetPrefs.load(mode, NetPrefs.decodeMemory(prefs.getString(KEY_AUTO, null)))) StreamResolver.clear()
         NetPrefs.onChange = { familyChanged ->
             // Cached stream URLs are bound to the old address.
@@ -30,7 +28,6 @@ internal object NetPrefsStore {
             prefs.edit()
                 .putString(KEY_MODE, NetPrefs.mode.name)
                 .putString(KEY_AUTO, NetPrefs.encodeMemory(NetPrefs.memory()))
-                .remove(KEY_PREFER_IPV4)
                 .apply()
         }
         loaded = true

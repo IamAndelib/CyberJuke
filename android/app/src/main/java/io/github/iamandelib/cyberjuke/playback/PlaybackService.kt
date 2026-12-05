@@ -352,12 +352,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Online now, by [NetRule]. */
-    private fun isOnline(): Boolean = try {
-        val cm = connectivity()
-        NetRule.online(cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }, blocked = false)
-    } catch (e: Exception) { // SecurityException without ACCESS_NETWORK_STATE
-        true
-    }
+    private fun isOnline(): Boolean = NetRule.online(connectivity())
 
     /** Resumes playback a back-off stopped once it ends (lifted early, or ran out). */
     private val blockListener = object : NetBlock.Listener {
@@ -613,7 +608,7 @@ class PlaybackService : MediaSessionService() {
         updateModeButtons()
         // The network as it is now (the callback then tells of changes).
         val caps = runCatching { connectivity().let { it.getNetworkCapabilities(it.activeNetwork) } }.getOrNull()
-        AudioCache.online = caps?.let { NetRule.online(it, blocked = false) } ?: isOnline()
+        AudioCache.online = isOnline()
         caps?.let { likedSaver.onNetwork(AudioCache.online, it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) }
         Log.i(TAG, "PlaybackService created")
     }

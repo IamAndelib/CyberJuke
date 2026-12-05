@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.net
 
+import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 
 /**
@@ -19,4 +20,8 @@ internal object NetRule {
         captivePortal = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
         blocked = blocked,
     )
+
+    /** The default network now; true when it can't be read (SecurityException): requests decide. */
+    fun online(cm: ConnectivityManager, blocked: Boolean = false): Boolean =
+        runCatching { online(cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }, blocked) }.getOrDefault(true)
 }
