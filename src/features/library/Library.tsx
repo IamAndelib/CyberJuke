@@ -28,6 +28,7 @@ import { Mosaic } from '../../ui/components/Mosaic';
 import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
+import { useFlip, type FlipItem } from '../../ui/flip';
 import { plural } from '../../core/text';
 import { uniqueBy } from '../../core/unique';
 import { savedLiked } from '../../stores/savedOffline';
@@ -297,11 +298,22 @@ export function RecentPage() {
   );
 }
 
+/** Recently played's day headings and rows, for the glide: a song played again comes up from its row. */
+function historyItems(root: HTMLElement): FlipItem[] {
+  return [...root.querySelectorAll<HTMLElement>('[data-day]')].flatMap((day) => [
+    { el: day.querySelector<HTMLElement>('.section-head')!, key: 'h|' + day.dataset.day },
+    ...[...day.querySelectorAll<HTMLElement>('[data-track-id]')].map((el) => ({ el, key: day.dataset.day + '|' + el.dataset.trackId, alias: el.dataset.trackId })),
+  ]);
+}
+
 /**
  * Recently played, grouped by day (Today, Yesterday, Mon 6 Oct), rendered in chunks as you
- * scroll. A track appears once per day; tapping one plays the whole history from there.
+ * scroll. A track appears once per day; tapping one plays the whole history from there, and
+ * it glides up to the top as it starts (useFlip).
  */
 function HistoryDays() {
+  const root = useRef<HTMLDivElement>(null);
+  useFlip(root, historyShown, historyItems);
   const entries = historyShown.value;
   const today = dayKey(Date.now());
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `today`: the labels change at midnight
@@ -322,7 +334,7 @@ function HistoryDays() {
   }, []);
   let offset = 0;
   return (
-    <>
+    <div ref={root}>
       {days.map((d) => {
         const start = offset;
         offset += d.tracks.length;
@@ -344,7 +356,7 @@ function HistoryDays() {
         );
       })}
       {more ? <div ref={sentinel} class="list-foot" aria-hidden="true" /> : <div class="list-foot end">— end of tape —</div>}
-    </>
+    </div>
   );
 }
 
