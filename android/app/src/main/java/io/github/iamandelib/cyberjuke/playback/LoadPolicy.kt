@@ -173,5 +173,8 @@ internal class OpenGate {
 
     companion object {
         fun mayOpen(ytId: String, allowed: Set<String>): Boolean = allowed.isEmpty() || ytId in allowed
+
+        /** A pair item's key: its audio id, else its media id (a local song), so the pair is never empty. */
+        fun keyOf(audioId: String?, mediaId: String): String = audioId ?: mediaId
     }
 }

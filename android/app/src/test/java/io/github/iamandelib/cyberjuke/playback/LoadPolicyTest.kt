@@ -49,6 +49,14 @@ class LoadPolicyTest {
     }
 
     @Test
+    fun twoLocalSongsInARowStillHoldBackTheYouTubeSongAfterThem() {
+        // A local song has no audio id: by its media id, the pair isn't empty (which is no gate).
+        val pair = setOf(OpenGate.keyOf(null, "local:1"), OpenGate.keyOf(null, "local:2"))
+        assertFalse(OpenGate.mayOpen("after_next_", pair))
+        assertEquals("current____", OpenGate.keyOf("current____", "u1hzkx9jTtWXbZav2t4H"))
+    }
+
+    @Test
     fun aWaitingOpenGoesOnOnceItsTurnComes() {
         val gate = OpenGate()
         gate.allow(setOf("a", "b"))

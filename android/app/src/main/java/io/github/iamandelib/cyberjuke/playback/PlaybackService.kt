@@ -1358,11 +1358,12 @@ class PlaybackService : MediaSessionService() {
         lc.currentIndex = p.currentMediaItemIndex
         // The pair may open its stream (the next one must prepare, whether it loads ahead or not);
         // the item after next, prepared early, waits.
-        // By audio id: a Jukebox MP3 waits its turn too, and two MP3s in a row must not leave the
-        // pair empty (which lets everything through). The liked saver knows them by it as well.
+        // By audio id: a Jukebox MP3 waits its turn too. A local song has none: by its media id, so
+        // two in a row don't leave the pair empty (which lets everything through). The liked saver
+        // knows them by audio id as well.
         val ids = HashSet<String>(2)
-        JukeUris.audioIdOf(p.currentMediaItem)?.let { ids.add(it) }
-        if (next != C.INDEX_UNSET) JukeUris.audioIdOf(p.getMediaItemAt(next))?.let { ids.add(it) }
+        p.currentMediaItem?.let { ids.add(OpenGate.keyOf(JukeUris.audioIdOf(it), it.mediaId)) }
+        if (next != C.INDEX_UNSET) p.getMediaItemAt(next).let { ids.add(OpenGate.keyOf(JukeUris.audioIdOf(it), it.mediaId)) }
         loadingIds = ids
         // During a crossfade the incoming player's track is this one's next: in the pair.
         YtDataSpecResolver.gate.allow(ids)
