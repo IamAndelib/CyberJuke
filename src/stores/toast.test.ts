@@ -6,7 +6,7 @@ describe('toast actions', () => {
   it('an Undo goes (the text stays) once it is stale', async () => {
     const ctx = signal('a');
     let ran = 0;
-    const id = toast('Removed from queue', 'long', { label: 'Undo', run: () => ran++, stale: () => ctx.value !== 'a' });
+    const id = toast('Removed from queue', undefined, { label: 'Undo', run: () => ran++, stale: () => ctx.value !== 'a' });
     expect(toasts.value.find((t) => t.id === id)?.action).toBeDefined();
     ctx.value = 'b';
     await Promise.resolve();
@@ -29,10 +29,10 @@ describe('toast actions', () => {
 describe('one toast at a time', () => {
   it('a new toast replaces the one showing, whatever it was about (and its Undo)', () => {
     for (const t of toasts.peek()) dismissToast(t.id);
-    toast('Added to Liked songs', 'brief');
+    toast('Added to Liked songs');
     toast('Removed from Liked', undefined, { label: 'Undo', run: () => {} });
     expect(toasts.value.map((t) => t.text)).toEqual(['Removed from Liked']);
-    const last = toast('Shoegaze added to Favourites', 'brief');
+    const last = toast('Shoegaze added to Favourites');
     expect(toasts.value.map((t) => t.id)).toEqual([last]);
   });
 });
@@ -42,7 +42,7 @@ describe('a held toast', () => {
     vi.useFakeTimers();
     try {
       for (const t of toasts.peek()) dismissToast(t.id);
-      const id = toast('Removed from Liked', 'long', { label: 'Undo', run: () => {} });
+      const id = toast('Removed from Liked', undefined, { label: 'Undo', run: () => {} });
       // 1 s of its 4 s left.
       vi.advanceTimersByTime(3000);
       holdToast(id);
@@ -64,17 +64,17 @@ describe('what an Undo holds back', () => {
     vi.useFakeTimers();
     let done = 0;
     const action = () => ({ label: 'Undo', run: () => {}, done: () => done++ });
-    toast('Removed Music', 'long', action());
+    toast('Removed Music', undefined, action());
     vi.advanceTimersByTime(4000);
     expect(done).toBe(1);
-    toast('Removed Music', 'long', action());
+    toast('Removed Music', undefined, action());
     toast('Something else');
     expect(done).toBe(2);
-    toast('Removed Music', 'long', { ...action(), membersOnly: true });
+    toast('Removed Music', undefined, { ...action(), membersOnly: true });
     dropToastActions((a) => a.membersOnly === true);
     vi.advanceTimersByTime(4000);
     expect(done).toBe(3);
-    runToastAction(toast('Removed Music', 'long', action()));
+    runToastAction(toast('Removed Music', undefined, action()));
     vi.advanceTimersByTime(4000);
     expect(done).toBe(3);
     vi.useRealTimers();
@@ -82,33 +82,20 @@ describe('what an Undo holds back', () => {
 });
 
 describe('how long a toast stays', () => {
-  it('one with a button stays 4 s, long enough to scroll and check before Undo; a plain one 3.2 s', () => {
+  it('stays 3 s, 4 s with an Undo, and a wait (dismissed when done) 30 s at most', () => {
     vi.useFakeTimers();
     try {
-      toast('Removed from Liked', undefined, { label: 'Undo', run: () => {} });
-      vi.advanceTimersByTime(3900);
-      expect(toasts.peek()).toHaveLength(1);
-      vi.advanceTimersByTime(200);
-      expect(toasts.peek()).toHaveLength(0);
-      toast('Added to Liked');
-      vi.advanceTimersByTime(3100);
-      expect(toasts.peek()).toHaveLength(1);
-      vi.advanceTimersByTime(200);
-      expect(toasts.peek()).toHaveLength(0);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('takes a length by name: brief 1.8 s, long 4 s, wait (dismissed when done) 30 s at most', () => {
-    vi.useFakeTimers();
-    try {
-      for (const [length, ms] of [['brief', 1800], ['long', 4000], ['wait', 30_000]] as const) {
-        toast('Signed out of Cyberspace', length);
+      const shows = [
+        ['plain', () => toast('Signed out of Cyberspace'), 3000],
+        ['undo', () => toast('Removed from Liked', undefined, { label: 'Undo', run: () => {} }), 4000],
+        ['wait', () => toast('Loading tracks…', 'wait'), 30_000],
+      ] as const;
+      for (const [name, show, ms] of shows) {
+        show();
         vi.advanceTimersByTime(ms - 100);
-        expect(toasts.peek(), length).toHaveLength(1);
+        expect(toasts.peek(), name).toHaveLength(1);
         vi.advanceTimersByTime(200);
-        expect(toasts.peek(), length).toHaveLength(0);
+        expect(toasts.peek(), name).toHaveLength(0);
       }
     } finally {
       vi.useRealTimers();

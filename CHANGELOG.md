@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Messages at the bottom of the screen stay 3 seconds, so a short one like **Added to Liked** no longer flashes by. Ones with **Undo** still stay 4.
+
 ### Fixed
 - Dragging a song to reorder (Up next, Edit tracks) swaps it with the next one halfway over, so a taller row no longer gets stuck below a shorter one.
 - Playing a song far down **Recently played** no longer scrolls the list back to the top.

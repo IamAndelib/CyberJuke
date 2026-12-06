@@ -286,7 +286,6 @@ function SignInForm() {
         user.saved
           ? `Signed in as ${user.name}`
           : `Signed in as ${user.name} until you close the app: couldn't save the login`,
-        user.saved ? 'brief' : 'long',
       );
     } catch (err) {
       signInError.value = err instanceof AuthError ? err.message : authErrorText('UNKNOWN');
@@ -377,7 +376,7 @@ function SignedIn({ name }: { name: string }) {
     setBusy(true);
     try {
       await auth.signOut();
-      toast('Signed out of Cyberspace', 'brief');
+      toast('Signed out of Cyberspace');
     } finally {
       setBusy(false);
     }

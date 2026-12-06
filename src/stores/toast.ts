@@ -23,13 +23,12 @@ interface Toast {
 }
 
 /**
- * How long a toast stays, by name; without one, 3.2 s (4 s with an action). Brief: a short note
- * (an "added", undone by tapping again). Long: one with an action (long enough to scroll, check
- * what changed and reach for Undo), or a lot to read. Wait: something under way, dismissed when
- * it's done; this long at most.
+ * How long a toast stays: 3 s; with an action, long enough to scroll, check what changed and
+ * reach for Undo. A wait is something under way, dismissed when it's done; this long at most.
  */
-type ToastLength = 'brief' | 'long' | 'wait';
-const LENGTH_MS: Record<ToastLength | 'default', number> = { brief: 1800, default: 3200, long: 4000, wait: 30_000 };
+const TOAST_MS = 3000;
+const ACTION_MS = 4000;
+const WAIT_MS = 30_000;
 
 export const toasts = signal<Toast[]>([]);
 let nextId = 1;
@@ -73,12 +72,12 @@ export function dropToastActions(match: (a: ToastAction) => boolean): void {
 }
 
 /**
- * Show a short message at the bottom of the screen, for its `length` (ToastLength). With an
- * `action` (e.g. Undo) the toast takes taps and stays long. One at a time: a new toast replaces
- * the one showing (its Undo goes with it). Returns its id.
+ * Show a short message at the bottom of the screen (`wait`: until dismissed, see WAIT_MS). With
+ * an `action` (e.g. Undo) the toast takes taps and stays longer. One at a time: a new toast
+ * replaces the one showing (its Undo goes with it). Returns its id.
  */
-export function toast(text: string, length?: ToastLength, action?: ToastAction): number {
-  return show(text, LENGTH_MS[length ?? (action ? 'long' : 'default')], action);
+export function toast(text: string, length?: 'wait', action?: ToastAction): number {
+  return show(text, length === 'wait' ? WAIT_MS : action ? ACTION_MS : TOAST_MS, action);
 }
 
 function show(text: string, ms: number, action?: ToastAction): number {
