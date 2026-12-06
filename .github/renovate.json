@@ -147,7 +147,7 @@
   ],
   "customManagers": [
     {
-      "description": "NewPipeExtractor pinned to a release tag: newPipeExtractorVersion = 'v0.26.5' in android/variables.gradle.",
+      "description": "NewPipeExtractor pinned to a release tag: newPipeExtractorVersion = 'v0.27.1' in android/variables.gradle.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^android/variables\\.gradle$/"
