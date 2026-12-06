@@ -36,12 +36,20 @@ export function holdStill(t: TouchEvent): void {
   if ((t.currentTarget as Element).closest('li')?.classList.contains('dragging')) t.preventDefault();
 }
 
+/** A dragged row passes another once it covers this much of the smaller of the two: halfway (ItemTouchHelper's move threshold). */
+const PASS = 0.5;
+
 /**
- * Where a dragged row lands in its run (row centres `mids`, the dragged one at `from`) when its centre is
- * at `y`: past a row once it reaches that row's centre, so held at either end of the run it lands there.
+ * Where a dragged row lands in its run (the rows' boxes, the dragged one at `from`) when its top is at
+ * `top`: past a row once it covers PASS of the smaller of the two, so held at either end of the run it
+ * lands there, whatever their heights (a taller row can't cover a shorter one's centre with its own).
  */
-export function dropPlace(mids: readonly number[], from: number, y: number): number {
-  return mids.filter((m, k) => (k < from ? m < y : k > from && m <= y)).length;
+export function dropPlace(rows: readonly { top: number; height: number }[], from: number, top: number): number {
+  const h = rows[from].height;
+  return rows.filter((r, k) => {
+    const need = PASS * Math.min(h, r.height);
+    return k < from ? r.top + r.height - top < need : k > from && top + h - r.top >= need;
+  }).length;
 }
 
 /** The rows of `li`'s run: it and its neighbours of the same kind, up to the headings around them. */
@@ -73,7 +81,6 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind:
   // Now Playing's sheet, or a page.
   const scroller = li.closest<HTMLElement>('.np-scroll, .screen');
   const boxes = run.map((r) => r.getBoundingClientRect());
-  const mids = boxes.map((b) => b.top + b.height / 2);
   const step = boxes[from].height;
   // How far it can go: from the run's first row to its last.
   const min = boxes[0].top - boxes[from].top;
@@ -99,7 +106,7 @@ export function dragRow(e: PointerEvent, drop: (to: number) => void, cue: (kind:
     });
   const layout = () => {
     dy = Math.min(max, Math.max(min, y - y0 + (scroller?.scrollTop ?? 0) - top0));
-    to = dropPlace(mids, from, mids[from] + dy);
+    to = dropPlace(boxes, from, boxes[from].top + dy);
     place(run, dy);
   };
   const settle = () => run.forEach((r) => (r.style.transform = ''));
