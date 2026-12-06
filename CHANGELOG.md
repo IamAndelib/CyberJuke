@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- In **Recently played**, a song you play glides up to the top instead of jumping there.
+
 ### Fixed
+- Playing a song far down **Recently played** no longer scrolls the list back to the top.
 - Turning **Autoplay** off on a shuffled song's radio keeps the right songs as played, even after the song you shuffled from was removed.
 
 ## [1.5.2] - 2026-12-05
