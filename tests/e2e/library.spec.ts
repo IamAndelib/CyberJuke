@@ -176,20 +176,22 @@ test('a Recently played row plays the history with each track once', async ({ pa
   expect([q.current!.title, ...q.list.map((t) => t.title)]).toEqual(['Seed One', 'Seed Two', 'Seed Three']);
 });
 
-/** The glides useFlip starts from now on: each row's song and how far below its place it starts (px). */
+/** The glides useFlip starts from now on: each row's song, how far below its place it starts and ends (px). */
 async function recordGlides(page: Page) {
   await page.evaluate(() => {
-    const w = window as unknown as { glides: { id: string; dy: number }[] };
+    const w = window as unknown as { glides: { id: string; dy: number; end: number }[] };
     w.glides = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (this: Element, frames, opts) {
       if (typeof opts === 'object' && opts.id === 'flip' && this instanceof HTMLElement && this.dataset.trackId) {
-        w.glides.push({ id: this.dataset.trackId, dy: parseFloat(/translateY\((-?[\d.]+)px\)/.exec(String((frames as Keyframe[])[0].transform))![1]) });
+        const y = (k: Keyframe) => parseFloat(/translateY\((-?[\d.]+)px\)/.exec(String(k.transform))?.[1] ?? '0');
+        const f = frames as Keyframe[];
+        w.glides.push({ id: this.dataset.trackId, dy: y(f[0]), end: y(f[f.length - 1]) });
       }
       return animate.call(this, frames, opts);
     };
   });
-  return () => page.evaluate(() => (window as unknown as { glides: { id: string; dy: number }[] }).glides);
+  return () => page.evaluate(() => (window as unknown as { glides: { id: string; dy: number; end: number }[] }).glides);
 }
 
 test('Recently played: a song played again glides up to the top, the rows above make way; from an earlier day a copy glides up', async ({ page }) => {
@@ -242,7 +244,11 @@ test('Recently played: a song played from far down glides up out of view, and th
   const glides = await recordGlides(page);
   await row(pick).getByTestId('track-play').click();
   await expect(page.getByTestId('recent-list').getByTestId('track-title').first()).toHaveText('Seed ' + pick);
-  expect((await glides()).find((x) => x.id === pick)!.dy).toBeGreaterThan(1000);
+  // Bound for the top, far out of view: it goes up under the top bar only (a long flight would flash by).
+  const up = (await glides()).find((x) => x.id === pick)!;
+  expect(up.dy).toBeGreaterThan(1000);
+  expect(up.end).toBeGreaterThan(0);
+  expect(up.dy - up.end).toBeLessThan(page.viewportSize()!.height);
   // No scroll back up: the song after it is where it was, or one row up (filling its place).
   const nextAfter = (await row(next).boundingBox())!;
   expect(Math.abs(nextAfter.y - nextBefore.y)).toBeLessThanOrEqual(nextBefore.height + 1);

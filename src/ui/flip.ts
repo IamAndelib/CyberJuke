@@ -21,8 +21,9 @@ interface Before {
 /**
  * FLIP (First, Last, Invert, Play): when `source` changes, the items `items(root)` lists glide
  * from where they showed to where they land (FLIP_MS, easing out), as if dragged, instead of
- * jumping. A new item glides from where an item with its `alias` showed. Only items on screen
- * move, and none with reduced motion.
+ * jumping. A new item glides from where an item with its `alias` showed. One bound for a place
+ * above what shows goes up under the top bar and is gone. Only items on screen move, and none
+ * with reduced motion.
  *
  * The screen stays where it was: the first item on screen that moved at most one place keeps its
  * place. The browser's scroll anchoring is off for the page: it would follow the moved item to
@@ -62,14 +63,23 @@ export function useFlip(root: RefObject<HTMLElement | null>, source: ReadonlySig
     });
     if (anchor) s.scrollTop += anchor.el.getBoundingClientRect().top - was.tops.get(anchor.key)!;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // What shows starts under the page's top bar.
+    const shown = s.querySelector(':scope > .topbar')?.getBoundingClientRect().bottom ?? s.getBoundingClientRect().top;
     for (const it of now) {
       for (const a of it.el.getAnimations()) if (a.id === 'flip') a.cancel();
       const old = was.tops.get(it.key) ?? (it.alias === undefined ? undefined : was.tops.get(ALIAS + it.alias));
       const rect = it.el.getBoundingClientRect();
       if (old === undefined || old === rect.top || !onScreen(rect.top, rect.bottom, old)) continue;
-      // The one coming up passes over the rows making room for it.
+      // The one coming up passes over the rows making room for it. Bound for a place above what
+      // shows, it goes only as far as under the top bar (a long flight would flash by).
       const z = old > rect.top ? 1 : 0;
-      it.el.animate([{ transform: `translateY(${old - rect.top}px)`, zIndex: z }, { transform: 'none', zIndex: z }], { duration: FLIP_MS, easing: EASE_OUT, id: 'flip' }).finished.catch(() => undefined);
+      const end = rect.bottom <= shown && old >= shown ? shown - rect.bottom : 0;
+      // Off screen a row's content isn't drawn (content-visibility): drawn while it moves.
+      it.el.style.contentVisibility = 'visible';
+      const anim = it.el.animate([{ transform: `translateY(${old - rect.top}px)`, zIndex: z }, { transform: end ? `translateY(${end}px)` : 'none', zIndex: z }], { duration: FLIP_MS, easing: EASE_OUT, id: 'flip' });
+      void anim.finished
+        .catch(() => undefined)
+        .finally(() => it.el.getAnimations().some((a) => a.id === 'flip') || it.el.style.removeProperty('content-visibility'));
     }
   });
 }
