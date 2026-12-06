@@ -142,10 +142,6 @@ export const onAir = computed<Station | null>(() => stationPlaying(state.value.c
 let lastView: QueueView = { runs: [], loading: false };
 
 /**
- * Up next: the whole queue, the playing track marked (queueViewOf). The same object until a row changes (never on a
- * position tick), and each row and run the same object until it changes, so only a changed row re-renders.
- */
-/**
  * Autoplay on would bring more after the list (Up next's [Turn on]): not for a station or Home's Shuffle (more comes
  * anyway), a song of the phone's own, offline, while YouTube is limiting requests, or with Repeat on.
  */
@@ -154,6 +150,10 @@ export const autoplayWouldHelp = computed(() => {
   return s.context?.mode !== 'radio' && moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: true, online: online.value, blocked: block.blocked.value != null });
 });
 
+/**
+ * Up next: the whole queue, the playing track marked (queueViewOf). The same object until a row changes (never on a
+ * position tick), and each row and run the same object until it changes, so only a changed row re-renders.
+ */
 export const queueView = computed<QueueView>(() => {
   const s = state.value;
   const more = moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });

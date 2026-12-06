@@ -106,7 +106,7 @@ CyberJuke's own repository, at `https://iamandelib.github.io/CyberJuke/repo`, le
 
 ## 9. Optional
 
-- **Dependency updates:** install the [Renovate app](https://github.com/apps/renovate) on the repository. It opens a weekly pull request with updates, and opens one sooner when a new NewPipeExtractor commit lands. When YouTube breaks playback, that update is usually the fix. The daily **YouTube canary** run opens an issue when that happens.
+- **Dependency updates:** install the [Renovate app](https://github.com/apps/renovate) on the repository. It opens a weekly pull request with updates, and opens one sooner when a new NewPipeExtractor release lands. When YouTube breaks playback, that update is usually the fix. The daily **YouTube canary** run opens an issue when that happens.
 
 ## If something goes wrong
 
