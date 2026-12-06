@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, scrollTo, scrollTopOf } from '../helpers';
+import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, nextFrame, scrollTo, scrollTopOf } from '../helpers';
 
 /** Library: Liked, Recently played by day, and the one-time move of history into a file. */
 
@@ -176,59 +175,7 @@ test('a Recently played row plays the history with each track once', async ({ pa
   expect([q.current!.title, ...q.list.map((t) => t.title)]).toEqual(['Seed One', 'Seed Two', 'Seed Three']);
 });
 
-/** The glides useFlip starts from now on: each row's song, how far below its place it starts and ends (px). */
-async function recordGlides(page: Page) {
-  await page.evaluate(() => {
-    const w = window as unknown as { glides: { id: string; dy: number; end: number }[] };
-    w.glides = [];
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (this: Element, frames, opts) {
-      if (typeof opts === 'object' && opts.id === 'flip' && this instanceof HTMLElement && this.dataset.trackId) {
-        const y = (k: Keyframe) => parseFloat(/translateY\((-?[\d.]+)px\)/.exec(String(k.transform))?.[1] ?? '0');
-        const f = frames as Keyframe[];
-        w.glides.push({ id: this.dataset.trackId, dy: y(f[0]), end: y(f[f.length - 1]) });
-      }
-      return animate.call(this, frames, opts);
-    };
-  });
-  return () => page.evaluate(() => (window as unknown as { glides: { id: string; dy: number; end: number }[] }).glides);
-}
-
-test('Recently played: a song played again glides up to the top, the rows above make way; from an earlier day a copy glides up', async ({ page }) => {
-  await seedStorage(page, {
-    'CapacitorStorage.history': [
-      ...['a', 'b', 'c', 'd', 'e'].map((x, i) => ({ track: tr('s' + x, 'Seed ' + x), playedAt: Date.now() - (i + 1) * 1000 })),
-      { track: tr('sy', 'Seed y'), playedAt: new Date().setHours(0, 0, 0, 0) - 43_200_000 },
-    ],
-  });
-  await page.goto('/');
-  await page.getByTestId('tab-library').click();
-  await openLibrary(page, 'recent');
-  const rows = page.getByTestId('history-day').first().getByTestId('track-title');
-  await expect(rows).toHaveText(['Seed a', 'Seed b', 'Seed c', 'Seed d', 'Seed e']);
-  const glides = await recordGlides(page);
-  await page.getByTestId('recent-list').getByTestId('track-play').nth(4).click();
-  await expect(rows).toHaveText(['Seed e', 'Seed a', 'Seed b', 'Seed c', 'Seed d']);
-  const g = await glides();
-  expect(g.find((x) => x.id === 'se')!.dy).toBeGreaterThan(0);
-  expect(g.filter((x) => x.dy < 0).map((x) => x.id).sort()).toEqual(['sa', 'sb', 'sc', 'sd']);
-
-  // Yesterday's song: its row stays, and the new one in Today comes up from it.
-  const yRow = page.getByTestId('history-day').nth(1).getByTestId('track-row');
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.id !== 'flip' || a.playState === 'finished'));
-  await yRow.scrollIntoViewIfNeeded();
-  const before = (await yRow.boundingBox())!.y;
-  await page.evaluate(() => ((window as unknown as { glides: unknown[] }).glides.length = 0));
-  await page.getByTestId('history-day').nth(1).getByTestId('track-play').click();
-  await expect(rows.first()).toHaveText('Seed y');
-  await expect(page.getByTestId('history-day').nth(1).getByTestId('track-title')).toHaveText(['Seed y']);
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.id !== 'flip' || a.playState === 'finished'));
-  const top = (await page.getByTestId('history-day').first().getByTestId('track-row').first().boundingBox())!.y;
-  const y = (await glides()).find((x) => x.id === 'sy')!;
-  expect(y.dy).toBeCloseTo(before - top, 0);
-});
-
-test('Recently played: a song played from far down glides up out of view, and the list stays where it was', async ({ page }) => {
+test('Recently played: a song played from far down goes to the top, and the list stays where it was', async ({ page }) => {
   const ids = Array.from({ length: 30 }, (_, i) => 's' + String(i).padStart(2, '0'));
   await seedStorage(page, {
     'CapacitorStorage.history': ids.map((id, i) => ({ track: tr(id, 'Seed ' + id), playedAt: Date.now() - (i + 1) * 1000 })),
@@ -241,32 +188,63 @@ test('Recently played: a song played from far down glides up out of view, and th
   const pick = (await page.getByTestId('recent-list').getByTestId('track-row').evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
   const next = ids[ids.indexOf(pick) + 1];
   const nextBefore = (await row(next).boundingBox())!;
-  const glides = await recordGlides(page);
   await row(pick).getByTestId('track-play').click();
   await expect(page.getByTestId('recent-list').getByTestId('track-title').first()).toHaveText('Seed ' + pick);
-  // Bound for the top, far out of view: it goes up under the top bar only (a long flight would flash by).
-  const up = (await glides()).find((x) => x.id === pick)!;
-  expect(up.dy).toBeGreaterThan(1000);
-  expect(up.end).toBeGreaterThan(0);
-  expect(up.dy - up.end).toBeLessThan(page.viewportSize()!.height);
   // No scroll back up: the song after it is where it was, or one row up (filling its place).
   const nextAfter = (await row(next).boundingBox())!;
   expect(Math.abs(nextAfter.y - nextBefore.y)).toBeLessThanOrEqual(nextBefore.height + 1);
   expect(await scrollTopOf(page, 'screen-recent')).toBeGreaterThan(1000);
 });
 
-test('Recently played: no glide with reduced motion', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('Recently played: scrolling down a long history stays put as more rows load', async ({ page }) => {
   await seedStorage(page, {
-    'CapacitorStorage.history': ['a', 'b'].map((x, i) => ({ track: tr('s' + x, 'Seed ' + x), playedAt: Date.now() - (i + 1) * 1000 })),
+    'CapacitorStorage.history': Array.from({ length: 150 }, (_, i) => ({ track: tr('s' + i, 'Seed ' + i), playedAt: Date.now() - (i + 1) * 1000 })),
   });
   await page.goto('/');
   await page.getByTestId('tab-library').click();
   await openLibrary(page, 'recent');
-  const glides = await recordGlides(page);
-  await page.getByTestId('recent-list').getByTestId('track-play').nth(1).click();
-  await expect(page.getByTestId('recent-list').getByTestId('track-title')).toHaveText(['Seed b', 'Seed a']);
-  expect(await glides()).toEqual([]);
+  const rows = page.getByTestId('recent-list').getByTestId('track-row');
+  await expect(rows).toHaveCount(60);
+  // To the end of the first chunk: the next one loads, and the page stays where it was.
+  const end = await page.getByTestId('screen-recent').evaluate((e) => e.scrollHeight - e.clientHeight);
+  await page.getByTestId('screen-recent').evaluate((e, y) => e.scrollTo(0, y), end);
+  await expect(rows).toHaveCount(120);
+  await nextFrame(page);
+  expect(await scrollTopOf(page, 'screen-recent')).toBeGreaterThan(end - 10);
+});
+
+test("Recently played: the day's first play, from far down, leaves the list where it was", async ({ page }) => {
+  const twoDaysAgo = new Date().setHours(12, 0, 0, 0) - 2 * 86_400_000;
+  const ids = Array.from({ length: 30 }, (_, i) => 's' + String(i).padStart(2, '0'));
+  await seedStorage(page, {
+    'CapacitorStorage.history': ids.map((id, i) => ({ track: tr(id, 'Seed ' + id), playedAt: twoDaysAgo - i * 1000 })),
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  await scrollTo(page, 'screen-recent', 1200);
+  const row = (id: string) => page.locator(`[data-testid="recent-list"] [data-track-id="${id}"]`).first();
+  const pick = (await page.getByTestId('recent-list').getByTestId('track-row').evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
+  const next = ids[ids.indexOf(pick) + 1];
+  const nextBefore = (await row(next).boundingBox())!;
+  await row(pick).getByTestId('track-play').click();
+  // A new Today heading and row on top, out of view: what shows doesn't move.
+  await expect(page.getByTestId('history-day-label').first()).toHaveText(/today/i);
+  expect(Math.abs((await row(next).boundingBox())!.y - nextBefore.y)).toBeLessThanOrEqual(1);
+});
+
+test("Recently played: at the top, the day's first play shows the new Today on top", async ({ page }) => {
+  const twoDaysAgo = new Date().setHours(12, 0, 0, 0) - 2 * 86_400_000;
+  await seedStorage(page, {
+    'CapacitorStorage.history': Array.from({ length: 30 }, (_, i) => ({ track: tr('s' + i, 'Seed ' + i), playedAt: twoDaysAgo - i * 1000 })),
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  await page.locator('[data-testid="recent-list"] [data-track-id="s3"]').first().getByTestId('track-play').click();
+  await expect(page.getByTestId('history-day-label').first()).toHaveText(/today/i);
+  await nextFrame(page);
+  expect(await scrollTopOf(page, 'screen-recent')).toBe(0);
 });
 
 test('Library is a list of its lists: Liked and Recently played open on their own pages, and Back returns', async ({ page }) => {
