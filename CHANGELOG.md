@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-06
+
 ### Changed
 - Messages at the bottom of the screen stay 3 seconds, so a short one like **Added to Liked** no longer flashes by. Ones with **Undo** still stay 4.
 
