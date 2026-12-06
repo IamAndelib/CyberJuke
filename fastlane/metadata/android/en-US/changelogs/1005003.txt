@@ -1,0 +1,4 @@
+- Recently played stays where you are when you play a song far down the list.
+- Dragging to reorder swaps a song halfway over the next one, so a taller row no longer gets stuck.
+- Turning Autoplay off on a shuffled radio keeps the right songs as played.
+- Messages at the bottom of the screen stay 3 seconds (4 with Undo).
