@@ -22,7 +22,7 @@
 # ways its consumer rules do not fully describe, and it is small.
 -keep class com.getcapacitor.** { *; }
 
-# ---- Our own code: no blanket keep. The plugins are kept by the Capacitor rules above, the
+# ---- Our own code: no blanket keep. The plugins are kept by Capacitor's consumer rules, the
 # activity and PlaybackService by the manifest (AAPT rules); nothing else uses reflection.
 
 # ---- NewPipeExtractor (the rules the NewPipe app ships) ----
