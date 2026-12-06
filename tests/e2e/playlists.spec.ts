@@ -141,7 +141,7 @@ test.describe('a playlist', () => {
     await expect(rows.first().getByTestId('pl-drag')).toHaveAccessibleName('Move Song 1');
     const h = (await rows.first().boundingBox())!.height;
     // Held, then dragged down past the next row's middle: it lands there, with a touch cue as it lifts and lands.
-    await dragHandle(rows.first(), 1.6 * h);
+    await dragHandle(rows.first(), 1 * h);
     await expect(titles(page)).toHaveText(['Song 2', 'Song 1', 'Song 3']);
     expect(await page.evaluate(() => window.__cyberjukeHaptics)).toEqual(['pickUp', 'drop']);
     // The rows sit at their places at once, not left shifted by the drag.

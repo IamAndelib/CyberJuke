@@ -1929,7 +1929,7 @@ test('a move passes the playing row, and the playing row moves too, playing on',
   await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
   // Dragged, the first row goes past the playing one.
   const h = (await rows.first().boundingBox())!.height;
-  await dragHandle(rows.first(), 4.5 * h);
+  await dragHandle(rows.first(), 4 * h);
   await expect.poll(() => idsOf(rows)).toEqual([before[1], before[3], before[4], before[2], before[0], before[5]]);
   await expect(page.getByTestId('np-title')).toHaveText(titles[2]);
 });
