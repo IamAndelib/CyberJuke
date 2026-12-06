@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, scrollTo, scrollTopOf } from '../helpers';
+import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, nextFrame, scrollTo, scrollTopOf } from '../helpers';
 
 /** Library: Liked, Recently played by day, and the one-time move of history into a file. */
 
@@ -194,6 +194,43 @@ test('Recently played: a song played from far down goes to the top, and the list
   const nextAfter = (await row(next).boundingBox())!;
   expect(Math.abs(nextAfter.y - nextBefore.y)).toBeLessThanOrEqual(nextBefore.height + 1);
   expect(await scrollTopOf(page, 'screen-recent')).toBeGreaterThan(1000);
+});
+
+test('Recently played: scrolling down a long history stays put as more rows load', async ({ page }) => {
+  await seedStorage(page, {
+    'CapacitorStorage.history': Array.from({ length: 150 }, (_, i) => ({ track: tr('s' + i, 'Seed ' + i), playedAt: Date.now() - (i + 1) * 1000 })),
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  const rows = page.getByTestId('recent-list').getByTestId('track-row');
+  await expect(rows).toHaveCount(60);
+  // To the end of the first chunk: the next one loads, and the page stays where it was.
+  const end = await page.getByTestId('screen-recent').evaluate((e) => e.scrollHeight - e.clientHeight);
+  await page.getByTestId('screen-recent').evaluate((e, y) => e.scrollTo(0, y), end);
+  await expect(rows).toHaveCount(120);
+  await nextFrame(page);
+  expect(await scrollTopOf(page, 'screen-recent')).toBeGreaterThan(end - 10);
+});
+
+test("Recently played: the day's first play, from far down, leaves the list where it was", async ({ page }) => {
+  const twoDaysAgo = new Date().setHours(12, 0, 0, 0) - 2 * 86_400_000;
+  const ids = Array.from({ length: 30 }, (_, i) => 's' + String(i).padStart(2, '0'));
+  await seedStorage(page, {
+    'CapacitorStorage.history': ids.map((id, i) => ({ track: tr(id, 'Seed ' + id), playedAt: twoDaysAgo - i * 1000 })),
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  await scrollTo(page, 'screen-recent', 1200);
+  const row = (id: string) => page.locator(`[data-testid="recent-list"] [data-track-id="${id}"]`).first();
+  const pick = (await page.getByTestId('recent-list').getByTestId('track-row').evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
+  const next = ids[ids.indexOf(pick) + 1];
+  const nextBefore = (await row(next).boundingBox())!;
+  await row(pick).getByTestId('track-play').click();
+  // A new Today heading and row on top, out of view: what shows doesn't move.
+  await expect(page.getByTestId('history-day-label').first()).toHaveText(/today/i);
+  expect(Math.abs((await row(next).boundingBox())!.y - nextBefore.y)).toBeLessThanOrEqual(1);
 });
 
 test('Library is a list of its lists: Liked and Recently played open on their own pages, and Back returns', async ({ page }) => {
