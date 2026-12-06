@@ -233,6 +233,20 @@ test("Recently played: the day's first play, from far down, leaves the list wher
   expect(Math.abs((await row(next).boundingBox())!.y - nextBefore.y)).toBeLessThanOrEqual(1);
 });
 
+test("Recently played: at the top, the day's first play shows the new Today on top", async ({ page }) => {
+  const twoDaysAgo = new Date().setHours(12, 0, 0, 0) - 2 * 86_400_000;
+  await seedStorage(page, {
+    'CapacitorStorage.history': Array.from({ length: 30 }, (_, i) => ({ track: tr('s' + i, 'Seed ' + i), playedAt: twoDaysAgo - i * 1000 })),
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  await page.locator('[data-testid="recent-list"] [data-track-id="s3"]').first().getByTestId('track-play').click();
+  await expect(page.getByTestId('history-day-label').first()).toHaveText(/today/i);
+  await nextFrame(page);
+  expect(await scrollTopOf(page, 'screen-recent')).toBe(0);
+});
+
 test('Library is a list of its lists: Liked and Recently played open on their own pages, and Back returns', async ({ page }) => {
   await seedStorage(page, {
     'CapacitorStorage.liked': [tr('s1', 'Seed Liked')],

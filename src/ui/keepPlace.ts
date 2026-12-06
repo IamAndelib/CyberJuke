@@ -19,6 +19,7 @@ const STAYED = 2;
  * scroll anchoring is off for that change only: it scrolled after the moved row (Preact moves a row
  * with moveBefore, which keeps the tapped button focused, and the browser keeps the focused one in
  * view). Otherwise it stays on, for rows drawn at last at their real height (content-visibility).
+ * At the very top it stays at the top, so what's new there shows.
  */
 export function useKeepPlace(root: RefObject<HTMLElement | null>, source: ReadonlySignal<unknown>, items: (root: HTMLElement) => { el: HTMLElement; key: string }[]): void {
   const before = useRef<Before | null>(null);
@@ -62,6 +63,8 @@ export function useKeepPlace(root: RefObject<HTMLElement | null>, source: Readon
       }),
     );
     s.scrollTop = was.scrollTop;
+    // At the very top, what's new on top shows.
+    if (was.scrollTop <= 0) return;
     for (let at = 0; at < now.length; at++) {
       const old = was.spots.get(now[at].key);
       if (old === undefined || Math.abs(at - old.at) > STAYED) continue;
