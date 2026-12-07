@@ -1,5 +1,5 @@
 /**
- * The person's own playlists (docs/superpowers/specs/2026-11-03-playlists-design.md), kept in
+ * The person's own playlists, kept in
  * `cyberjuke/playlists.json` like Liked: outside backups, since they can hold members-only songs.
  * Whole song records are stored, so a playlist plays without the catalog. A song is in a
  * playlist at most once.
