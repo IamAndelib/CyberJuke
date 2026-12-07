@@ -28,9 +28,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 
 /**
- * Local music: the folders the person chose with Android's folder picker, and the songs in them
- * (docs/superpowers/specs/2026-11-03-local-music-design.md). Only those trees are ever read, so
- * the app needs no storage permission. Contract (TS side, src/data/local.ts):
+ * Local music: the folders the person chose with Android's folder picker, and the songs in them.
+ * Only those trees are ever read, so the app needs no storage permission. Contract (TS side, src/data/local.ts):
  *
  *   interface LocalFolder { id: string; name: string; songs: number; state: 'ok' | 'scanning' | 'gone' }
  *   interface LocalSong { id: string; title: string; artist: string; album: string;

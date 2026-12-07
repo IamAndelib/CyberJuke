@@ -3,8 +3,7 @@ package io.github.iamandelib.cyberjuke.local
 import java.security.MessageDigest
 
 /**
- * The pure rules of local music (docs/superpowers/specs/2026-11-03-local-music-design.md): which
- * files are songs, which folders overlap, what a song is called, its id, and which cover goes
+ * The pure rules of local music: which files are songs, which folders overlap, what a song is called, its id, and which cover goes
  * with it. Nothing here touches Android (LocalRulesTest).
  */
 internal object LocalRules {

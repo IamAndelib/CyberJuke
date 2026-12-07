@@ -58,7 +58,7 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 - [ ] Fling a long list and tap the search button (or a tab) while it is still moving: it opens on the first tap.
 
 ## Up next, queue and Autoplay
-The player follows the rules in the [design](superpowers/specs/2026-11-22-youtube-music-player-design.md), one tick each, in its order, then a few checks around them.
+The player's rules, one tick each, in order, then a few checks around them.
 
 - [ ] An album's ⋯ (top right): **Add to queue** puts all its tracks under Queued by you, in order ("Added 12 tracks to queue"); **Add to playlist** adds them all to a playlist, or a new one. Offline, Add to queue adds only the saved tracks and says how many. On a long Global playlist (more than one page), ⋯ → Add to queue says "Loading tracks…", then adds every track, not only those shown.
 - [ ] Play an album from its 3rd track: Up next shows the whole album under one heading, the 3rd track marked in its row (accent bar, playing bars) with the 1st and 2nd above it and the rest below. Started with Shuffle lit from before, it plays with Shuffle off; its **Shuffle** button starts it on a random track with Shuffle lit. **Add to queue** two tracks, then start a different list: it replaces the queue, but your two tracks stay next, under Queued by you.

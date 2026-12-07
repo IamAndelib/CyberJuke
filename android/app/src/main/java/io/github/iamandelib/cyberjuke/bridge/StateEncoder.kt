@@ -105,8 +105,8 @@ internal object StateEncoder {
 
     /**
      * `queueKinds`, one letter per entry of the [count] in the list, by [kindAt]: l = a list song, q = queued by you,
-     * o = a queued one playing (it leaves the queue once another plays: a queued track as in Spotify, D31 in
-     * docs/superpowers/specs/2026-11-22-youtube-music-player-design.md), a = autoplay; and `filling`: more is on its
+     * o = a queued one playing (it leaves the queue once another plays: a queued track as in Spotify),
+     * a = autoplay; and `filling`: more is on its
      * way (the radio's next page).
      */
     fun putQueue(state: JSONObject, count: Int, filling: Boolean, kindAt: (Int) -> MusicQueue.Kind) {
