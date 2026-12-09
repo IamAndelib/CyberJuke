@@ -366,6 +366,32 @@ test.describe('playing', () => {
     await expect(page.getByTestId('screen-artist')).toContainText('Ana Tape');
   });
 
+  test("a playing song's \u22ef goes to its album and its artist, here on this phone", async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-play').click();
+    await expect(page.getByTestId('mini-title')).toHaveText('Music song A');
+    await openNowPlaying(page);
+    await page.getByTestId('np-more').click();
+    await page.getByTestId('track-menu').getByTestId('menu-go-album').click();
+    await expect(page.getByTestId('now-playing')).toBeHidden();
+    await expect(page.getByTestId('screen-local-album')).toContainText('Attic');
+    await openNowPlaying(page);
+    await page.getByTestId('np-more').click();
+    await page.getByTestId('track-menu').getByTestId('menu-go-artist').click();
+    await expect(page.getByTestId('screen-local-artist')).toContainText('Ana Tape');
+    // A song without an album tag has its artist only.
+    await page.getByTestId('local-artist-back').click();
+    await page.getByTestId('local-album-back').click();
+    await page.getByTestId('local-list').getByTestId('track-title').filter({ hasText: 'voice memo 6' }).click();
+    await expect(page.getByTestId('mini-title')).toHaveText('voice memo 6');
+    await openNowPlaying(page);
+    await page.getByTestId('np-more').click();
+    await expect(page.getByTestId('track-menu').getByTestId('menu-go-album')).toHaveCount(0);
+    await expect(page.getByTestId('track-menu').getByTestId('menu-go-artist')).toBeVisible();
+  });
+
   test('Now Playing\u2019s "On this phone" opens Library \u2192 Local, from any tab, without changing what plays', async ({ page }) => {
     await localOn(page);
     await page.goto('/');

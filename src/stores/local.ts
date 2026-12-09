@@ -22,7 +22,7 @@ import { logError } from '../core/log';
 import { stillPlays } from '../core/offlineText';
 import { savedLiked } from './savedOffline';
 import { localHere, settings, updateSettings } from './library';
-import { byName, groupLocal } from '../data/localGroups';
+import { byName, groupLocal, UNKNOWN_ALBUM_KEY } from '../data/localGroups';
 import { toast } from './toast';
 
 const folders = signal<LocalFolder[]>([]);
@@ -64,6 +64,16 @@ export const newestLocal = computed(() => tracksOf([...shownSongs.value].sort((a
 
 /** Local's albums and artists (data/localGroups). */
 export const localGroups = computed(() => groupLocal(shownSongs.value));
+
+/** Each local song's album (none for the Unknown album) and artist, by the song's id: a song's ⋯ goes there. */
+const placeById = computed(() => {
+  const places = new Map<string, { album?: string; artist: string }>();
+  const { albums, artists } = localGroups.value;
+  for (const a of artists) for (const s of a.songs) places.set(s.id, { artist: a.key });
+  for (const a of albums) if (a.key !== UNKNOWN_ALBUM_KEY) for (const s of a.songs) places.get(s.id)!.album = a.key;
+  return places;
+});
+export const localPlaceOf = (id: string): { album?: string; artist: string } | undefined => placeById.value.get(id);
 
 /** The local songs as tracks, by id (for an album's or an artist's list). */
 const trackById = computed(() => new Map(localTracks.value.map((t) => [t.id, t])));
