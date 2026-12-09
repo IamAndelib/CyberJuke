@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Themed icons** (Android 13 and newer): with themed icons on, CyberJuke's jukebox takes your phone's colours like other apps.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added
