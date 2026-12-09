@@ -12,6 +12,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
@@ -203,6 +206,8 @@ class JukeWidget : AppWidgetProvider() {
             val open = openApp(context)
             val oneRow = layout == WidgetLayout.STRIP
             return RemoteViews(context.packageName, if (oneRow) R.layout.widget_juke_row_empty else R.layout.widget_juke).apply {
+                setTextViewText(R.id.widget_status, mono(context.getString(R.string.widget_nothing_playing)))
+                setTextViewText(R.id.widget_open, mono(context.getString(R.string.widget_open)))
                 setOnClickPendingIntent(android.R.id.background, open)
                 setOnClickPendingIntent(R.id.widget_open, open)
             }
@@ -225,12 +230,16 @@ class JukeWidget : AppWidgetProvider() {
                     setViewLayoutHeight(R.id.widget_art, artDp, TypedValue.COMPLEX_UNIT_DIP)
                 }
                 if (layout == WidgetLayout.STRIP && !WidgetLayout.stripShowsArt(widthDp)) setViewVisibility(R.id.widget_art, View.GONE)
-                setTextViewText(R.id.widget_title, s.title)
-                setTextViewText(R.id.widget_artist, s.artist)
+                setTextViewText(R.id.widget_title, mono(s.title))
+                setTextViewText(R.id.widget_artist, mono(s.artist))
                 setProgressBar(R.id.widget_bar, WidgetBar.MAX, WidgetBar.permille(s.positionMs, s.durationMs), false)
-                setTextViewText(R.id.widget_time, WidgetBar.time(s.positionMs))
+                setTextViewText(R.id.widget_bar_open, mono(context.getString(R.string.widget_bar_open)))
+                setTextViewText(R.id.widget_bar_close, mono(context.getString(R.string.widget_bar_close)))
+                setTextViewText(R.id.widget_time, mono(WidgetBar.time(s.positionMs)))
                 artFor(context, s.id)?.let { setImageViewBitmap(R.id.widget_art, it) }
-                setTextViewText(R.id.widget_play, context.getString(if (s.playing) R.string.widget_glyph_pause else R.string.widget_glyph_play))
+                setTextViewText(R.id.widget_prev, mono(context.getString(R.string.widget_glyph_previous)))
+                setTextViewText(R.id.widget_next, mono(context.getString(R.string.widget_glyph_next)))
+                setTextViewText(R.id.widget_play, mono(context.getString(if (s.playing) R.string.widget_glyph_pause else R.string.widget_glyph_play)))
                 setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.widget_pause else R.string.widget_play))
                 setOnClickPendingIntent(android.R.id.background, open)
                 setOnClickPendingIntent(R.id.widget_title, open)
@@ -242,6 +251,13 @@ class JukeWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_next, if (s.live) command(context, Player.COMMAND_SEEK_TO_NEXT, false) else open)
             }
         }
+
+        /**
+         * [text] in the phone's monospace, set on the text itself: One UI's launcher draws widget
+         * text in its own font whatever the layout's fontFamily says, but keeps a span's.
+         */
+        private fun mono(text: CharSequence): CharSequence =
+            SpannableString(text).apply { setSpan(TypefaceSpan("monospace"), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
 
         /** A media-button tap for the running service (Media3's builder for widgets). */
         @OptIn(UnstableApi::class)
