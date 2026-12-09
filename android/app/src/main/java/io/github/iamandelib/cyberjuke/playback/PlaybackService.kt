@@ -68,6 +68,9 @@ import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.NetEpochState
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import io.github.iamandelib.cyberjuke.net.NetRule
+import io.github.iamandelib.cyberjuke.widget.JukeWidget
+import io.github.iamandelib.cyberjuke.widget.WidgetState
+import io.github.iamandelib.cyberjuke.widget.stopped
 import org.json.JSONArray
 import java.io.EOFException
 import java.net.SocketException
@@ -900,6 +903,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         Log.i(TAG, "PlaybackService destroyed")
         destroying = true
+        // The widget keeps the song, paused; its taps open the app from now on.
+        JukeWidget.shown?.let { JukeWidget.push(this, it.stopped()) }
         // The latest list and position, before the player goes.
         if (sessionDirty) saveSessionNow()
         savePosition()
@@ -1007,6 +1012,19 @@ class PlaybackService : MediaSessionService() {
         /** Loading started or stopped: the liked saver looks again (it goes by [PlaybackNeed]). */
         override fun onIsLoadingChanged(isLoading: Boolean) {
             likedSaver.check()
+        }
+
+        /** The song, its play state or the queue changed: the home-screen widget shows it (no polling). */
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (!events.containsAny(
+                    Player.EVENT_MEDIA_METADATA_CHANGED,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_TIMELINE_CHANGED,
+                )
+            ) return
+            val m = player.mediaMetadata
+            JukeWidget.push(this@PlaybackService, WidgetState.of(player.currentMediaItem != null, m.title, m.artist, player.playWhenReady))
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
