@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- A home-screen widget in CyberJuke's look (more of it comes in the next updates).
+
 ### Changed
 - Tapping the song that's playing in another list (a playlist, **Recently played**) starts it over and plays that list from it, as tapping any other song does.
 

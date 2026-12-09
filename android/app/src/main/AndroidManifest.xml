@@ -55,6 +55,20 @@
             </intent-filter>
         </service>
 
+        <!-- The home-screen widget. Not exported, as in Android's own widget guide: the system's
+             widget service still delivers APPWIDGET_UPDATE, and no other app can send it one. -->
+        <receiver
+            android:name=".widget.JukeWidget"
+            android:exported="false"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_juke_info" />
+        </receiver>
+
     </application>
 
     <!-- Permissions -->
