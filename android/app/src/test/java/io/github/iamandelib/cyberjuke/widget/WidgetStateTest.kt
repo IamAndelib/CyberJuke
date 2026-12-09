@@ -18,31 +18,40 @@ class WidgetStateTest {
     )
 
     @Test
-    fun aPlayingSongIsShownLiveWithPause() {
+    fun aPlayingSongIsShownLiveWithPauseAndWhereItIs() {
         assertEquals(
-            WidgetState.Song("Title", "Artist", playing = true, live = true),
-            WidgetState.of(hasItem = true, title = "Title", artist = "Artist", playWhenReady = true),
+            WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, positionMs = 42_000, durationMs = 200_000),
+            WidgetState.of("t1", "Title", "Artist", playWhenReady = true, positionMs = 42_000, durationMs = 200_000),
         )
     }
 
     @Test
     fun aPausedSongShowsPlay() {
         assertEquals(
-            WidgetState.Song("Title", "Artist", playing = false, live = true),
-            WidgetState.of(hasItem = true, title = "Title", artist = "Artist", playWhenReady = false),
+            WidgetState.Song("t1", "Title", "Artist", playing = false, live = true),
+            WidgetState.of("t1", "Title", "Artist", playWhenReady = false),
         )
     }
 
     @Test
     fun anEmptyQueueShowsNothingPlaying() {
-        assertEquals(WidgetState.NothingPlaying, WidgetState.of(hasItem = false, title = "Title", artist = "Artist", playWhenReady = true))
+        assertEquals(WidgetState.NothingPlaying, WidgetState.of(null, "Title", "Artist", playWhenReady = true))
     }
 
     @Test
     fun aTitleNotLoadedYetIsBlankNotNull() {
         assertEquals(
-            WidgetState.Song("", "", playing = true, live = true),
-            WidgetState.of(hasItem = true, title = null, artist = null, playWhenReady = true),
+            WidgetState.Song("t1", "", "", playing = true, live = true),
+            WidgetState.of("t1", null, null, playWhenReady = true),
+        )
+    }
+
+    @Test
+    fun anUnknownLengthIsZeroNotNegative() {
+        // C.TIME_UNSET is a large negative number.
+        assertEquals(
+            WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, positionMs = 0, durationMs = 0),
+            WidgetState.of("t1", "Title", "Artist", playWhenReady = true, positionMs = -1, durationMs = Long.MIN_VALUE + 1),
         )
     }
 
@@ -52,9 +61,9 @@ class WidgetStateTest {
     }
 
     @Test
-    fun theSavedSessionsCurrentSongIsShownPausedAndNotLive() {
+    fun theSavedSessionsCurrentSongIsShownPausedNotLiveWhereItStopped() {
         assertEquals(
-            WidgetState.Song("Title 1", "Artist 1", playing = false, live = false),
+            WidgetState.Song("t1", "Title 1", "Artist 1", playing = false, live = false, positionMs = 61_000, durationMs = 200_000),
             WidgetState.saved(session(3, index = 1)),
         )
     }
@@ -62,8 +71,8 @@ class WidgetStateTest {
     @Test
     fun whenTheServiceGoesTheSongStaysPausedAndNotLive() {
         assertEquals(
-            WidgetState.Song("Title", "Artist", playing = false, live = false),
-            WidgetState.Song("Title", "Artist", playing = true, live = true).stopped(),
+            WidgetState.Song("t1", "Title", "Artist", playing = false, live = false, positionMs = 5_000),
+            WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, positionMs = 5_000).stopped(),
         )
         assertEquals(WidgetState.NothingPlaying, WidgetState.NothingPlaying.stopped())
     }

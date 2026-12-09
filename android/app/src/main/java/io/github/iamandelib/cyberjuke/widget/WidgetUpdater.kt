@@ -1,0 +1,142 @@
+package io.github.iamandelib.cyberjuke.widget
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Handler
+import android.os.PowerManager
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.util.BitmapLoader
+import androidx.media3.common.util.UnstableApi
+import com.google.common.util.concurrent.FutureCallback
+import com.google.common.util.concurrent.Futures
+
+/**
+ * Keeps the home-screen widgets up to date from the playback service: what plays and its cover
+ * as they change, and the bar about every 10 s only while playing with the screen on (Metrolist's
+ * rule: never a tick while paused or with the screen off). The cover comes from the session's own
+ * bitmap loader, so the notification's fetch (or a saved cover) is reused: no new request.
+ * Main thread only.
+ */
+@OptIn(UnstableApi::class)
+internal class WidgetUpdater(
+    private val context: Context,
+    private val handler: Handler,
+    private val player: () -> Player?,
+    private val bitmapLoader: () -> BitmapLoader?,
+) {
+    private var screenOn = true
+    private var registered = false
+
+    /** The song (and cover address) whose cover was last asked for. */
+    private var artAskedFor: String? = null
+
+    private val tick = Runnable { push(); schedule() }
+
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, intent: Intent) {
+            screenOn = intent.action == Intent.ACTION_SCREEN_ON
+            // On again: where it is now, at once.
+            if (screenOn) push()
+            schedule()
+        }
+    }
+
+    fun start() {
+        screenOn = (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
+        try {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
+            // System broadcasts: delivered to a non-exported receiver too.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(screen, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                context.registerReceiver(screen, filter)
+            }
+            registered = true
+        } catch (e: Exception) {
+            Log.w(TAG, "No screen receiver: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** The service is going: the widget keeps the song, paused; its taps open the app from now on. */
+    fun stop() {
+        handler.removeCallbacks(tick)
+        if (registered) {
+            runCatching { context.unregisterReceiver(screen) }
+            registered = false
+        }
+        JukeWidget.shown?.let { JukeWidget.push(context, it.stopped()) }
+    }
+
+    fun onEvents(p: Player, events: Player.Events) {
+        if (events.containsAny(Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) loadArt(p)
+        if (events.containsAny(
+                Player.EVENT_MEDIA_METADATA_CHANGED,
+                Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                Player.EVENT_IS_PLAYING_CHANGED,
+                Player.EVENT_MEDIA_ITEM_TRANSITION,
+                Player.EVENT_TIMELINE_CHANGED,
+                Player.EVENT_POSITION_DISCONTINUITY,
+            )
+        ) {
+            push()
+            schedule()
+        }
+    }
+
+    private fun push() {
+        val p = player() ?: return
+        val m = p.mediaMetadata
+        val position = if (p.playbackState == Player.STATE_ENDED) 0L else p.currentPosition
+        val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: m.durationMs ?: 0L
+        JukeWidget.push(context, WidgetState.of(p.currentMediaItem?.mediaId, m.title, m.artist, p.playWhenReady, position, duration))
+    }
+
+    private fun schedule() {
+        handler.removeCallbacks(tick)
+        if (screenOn && player()?.isPlaying == true) handler.postDelayed(tick, TICK_MS)
+    }
+
+    private fun loadArt(p: Player) {
+        val id = p.currentMediaItem?.mediaId ?: return
+        // A cover that arrives later (the metadata gains its artwork) is asked for again.
+        val key = "$id ${p.mediaMetadata.artworkUri}"
+        if (key == artAskedFor) return
+        artAskedFor = key
+        val future = bitmapLoader()?.loadBitmapFromMetadata(p.mediaMetadata)
+        if (future == null) {
+            JukeWidget.setArt(context, id, null)
+            return
+        }
+        Futures.addCallback(
+            future,
+            object : FutureCallback<Bitmap> {
+                // Still this song (a quick skip may have moved on): never another song's cover.
+                override fun onSuccess(bitmap: Bitmap) {
+                    if (player()?.currentMediaItem?.mediaId == id) JukeWidget.setArt(context, id, bitmap)
+                }
+
+                override fun onFailure(t: Throwable) {
+                    if (player()?.currentMediaItem?.mediaId == id) JukeWidget.setArt(context, id, null)
+                }
+            },
+            handler::post,
+        )
+    }
+
+    private companion object {
+        const val TAG = "CyberJukeWidget"
+
+        /** The bar moves about this often, as Metrolist's does: never every second. */
+        const val TICK_MS = 10_000L
+    }
+}

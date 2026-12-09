@@ -6,9 +6,15 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.util.SizeF
+import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
@@ -18,12 +24,16 @@ import io.github.iamandelib.cyberjuke.MainActivity
 import io.github.iamandelib.cyberjuke.R
 import io.github.iamandelib.cyberjuke.playback.LastSessionStore
 import io.github.iamandelib.cyberjuke.playback.PlaybackService
+import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * The home-screen widget: plain RemoteViews, as Auxio and Metrolist draw theirs (no Glance). The
- * playback service pushes what it shows ([push]); it never polls (updatePeriodMillis 0). With the
- * service gone it shows the saved session's song, paused, and every tap opens the app. Its layout
- * follows its size ([WidgetLayout]).
+ * playback service pushes what it shows ([WidgetUpdater]); it never polls (updatePeriodMillis 0).
+ * With the service gone it shows the saved session's song, paused, with its saved cover, and every
+ * tap opens the app. Its layout follows its size ([WidgetLayout]).
  */
 class JukeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -40,19 +50,100 @@ class JukeWidget : AppWidgetProvider() {
     private fun current(context: Context): WidgetState =
         shown ?: WidgetState.saved(LastSessionStore(context).peek()).also { shown = it }
 
+    /** A song's cover, at most [ART_PX] square. */
+    internal class Art(val id: String, val bitmap: Bitmap)
+
     companion object {
+        private const val TAG = "CyberJukeWidget"
+
+        /** The cover's longest side: plenty for a 96 dp box, and far under RemoteViews' bitmap cap. */
+        private const val ART_PX = 240
+
+        /** The cover kept for after the service is gone (no_backup: never backed up), and whose it is. */
+        private const val ART_FILE = "widget-art.jpg"
+        private const val PREFS = "widget"
+        private const val KEY_ART_ID = "art_id"
+
         /** What the widgets show; null until the service pushed or onUpdate read the saved session. */
         @Volatile
         internal var shown: WidgetState? = null
+
+        /** The cover for [shown]'s song (by id: never another song's), once loaded. */
+        @Volatile
+        private var art: Art? = null
+
+        /** Writes the kept cover, one at a time, newest last. */
+        private val io by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "JukeWidget").apply { isDaemon = true } } }
+
+        /** Whether the saved cover was looked at since the process started. */
+        @Volatile
+        private var savedArtRead = false
 
         /** Shows [state] on every widget, unless they show it already or there are none. */
         internal fun push(context: Context, state: WidgetState) {
             if (state == shown) return
             shown = state
+            // Nothing left to show (the queue cleared, a members-only song gone on sign-out): its cover goes too.
+            if (state == WidgetState.NothingPlaying) setArt(context, "", null) else refresh(context)
+        }
+
+        /** Draws [shown] on every widget again. */
+        private fun refresh(context: Context) {
+            val state = shown ?: return
             val manager = AppWidgetManager.getInstance(context)
             for (id in manager.getAppWidgetIds(ComponentName(context, JukeWidget::class.java))) {
                 manager.updateAppWidget(id, render(context, state, manager.getAppWidgetOptions(id)))
             }
+        }
+
+        /**
+         * The cover of song [id] arrived ([bitmap] null: it has none). It's scaled down, shown, and
+         * kept on disk (off the main thread) for after the service is gone.
+         */
+        internal fun setArt(context: Context, id: String, bitmap: Bitmap?) {
+            val small = bitmap?.let {
+                try {
+                    scaled(it)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Widget cover not scaled: ${e.javaClass.simpleName}")
+                    null
+                }
+            }
+            art = small?.let { Art(id, it) }
+            val app = context.applicationContext
+            io.execute {
+                try {
+                    val file = File(app.noBackupFilesDir, ART_FILE)
+                    if (small == null) {
+                        file.delete()
+                    } else {
+                        file.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                    }
+                    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ART_ID, id.takeIf { small != null }).apply()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Widget cover not kept: ${e.javaClass.simpleName}")
+                }
+            }
+            refresh(context)
+        }
+
+        /** The cover the widget has for song [id]: in memory, or (once per process) the one kept on disk. */
+        private fun artFor(context: Context, id: String): Bitmap? {
+            art?.takeIf { it.id == id }?.let { return it.bitmap }
+            if (savedArtRead) return null
+            savedArtRead = true
+            if (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ART_ID, null) != id) return null
+            val bitmap = BitmapFactory.decodeFile(File(context.noBackupFilesDir, ART_FILE).path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 })
+                ?: return null
+            art = Art(id, bitmap)
+            return bitmap
+        }
+
+        /** At most [ART_PX] on its longest side, in RGB_565 (a cover has no transparency). */
+        private fun scaled(b: Bitmap): Bitmap {
+            val scale = ART_PX.toFloat() / max(b.width, b.height)
+            val sized = if (scale < 1f) Bitmap.createScaledBitmap(b, (b.width * scale).roundToInt().coerceAtLeast(1), (b.height * scale).roundToInt().coerceAtLeast(1), true) else b
+            return sized.copy(Bitmap.Config.RGB_565, false)
         }
 
         /**
@@ -63,18 +154,20 @@ class JukeWidget : AppWidgetProvider() {
             @Suppress("DEPRECATION") // the typed getter is API 33; androidx avoids it on 13 too
             val sizes = options?.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !sizes.isNullOrEmpty()) {
-                return RemoteViews(sizes.associateWith { views(context, state, WidgetLayout.of(it.width, it.height)) })
+                return RemoteViews(sizes.associateWith { views(context, state, it.width, it.height) })
             }
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
             val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
-            // No size reported yet: the default 4×2 card.
-            val layout = if (width > 0 && height > 0) WidgetLayout.of(width.toFloat(), height.toFloat()) else WidgetLayout.CARD
-            return views(context, state, layout)
+            // No size reported yet: the default 4×2 card's.
+            return if (width > 0 && height > 0) views(context, state, width.toFloat(), height.toFloat()) else views(context, state, 400f, 200f)
         }
 
-        private fun views(context: Context, state: WidgetState, layout: WidgetLayout): RemoteViews = when (state) {
-            WidgetState.NothingPlaying -> nothingPlaying(context, layout)
-            is WidgetState.Song -> song(context, state, layout)
+        private fun views(context: Context, state: WidgetState, widthDp: Float, heightDp: Float): RemoteViews {
+            val layout = WidgetLayout.of(widthDp, heightDp)
+            return when (state) {
+                WidgetState.NothingPlaying -> nothingPlaying(context, layout)
+                is WidgetState.Song -> song(context, state, layout, widthDp)
+            }
         }
 
         /**
@@ -91,7 +184,7 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /** Every layout shares the views' ids; one without a view (2×1 has no title) ignores it. */
-        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout): RemoteViews {
+        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float): RemoteViews {
             val open = openApp(context)
             val res = when (layout) {
                 WidgetLayout.SMALL -> R.layout.widget_juke_small
@@ -102,6 +195,8 @@ class JukeWidget : AppWidgetProvider() {
             return RemoteViews(context.packageName, res).apply {
                 setTextViewText(R.id.widget_title, s.title)
                 setTextViewText(R.id.widget_artist, s.artist)
+                bar(context, s, layout, widthDp)?.let { setTextViewText(R.id.widget_bar, it) }
+                artFor(context, s.id)?.let { setImageViewBitmap(R.id.widget_art, it) }
                 setTextViewText(R.id.widget_play, context.getString(if (s.playing) R.string.widget_glyph_pause else R.string.widget_glyph_play))
                 setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.widget_pause else R.string.widget_play))
                 setOnClickPendingIntent(android.R.id.background, open)
@@ -113,6 +208,30 @@ class JukeWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_play, if (s.live) command(context, Player.COMMAND_PLAY_PAUSE, !s.playing) else open)
                 setOnClickPendingIntent(R.id.widget_next, if (s.live) command(context, Player.COMMAND_SEEK_TO_NEXT, false) else open)
             }
+        }
+
+        /**
+         * The bar for a layout that has one, as many characters as fit its width in the layout's
+         * font and size (measured, so it fills the width on any font or font scale).
+         */
+        private fun bar(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float): String? {
+            // The width beside the bar in the layout (padding, art, gap) and its text size.
+            val (besideDp, sp) = when (layout) {
+                WidgetLayout.CARD -> 12f + 96f + 12f + 12f to 12f
+                WidgetLayout.SQUARE -> 8f + 8f to 10f
+                else -> return null
+            }
+            val metrics = context.resources.displayMetrics
+            val paint = Paint().apply {
+                typeface = Typeface.MONOSPACE
+                textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics)
+            }
+            val room = (widthDp - besideDp) * metrics.density
+            val fits = { n: Int -> paint.measureText(WidgetBar.text(n, s.positionMs, s.durationMs)) <= room }
+            var n = (room / paint.measureText("0")).toInt().coerceAtLeast(0)
+            while (n > 0 && !fits(n)) n--
+            while (fits(n + 1)) n++
+            return WidgetBar.text(n, s.positionMs, s.durationMs)
         }
 
         /** A media-button tap for the running service (Media3's builder for widgets). */

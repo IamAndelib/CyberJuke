@@ -8,21 +8,43 @@ internal sealed interface WidgetState {
     object NothingPlaying : WidgetState
 
     /**
-     * A song. [playing] shows ❚❚ (else ▶). [live]: the playback service runs, so the buttons
-     * command it; otherwise every tap opens the app, ready to play it.
+     * A song ([id]: whose cover the art is). [playing] shows ❚❚ (else ▶). [live]: the playback
+     * service runs, so the buttons command it; otherwise every tap opens the app, ready to play it.
+     * [positionMs] and [durationMs] draw the bar (0: unknown).
      */
-    data class Song(val title: String, val artist: String, val playing: Boolean, val live: Boolean) : WidgetState
+    data class Song(
+        val id: String,
+        val title: String,
+        val artist: String,
+        val playing: Boolean,
+        val live: Boolean,
+        val positionMs: Long = 0,
+        val durationMs: Long = 0,
+    ) : WidgetState
 
     companion object {
-        /** From the running player; playing is playWhenReady, as the media notification shows it. */
-        fun of(hasItem: Boolean, title: CharSequence?, artist: CharSequence?, playWhenReady: Boolean): WidgetState =
-            if (!hasItem) NothingPlaying
-            else Song(title?.toString().orEmpty(), artist?.toString().orEmpty(), playing = playWhenReady, live = true)
+        /** From the running player ([id] null: no current item); playing is playWhenReady, as the notification shows it. */
+        fun of(
+            id: String?,
+            title: CharSequence?,
+            artist: CharSequence?,
+            playWhenReady: Boolean,
+            positionMs: Long = 0,
+            durationMs: Long = 0,
+        ): WidgetState =
+            if (id == null) NothingPlaying
+            else Song(
+                id, title?.toString().orEmpty(), artist?.toString().orEmpty(), playing = playWhenReady, live = true,
+                positionMs = positionMs.coerceAtLeast(0), durationMs = durationMs.coerceAtLeast(0),
+            )
 
-        /** From the saved session, the player being gone: its current song, paused. */
+        /** From the saved session, the player being gone: its current song, paused, where it stopped. */
         fun saved(session: LastSession?): WidgetState {
             val e = session?.entries?.getOrNull(session.index) ?: return NothingPlaying
-            return Song(e.title.orEmpty(), e.artist.orEmpty(), playing = false, live = false)
+            return Song(
+                e.id, e.title.orEmpty(), e.artist.orEmpty(), playing = false, live = false,
+                positionMs = session.positionMs, durationMs = session.durationMs,
+            )
         }
     }
 }
