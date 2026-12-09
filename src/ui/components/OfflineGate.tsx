@@ -21,7 +21,6 @@ export function OfflineState({
   alert,
   compact,
   fill,
-  testid = 'offline',
 }: {
   body?: string;
   onRedial?: () => void;
@@ -30,7 +29,6 @@ export function OfflineState({
   compact?: boolean;
   /** Alone on its screen: in the middle of the space under the top bar. */
   fill?: boolean;
-  testid?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const live = useRef(true);
@@ -52,7 +50,7 @@ export function OfflineState({
     if (!back && !online.peek()) toast(OFFLINE.redialAgain);
   };
   return (
-    <div class={'state' + (compact ? ' compact' : '') + (fill ? ' fill' : '')} data-testid={testid} role={alert ? 'alert' : undefined}>
+    <div class={'state' + (compact ? ' compact' : '') + (fill ? ' fill' : '')} data-testid="offline" role={alert ? 'alert' : undefined}>
       <div class="state-glyph" aria-hidden="true">
         {OFFLINE.glyph}
       </div>
@@ -62,7 +60,7 @@ export function OfflineState({
         {busy ? <span class="spinner" aria-hidden="true" /> : <Icon name="refresh" size={18} />} {OFFLINE.redial}
       </button>
       {offlinePlays.value && (
-        <button class="btn primary" onClick={openLibrary} data-testid={`${testid}-library`}>
+        <button class="btn primary" onClick={openLibrary} data-testid="offline-library">
           <Icon name="library" size={18} /> {OFFLINE.libraryAction}
         </button>
       )}

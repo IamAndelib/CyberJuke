@@ -7,7 +7,7 @@ import { isOffline } from '../../core/errors';
 import { OFFLINE } from '../../core/offlineText';
 import { catalog, mostSaved, type SavedRange } from '../../stores/catalog';
 import { catalogGenre, chipGenres } from '../../stores/genres';
-import { favoriteGenres, showNsfw } from '../../stores/library';
+import { showNsfw } from '../../stores/library';
 import { toast } from '../../stores/toast';
 import { updateAvailable } from '../../stores/updates';
 import { Icon } from '../../ui/icons';
@@ -95,7 +95,6 @@ function ShuffleHero() {
 }
 
 function GenreChips() {
-  void favoriteGenres.value;
   const sel = homeGenre.value;
   const names = chipGenres(24);
   // Keep a selected genre visible even if it's not in the top slice.

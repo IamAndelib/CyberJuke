@@ -67,7 +67,7 @@ function EditRow({ id, name, track, at, cancelDrag }: { id: string; name: string
   );
 }
 
-/** One of your playlists: its mosaic, name and count, Play and Shuffle, the songs; ⋯ for Add to queue or a playlist, Edit songs, Rename, Delete. */
+/** One of your playlists: its mosaic, name and count, Play and Shuffle, the songs; ⋯ for Add to queue or a playlist, Edit tracks, Rename, Delete. */
 export function PlaylistPage({ id }: { id: string }) {
   const p = playlistShown(id);
   const isEditing = editing.value === id;
@@ -153,7 +153,7 @@ export function PlaylistPage({ id }: { id: string }) {
   );
 }
 
-/** A playlist's ⋯: its mosaic and name, then Add to queue, Add to playlist, Edit songs, Rename and Delete playlist. */
+/** A playlist's ⋯: its mosaic and name, then Add to queue, Add to playlist, Edit tracks, Rename and Delete playlist. */
 export function PlaylistMenu() {
   const id = playlistMenuFor.value;
   const p = id ? playlistShown(id) : null;

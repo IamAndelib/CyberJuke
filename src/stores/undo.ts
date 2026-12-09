@@ -99,7 +99,7 @@ export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): vo
   else toast(`${name} is full (${full})`);
 }
 
-/** Takes song [trackId] out of playlist [id] (Edit songs' ✕): "Removed from Night drive", and Undo puts it back. */
+/** Takes song [trackId] out of playlist [id] (Edit tracks' ✕): "Removed from Night drive", and Undo puts it back. */
 export function removeFromPlaylistWithUndo(id: string, trackId: string): void {
   const name = playlistName(id);
   const r = removeFromPlaylist(id, trackId);

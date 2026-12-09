@@ -32,7 +32,7 @@ interface RowPlay {
  * themselves. One function for the list's lifetime (it reads the latest props), so the rows'
  * memo holds.
  */
-function useRowPlayer(tracks: Track[], ctx: PlayContext, how: RowPlay = {}): (i: number) => void {
+export function useRowPlayer(tracks: Track[], ctx: PlayContext, how: RowPlay = {}): (i: number) => void {
   const latest = useRef({ tracks, ctx, how });
   latest.current = { tracks, ctx, how };
   return useCallback((i: number) => {
@@ -161,14 +161,12 @@ export function PagedTracks({
   paged,
   ctx,
   queue,
-  empty,
   hideGenre,
   chunkKey = null,
 }: {
   paged: Paged;
   ctx: PlayContext;
   queue?: () => Track[];
-  empty?: ComponentChildren;
   hideGenre?: boolean;
   chunkKey?: string | null;
 }) {
@@ -198,7 +196,7 @@ export function PagedTracks({
 
   if (status === 'loading') return <SkeletonRows />;
   if (status === 'error' && error) return <ErrorState offline={error.offline} onRetry={paged.retry} />;
-  if (!tracks.length && !hasMore) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
+  if (!tracks.length && !hasMore) return <EmptyState title="Nothing here yet" />;
 
   return (
     <>
@@ -239,7 +237,6 @@ export function PlayShuffle({
   testid,
   disabled,
   playTestid = `${testid}-play`,
-  shuffleTestid = `${testid}-shuffle`,
   whole,
 }: {
   tracks: Track[] | (() => Track[]);
@@ -249,7 +246,6 @@ export function PlayShuffle({
   testid: string;
   disabled?: boolean;
   playTestid?: string;
-  shuffleTestid?: string;
 }) {
   const get = () => (typeof tracks === 'function' ? tracks() : tracks);
   // Loading the whole list: both buttons wait, so a second tap can't start it twice.
@@ -272,7 +268,7 @@ export function PlayShuffle({
       <button class={'btn primary' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(false)} data-testid={playTestid}>
         <Icon name="play" size={18} /> Play
       </button>
-      <button class={'btn' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(true)} data-testid={shuffleTestid}>
+      <button class={'btn' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(true)} data-testid={`${testid}-shuffle`}>
         <Icon name="shuffle" size={18} /> Shuffle
       </button>
     </div>
