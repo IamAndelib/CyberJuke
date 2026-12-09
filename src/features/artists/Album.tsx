@@ -13,6 +13,10 @@ import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
 import { Icon } from '../../ui/icons';
 import { sayRefreshFailed } from '../../ui/refresh';
+import { signal } from '@preact/signals';
+import { useEffect, useMemo } from 'preact/hooks';
+import { fillFeed, isFilling } from '../../stores/feed';
+import { BRIDGE_MAX_ITEMS } from '../../player/native';
 
 /** Album or playlist from Global: cover, title, artist, Play/Shuffle and the track list; ⋯ adds it to the queue or a playlist. */
 export function AlbumPage({ album }: { album: AlbumRef }) {
@@ -21,7 +25,17 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
   const kindWord = album.kind === 'album' ? 'album' : 'playlist';
   const kindLabel = album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist');
   const tracks = snap.items;
-  useSearchContext({ label: meta.title, key: `album:${album.url}`, tracks: () => tracks });
+  // Here searches all of it: the pages not loaded yet load once Search shows Here, and Search reads them as they come
+  // (`rev`, bumped on every change of the list), as on an artist page.
+  const rev = useMemo(() => signal(0), []);
+  useEffect(() => feed.subscribe(() => rev.value++), [feed, rev]);
+  useSearchContext({
+    label: meta.title,
+    key: `album:${album.url}`,
+    tracks: () => (void rev.value, feed.snapshot.items),
+    load: () => fillFeed(feed, BRIDGE_MAX_ITEMS),
+    loading: () => (void rev.value, isFilling(feed.snapshot, BRIDGE_MAX_ITEMS)),
+  });
   const ctx = list(meta.title, `album:${album.url}`);
 
   return (
