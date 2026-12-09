@@ -235,6 +235,23 @@ test('offline, an open genre page and artist page keep their rows, dimmed; a tap
   await expect(artist.locator('.row.off')).toHaveCount(0);
 });
 
+test('an artist opened offline shows their Jukebox tracks kept on the phone, dimmed, as Search does; only the Global part waits', async ({ page, backend }) => {
+  await start(page);
+  await waitForTracks(page);
+  await setOffline(page, backend, true);
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('a');
+  const chip = page.getByTestId('search').getByTestId('search-artist').first();
+  await chip.click();
+  const artist = page.getByTestId('screen-artist');
+  await expect(artist.getByTestId('artist-jukebox').getByTestId('track-row').first()).toHaveClass(/\boff\b/);
+  await expect(artist.getByTestId('offline')).toHaveCount(1);
+  await expect(artist.getByTestId('offline')).toContainText('by this artist');
+  await setOffline(page, backend, false);
+  await expect(artist.getByTestId('offline')).toHaveCount(0);
+  await expect(artist.locator('.row.off')).toHaveCount(0);
+});
+
 test('launched offline: no carrier on Home, Genres and Artists (no intro, in the middle), then the lists once back', async ({ page, backend }) => {
   // The device is offline from the start (navigator.onLine, which core/network.ts reads on the web).
   await page.addInitScript(() => {
