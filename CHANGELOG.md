@@ -10,6 +10,7 @@
 - Local albums and artists have a ⋯ menu (on their page, or hold their cover or row): **Add to queue** and **Add to playlist**, as Global albums have.
 
 ### Changed
+- A local artist's page lists their songs album by album, newest album first, each in track order, and **Play** goes the same way, instead of A–Z by title.
 - Tapping the home-screen widget opens the song on **Now Playing**, as tapping the notification does, instead of the home screen.
 
 ## [1.6.0] - 2026-12-09
