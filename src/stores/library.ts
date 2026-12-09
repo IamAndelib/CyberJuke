@@ -613,7 +613,14 @@ export function updateSettings(patch: Partial<Settings>): void {
   write(K_SETTINGS, settings.value);
 }
 
+/** Liked and Recently played by id, Liked's copy first: native's queue ids resolve through it at each track change. */
+const knownById = computed(() => {
+  const byId = new Map<string, Track>();
+  for (const t of [...liked.value, ...recent.value]) if (!byId.has(t.id)) byId.set(t.id, t);
+  return byId;
+});
+
 /** Look up a track we know about locally (used to resolve ids from native state). */
 export function knownTrack(id: string): Track | undefined {
-  return liked.value.find((t) => t.id === id) ?? recent.value.find((t) => t.id === id);
+  return knownById.value.get(id);
 }
