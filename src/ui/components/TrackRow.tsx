@@ -25,7 +25,7 @@ let lastRowTap = { id: '', at: 0 };
 /**
  * A tap on a row: ignored right after a tap on the same row; on the track that's already
  * current, from this list (or offline, from any), it resumes (paused) or opens Now Playing (playing), never restarts;
- * otherwise it plays (the current track from another list: that list, from it, where it is).
+ * otherwise it plays (the current track from another list: that list, from it, starting over).
  */
 function tapRow(track: Track, list: string | undefined, play: () => void, now = performance.now()): void {
   if (lastRowTap.id === track.id && now - lastRowTap.at < ROW_DOUBLE_TAP_MS) return;

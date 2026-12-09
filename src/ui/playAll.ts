@@ -9,7 +9,7 @@
  *    order, then with Autoplay on similar ones.
  */
 import type { Track } from '../data/model';
-import { canStartPlayback, isPlaying, livePosition, playableNow, player, type PlayContext } from '../player';
+import { canStartPlayback, isPlaying, playableNow, player, type PlayContext } from '../player';
 import { stationLabel, stationQueue, type Station } from '../player/radio';
 import { nowPlayingOpen } from './nav';
 
@@ -23,13 +23,12 @@ export const startedSoFar = (): number => started;
 
 /**
  * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28).
- * The song playing (tapped in another list) goes on where it is, now in this list.
+ * The song playing, tapped in another list, starts over like any other row, as other players do: the restart shows
+ * the list changed.
  */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
   started++;
-  const s = player.state.peek();
-  const at = tracks[i] && tracks[i].id === s.current?.id ? { positionMs: livePosition(s) } : undefined;
-  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }, at) : player.playList(tracks, i, ctx, at);
+  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }) : player.playList(tracks, i, ctx);
 }
 
 /**

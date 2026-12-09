@@ -53,27 +53,23 @@ describe('playAll', () => {
     const radio = { label: 'Home · Latest', mode: 'radio' } as const;
     await playFrom(tracks, 1, radio);
     // D28: a song's radio, which keeps going only while Autoplay is on.
-    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { label: 'Home · Latest', mode: 'song' }, undefined);
+    expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { label: 'Home · Latest', mode: 'song' });
     await playFrom(tracks, 1, ctx);
-    expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx, undefined);
+    expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx);
     await playAll(tracks, { shuffle: false, ctx: radio });
     expect(player.playList).toHaveBeenLastCalledWith(tracks, 0, radio);
   });
 });
 
 describe('playFrom on the song playing (tapped in another list)', () => {
-  it('starts that list from it where it is, not from its start', async () => {
+  it('starts that list from it at its start, like any other row', async () => {
     const tracks = [tr('a'), tr('b'), tr('c')];
     Object.assign(now, { current: tr('b'), positionMs: 42_000 });
     try {
       await playFrom(tracks, 1, ctx);
-      expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx, { positionMs: 42_000 });
-      const radio = { label: 'Search', mode: 'radio' } as const;
-      await playFrom(tracks, 1, radio);
-      expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { ...radio, mode: 'song' }, { positionMs: 42_000 });
-      // Another song of the list starts from its start.
-      await playFrom(tracks, 2, ctx);
-      expect(player.playList).toHaveBeenLastCalledWith(tracks, 2, ctx, undefined);
+      expect(player.playList).toHaveBeenLastCalledWith(tracks, 1, ctx);
+      await playFrom(tracks, 1, { label: 'Search', mode: 'radio' });
+      expect(player.playList).toHaveBeenLastCalledWith([tr('b')], 0, { label: 'Search', mode: 'song' });
     } finally {
       Object.assign(now, { current: null, positionMs: 0 });
     }
@@ -86,13 +82,13 @@ describe('playWithin (a Here search hit)', () => {
   it('plays the list it was found in, from that song', async () => {
     const all = [tr('a'), tr('b'), tr('c')];
     await playWithin(all, [tr('c')], 0, ctx);
-    expect(player.playList).toHaveBeenLastCalledWith(all, 2, ctx, undefined);
+    expect(player.playList).toHaveBeenLastCalledWith(all, 2, ctx);
   });
 
   it('a song no longer in that list plays the hits from it, not the list from its first song', async () => {
     const hits = [tr('b'), tr('x')];
     await playWithin([tr('a'), tr('b')], hits, 1, ctx);
-    expect(player.playList).toHaveBeenLastCalledWith(hits, 1, ctx, undefined);
+    expect(player.playList).toHaveBeenLastCalledWith(hits, 1, ctx);
   });
 });
 
