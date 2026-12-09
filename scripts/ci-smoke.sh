@@ -29,6 +29,9 @@
 # Phase 6 (soft, debug builds) loads one song's radio, two pages (`--es ci_radio "<video id>"`),
 # the source of Global autoplay.
 #
+# Also checked (hard): Android lists the home-screen widget (widget.JukeWidget) among the
+# installed app widget providers, so it shows in the launcher's widget picker.
+#
 # Also checked (debug builds log these at info/verbose level; R8 strips them from release):
 # - Web -> native bridge (hard): the web UI's boot call to JukePlayer.getLaunchOptions must
 #   reach native code (`BRIDGE getLaunchOptions`). This is what breaks if the CSP in
@@ -172,6 +175,14 @@ adb logcat -c || true
 log "Installing $APK"
 if ! adb install -r -g "$APK"; then
   finish 1 "adb install failed for $APK"
+fi
+
+# The widget picker lists the providers dumpsys appwidget names (cmp:ComponentInfo{pkg/class}).
+if adb shell dumpsys appwidget 2>/dev/null | grep -F "{$PKG/" | grep -qF "widget.JukeWidget}"; then
+  log "Widget provider registered"
+  summary "### :white_check_mark: Home-screen widget listed in the widget picker"
+else
+  finish 1 "Widget provider not registered (dumpsys appwidget doesn't list $PKG's widget.JukeWidget)"
 fi
 
 wait_playing() { # $1 = timeout seconds; returns 0 once PLAYING
