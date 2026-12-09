@@ -178,12 +178,18 @@ if ! adb install -r -g "$APK"; then
 fi
 
 # The widget picker lists the providers dumpsys appwidget names (cmp:ComponentInfo{pkg/class}).
-# Read into a variable first: with pipefail, grep -q ending the pipe early fails it.
+# Android adds a new app's widgets from the package-added broadcast, a moment after install
+# returns: wait up to 30 s. Read into a variable: with pipefail, grep -q ending a pipe fails it.
 mkdir -p "$LOGS"
-widgets="$(adb shell dumpsys appwidget 2>/dev/null)"
+widget_listed=0
+for i in $(seq 1 30); do
+  widgets="$(adb shell dumpsys appwidget 2>/dev/null)"
+  if grep -qF "{$PKG/$PKG.widget.JukeWidget}" <<<"$widgets"; then widget_listed=1; break; fi
+  sleep 1
+done
 printf '%s\n' "$widgets" > "$LOGS/dumpsys-appwidget.txt"
-if grep -qF "{$PKG/$PKG.widget.JukeWidget}" <<<"$widgets"; then
-  log "Widget provider registered"
+if ((widget_listed)); then
+  log "Widget provider registered after ${i}s"
   summary "### :white_check_mark: Home-screen widget listed in the widget picker"
 else
   finish 1 "Widget provider not registered (dumpsys appwidget doesn't list $PKG's widget.JukeWidget)"
