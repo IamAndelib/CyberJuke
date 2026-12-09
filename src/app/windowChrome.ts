@@ -1,7 +1,8 @@
 /**
  * The Android window around the page (MainActivity) follows the theme: the status and
- * navigation bars' icons are light on a dark theme and dark on a light one, and the theme's
- * background is kept natively, so the next start opens in it (not black on a light theme).
+ * navigation bars' icons are light on a dark theme and dark on a light one, and the theme is
+ * kept natively, so the next start opens in its background (not black on a light theme) and the
+ * splash and the home-screen widget take its colours.
  * The launch splash stays until the first screen has rendered. Native only; dev/test builds
  * record the calls as `window.__cyberjukeWindowChrome` so e2e can check them on the web.
  */
@@ -27,11 +28,15 @@ export function styleSystemBars(dark: boolean): void {
   StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch((e: unknown) => logError('statusBar', e));
 }
 
-/** The theme's background (its `--color-bg`, `#rgb` or `#rrggbb`), for the window natively. */
-export function keepThemeBackground(color: string): void {
-  if (TEST_HOOKS) calls.push(['background', color]);
+/**
+ * The theme ([id], as `data-theme`) and its background ([background], its `--color-bg`, `#rgb` or
+ * `#rrggbb`), kept natively: the window opens in the background, and the splash and the widget
+ * follow the theme.
+ */
+export function keepTheme(id: string, background: string): void {
+  if (TEST_HOOKS) calls.push(['theme', `${id} ${background}`]);
   if (!native) return;
-  JukePlayer.setThemeBackground({ color }).catch((e: unknown) => logError('themeBackground', e));
+  JukePlayer.setTheme({ id, background }).catch((e: unknown) => logError('theme', e));
 }
 
 /** The first screen (or the start's error screen) has rendered: the launch splash may go. */

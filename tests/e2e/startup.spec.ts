@@ -41,9 +41,9 @@ test.describe('a Latest page that takes a while', () => {
   test('the launch splash goes once Home has rendered in its theme, not after Latest has answered', async ({ page }) => {
     await start(page);
     expect(await windowChrome(page, 'firstScreen')).toEqual(['']);
-    // The bars and the window's background were set first, in that start's theme.
+    // The bars and the theme (with the window's background) were set first, in that start's theme.
     const kinds = await page.evaluate(() => window.__cyberjukeWindowChrome.map(([k]) => k));
-    expect(kinds).toEqual(['bars', 'background', 'firstScreen']);
+    expect(kinds).toEqual(['bars', 'theme', 'firstScreen']);
     const m = await marks(page);
     expect(m.render).toBeLessThan(m.response);
   });
