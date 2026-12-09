@@ -11,7 +11,7 @@
             android:insetRight="4dp"
             android:insetBottom="2dp">
             <shape android:shape="rectangle">
-                <solid android:color="@color/widget_fg" />
+                <solid android:color="?attr/widgetFg" />
             </shape>
         </inset>
     </item>
@@ -22,7 +22,7 @@
             android:insetRight="4dp"
             android:insetBottom="2dp">
             <shape android:shape="rectangle">
-                <stroke android:width="2dp" android:color="@color/widget_fg" />
+                <stroke android:width="2dp" android:color="?attr/widgetFg" />
             </shape>
         </inset>
     </item>

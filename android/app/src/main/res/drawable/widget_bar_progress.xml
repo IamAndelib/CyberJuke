@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The widget's bar, as the mockup's [██████░░░░]: played in the accent, solid; to come as the
-     accent's dither dots (widget_bar_dots, cells of about 1 dp). -->
+     accent's dither dots (widget_bar_dots, cells of about 1 dp: a mask the theme's accent fills). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <!-- In an inset: ProgressBar repeats a bare bitmap only sideways, stretching its top row
@@ -8,13 +8,14 @@
         <inset android:inset="0dp">
             <bitmap
                 android:src="@drawable/widget_bar_dots"
-                android:tileMode="repeat" />
+                android:tileMode="repeat"
+                android:tint="?attr/widgetAccent" />
         </inset>
     </item>
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
-                <solid android:color="@color/widget_accent" />
+                <solid android:color="?attr/widgetAccent" />
             </shape>
         </clip>
     </item>

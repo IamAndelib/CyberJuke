@@ -213,10 +213,12 @@ interface JukePlayerPlugin {
   /** Keep a screen area (CSS px relative to the WebView) out of the system back gesture; null clears it. */
   setGestureExclusion(rect: { left: number; top: number; width: number; height: number } | null): Promise<void>;
   /**
-   * The theme's background, `#rgb` or `#rrggbb` (anything else rejects): kept natively, so the
-   * window and the WebView open in it at the next start, before the page has loaded.
+   * The theme: its id (`data-theme`, lowercase letters and digits) and its background, `#rgb` or
+   * `#rrggbb` (anything else rejects). Kept natively: the window and the WebView open in the
+   * background at the next start, before the page has loaded; the launch splash (Android 12+) and
+   * the home-screen widget take the theme's colours.
    */
-  setThemeBackground(o: { color: string }): Promise<void>;
+  setTheme(o: { id: string; background: string }): Promise<void>;
   /** The page has rendered its first screen: the launch splash goes (natively it waits 1.5 s at most). */
   firstScreenShown(): Promise<void>;
   /** Native re-sends `tracks` when a `tracks` or `state` listener is added (K4): add `tracks` first. */

@@ -157,8 +157,8 @@ export const musicCalls = (page: Page, name?: string) =>
 export const playerCalls = (page: Page, name?: string) =>
   page.evaluate((n) => (window.__cyberjukePlayerCalls ?? []).filter((c) => !n || c[0] === n), name);
 
-/** What the page told the Android window (windowChrome.ts), of one kind: 'bars', 'background' or 'firstScreen'. */
-export const windowChrome = (page: Page, kind: 'bars' | 'background' | 'firstScreen') =>
+/** What the page told the Android window (windowChrome.ts), of one kind: 'bars', 'theme' (`id background`) or 'firstScreen'. */
+export const windowChrome = (page: Page, kind: 'bars' | 'theme' | 'firstScreen') =>
   page.evaluate((k) => window.__cyberjukeWindowChrome.filter(([c]) => c === k).map(([, v]) => v), kind);
 /** Android back, as native sends it to the page while its back callback is on (app/back.ts). */
 export const androidBack = (page: Page) => page.evaluate(() => void document.dispatchEvent(new Event('backbutton')));

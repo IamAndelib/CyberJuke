@@ -45,7 +45,7 @@ import { source } from '../data';
 import { App, Overlays } from './App';
 import { BootError } from './BootError';
 import { wireBack } from './back';
-import { firstScreenShown, keepThemeBackground, styleSystemBars } from './windowChrome';
+import { firstScreenShown, keepTheme, styleSystemBars } from './windowChrome';
 import { Home } from '../features/home/Home';
 import { Library } from '../features/library/Library';
 import { Screen } from '../ui/components/Screen';
@@ -83,7 +83,7 @@ function applyTheme(): void {
     root.style.colorScheme = dark ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
     styleSystemBars(dark);
-    keepThemeBackground(bg);
+    keepTheme(t, bg);
   });
 }
 

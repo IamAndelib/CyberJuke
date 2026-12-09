@@ -56,6 +56,7 @@ import io.github.iamandelib.cyberjuke.playback.TooLargeException
 import io.github.iamandelib.cyberjuke.playback.TrackExtras
 import io.github.iamandelib.cyberjuke.playback.playsNow
 import io.github.iamandelib.cyberjuke.playback.previousTarget
+import io.github.iamandelib.cyberjuke.widget.JukeWidget
 import io.github.iamandelib.cyberjuke.yt.MusicText
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,7 +68,7 @@ import kotlin.math.roundToInt
  *   skipToPrevious, skipToIndex, setShuffle, setRepeat, setQuality, setCrossfade, setGapless, getState,
  *   setCanGoBack (Android back then comes as the `backbutton` document event),
  *   getAppInfo, latestRelease, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
- *   setGestureExclusion, setThemeBackground, firstScreenShown, addAutoplay, setAutoplay, restore,
+ *   setGestureExclusion, setTheme, firstScreenShown, addAutoplay, setAutoplay, restore,
  *   removeIds, setLikedIds,
  *   setCacheLimit, setDownloadOnMobileData, clearCache, signedOut, signedIn, cachedIds; events 'state', 'trackError',
  *   'blocked', 'unblocked', 'extractorBroken', 'queueLow', 'tracks', 'openNowPlaying',
@@ -1105,16 +1106,24 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * `setThemeBackground({ color })`: the theme's background, `#rgb` or `#rrggbb`. Kept for the
-     * next start ([ThemeWindow]: the window and the WebView open in it, before the page has
-     * loaded) and put on them now. Anything else rejects.
+     * `setTheme({ id, background })`: the theme's id and background (`#rgb` or `#rrggbb`). Kept for
+     * the next start ([ThemeWindow]: the window and the WebView open in the background, before the
+     * page has loaded) and the background put on them now; another theme than before redraws the
+     * home-screen widgets and changes the next launch's splash. Anything else rejects.
      */
     @PluginMethod
-    fun setThemeBackground(call: PluginCall) {
-        val color = ThemeWindow.parse(call.getString("color")) ?: return call.reject("color must be #rgb or #rrggbb")
-        ThemeWindow.save(context, color)
+    fun setTheme(call: PluginCall) {
+        val id = ThemeWindow.themeId(call.getString("id")) ?: return call.reject("id must be a theme id")
+        val color = ThemeWindow.parse(call.getString("background")) ?: return call.reject("background must be #rgb or #rrggbb")
+        val changed = ThemeWindow.save(context, id, color)
         main.post {
             (activity as? MainActivity)?.applyBackground(color)
+            // Another theme: the widgets are drawn in it (on the main thread, as the service pushes
+            // to them), and the splash follows it from the next launch.
+            if (changed) {
+                JukeWidget.themeChanged(context)
+                (activity as? MainActivity)?.keepSplashTheme()
+            }
             call.resolve()
         }
     }
@@ -1122,7 +1131,7 @@ class JukePlayerPlugin : Plugin() {
     /** `firstScreenShown()`: the page has rendered its first screen; the launch splash may go. */
     @PluginMethod
     fun firstScreenShown(call: PluginCall) {
-        // Posted like setThemeBackground: the background sent before it is on before the splash goes.
+        // Posted like setTheme: the background sent before it is on before the splash goes.
         main.post {
             (activity as? MainActivity)?.firstScreenShown()
             call.resolve()

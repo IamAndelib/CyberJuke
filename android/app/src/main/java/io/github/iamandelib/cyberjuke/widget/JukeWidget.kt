@@ -19,16 +19,20 @@ import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.PlaybackPendingIntentBuilder
+import io.github.iamandelib.cyberjuke.AppThemes
 import io.github.iamandelib.cyberjuke.MainActivity
 import io.github.iamandelib.cyberjuke.R
+import io.github.iamandelib.cyberjuke.ThemeWindow
 import io.github.iamandelib.cyberjuke.playback.LastSessionStore
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions
 import io.github.iamandelib.cyberjuke.playback.PlaybackService
+import io.github.iamandelib.cyberjuke.playback.isDebuggable
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
@@ -51,10 +55,6 @@ class JukeWidget : AppWidgetProvider() {
         manager.updateAppWidget(id, render(context, current(context), options))
     }
 
-    /** What the service last pushed; with none (it never ran in this process), the saved session's song. */
-    private fun current(context: Context): WidgetState =
-        shown ?: WidgetState.saved(LastSessionStore(context).peek()).also { shown = it }
-
     /** A song's cover, at most [ART_PX] square. */
     internal class Art(val id: String, val bitmap: Bitmap)
 
@@ -68,9 +68,13 @@ class JukeWidget : AppWidgetProvider() {
          */
         private const val ART_PX = 384
 
-        /** The cover kept for after the service is gone (no_backup: never backed up), and whose it is. */
-        private const val ART_FILE = "widget-art.png"
-        private const val OLD_ART_FILE = "widget-art.jpg"
+        /**
+         * The cover kept for after the service is gone (no_backup: never backed up), and whose it is.
+         * Grey: the layout tints it in the theme's colours. The first widget builds kept it tinted
+         * in Dark's (a PNG, before that a JPEG): those go.
+         */
+        private const val ART_FILE = "widget-art-grey.png"
+        private val OLD_ART_FILES = listOf("widget-art.png", "widget-art.jpg")
         private const val PREFS = "widget"
         private const val KEY_ART_ID = "art_id"
 
@@ -94,12 +98,66 @@ class JukeWidget : AppWidgetProvider() {
         @Volatile
         private var savedArtRead = false
 
+        /** The CI hook's extra (debuggable builds): `--es ci_widgets all`. */
+        private const val CI_WIDGETS = "ci_widgets"
+
+        /** Every widget layout, each in every theme (generated arrays, values/theme_styles.xml). */
+        private val LAYOUTS = intArrayOf(
+            R.array.widget_layouts_widget_juke,
+            R.array.widget_layouts_widget_juke_row_empty,
+            R.array.widget_layouts_widget_juke_strip,
+            R.array.widget_layouts_widget_juke_song,
+            R.array.widget_layouts_widget_juke_square,
+        )
+
+        /**
+         * CI only (debuggable builds, [CI_WIDGETS]): inflates every widget layout in every theme as
+         * a launcher does (RemoteViews.apply), so a colour its theme doesn't resolve fails on the
+         * emulator rather than as "Can't load widget" on a phone. Logs each failure, then
+         * `CI widgets ok=N failed=M` (scripts/ci-smoke.sh). Main thread.
+         */
+        @JvmStatic
+        fun maybeCheckLayouts(context: Context, intent: Intent?) {
+            if (intent?.getStringExtra(CI_WIDGETS) == null || !context.isDebuggable()) return
+            val res = context.resources
+            var ok = 0
+            var failed = 0
+            for (array in LAYOUTS) {
+                val layouts = res.obtainTypedArray(array)
+                try {
+                    for (i in 0 until layouts.length()) {
+                        val id = layouts.getResourceId(i, 0)
+                        try {
+                            RemoteViews(context.packageName, id).apply(context.applicationContext, FrameLayout(context))
+                            ok++
+                        } catch (e: Exception) {
+                            failed++
+                            Log.w(TAG, "CI widget ${res.getResourceEntryName(array)}[$i] failed: ${e.javaClass.simpleName}: ${e.message}")
+                        }
+                    }
+                } finally {
+                    layouts.recycle()
+                }
+            }
+            Log.i(TAG, "CI widgets ok=$ok failed=$failed")
+        }
+
         /** Shows [state] on every widget, unless they show it already or there are none. */
         internal fun push(context: Context, state: WidgetState) {
             if (state == shown) return
             shown = state
             // Nothing left to show (the queue cleared, a members-only song gone on sign-out): its cover goes too.
             if (state == WidgetState.NothingPlaying) setArt(context, "", null)
+            refresh(context)
+        }
+
+        /** What the service last pushed; with none (it never ran in this process), the saved session's song. */
+        private fun current(context: Context): WidgetState =
+            shown ?: WidgetState.saved(LastSessionStore(context).peek()).also { shown = it }
+
+        /** The theme changed: every widget is drawn again in it, the service running or not. */
+        fun themeChanged(context: Context) {
+            current(context)
             refresh(context)
         }
 
@@ -134,8 +192,7 @@ class JukeWidget : AppWidgetProvider() {
                 }
                 try {
                     val file = File(app.noBackupFilesDir, ART_FILE)
-                    // The JPEG the first widget builds kept: replaced by the PNG.
-                    File(app.noBackupFilesDir, OLD_ART_FILE).delete()
+                    for (old in OLD_ART_FILES) File(app.noBackupFilesDir, old).delete()
                     // The file and its song's id change together, even if the process dies halfway: the
                     // id is cleared first (on disk), the picture replaced whole (written aside, then
                     // renamed over), and the new id saved last. PNG: JPEG would smear the 1 px dots.
@@ -173,8 +230,9 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /**
-         * The cover as the app shows it ([ArtLook]): its square, at most [ART_PX], in the pixel look
-         * with the theme's tint, then RGB_565 (a cover has no transparency).
+         * The cover as the app shows it ([ArtLook]): its square, at most [ART_PX], in the pixel look,
+         * grey (white tint: the layout tints it in the theme's colours, widgetArtTint), then RGB_565
+         * (a cover has no transparency).
          */
         private fun styled(context: Context, b: Bitmap): Bitmap {
             // A hardware bitmap's pixels can't be read: a software copy first.
@@ -185,7 +243,7 @@ class JukeWidget : AppWidgetProvider() {
             val pixels = IntArray(side * side)
             sized.getPixels(pixels, 0, side, 0, 0, side, side)
             // The page's patterns are in CSS pixels; the art shows at about 160–250 dp.
-            ArtLook.apply(pixels, side, context.getColor(R.color.widget_art_tint), max(1, side / 160))
+            ArtLook.apply(pixels, side, 0xFFFFFF, max(1, side / 160))
             return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.RGB_565, false)
         }
 
@@ -196,20 +254,21 @@ class JukeWidget : AppWidgetProvider() {
         internal fun render(context: Context, state: WidgetState, options: Bundle?): RemoteViews {
             @Suppress("DEPRECATION") // the typed getter is API 33; androidx avoids it on 13 too
             val sizes = options?.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            val theme = ThemeWindow.savedTheme(context)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !sizes.isNullOrEmpty()) {
-                return RemoteViews(sizes.associateWith { views(context, state, it.width, it.height) })
+                return RemoteViews(sizes.associateWith { views(context, state, it.width, it.height, theme) })
             }
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
             val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
             // No size reported yet: the default 4×2 card's.
-            return if (width > 0 && height > 0) views(context, state, width.toFloat(), height.toFloat()) else views(context, state, 400f, 200f)
+            return if (width > 0 && height > 0) views(context, state, width.toFloat(), height.toFloat(), theme) else views(context, state, 400f, 200f, theme)
         }
 
-        private fun views(context: Context, state: WidgetState, widthDp: Float, heightDp: Float): RemoteViews {
+        private fun views(context: Context, state: WidgetState, widthDp: Float, heightDp: Float, theme: String): RemoteViews {
             val layout = WidgetLayout.of(widthDp, heightDp)
             return when (state) {
-                WidgetState.NothingPlaying -> nothingPlaying(context, layout)
-                is WidgetState.Song -> song(context, state, layout, widthDp, heightDp)
+                WidgetState.NothingPlaying -> nothingPlaying(context, layout, theme)
+                is WidgetState.Song -> song(context, state, layout, widthDp, heightDp, theme)
             }
         }
 
@@ -217,10 +276,11 @@ class JukeWidget : AppWidgetProvider() {
          * "NOTHING PLAYING" and [ ▶ OPEN CYBERJUKE ] (only the latter in one row): a tap anywhere
          * on it opens the app.
          */
-        private fun nothingPlaying(context: Context, layout: WidgetLayout): RemoteViews {
+        private fun nothingPlaying(context: Context, layout: WidgetLayout, theme: String): RemoteViews {
             val open = openApp(context)
             val oneRow = layout == WidgetLayout.STRIP
-            return RemoteViews(context.packageName, if (oneRow) R.layout.widget_juke_row_empty else R.layout.widget_juke).apply {
+            val res = AppThemes.widgetLayout(context, if (oneRow) R.array.widget_layouts_widget_juke_row_empty else R.array.widget_layouts_widget_juke, theme)
+            return RemoteViews(context.packageName, res).apply {
                 setTextViewText(R.id.widget_status, mono(context.getString(R.string.widget_nothing_playing)))
                 setTextViewText(R.id.widget_open, mono(context.getString(R.string.widget_open)))
                 setOnClickPendingIntent(android.R.id.background, open)
@@ -229,14 +289,15 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /** Every layout shares the views' ids; one without a view (one row has no bar) ignores it. */
-        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float, heightDp: Float): RemoteViews {
+        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float, heightDp: Float, theme: String): RemoteViews {
             // A tap that opens the app opens the song on Now Playing, as the notification's does.
             val open = openNowPlaying(context)
-            val res = when (layout) {
-                WidgetLayout.STRIP -> R.layout.widget_juke_strip
-                WidgetLayout.CARD -> R.layout.widget_juke_song
-                WidgetLayout.SQUARE -> R.layout.widget_juke_square
+            val layouts = when (layout) {
+                WidgetLayout.STRIP -> R.array.widget_layouts_widget_juke_strip
+                WidgetLayout.CARD -> R.array.widget_layouts_widget_juke_song
+                WidgetLayout.SQUARE -> R.array.widget_layouts_widget_juke_square
             }
+            val res = AppThemes.widgetLayout(context, layouts, theme)
             return RemoteViews(context.packageName, res).apply {
                 // The card's art about as tall as the text beside it (12+ can size views; before, it
                 // stays 106 dp). One row shows it only when wide enough: narrower, the title has the room.

@@ -17,6 +17,6 @@
         style="@style/WidgetFont"
         android:maxLines="1"
         android:text="@string/widget_open"
-        android:textColor="@color/widget_accent"
+        android:textColor="?attr/widgetAccent"
         android:textSize="12sp" />
 </FrameLayout>

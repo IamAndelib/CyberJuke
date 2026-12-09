@@ -38,4 +38,21 @@ class ThemeWindowTest {
         assertFalse(ThemeWindow.keepSplash(0, firstScreenShown = true))
         assertFalse(ThemeWindow.keepSplash(10_000, firstScreenShown = true))
     }
+
+    @Test
+    fun themeIdsAreShortLowercaseWords() {
+        assertEquals("c64", ThemeWindow.themeId("c64"))
+        assertEquals("vt320", ThemeWindow.themeId("vt320"))
+        assertEquals("brutalist", ThemeWindow.themeId("brutalist"))
+        for (bad in listOf(null, "", "C64", "c-64", "c64 ", "../x", "a".repeat(33))) {
+            assertNull("$bad", ThemeWindow.themeId(bad))
+        }
+    }
+
+    @Test
+    fun aChangeIsAnotherId() {
+        assertTrue(ThemeWindow.changed(null, "dark"))
+        assertTrue(ThemeWindow.changed("dark", "c64"))
+        assertFalse(ThemeWindow.changed("c64", "c64"))
+    }
 }

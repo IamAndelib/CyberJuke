@@ -17,7 +17,9 @@
         android:layout_height="106dp"
         android:background="@drawable/widget_art_frame"
         android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
+        android:scaleType="centerCrop"
+        android:tint="?attr/widgetArtTint"
+        android:tintMode="?attr/widgetArtBlend" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -36,7 +38,7 @@
             android:focusableInTouchMode="true"
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
-            android:textColor="@color/widget_fg"
+            android:textColor="?attr/widgetFg"
             android:textSize="16sp">
 
             <requestFocus />
@@ -53,7 +55,7 @@
             android:focusableInTouchMode="true"
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
-            android:textColor="@color/widget_dim"
+            android:textColor="?attr/widgetDim"
             android:textSize="12sp" />
 
         <!-- The bar, [██████░░░░] 1:42: a pixel progress bar between brackets, then the time played. -->
@@ -72,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
                 android:includeFontPadding="false"
-                android:textColor="@color/widget_accent"
+                android:textColor="?attr/widgetAccent"
                 android:textSize="12sp" />
 
             <ProgressBar
@@ -98,7 +100,7 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
                 android:includeFontPadding="false"
-                android:textColor="@color/widget_accent"
+                android:textColor="?attr/widgetAccent"
                 android:textSize="12sp" />
 
             <TextView
@@ -109,7 +111,7 @@
                 android:layout_height="wrap_content"
                 android:importantForAccessibility="no"
                 android:includeFontPadding="false"
-                android:textColor="@color/widget_accent"
+                android:textColor="?attr/widgetAccent"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -136,7 +138,7 @@
                 style="@style/WidgetButton"
                 android:minHeight="48dp"
                 android:background="@drawable/widget_button_on"
-                android:textColor="@color/widget_bg"
+                android:textColor="?attr/widgetBg"
                 android:textSize="14sp" />
 
             <TextView
