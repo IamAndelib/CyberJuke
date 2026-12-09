@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-09
+
 ### Added
 - A home-screen widget in CyberJuke's look: the song playing with its cover and a `[██████░░░░] 1:42` bar, play, pause and skip. A title too long to fit scrolls, and it changes layout as you resize it.
 

@@ -1,0 +1,3 @@
+- New home-screen widget in CyberJuke's look: the song playing, its cover and progress, with play, pause and skip. It changes layout as you resize it.
+- Tapping the song that's playing in a playlist or Recently played starts it over.
+- The name box for a new playlist shows a faded Playlist name inside it.
