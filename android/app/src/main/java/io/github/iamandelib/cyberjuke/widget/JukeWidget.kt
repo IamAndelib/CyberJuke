@@ -166,7 +166,7 @@ class JukeWidget : AppWidgetProvider() {
             val layout = WidgetLayout.of(widthDp, heightDp)
             return when (state) {
                 WidgetState.NothingPlaying -> nothingPlaying(context, layout)
-                is WidgetState.Song -> song(context, state, layout, widthDp)
+                is WidgetState.Song -> song(context, state, layout, widthDp, heightDp)
             }
         }
 
@@ -184,7 +184,7 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /** Every layout shares the views' ids; one without a view (2×1 has no title) ignores it. */
-        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float): RemoteViews {
+        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float, heightDp: Float): RemoteViews {
             val open = openApp(context)
             val res = when (layout) {
                 WidgetLayout.SMALL -> R.layout.widget_juke_small
@@ -192,10 +192,22 @@ class JukeWidget : AppWidgetProvider() {
                 WidgetLayout.CARD -> R.layout.widget_juke_song
                 WidgetLayout.SQUARE -> R.layout.widget_juke_square
             }
+            // The card's art as tall as the card, and the text beside it exactly as tall (12+ can
+            // size views; before, both stay 96 dp, centred).
+            val artDp = if (layout == WidgetLayout.CARD && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                WidgetLayout.cardArtDp(widthDp, heightDp)
+            } else {
+                WidgetLayout.CARD_ART_MIN_DP
+            }
             return RemoteViews(context.packageName, res).apply {
+                if (layout == WidgetLayout.CARD && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setViewLayoutWidth(R.id.widget_art, artDp, TypedValue.COMPLEX_UNIT_DIP)
+                    setViewLayoutHeight(R.id.widget_art, artDp, TypedValue.COMPLEX_UNIT_DIP)
+                    setViewLayoutHeight(R.id.widget_info, artDp, TypedValue.COMPLEX_UNIT_DIP)
+                }
                 setTextViewText(R.id.widget_title, s.title)
                 setTextViewText(R.id.widget_artist, s.artist)
-                bar(context, s, layout, widthDp)?.let { setTextViewText(R.id.widget_bar, it) }
+                bar(context, s, layout, widthDp, artDp)?.let { setTextViewText(R.id.widget_bar, it) }
                 artFor(context, s.id)?.let { setImageViewBitmap(R.id.widget_art, it) }
                 setTextViewText(R.id.widget_play, context.getString(if (s.playing) R.string.widget_glyph_pause else R.string.widget_glyph_play))
                 setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.widget_pause else R.string.widget_play))
@@ -214,25 +226,38 @@ class JukeWidget : AppWidgetProvider() {
          * The bar for a layout that has one, as many characters as fit its width in the layout's
          * font and size (measured, so it fills the width on any font or font scale).
          */
-        private fun bar(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float): String? {
+        private fun bar(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float, artDp: Float): String? {
             // The width beside the bar in the layout (padding, art, gap) and its text size.
             val (besideDp, sp) = when (layout) {
-                WidgetLayout.CARD -> 12f + 96f + 12f + 12f to 12f
+                WidgetLayout.CARD -> 2 * WidgetLayout.CARD_PADDING_DP + artDp + WidgetLayout.CARD_GAP_DP to 12f
                 WidgetLayout.SQUARE -> 8f + 8f to 10f
                 else -> return null
             }
             val metrics = context.resources.displayMetrics
             val paint = Paint().apply {
-                typeface = Typeface.MONOSPACE
+                typeface = font(context)
                 textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics)
             }
-            val room = (widthDp - besideDp) * metrics.density
+            // A hair under the width: rounding in the launcher must never push the time out.
+            val room = (widthDp - besideDp) * metrics.density * 0.98f
             val fits = { n: Int -> paint.measureText(WidgetBar.text(n, s.positionMs, s.durationMs)) <= room }
             var n = (room / paint.measureText("0")).toInt().coerceAtLeast(0)
             while (n > 0 && !fits(n)) n--
             while (fits(n + 1)) n++
             return WidgetBar.text(n, s.positionMs, s.durationMs)
         }
+
+        /** The widget's font, as its layouts' WidgetFont style picks it: the bar is measured in it. */
+        private fun font(context: Context): Typeface = typeface ?: (
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching { context.resources.getFont(R.font.departure_mono) }.getOrDefault(Typeface.MONOSPACE)
+            } else {
+                Typeface.MONOSPACE
+            }
+            ).also { typeface = it }
+
+        @Volatile
+        private var typeface: Typeface? = null
 
         /** A media-button tap for the running service (Media3's builder for widgets). */
         @OptIn(UnstableApi::class)

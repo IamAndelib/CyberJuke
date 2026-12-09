@@ -19,12 +19,17 @@
     <string name="widget_glyph_pause" translatable="false">❚❚</string>
     <string name="widget_glyph_next" translatable="false">▶|</string>
 
+    <!-- The widget's lettering: Departure Mono from Android 8 (values-v26), where a widget can load
+         the app's font; plain monospace before. -->
+    <style name="WidgetFont">
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
     <!-- One of the widget's three equal buttons. -->
-    <style name="WidgetButton">
+    <style name="WidgetButton" parent="WidgetFont">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:fontFamily">monospace</item>
         <item name="android:gravity">center</item>
         <item name="android:maxLines">1</item>
         <item name="android:paddingTop">3dp</item>

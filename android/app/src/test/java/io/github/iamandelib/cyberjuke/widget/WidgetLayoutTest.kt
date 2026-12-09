@@ -31,4 +31,13 @@ class WidgetLayoutTest {
 
     @Test
     fun aospFourByTwoTooShortForTheCardIsTheStrip() = assertEquals(WidgetLayout.STRIP, WidgetLayout.of(276f, 120f))
+
+    @Test
+    fun theCardsArtIsAsTallAsTheCard() = assertEquals(176f, WidgetLayout.cardArtDp(400f, 200f), 0.01f)
+
+    @Test
+    fun theCardsArtLeavesTheTextItsRoom() = assertEquals(108f, WidgetLayout.cardArtDp(294.4f, 200f), 0.5f)
+
+    @Test
+    fun theCardsArtIsNeverSmallerThanTheMockups() = assertEquals(96f, WidgetLayout.cardArtDp(250f, 130f), 0.01f)
 }
