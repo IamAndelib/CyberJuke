@@ -12,6 +12,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
@@ -27,7 +29,7 @@ import io.github.iamandelib.cyberjuke.playback.PlaybackService
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
-import kotlin.math.roundToInt
+import kotlin.math.min
 
 /**
  * The home-screen widget: plain RemoteViews, as Auxio and Metrolist draw theirs (no Glance). The
@@ -57,14 +59,14 @@ class JukeWidget : AppWidgetProvider() {
         private const val TAG = "CyberJukeWidget"
 
         /**
-         * The cover's longest side: sharp in the card's and the squares' big art (about 500 px on a
-         * phone), more than covers come at (YouTube's 480 × 360), and far under RemoteViews' bitmap
-         * cap (512² RGB_565 is 0.5 MB).
+         * The cover's side: sharp enough for the card's and the squares' big art once in the pixel
+         * look, more than YouTube's square (270 px of its 480 × 360), and small to send: a widget's
+         * update goes over a binder call (384² RGB_565 is under 0.3 MB).
          */
-        private const val ART_PX = 512
+        private const val ART_PX = 384
 
         /** The cover kept for after the service is gone (no_backup: never backed up), and whose it is. */
-        private const val ART_FILE = "widget-art.jpg"
+        private const val ART_FILE = "widget-art.png"
         private const val PREFS = "widget"
         private const val KEY_ART_ID = "art_id"
 
@@ -79,6 +81,11 @@ class JukeWidget : AppWidgetProvider() {
         /** Writes the kept cover, one at a time, newest last. */
         private val io by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "JukeWidget").apply { isDaemon = true } } }
 
+        private val main = Handler(Looper.getMainLooper())
+
+        /** Counts the covers asked for (main thread): only the newest one is shown. */
+        private var artAsked = 0
+
         /** Whether the saved cover was looked at since the process started. */
         @Volatile
         private var savedArtRead = false
@@ -88,7 +95,8 @@ class JukeWidget : AppWidgetProvider() {
             if (state == shown) return
             shown = state
             // Nothing left to show (the queue cleared, a members-only song gone on sign-out): its cover goes too.
-            if (state == WidgetState.NothingPlaying) setArt(context, "", null) else refresh(context)
+            if (state == WidgetState.NothingPlaying) setArt(context, "", null)
+            refresh(context)
         }
 
         /** Draws [shown] on every widget again. */
@@ -101,34 +109,35 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /**
-         * The cover of song [id] arrived ([bitmap] null: it has none). It's scaled down, shown, and
-         * kept on disk (off the main thread) for after the service is gone.
+         * The cover of song [id] arrived ([bitmap] null: it has none). It's put in the app's pixel
+         * look and kept on disk off the main thread, then shown, unless a newer cover came first.
          */
         internal fun setArt(context: Context, id: String, bitmap: Bitmap?) {
-            val small = bitmap?.let {
-                try {
-                    scaled(it)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Widget cover not scaled: ${e.javaClass.simpleName}")
-                    null
-                }
-            }
-            art = small?.let { Art(id, it) }
             val app = context.applicationContext
+            val asked = ++artAsked
             io.execute {
+                val look = bitmap?.let {
+                    try {
+                        styled(app, it)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Widget cover not styled: ${e.javaClass.simpleName}")
+                        null
+                    }
+                }
                 try {
                     val file = File(app.noBackupFilesDir, ART_FILE)
-                    if (small == null) {
-                        file.delete()
-                    } else {
-                        file.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-                    }
-                    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ART_ID, id.takeIf { small != null }).apply()
+                    // PNG: JPEG would smear the dither's 1 px dots.
+                    if (look == null) file.delete() else file.outputStream().use { look.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ART_ID, id.takeIf { look != null }).apply()
                 } catch (e: Exception) {
                     Log.w(TAG, "Widget cover not kept: ${e.javaClass.simpleName}")
                 }
+                main.post {
+                    if (asked != artAsked) return@post
+                    art = look?.let { Art(id, it) }
+                    refresh(app)
+                }
             }
-            refresh(context)
         }
 
         /** The cover the widget has for song [id]: in memory, or (once per process) the one kept on disk. */
@@ -143,11 +152,21 @@ class JukeWidget : AppWidgetProvider() {
             return bitmap
         }
 
-        /** At most [ART_PX] on its longest side, in RGB_565 (a cover has no transparency). */
-        private fun scaled(b: Bitmap): Bitmap {
-            val scale = ART_PX.toFloat() / max(b.width, b.height)
-            val sized = if (scale < 1f) Bitmap.createScaledBitmap(b, (b.width * scale).roundToInt().coerceAtLeast(1), (b.height * scale).roundToInt().coerceAtLeast(1), true) else b
-            return sized.copy(Bitmap.Config.RGB_565, false)
+        /**
+         * The cover as the app shows it ([ArtLook]): its square, at most [ART_PX], in the pixel look
+         * with the theme's tint, then RGB_565 (a cover has no transparency).
+         */
+        private fun styled(context: Context, b: Bitmap): Bitmap {
+            // A hardware bitmap's pixels can't be read: a software copy first.
+            val soft = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+            val sq = ArtLook.square(soft.width, soft.height)
+            val side = min(ART_PX, sq.size)
+            val sized = Bitmap.createScaledBitmap(Bitmap.createBitmap(soft, sq.x, sq.y, sq.size, sq.size), side, side, true)
+            val pixels = IntArray(side * side)
+            sized.getPixels(pixels, 0, side, 0, 0, side, side)
+            // The page's patterns are in CSS pixels; the art shows at about 160–250 dp.
+            ArtLook.apply(pixels, side, context.getColor(R.color.widget_art_tint), max(1, side / 160))
+            return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.RGB_565, false)
         }
 
         /**
