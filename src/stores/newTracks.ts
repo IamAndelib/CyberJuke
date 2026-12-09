@@ -5,7 +5,7 @@
 import { effect } from '@preact/signals';
 import { exposeForTests } from '../core/testHooks';
 import { source } from '../data';
-import { HOME_FEED_PREFIX, feeds } from './feed';
+import { JUKEBOX_FEED_PREFIXES, feeds } from './feed';
 import { catalog } from './catalog';
 import { createFreshness } from './freshness';
 import { settings, showNsfw } from './library';
@@ -26,17 +26,18 @@ source.onLatest = (newest) => freshness.seen(newest);
 
 
 /**
- * The pill was tapped: drop the cached Latest pages and the source cache, reload the
- * Home list on screen (others are dropped and reload when shown) and hide the pill.
+ * The pill was tapped: drop the source cache, reload the Jukebox lists on screen (Home's, a
+ * genre's) and drop the others' pages, which reload when shown, and hide the pill.
  */
 export async function refreshLatest(): Promise<void> {
   freshness.dismiss();
   source.invalidateAll?.();
   const jobs: Promise<unknown>[] = [];
-  for (const [key, feed] of feeds.entries(HOME_FEED_PREFIX)) {
-    if (feed.watched) jobs.push(feed.refresh());
-    else feeds.delete(key);
-  }
+  for (const prefix of JUKEBOX_FEED_PREFIXES)
+    for (const [key, feed] of feeds.entries(prefix)) {
+      if (feed.watched) jobs.push(feed.refresh());
+      else feeds.delete(key);
+    }
   await Promise.all(jobs);
 }
 

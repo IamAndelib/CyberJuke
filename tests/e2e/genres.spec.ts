@@ -277,3 +277,27 @@ test('Back after starring a genre on its page, which moves its tile, gives focus
   await expect(page.getByTestId('screen-genre')).toHaveCount(0);
   await expect(page.getByTestId('screen-genres').locator('h1.topbar-title')).toBeFocused();
 });
+
+test("after the new-tracks pill, a genre page seen before loads Cyberspace's page again, as Home does, instead of its old copy", async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes(':runQuery') && r.method() === 'POST') asked.push(r.postData() ?? '');
+  });
+  await start(page);
+  await page.getByTestId('tab-genres').click();
+  const tile = page.getByTestId('genre-grid').getByTestId('genre-tile').first();
+  const name = (await tile.getAttribute('data-genre'))!;
+  const forGenre = () => asked.filter((q) => q.includes(`"${name}"`)).length;
+  await tile.click();
+  await expect.poll(forGenre).toBe(1);
+  await expect(page.getByTestId('screen-genre').getByTestId('track-row').first()).toBeVisible();
+  await page.getByTestId('genre-back').click();
+  // Seen again, unchanged: its copy, no new request.
+  await page.getByTestId('genre-grid').getByTestId('genre-tile').first().click();
+  await expect(page.getByTestId('screen-genre').getByTestId('track-row').first()).toBeVisible();
+  expect(forGenre()).toBe(1);
+  await page.getByTestId('genre-back').click();
+  await page.evaluate(() => window.__cyberjukeFreshness.refreshLatest());
+  await page.getByTestId('genre-grid').getByTestId('genre-tile').first().click();
+  await expect.poll(forGenre).toBe(2);
+});
