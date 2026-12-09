@@ -240,6 +240,8 @@ test('offline, an open genre page and artist page keep their rows, dimmed; a tap
 test('an artist opened offline shows their Jukebox tracks kept on the phone, dimmed, as Search does; only the Global part waits', async ({ page, backend }) => {
   await start(page);
   await waitForTracks(page);
+  // The Jukebox is kept on the phone first (it loads in idle time after the first list): offline, Search lists it.
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
   await setOffline(page, backend, true);
   await openSearch(page);
   await page.getByTestId('search-input').fill('a');
