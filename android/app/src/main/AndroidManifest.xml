@@ -37,7 +37,9 @@
 
         <!-- The launcher entries: one per theme, each with that theme's icon (Settings → Theme →
              Match app icon to theme; IconSwitch turns one on at a time). The Dark one keeps the
-             activity's old name, .MainActivity, so icons already on home screens keep working. -->
+             activity's old name, .MainActivity, so icons already on home screens keep working.
+             Never rename or remove an alias, even with its theme: a person whose icon it was
+             would be left with none on the home screen. Keep it, pointing at a theme's icon. -->
         <activity-alias
             android:name=".MainActivity"
             android:enabled="true"

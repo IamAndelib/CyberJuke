@@ -403,7 +403,7 @@ if (( gone != 1 )); then
   finish 1 "The WebView renderer (kill in the background) was not reported gone"
 fi
 since="$(device_now)"
-adb shell am start -n "$PKG/.MainActivity" -a "$PKG.NOW_PLAYING" >/dev/null 2>&1 || true
+adb shell am start -n "$PKG/.AppActivity" -a "$PKG.NOW_PLAYING" >/dev/null 2>&1 || true
 opened=0
 for _ in $(seq 1 20); do
   sleep 1

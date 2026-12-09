@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.ViewGroup;
@@ -192,7 +193,9 @@ public class AppActivity extends BridgeActivity {
         super.onStop();
         if (isChangingConfigurations()) return;
         // Left the app (Home, Back, Recents) with nothing playing: the icon may follow the theme now.
-        IconSwitch.visible = openedOther;
+        // Not when the screen went off with it in front: a switch would close it under the lock.
+        PowerManager power = getSystemService(PowerManager.class);
+        IconSwitch.visible = IconSwitch.INSTANCE.stillInApp(openedOther, power == null || power.isInteractive());
         IconSwitch.maybeApply(this);
     }
 
@@ -200,6 +203,8 @@ public class AppActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         resumed = true;
+        // Back from a chooser or dialog the app opened (those only pause it).
+        openedOther = false;
         if (recreateOnResume) {
             recreateOnResume = false;
             recreate();

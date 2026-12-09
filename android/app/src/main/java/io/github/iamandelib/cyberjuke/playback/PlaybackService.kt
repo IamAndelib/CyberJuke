@@ -712,6 +712,9 @@ class PlaybackService : MediaSessionService() {
         next.addListener(listener)
         next.addAnalyticsListener(loadListener)
         player = next
+        // A player handed over (crossfade) raises no events of its own: its state, as onEvents keeps.
+        IconSwitch.playing = next.playWhenReady &&
+            next.playbackState != Player.STATE_ENDED && next.playbackState != Player.STATE_IDLE
         oneAhead = built.loadControl
         mediaSession?.player = SessionPlayer(next)
     }
@@ -906,9 +909,6 @@ class PlaybackService : MediaSessionService() {
         Log.i(TAG, "PlaybackService destroyed")
         destroying = true
         widgets.stop()
-        // Music that played when the app was left has stopped: the app icon may follow the theme.
-        IconSwitch.playing = false
-        IconSwitch.maybeApply(this)
         // The latest list and position, before the player goes.
         if (sessionDirty) saveSessionNow()
         savePosition()
@@ -951,6 +951,10 @@ class PlaybackService : MediaSessionService() {
         player = null
         YtDataSpecResolver.gate.allow(emptySet())
         // The listening cache stays open for the process's life (AudioCache): nothing to release here.
+        // Music that played when the app was left has stopped: the app icon may follow the theme.
+        // Last, after everything is saved, in case a launcher closes the app for it.
+        IconSwitch.playing = false
+        IconSwitch.maybeApply(this)
         super.onDestroy()
     }
 

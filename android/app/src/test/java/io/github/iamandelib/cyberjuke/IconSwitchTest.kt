@@ -43,6 +43,25 @@ class IconSwitchTest {
     }
 
     @Test
+    fun lockingTheScreenIsntLeaving() {
+        assertFalse(IconSwitch.stillInApp(openedOther = false, screenOn = true))
+        // The screen went off (Power, or a timeout) with the app in front: it's still in front.
+        assertTrue(IconSwitch.stillInApp(openedOther = false, screenOn = false))
+        assertTrue(IconSwitch.stillInApp(openedOther = true, screenOn = true))
+    }
+
+    @Test
+    fun anAliasLeftAtTheManifestsDefaultIsOnOnlyIfDark() {
+        val enabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        val disabled = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val default = android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        assertTrue(IconSwitch.isOn("MainActivity", default))
+        assertFalse(IconSwitch.isOn("MainActivity_c64", default))
+        assertTrue(IconSwitch.isOn("MainActivity_c64", enabled))
+        assertFalse(IconSwitch.isOn("MainActivity", disabled))
+    }
+
+    @Test
     fun noneEnabledMeansDark() {
         assertEquals("MainActivity", IconSwitch.repairTarget(emptyList()))
         assertNull(IconSwitch.repairTarget(listOf("MainActivity_c64")))

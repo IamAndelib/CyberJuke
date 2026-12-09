@@ -50,6 +50,19 @@ object IconSwitch {
         return if (want in enabled) off else listOf(want to true) + off
     }
 
+    /**
+     * The app's screen stopped, but the person hasn't left it: they're in something it opened, or
+     * the screen went off with it in front (Android stops the activity then too).
+     */
+    fun stillInApp(openedOther: Boolean, screenOn: Boolean): Boolean = openedOther || !screenOn
+
+    /** Whether [alias] in component [state] is on: left at the manifest's default, only Dark's. */
+    fun isOn(alias: String, state: Int): Boolean = when (state) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> alias == DARK
+        else -> false
+    }
+
     /** No alias on (a switch cut short): Dark's, so the app is on the home screen again. */
     fun repairTarget(enabled: List<String>): String? = if (enabled.isEmpty()) DARK else null
 
@@ -82,13 +95,10 @@ object IconSwitch {
     private fun component(context: Context, alias: String) =
         ComponentName(context, "${IconSwitch::class.java.`package`!!.name}.$alias")
 
-    /** The aliases on now; one left at the manifest's default is on only if it's Dark's. */
-    private fun enabled(context: Context): List<String> = ids(context).map { alias(it, ids(context)) }.filter {
-        when (context.packageManager.getComponentEnabledSetting(component(context, it))) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> it == DARK
-            else -> false
-        }
+    /** The aliases on now ([isOn]). */
+    private fun enabled(context: Context): List<String> {
+        val ids = ids(context)
+        return ids.map { alias(it, ids) }.filter { isOn(it, context.packageManager.getComponentEnabledSetting(component(context, it))) }
     }
 
     private fun set(context: Context, alias: String, on: Boolean) {
