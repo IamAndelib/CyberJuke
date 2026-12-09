@@ -52,6 +52,7 @@ internal object QueueCommands {
     const val ARG_POSITION = "positionMs"
     const val ARG_LABEL = "label"
     const val ARG_MODE = "mode"
+    const val ARG_KEY = "key"
     const val ARG_SEED = "seedId"
     const val ARG_ENABLED = "enabled"
     const val ARG_INDEX = "index"
@@ -133,6 +134,9 @@ internal enum class IndexCheck {
     }
 }
 
+/** Where a list came from (C2): its label, its mode ([Stations.mode]) and the page's key for it, kept for a recreated page. */
+internal data class PlayContext(val label: String, val mode: String, val key: String? = null)
+
 /**
  * Queue facts the state event carries beyond what a MediaController sees: written by
  * PlaybackService, read by JukePlayerPlugin, both on the main thread of the app process.
@@ -140,7 +144,7 @@ internal enum class IndexCheck {
 internal object QueueInfo {
     /** The play context of the current list (C2); null before the first list. */
     @Volatile
-    var context: Pair<String, String>? = null
+    var context: PlayContext? = null
 
     /** The track autoplay follows (the started track, or the autoplay track tapped). */
     @Volatile

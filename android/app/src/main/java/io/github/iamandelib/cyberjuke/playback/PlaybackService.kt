@@ -195,7 +195,7 @@ class PlaybackService : MediaSessionService() {
 
     /** The track autoplay follows; null until a list is set through SET_LIST. */
     private var seedId: String? = null
-    private var context: Pair<String, String>? = null
+    private var context: PlayContext? = null
         set(value) {
             field = value
             // Repeat's next mode depends on it (R1).
@@ -1189,7 +1189,7 @@ class PlaybackService : MediaSessionService() {
      */
     private fun addToQueue(p: ExoPlayer, items: List<MediaItem>) {
         if (p.mediaItemCount == 0) {
-            setList(p, items, 0, 0L, "", "list", shuffle = false)
+            setList(p, items, 0, 0L, PlayContext("", "list"), shuffle = false)
             return
         }
         val at = queue.addToQueue(items)
@@ -1203,19 +1203,19 @@ class PlaybackService : MediaSessionService() {
      * With [keep] (the playing song tapped in another list), that song's item stays playing (NativeQueue.setList): returns
      * whether it did.
      */
-    private fun setList(p: ExoPlayer, items: List<MediaItem>, start: Int, positionMs: Long, label: String, mode: String, shuffle: Boolean, keep: Boolean = false): Boolean {
+    private fun setList(p: ExoPlayer, items: List<MediaItem>, start: Int, positionMs: Long, ctx: PlayContext, shuffle: Boolean, keep: Boolean = false): Boolean {
         val kept = queue.setList(items, start, positionMs, shuffle, keep)
         // The flag after the list: the queue is shuffled already, so the change reorders nothing.
         p.shuffleModeEnabled = shuffle
         // A new list starts the failure count over (the old list's failures say nothing here).
         resetFailures()
         // An empty list clears everything: no context, no seed, no radio (L4).
-        context = if (items.isEmpty()) null else label to mode
+        context = if (items.isEmpty()) null else ctx
         // R4: repeat carries over, but an endless queue has no repeat all (R1).
         p.repeatMode = ModeButtons.allowedRepeat(p.repeatMode, endless)
         val seed = items.getOrNull(start.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
         reseed(seed)
-        Log.i(TAG, "setList: ${items.size} item(s), mode=$mode, shuffle=$shuffle, kept=$kept")
+        Log.i(TAG, "setList: ${items.size} item(s), mode=${ctx.mode}, shuffle=$shuffle, kept=$kept")
         return kept
     }
 
@@ -1245,7 +1245,7 @@ class PlaybackService : MediaSessionService() {
         lowKey = null
         // A3, D28: what goes (Stations.dropOnAutoplayOff), with a radio page on the way.
         if (!enabled) {
-            when (Stations.dropOnAutoplayOff(context?.second)) {
+            when (Stations.dropOnAutoplayOff(context?.mode)) {
                 Stations.AutoplayOffDrop.NONE -> Unit
                 Stations.AutoplayOffDrop.AUTO -> {
                     radio.stop()
@@ -1382,12 +1382,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** The queue is endless (S2): a station or Home's Shuffle (context mode "radio"), or a song's radio ("song"). */
-    private val endless: Boolean get() = Stations.endless(context?.second)
+    private val endless: Boolean get() = Stations.endless(context?.mode)
 
     /** The queue wants more songs now (A1, A2: [Stations.wantsMore]); with [reserve], up to the background's reserve. */
     private fun wantsMore(reserve: Boolean = false): Boolean {
         val p = player ?: return false
-        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, context?.second, autoplayEnabled, reserve)
+        return p.mediaItemCount > 0 && Stations.wantsMore(queue.ahead(), queue.autoAhead(), p.repeatMode, context?.mode, autoplayEnabled, reserve)
     }
 
     /**
@@ -1431,7 +1431,7 @@ class PlaybackService : MediaSessionService() {
             return
         }
         // R1: a session saved before endless queues lost repeat all may still have it.
-        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, Stations.endless(s.context?.second))
+        p.repeatMode = ModeButtons.allowedRepeat(s.repeat, Stations.endless(s.context?.mode))
         restoring = true
         try {
             p.shuffleModeEnabled = s.shuffle
@@ -1911,8 +1911,11 @@ class PlaybackService : MediaSessionService() {
                             tracks() ?: return bad,
                             args.getInt(QueueCommands.ARG_START, 0),
                             args.getLong(QueueCommands.ARG_POSITION, 0L),
-                            BridgeLimits.checkString(args.getString(QueueCommands.ARG_LABEL), "label") ?: "",
-                            Stations.mode(args.getString(QueueCommands.ARG_MODE)),
+                            PlayContext(
+                                BridgeLimits.checkString(args.getString(QueueCommands.ARG_LABEL), "label") ?: "",
+                                Stations.mode(args.getString(QueueCommands.ARG_MODE)),
+                                BridgeLimits.checkString(args.getString(QueueCommands.ARG_KEY), "key")?.ifEmpty { null },
+                            ),
                             args.getBoolean(QueueCommands.ARG_SHUFFLE, false),
                             keep = args.containsKey(QueueCommands.ARG_POSITION),
                         )
@@ -1955,7 +1958,7 @@ class PlaybackService : MediaSessionService() {
                         // A suggestion comes back only while a list has Autoplay on (else it'd be dropped); an endless queue has none.
                         // Nor does a song's radio's similar song with Autoplay off (D28).
                         val autoplay = autoplayEnabled && !endless
-                        val list = autoplayEnabled || context?.second != "song"
+                        val list = autoplayEnabled || context?.mode != "song"
                         if (!queue.restore(args.getLong(QueueCommands.ARG_REMOVAL, 0L), autoplay, list)) Log.i(TAG, "restore: nothing to put back")
                     }
                 }

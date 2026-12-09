@@ -106,7 +106,9 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     upNextIndex,
     queueKinds,
     filling: x.filling === true,
-    context: ctx ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' || ctx.mode === 'song' ? ctx.mode : 'list' } : null,
+    context: ctx
+      ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' || ctx.mode === 'song' ? ctx.mode : 'list', ...(isStr(ctx.key) && ctx.key ? { key: ctx.key } : {}) }
+      : null,
     seedId: isStr(x.seedId) && x.seedId ? x.seedId : null,
     currentAuto: x.currentAuto === true,
     waitingForNetwork: x.waitingForNetwork === true,

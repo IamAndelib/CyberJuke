@@ -23,7 +23,7 @@ class LastSessionTest {
     private fun session(n: Int, index: Int, original: IntArray? = null) = LastSession.of(
         (0 until n).map { entry(it, auto = it == n - 1) },
         index, 61_000L, 200_000L, shuffle = original != null, original = original, repeat = 1,
-        context = "Liked" to "list", seedId = "t0",
+        context = PlayContext("Liked", "list"), seedId = "t0",
     )!!
 
     /** PlaybackService.restoreLastSession: repeat, the shuffle flag (not as a press), then the queue. */
@@ -58,6 +58,13 @@ class LastSessionTest {
     }.toString()
 
     @Test
+    fun theListsKeyComesBackSoARecreatedPageKnowsItsList() {
+        val s = LastSession.of(listOf(entry(0, auto = false)), 0, 0L, 0L, shuffle = false, original = null, repeat = 0,
+            context = PlayContext("Title radio", "song", "radio:Home · Latest"), seedId = "t0")!!
+        assertEquals(PlayContext("Title radio", "song", "radio:Home · Latest"), LastSession.decode(s.encode())!!.context)
+    }
+
+    @Test
     fun aV2RoundTripKeepsThePlayOrderAndTheListOrder() {
         // Play order t0..t5 (t5 autoplay's), t2 playing; the list order t2, t4, t0, t1, t5, t3.
         val s = session(6, 2, intArrayOf(2, 4, 0, 1, 5, 3))
@@ -68,7 +75,7 @@ class LastSessionTest {
         assertEquals((0 until 6).map { "t$it" }, back.entries.map { it.id })
         assertArrayEquals(intArrayOf(2, 4, 0, 1, 5, 3), back.original)
         assertEquals(listOf(false, false, false, false, false, true), back.entries.map { it.auto })
-        assertEquals("Liked" to "list", back.context)
+        assertEquals(PlayContext("Liked", "list"), back.context)
         // Restored: the play order on the player; shuffle off, the list order, the same song playing.
         val r = restore(back)
         assertEquals((0 until 6).map { "t$it" }, r.player.ids)
@@ -96,7 +103,7 @@ class LastSessionTest {
         assertEquals(listOf(true, false, false), s.entries.map { it.auto })
         assertEquals(listOf(false, false, true), s.entries.map { it.queued })
         assertEquals(61_000L, s.positionMs)
-        assertEquals("Liked" to "list", s.context)
+        assertEquals(PlayContext("Liked", "list"), s.context)
         assertEquals("t0", s.seedId)
         // On the player: t0 playing, paused at its spot; shuffle off goes back to the list order.
         val r = restore(s)
@@ -114,7 +121,7 @@ class LastSessionTest {
         // D28: its mode says Autoplay decides whether it keeps going; its songs are list songs, as any endless queue's.
         val o = JSONObject(session(3, 0).encode()).put("mode", "song").put("label", "Search")
         val s = LastSession.decode(o.toString())!!
-        assertEquals("Search" to "song", s.context)
+        assertEquals(PlayContext("Search", "song"), s.context)
         assertEquals(listOf(false, false, false), s.entries.map { it.auto })
     }
 
