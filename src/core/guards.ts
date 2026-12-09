@@ -7,7 +7,7 @@ import type { FsDocument, FsRunQueryRow, Track, TrackArtist, TrackOrigin } from 
 import type { NativeState, RepeatMode } from '../player/native';
 import type { MusicItem, MusicPage } from '../data/ytmusic';
 import type { LocalFolder, LocalFolderState, LocalSong } from '../data/local';
-import { tidy } from './text';
+import { tidy, UNKNOWN_ARTIST, UNTITLED } from './text';
 
 export function isObj(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -283,10 +283,10 @@ export function parseLocalFolders(x: unknown): LocalFolder[] {
   return out;
 }
 
-/** The songs in them; one without a well-formed id or folder is dropped. */
 /** A track, disc or year tag's number: a whole number above 0, else 0 (unknown). */
 const count = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x > 0 && x < 10_000 ? x : 0);
 
+/** The songs in them; one without a well-formed id or folder is dropped. */
 export function parseLocalSongs(x: unknown): LocalSong[] {
   const list = isObj(x) && Array.isArray(x.tracks) ? x.tracks : [];
   const out: LocalSong[] = [];
@@ -294,8 +294,8 @@ export function parseLocalSongs(x: unknown): LocalSong[] {
     if (!isObj(t) || !isStr(t.id) || !LOCAL_ID_RE.test(t.id) || !isStr(t.folder) || !t.folder) continue;
     out.push({
       id: t.id,
-      title: (isStr(t.title) && tidy(t.title)) || 'Unknown track',
-      artist: (isStr(t.artist) && tidy(t.artist)) || 'Unknown artist',
+      title: (isStr(t.title) && tidy(t.title)) || UNTITLED,
+      artist: (isStr(t.artist) && tidy(t.artist)) || UNKNOWN_ARTIST,
       album: isStr(t.album) ? tidy(t.album) : '',
       albumArtist: isStr(t.albumArtist) ? tidy(t.albumArtist) : '',
       track: count(t.track),

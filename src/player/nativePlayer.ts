@@ -9,6 +9,7 @@ import { catalog } from '../stores/catalog';
 import { toast } from '../stores/toast';
 import { LOCAL_ID_RE, UP_NEXT_MAX, YT_ID_RE, hasAudio, isLocalTrack, isMp3Url, parseNativeState, parseTrackArtists } from '../core/guards';
 import { localArtUrl } from '../data/local';
+import { YTM_PREFIX } from '../data/ytmusic';
 import { logError } from '../core/log';
 import { shuffled } from '../core/shuffle';
 import { trackErrorText } from './errorText';
@@ -98,7 +99,7 @@ function fromNative(t: NativeTrack): Track | null {
     artworkUrl: mp3 ? (isCoverUrl(t.artworkUrl) ? t.artworkUrl : '') : artworkUrl(t.ytId),
     ...(t.membersOnly === true && { membersOnly: true }),
     ...(typeof t.album === 'string' && t.album && { album: t.album }),
-    ...(t.id.startsWith('ytm:') && { source: 'ytmusic' as const }),
+    ...(t.id.startsWith(YTM_PREFIX) && { source: 'ytmusic' as const }),
     ...(artists.length > 0 && { artists }),
   });
 }
@@ -242,6 +243,8 @@ export class NativePlayer implements Player {
     // computeds built on them (queueView, playContext) don't change either.
     const from = `${st.index}|${st.queueIds.join(',')}|${st.queueKinds}|${st.upNextIds.join(',')}|${st.upNextKinds}|${st.seedId}`;
     let { queue, queueKinds, upNext, seed } = prev;
+    // In range: parseNativeState checked it against queueIds, which the queue is built from.
+    const index = st.index;
     if (from !== this.builtFrom) {
       this.builtFrom = from;
       queue = st.queueIds.map((id) => this.resolve(id));
@@ -249,7 +252,6 @@ export class NativePlayer implements Player {
       // A placeholder, or a track only native described (no genre, no post): named again
       // once Liked, history or the catalog know it.
       this.unresolved = queue.some((t) => !hasAudio(t) || this.described.get(t.id) === t);
-      const index = st.index >= 0 && st.index < queue.length ? st.index : -1;
       // Up next rows by the queue index native gives (K1). Where it's missing or doesn't fit,
       // the id's next unused slot after the current track, then from the top.
       const used = new Set<number>([index]);
@@ -274,7 +276,6 @@ export class NativePlayer implements Player {
       });
       seed = st.seedId ? (prev.seed?.id === st.seedId ? prev.seed : this.resolve(st.seedId)) : null;
     }
-    const index = st.index >= 0 && st.index < queue.length ? st.index : -1;
     const c = st.context;
     const context = !c ? null : prev.context && prev.context.label === c.label && prev.context.mode === c.mode ? prev.context : c;
     this.s.value = {

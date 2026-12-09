@@ -23,7 +23,7 @@ import { exposeForTests, record } from '../core/testHooks';
 import { auth } from '../data/auth';
 import { lyrics } from '../data/lyrics';
 import { isCoverUrl, type Track } from '../data/model';
-import { liked, likedUnreadable, onMembersOnlyDropped, settings, type CacheMb } from '../stores/library';
+import { liked, likedIds, likedUnreadable, onMembersOnlyDropped, settings, type CacheMb } from '../stores/library';
 import { savedLiked, setSavedOffline } from '../stores/savedOffline';
 import { BRIDGE_MAX_ITEMS, JukePlayer } from './native';
 
@@ -100,7 +100,7 @@ export function startListeningCache(): void {
   // Liked, newest like first: at once, then a short while after the last change.
   let sent: string | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const send = (o: LikedPayload, key: string) => {
+  const sendNow = (o: LikedPayload, key: string) => {
     if (timer) clearTimeout(timer);
     timer = null;
     sent = key;
@@ -116,9 +116,9 @@ export function startListeningCache(): void {
       timer = null;
       return;
     }
-    if (sent === null) return send(o, key);
+    if (sent === null) return sendNow(o, key);
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => send(o, key), LIKED_SEND_DELAY_MS);
+    timer = setTimeout(() => sendNow(o, key), LIKED_SEND_DELAY_MS);
   });
 
   // The saved songs' lyrics: kept, and those missing looked up, once the page is idle (it reads
@@ -128,7 +128,7 @@ export function startListeningCache(): void {
     // Read so the lookups resume once the connection is back.
     if (likedUnreadable.value || !online.value) return;
     const saved = savedLiked.value;
-    const ids = new Set(liked.value.map((t) => t.id));
+    const ids = likedIds.value;
     cancelKeep?.();
     cancelKeep = whenIdle(() => void lyrics.keepSaved(saved, ids), 5000, 2000);
   });
@@ -154,7 +154,7 @@ export function startListeningCache(): void {
   onMembersOnlyDropped(() => {
     if (!likedUnreadable.peek()) {
       const o = likedPayload(liked.peek());
-      send(o, keyOf(o));
+      sendNow(o, keyOf(o));
     }
     sendSignedOut();
   });

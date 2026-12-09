@@ -7,6 +7,10 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
 const CONTROL = /[\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]/g;
 /** At most this many characters of a name or title: more than a real one needs, few enough that matching them stays quick. */
+/** What a track without a title or artist shows (artists.ts skips the placeholder). In core, so guards can use them. */
+export const UNTITLED = 'Unknown track';
+export const UNKNOWN_ARTIST = 'Unknown artist';
+
 export const TEXT_MAX = 300;
 
 /**

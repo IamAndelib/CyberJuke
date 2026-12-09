@@ -4,7 +4,7 @@
  * real fixtures in __fixtures__/runquery-sample.json.
  */
 import { audioIdOf, MP3_URL_RE, YT_ID_RE } from '../core/guards';
-import { tidy } from '../core/text';
+import { tidy, UNKNOWN_ARTIST, UNTITLED } from '../core/text';
 
 export interface Track {
   /** Firestore doc id, plus `-<attachmentIndex>` when the post has several audio attachments. */
@@ -98,9 +98,7 @@ export const SITE_ORIGIN = 'https://beta.cyberspace.online';
 export const REPO_URL = 'https://github.com/IamAndelib/CyberJuke';
 export const RELEASES_URL = `${REPO_URL}/releases`;
 
-/** What a track without a title or artist shows (artists.ts skips the placeholder). */
-export const UNTITLED = 'Unknown track';
-export const UNKNOWN_ARTIST = 'Unknown artist';
+export { UNTITLED, UNKNOWN_ARTIST };
 
 const YT_HOSTS = new Set(['youtube.com', 'youtube-nocookie.com', 'youtu.be']);
 const PATH_PREFIXES = new Set(['live', 'shorts', 'embed', 'v', 'e']);
