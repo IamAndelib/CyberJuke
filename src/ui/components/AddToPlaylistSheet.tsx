@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
-import { PLAYLISTS_MAX, createPlaylist, playlistHas, playlistShown, playlists, playlistsShown } from '../../stores/playlists';
+import { PLAYLISTS_MAX, createPlaylist, playlistHasAll, playlistShown, playlists, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { addToPlaylistWithToast } from '../../stores/undo';
 import { Icon } from '../icons';
@@ -79,7 +79,7 @@ export function AddToPlaylistSheet() {
               </button>
               {lists.map((p) => {
                 const itself = p.id === r.from;
-                const has = !itself && r.tracks.every((t) => playlistHas(p.id, t.id));
+                const has = !itself && playlistHasAll(p.id, r.tracks);
                 const off = itself || has;
                 return (
                   <button

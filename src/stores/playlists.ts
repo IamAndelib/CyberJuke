@@ -144,9 +144,11 @@ export function createPlaylist(name: string, tracks: readonly Track[] = [], now 
   if (!n) return { result: 'unnamed' };
   if (playlists.peek().length >= PLAYLISTS_MAX) return { result: 'full' };
   const p: Playlist = { id: newId(), name: n, created: now, updated: now, tracks: [] };
+  const have = new Set<string>();
   for (const t of tracks) {
     if (p.tracks.length >= PLAYLIST_MAX_SONGS) break;
-    if (p.tracks.some((x) => x.id === t.id)) continue;
+    if (have.has(t.id)) continue;
+    have.add(t.id);
     p.tracks.push(t);
     const owners = ownersWith(p, t);
     if (owners) p.owners = owners;
@@ -158,6 +160,12 @@ export function createPlaylist(name: string, tracks: readonly Track[] = [], now 
 
 /** Whether playlist [id] has song [trackId] (shown or not). */
 export const playlistHas = (id: string, trackId: string): boolean => !!find(id)?.tracks.some((t) => t.id === trackId);
+
+/** Whether playlist [id] has every one of [tracks] (shown or not). */
+export function playlistHasAll(id: string, tracks: readonly Track[]): boolean {
+  const have = new Set(find(id)?.tracks.map((t) => t.id));
+  return tracks.every((t) => have.has(t.id));
+}
 
 /** Adds [tracks] at the end of playlist [id], in order: each once, those not in it yet, up to the limit. Returns those added. */
 export function addAllToPlaylist(id: string, tracks: readonly Track[], now = Date.now()): Track[] {

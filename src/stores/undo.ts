@@ -19,7 +19,7 @@ import {
 } from './library';
 import { glowRow } from './glow';
 import { toast } from './toast';
-import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHas, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
+import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHasAll, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
 
 const UNDO = 'Undo';
 
@@ -91,11 +91,11 @@ export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): vo
   // Each song once, however often the list has it.
   const total = new Set(tracks.map((t) => t.id)).size;
   // Some still not in it: the limit cut it short. How many went in, and why.
-  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${total} to ${name}: it's full (${full})`);
+  if (added.length && !playlistHasAll(id, tracks)) toast(`Added ${added.length} of ${total} to ${name}: it's full (${full})`);
   // Some were in it already: how many went in, and why not the rest.
   else if (added.length && added.length < total) toast(`Added ${added.length} of ${total} to ${name}: the rest were already in it`);
   else if (added.length) toast(`Added to ${name}`);
-  else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`);
+  else if (playlistHasAll(id, tracks)) toast(`Already in ${name}`);
   else toast(`${name} is full (${full})`);
 }
 

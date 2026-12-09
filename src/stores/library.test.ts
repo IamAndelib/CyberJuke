@@ -519,6 +519,16 @@ describe('history in the library', () => {
     lib.clearRecent();
     expect(lib.recent.value).toEqual([]);
   });
+
+  it('knownTrack finds a liked or played track by id, the liked copy first', async () => {
+    await lib.loadLibrary();
+    lib.addRecent({ ...tr('a'), title: 'played' }, 1);
+    lib.addRecent(tr('b'), 2);
+    lib.toggleLike({ ...tr('a'), title: 'liked' });
+    expect(lib.knownTrack('a')?.title).toBe('liked');
+    expect(lib.knownTrack('b')?.id).toBe('b');
+    expect(lib.knownTrack('zz')).toBeUndefined();
+  });
 });
 
 describe('Undo puts an item back next to its neighbour', () => {
