@@ -23,18 +23,21 @@ internal sealed interface WidgetState {
     ) : WidgetState
 
     companion object {
-        /** From the running player ([id] null: no current item); playing is playWhenReady, as the notification shows it. */
+        /**
+         * From the running player ([id] null: no current item). [playing]: whether the notification
+         * shows pause (Media3's `!shouldShowPlayButton`: not at the end of the list, not stopped).
+         */
         fun of(
             id: String?,
             title: CharSequence?,
             artist: CharSequence?,
-            playWhenReady: Boolean,
+            playing: Boolean,
             positionMs: Long = 0,
             durationMs: Long = 0,
         ): WidgetState =
             if (id == null) NothingPlaying
             else Song(
-                id, title?.toString().orEmpty(), artist?.toString().orEmpty(), playing = playWhenReady, live = true,
+                id, title?.toString().orEmpty(), artist?.toString().orEmpty(), playing = playing, live = true,
                 positionMs = positionMs.coerceAtLeast(0), durationMs = durationMs.coerceAtLeast(0),
             )
 

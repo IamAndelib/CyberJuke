@@ -819,6 +819,8 @@ class PlaybackService : MediaSessionService() {
         // (the queue, autoplay, the saved session, prefetch, Auto quality) runs now, as for a
         // jump: its start isn't a rebuffer, nor a track's own end to judge.
         listener.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+        // The home-screen widget heard none of it either: the new song, its cover and its bar.
+        widgets.caughtUp(next)
     }
 
     /**
