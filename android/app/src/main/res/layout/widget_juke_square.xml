@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×2 to 3×3 with a song (mockup "big art"): the square art fills the top's height; the title and artist
-     (scrolling when too long), the bar and |◀ ❚❚ ▶| under it. 12 dp of padding keeps the art's and
-     the buttons' corners inside Android 12+'s rounded corners (clear up to a 36 dp radius). -->
+<!-- 2×2 to 4×4 with a song (mockup "big art"): the square art fills the top's height; the title and
+     artist centred under it (scrolling when too long), the bar and |◀ ❚❚ ▶|. 12 dp of padding keeps
+     the art's and the buttons' corners inside Android 12+'s rounded corners (clear up to a 36 dp
+     radius). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -26,13 +27,14 @@
 
     <TextView
         android:id="@+id/widget_title"
+        style="@style/WidgetFont"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:ellipsize="marquee"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        style="@style/WidgetFont"
+        android:gravity="center_horizontal"
         android:marqueeRepeatLimit="marquee_forever"
         android:singleLine="true"
         android:textColor="@color/widget_fg"
@@ -49,27 +51,71 @@
         android:ellipsize="marquee"
         android:focusable="true"
         android:focusableInTouchMode="true"
+        android:gravity="center_horizontal"
         android:marqueeRepeatLimit="marquee_forever"
         android:singleLine="true"
         android:textColor="@color/widget_dim"
         android:textSize="11sp" />
 
-    <TextView
-        android:id="@+id/widget_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        style="@style/WidgetFont"
-        android:importantForAccessibility="no"
-        android:includeFontPadding="false"
-        android:singleLine="true"
-        android:textColor="@color/widget_accent"
-        android:textSize="10sp" />
-
+    <!-- The bar, [██████░░░░] 1:42: a pixel progress bar between brackets, then the time played. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:text="@string/widget_bar_open"
+            style="@style/WidgetFont"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_accent"
+            android:textSize="10sp" />
+
+        <ProgressBar
+            android:id="@+id/widget_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="8dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
+            android:indeterminate="false"
+            android:max="1000"
+            android:maxHeight="8dp"
+            android:minHeight="8dp"
+            android:progressDrawable="@drawable/widget_bar_progress" />
+
+        <TextView
+            android:text="@string/widget_bar_close"
+            style="@style/WidgetFont"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_accent"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/widget_time"
+            android:layout_marginStart="6dp"
+            style="@style/WidgetFont"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_accent"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
 
         <TextView

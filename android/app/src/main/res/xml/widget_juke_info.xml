@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4×2 by default; resizes down to 2×1. updatePeriodMillis 0: it never polls (the app pushes
-     changes). previewLayout (Android 12+) shows the widget itself in the picker. -->
+<!-- 4×2 by default; resizes down to 3×1 (250 dp: 2×1 was too small to be useful).
+     updatePeriodMillis 0: it never polls (the app pushes changes). previewLayout (Android 12+)
+     shows the widget itself in the picker. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_juke"
     android:minHeight="110dp"
     android:minResizeHeight="40dp"
-    android:minResizeWidth="110dp"
+    android:minResizeWidth="250dp"
     android:minWidth="250dp"
     android:previewLayout="@layout/widget_juke"
     android:resizeMode="horizontal|vertical"

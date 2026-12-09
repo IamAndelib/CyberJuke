@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4×1 with a song: art, title and artist (scrolling when too long), |◀ ❚❚ ▶| (mockup "4×1"). -->
+<!-- One row with a song (mockup "4×1"): the art (only from 4×1: JukeWidget.song hides it when
+     narrower, so the title has the room), title and artist (scrolling when too long), |◀ ❚❚ ▶|. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -7,15 +8,16 @@
     android:background="@drawable/widget_frame"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
+    android:paddingStart="12dp"
     android:paddingTop="6dp"
-    android:paddingEnd="10dp"
+    android:paddingEnd="12dp"
     android:paddingBottom="6dp">
 
     <ImageView
         android:id="@+id/widget_art"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="10dp"
         android:background="@drawable/widget_art_frame"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
@@ -23,18 +25,17 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/widget_title"
+            style="@style/WidgetFont"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="marquee"
             android:focusable="true"
             android:focusableInTouchMode="true"
-            style="@style/WidgetFont"
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
             android:textColor="@color/widget_fg"
@@ -45,13 +46,12 @@
 
         <TextView
             android:id="@+id/widget_artist"
+            style="@style/WidgetFont"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
             android:ellipsize="marquee"
             android:focusable="true"
             android:focusableInTouchMode="true"
-            style="@style/WidgetFont"
             android:marqueeRepeatLimit="marquee_forever"
             android:singleLine="true"
             android:textColor="@color/widget_dim"
