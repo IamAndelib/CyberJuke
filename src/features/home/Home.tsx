@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { source } from '../../data';
 import type { Track } from '../../data/model';
 import { shuffled } from '../../core/shuffle';
@@ -199,9 +199,24 @@ function MostSaved({ genre }: { genre: string | null }) {
 /**
  * Latest or Top picks. Opened offline, Latest is the Jukebox saved on the phone from before
  * (newest first, the chip's genre): its saved liked songs play and the rest are dimmed, as a
- * list that loses the connection keeps its rows. With nothing saved, the offline state.
+ * list that loses the connection keeps its rows. Back online it stays that list (its rows light
+ * up, your place stays) until a pull refreshes it (`fromStore`). With nothing saved, the offline state.
  */
-function LatestOrSaved({ sort, genre, paged, queue, chunkKey }: { sort: 'latest' | 'saved'; genre: string | null; paged: ReturnType<typeof usePaged>; queue: () => Track[]; chunkKey: string }) {
+function LatestOrSaved({
+  sort,
+  genre,
+  paged,
+  queue,
+  chunkKey,
+  fromStore,
+}: {
+  sort: 'latest' | 'saved';
+  genre: string | null;
+  paged: ReturnType<typeof usePaged>;
+  queue: () => Track[];
+  chunkKey: string;
+  fromStore: { current: boolean };
+}) {
   const seen = useSeenOnline();
   const ctx = radio(genre == null ? 'Home · Latest' : `Home · ${genre}`);
   // Top picks is the stored Jukebox already.
@@ -212,7 +227,8 @@ function LatestOrSaved({ sort, genre, paged, queue, chunkKey }: { sort: 'latest'
       </OfflineGate>
     );
   const stored = genre == null ? catalog.tracks.value : catalogGenre(genre);
-  if (!seen && stored.length) return <Tracks tracks={stored} ctx={ctx} chunkKey={chunkKey} />;
+  if (!seen && stored.length) fromStore.current = true;
+  if (fromStore.current && stored.length) return <Tracks tracks={stored} ctx={ctx} chunkKey={chunkKey} />;
   return (
     <OfflineGate seen={seen}>
       <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} />
@@ -235,6 +251,8 @@ export function Home() {
   const paged = usePaged(key, (c) => (g == null ? source.latest(c) : source.byGenre(g, c)));
   // P2: a tap plays from the whole list (the cached catalog), not only the loaded pages.
   const queue = () => withRest(paged.tracks, g == null ? catalog.tracks.value : catalogGenre(g));
+  // Opened offline on the saved Jukebox: kept once back online, until a pull (LatestOrSaved).
+  const fromStore = useRef(false);
   return (
     <Screen
       testid="screen-home"
@@ -243,13 +261,18 @@ export function Home() {
       right={<SettingsButton />}
       scrollKey={`home:${sort}:${sort === 'saved' ? savedRange.value : ''}:${g ?? ''}`}
       // A pull refreshes the list on screen; the pill is the way to the new posts (Latest from every genre).
-      onRefresh={() => (sort === 'saved' ? refreshCatalog() : paged.refresh())}
+      onRefresh={() => {
+        if (sort === 'saved') return refreshCatalog();
+        // The saved list gives way to Cyberspace's, at the top where a pull happens.
+        fromStore.current = false;
+        return paged.refresh();
+      }}
     >
       <NewTracksPill toLatest={toLatest} />
       <ShuffleHero />
       <GenreChips />
       <SortRail />
-      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} />
+      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} />
     </Screen>
   );
 }

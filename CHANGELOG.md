@@ -12,6 +12,7 @@
 - **Remove from Recently played** in a song's ⋯ menu there, with Undo, as a playlist's Remove.
 
 ### Changed
+- Home opened offline keeps your place in the saved Jukebox when the connection comes back, instead of jumping to the top; pull down to refresh it.
 - Installed from F-Droid, **YouTube changed something** says to update in F-Droid instead of linking to GitHub.
 - Adding an album or playlist to a playlist that has some of its tracks says how many went in, e.g. **Added 8 of 12 to Road trip: the rest were already in it**.
 - When Global finds nothing but the Jukebox has matches, Search offers **Search the Jukebox for …**, as the Jukebox offers Global.
