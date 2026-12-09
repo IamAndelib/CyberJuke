@@ -20,7 +20,8 @@ import {
   type StackEntry,
   type Tab,
 } from '../ui/nav';
-import { ArtistChooser, MiniPlayer, NowPlaying, TrackMenu } from '../features/now-playing/PlayerUI';
+import { MiniPlayer, NowPlaying } from '../features/now-playing/PlayerUI';
+import { ArtistChooser, TrackMenu } from '../features/now-playing/TrackMenu';
 import { Toasts } from '../ui/components/Toasts';
 import { holdInert, releaseInert } from '../ui/inert';
 import { ConfirmSheet } from '../ui/components/ConfirmSheet';
