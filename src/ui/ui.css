@@ -1601,6 +1601,11 @@ section[data-kind] > .shelf {
   -webkit-appearance: none;
   appearance: none;
 }
+/* A hint inside an empty field, faded like the search box's. */
+.field-input::placeholder {
+  color: var(--color-fg-dim);
+  opacity: 1;
+}
 .field-input:focus {
   border-color: var(--color-fg);
   outline: none;
