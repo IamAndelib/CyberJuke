@@ -91,7 +91,7 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
   await openSettings(page);
   const toggle = page.getByTestId('icon-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByTestId('icon-desc')).toHaveText("Changes when you leave with nothing playing; the app closes.");
+  await expect(page.getByTestId('icon-desc')).toHaveText("Changes when you leave the app with nothing playing.");
   // Set off from the swatches by the dashed line every card puts between its settings, as far below them as
   // that line is below a setting's text (a setting's 10px padding).
   const line = (testid: string) =>
