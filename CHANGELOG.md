@@ -11,6 +11,7 @@
 - **Remove from Recently played** in a song's ⋯ menu there, with Undo, as a playlist's Remove.
 
 ### Changed
+- Searching the Artists tab shows each artist's track count, as searching Genres does.
 - Clearer words: Settings → IPv4 and Gapless playback say what each choice does; Top picks says **past 30 days** (what it always showed) instead of this month; **Redial** says when there's still no carrier.
 - Up next can turn Autoplay off where its tracks show (**[Turn off]** on Autoplay, **[Turn off Autoplay]** on a song's Similar tracks), as **Autoplay is off. [Turn on]** turns it on.
 - After the **N new tracks** button, a genre page you'd opened before shows the new tracks too, as Home and Search do.

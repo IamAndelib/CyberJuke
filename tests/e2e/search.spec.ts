@@ -512,8 +512,12 @@ test('Here on the Artists tab finds artists by name and opens the artist page', 
   await page.getByTestId('search-input').fill(name.slice(0, Math.max(3, name.length - 1)));
   const hit = page.getByTestId('here-places').locator(`[data-testid="here-place"][data-place="${name}"]`);
   await expect(hit).toBeVisible();
+  // With their track count, as genres have, the one their page shows.
+  await expect(hit).toContainText(/\d+ tracks?/);
+  const count = (await hit.innerText()).match(/(\d+) tracks?/)![0];
   await hit.click();
   await expect(page.getByTestId('screen-artist')).toBeVisible();
+  await expect(page.getByTestId('artist-jukebox').locator('.section-head')).toContainText(count);
   // Nothing matching: a way on to the whole Jukebox.
   await page.getByTestId('artist-back').click();
   await page.getByTestId('search-input').fill('zzqqxx');

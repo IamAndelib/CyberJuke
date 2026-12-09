@@ -44,7 +44,8 @@ const artistTile = (a: Artist) => <ArtistTile key={a.key} name={a.name} inGrid /
 
 const NO_TRACKS: never[] = [];
 /** Here on the Artists tab: every artist, found by name (one array per catalog change). */
-const artistPlaces = computed(() => artistIndex.value.artists.map((a): Place => ({ name: a.name, kind: 'artist' })));
+// With their track count, as Here's genre rows have (the one their page shows).
+const artistPlaces = computed(() => artistIndex.value.artists.map((a): Place => ({ name: a.name, kind: 'artist', count: a.count })));
 
 /** The Artists tab's root: Favourites, then everyone on the Jukebox (Popular or A–Z). */
 export function ArtistGrid() {
