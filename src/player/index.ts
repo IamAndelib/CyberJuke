@@ -142,23 +142,27 @@ export const onAir = computed<Station | null>(() => stationPlaying(state.value.c
 
 let lastView: QueueView = { runs: [], loading: false };
 
+// What Up next is built from, each its own computed: a position tick (a new state, the same arrays) changes none of them.
+const queueList = computed(() => state.value.queue);
+const queueKinds = computed(() => state.value.queueKinds);
+const filling = computed(() => state.value.filling);
+const seedOrCurrent = computed(() => state.value.seed ?? state.value.current);
+
 /**
  * Autoplay on would bring more after the list (Up next's [Turn on]): not for a station or Home's Shuffle (more comes
  * anyway), a song of the phone's own, offline, while YouTube is limiting requests, or with Repeat on.
  */
-export const autoplayWouldHelp = computed(() => {
-  const s = state.value;
-  return s.context?.mode !== 'radio' && moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: true, online: online.value, blocked: block.blocked.value != null });
-});
+export const autoplayWouldHelp = computed(
+  () => playContext.value?.mode !== 'radio' && moreCanCome({ seed: seedOrCurrent.value, repeat: repeatMode.value, ctx: playContext.value, autoplay: true, online: online.value, blocked: block.blocked.value != null }),
+);
 
 /**
  * Up next: the whole queue, the playing track marked (queueViewOf). The same object until a row changes (never on a
  * position tick), and each row and run the same object until it changes, so only a changed row re-renders.
  */
 export const queueView = computed<QueueView>(() => {
-  const s = state.value;
-  const more = moreCanCome({ seed: s.seed ?? s.current, repeat: s.repeat, ctx: s.context, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });
-  return (lastView = reuse(lastView, queueViewOf(s, more)));
+  const more = moreCanCome({ seed: seedOrCurrent.value, repeat: repeatMode.value, ctx: playContext.value, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });
+  return (lastView = reuse(lastView, queueViewOf({ queue: queueList.value, queueKinds: queueKinds.value, index: currentIndex.value, filling: filling.value }, more)));
 });
 
 /** `next`, keeping `prev`'s rows, runs and itself wherever they are the same. */
@@ -281,7 +285,6 @@ export function startPlayerPrefs(): void {
 let purging = false;
 
 /** The queue holds a members-only track (recomputed only when the list itself changes). */
-const queueList = computed(() => state.value.queue);
 const queuedMembersOnly = computed(() => queueList.value.some((t) => t.membersOnly));
 const queuedLocal = computed(() => queueList.value.some(isLocal));
 const localMusic = computed(() => settings.value.localMusic);

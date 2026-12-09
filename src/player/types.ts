@@ -129,7 +129,7 @@ const HEADING = { l: 'list', q: 'queued', a: 'autoplay' } as const;
  * order, each run of a kind under its heading: the list whole and unsplit with the playing row marked in place
  * (Metrolist, InnerTune, YouTube Music), then Autoplay. `more`: moreCanCome for this state.
  */
-export function queueViewOf(s: PlayerState, more: boolean): QueueView {
+export function queueViewOf(s: Pick<PlayerState, 'queue' | 'queueKinds' | 'index' | 'filling'>, more: boolean): QueueView {
   const queued: QueueRow[] = [];
   const runs: QueueRun[] = [];
   s.queue.forEach((track, index) => {
