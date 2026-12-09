@@ -39,6 +39,16 @@ export function keepTheme(id: string, background: string): void {
   JukePlayer.setTheme({ id, background }).catch((e: unknown) => logError('theme', e));
 }
 
+/**
+ * The theme whose home-screen icon the person wants (`'dark'` with Match app icon to theme off):
+ * kept natively, which switches the icon once the app is in the background with nothing playing.
+ */
+export function keepAppIcon(theme: string): void {
+  if (TEST_HOOKS) calls.push(['icon', theme]);
+  if (!native) return;
+  JukePlayer.setAppIcon({ theme }).catch((e: unknown) => logError('appIcon', e));
+}
+
 /** The first screen (or the start's error screen) has rendered: the launch splash may go. */
 export function firstScreenShown(): void {
   if (TEST_HOOKS) calls.push(['firstScreen', '']);

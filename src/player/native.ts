@@ -219,6 +219,12 @@ interface JukePlayerPlugin {
    * the home-screen widget take the theme's colours.
    */
   setTheme(o: { id: string; background: string }): Promise<void>;
+  /**
+   * The theme whose home-screen icon is wanted (`'dark'`: the usual icon); a theme id, anything
+   * else rejects. Native switches the launcher icon once the app is in the background and nothing
+   * plays, never before.
+   */
+  setAppIcon(o: { theme: string }): Promise<void>;
   /** The page has rendered its first screen: the launch splash goes (natively it waits 1.5 s at most). */
   firstScreenShown(): Promise<void>;
   /** Native re-sends `tracks` when a `tracks` or `state` listener is added (K4): add `tracks` first. */

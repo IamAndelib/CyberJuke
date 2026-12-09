@@ -32,7 +32,7 @@ describe('theme migration', () => {
   it('migrates a saved GRiD theme to Brutalist and saves it', async () => {
     store.set('settings', JSON.stringify({ theme: 'grid', showNsfw: true, quality: 'low' }));
     await lib.loadLibrary();
-    expect(lib.settings.value).toEqual({ theme: 'brutalist', showNsfw: true, quality: 'low', checkEvery: 15, ipv4: 'auto', autoplay: true, checkUpdates: false, cacheMb: 256, crossfadeMs: 0, gapless: true, downloadOnMobileData: false, localMusic: false, localView: 'songs', version: lib.SETTINGS_VERSION });
+    expect(lib.settings.value).toEqual({ theme: 'brutalist', showNsfw: true, quality: 'low', checkEvery: 15, ipv4: 'auto', autoplay: true, checkUpdates: false, cacheMb: 256, crossfadeMs: 0, gapless: true, downloadOnMobileData: false, localMusic: false, localView: 'songs', matchIcon: false, version: lib.SETTINGS_VERSION });
     await flush();
     expect(JSON.parse(store.get('settings')!).theme).toBe('brutalist');
   });
@@ -291,6 +291,21 @@ describe('local music settings', () => {
     await lib.loadLibrary();
     expect(lib.settings.value).toMatchObject({ localMusic: false, localView: 'songs' });
     expect('localSort' in lib.settings.value).toBe(false);
+  });
+});
+
+describe('match app icon to theme', () => {
+  it('is off unless chosen, also in settings saved before it; only true turns it on', async () => {
+    store.set('settings', JSON.stringify({ theme: 'c64', version: 3 }));
+    await lib.loadLibrary();
+    expect(lib.settings.value.matchIcon).toBe(false);
+    lib.updateSettings({ matchIcon: true });
+    await flush();
+    await lib.loadLibrary();
+    expect(lib.settings.value.matchIcon).toBe(true);
+    store.set('settings', JSON.stringify({ matchIcon: 'yes', version: 3 }));
+    await lib.loadLibrary();
+    expect(lib.settings.value.matchIcon).toBe(false);
   });
 });
 

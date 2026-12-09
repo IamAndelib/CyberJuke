@@ -25,6 +25,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.iamandelib.cyberjuke.AppActivity
+import io.github.iamandelib.cyberjuke.IconSwitch
 import io.github.iamandelib.cyberjuke.ThemeWindow
 import io.github.iamandelib.cyberjuke.local.LocalLibrary
 import io.github.iamandelib.cyberjuke.net.BlockReason
@@ -1126,6 +1127,17 @@ class JukePlayerPlugin : Plugin() {
             }
             call.resolve()
         }
+    }
+
+    /**
+     * `setAppIcon({ theme })`: the theme whose home-screen icon is wanted ("dark" with Match app
+     * icon to theme off), kept for [IconSwitch]. Anything but a theme id rejects.
+     */
+    @PluginMethod
+    fun setAppIcon(call: PluginCall) {
+        val theme = ThemeWindow.themeId(call.getString("theme")) ?: return call.reject("theme must be a theme id")
+        IconSwitch.want(context, theme)
+        call.resolve()
     }
 
     /** `firstScreenShown()`: the page has rendered its first screen; the launch splash may go. */

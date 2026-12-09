@@ -85,6 +85,28 @@ test('the window follows the theme: bar icons light on a dark theme and dark on 
   expect(await windowChrome(page, 'theme')).toEqual(['dark #000', 'light #efe5c0', 'c64 #2a2ab8']);
 });
 
+test('the app icon follows the theme only when asked, and the choice is kept', async ({ page }) => {
+  await start(page);
+  expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+  await openSettings(page);
+  const toggle = page.getByTestId('icon-toggle');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByTestId('icon-desc')).toHaveText("The home-screen icon takes the theme's colours. It changes once you've left the app with nothing playing, and the app closes then.");
+  await page.getByTestId('theme-c64').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'c64');
+  expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+  await toggle.click();
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'c64']);
+  await page.getByTestId('theme-light').click();
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'c64', 'light']);
+  await toggle.click();
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'c64', 'light', 'dark']);
+  await page.reload();
+  await openSettings(page);
+  await expect(page.getByTestId('icon-toggle')).toHaveAttribute('aria-checked', 'false');
+  expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+});
+
 test('changing a setting other than the theme leaves the theme alone (no restyle)', async ({ page }) => {
   await start(page);
   await openSettings(page);

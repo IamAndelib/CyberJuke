@@ -43,7 +43,7 @@ test.describe('a Latest page that takes a while', () => {
     expect(await windowChrome(page, 'firstScreen')).toEqual(['']);
     // The bars and the theme (with the window's background) were set first, in that start's theme.
     const kinds = await page.evaluate(() => window.__cyberjukeWindowChrome.map(([k]) => k));
-    expect(kinds).toEqual(['bars', 'theme', 'firstScreen']);
+    expect(kinds).toEqual(['bars', 'theme', 'icon', 'firstScreen']);
     const m = await marks(page);
     expect(m.render).toBeLessThan(m.response);
   });
