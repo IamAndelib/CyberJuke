@@ -13,7 +13,7 @@ import { CatalogError, PlayShuffle, Tracks } from '../../ui/components/TrackList
 import { list as listCtx } from '../../ui/playAll';
 import { SkeletonRows } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
-import { OfflineGate } from '../../ui/components/OfflineGate';
+import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
 import { refreshCatalog } from '../../ui/refresh';
 import { PageStar } from '../../ui/components/FavTile';
 import {
@@ -77,6 +77,8 @@ export function ArtistPage({ name: raw }: { name: string }) {
   const meta = page.snap.meta;
   const failed = page.snap.status === 'error';
   const notFound = catalogReady && !jukebox.length && meta?.resolved === false;
+  // Offline, the Jukebox's tracks kept on the phone still show (dimmed, as on Home and in Search); only Global's part waits.
+  const seen = useSeenOnline();
 
   return (
     <Screen
@@ -92,7 +94,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
       // showing after it failed gets another try).
       onRefresh={() => Promise.all([refreshCatalog(), page.feed.refresh()]).then(() => {})}
     >
-      <OfflineGate>
+      <OfflineGate seen={seen || catalogReady}>
         {notFound ? (
           <NotFound name={name} />
         ) : (
@@ -133,52 +135,54 @@ export function ArtistPage({ name: raw }: { name: string }) {
               )}
             </section>
 
-            {failed ? (
-              <SearchSections name={name} />
-            ) : page.snap.status === 'loading' ? (
-              <div data-testid="artist-page-loading">
-                <section>
-                  <div class="section-head">
-                    <h2 class="section-title">Top tracks</h2>
-                  </div>
-                  <SkeletonRows n={4} />
-                </section>
-                <section>
-                  <div class="section-head">
-                    <h2 class="section-title">Albums</h2>
-                  </div>
-                  <ShelfSkeleton />
-                </section>
-              </div>
-            ) : meta?.resolved === false ? null : (
-              <>
-                {page.snap.items.length > 0 && (
-                  <section data-testid="artist-top">
+            <OfflineGate seen={seen} body={loadByArtist('tracks and albums')}>
+              {failed ? (
+                <SearchSections name={name} />
+              ) : page.snap.status === 'loading' ? (
+                <div data-testid="artist-page-loading">
+                  <section>
                     <div class="section-head">
                       <h2 class="section-title">Top tracks</h2>
                     </div>
-                    <PlayShuffle tracks={page.snap.items} ctx={ctx} testid="artist-top" />
-                    <Tracks tracks={page.snap.items} ctx={ctx} />
-                    {page.snap.hasMore && (
-                      <LoadMore busy={page.snap.loadingMore} error={!!page.snap.error} onClick={() => page.feed.loadMore()} testid="top-load-more" />
-                    )}
+                    <SkeletonRows n={4} />
                   </section>
-                )}
-                {meta &&
-                  SHELF_ORDER.map((kind) => (
-                    <ReleaseShelf
-                      key={kind}
-                      kind={kind}
-                      title={SHELF_LABEL[kind]}
-                      releases={meta.releases[kind]}
-                      artist={name}
-                      token={shelfToken(kind, meta.more)}
-                      channelId={meta.channelId}
-                      testid={SHELF_TESTID[kind]}
-                    />
-                  ))}
-              </>
-            )}
+                  <section>
+                    <div class="section-head">
+                      <h2 class="section-title">Albums</h2>
+                    </div>
+                    <ShelfSkeleton />
+                  </section>
+                </div>
+              ) : meta?.resolved === false ? null : (
+                <>
+                  {page.snap.items.length > 0 && (
+                    <section data-testid="artist-top">
+                      <div class="section-head">
+                        <h2 class="section-title">Top tracks</h2>
+                      </div>
+                      <PlayShuffle tracks={page.snap.items} ctx={ctx} testid="artist-top" />
+                      <Tracks tracks={page.snap.items} ctx={ctx} />
+                      {page.snap.hasMore && (
+                        <LoadMore busy={page.snap.loadingMore} error={!!page.snap.error} onClick={() => page.feed.loadMore()} testid="top-load-more" />
+                      )}
+                    </section>
+                  )}
+                  {meta &&
+                    SHELF_ORDER.map((kind) => (
+                      <ReleaseShelf
+                        key={kind}
+                        kind={kind}
+                        title={SHELF_LABEL[kind]}
+                        releases={meta.releases[kind]}
+                        artist={name}
+                        token={shelfToken(kind, meta.more)}
+                        channelId={meta.channelId}
+                        testid={SHELF_TESTID[kind]}
+                      />
+                    ))}
+                </>
+              )}
+            </OfflineGate>
           </>
         )}
       </OfflineGate>
