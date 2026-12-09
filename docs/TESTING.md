@@ -182,6 +182,11 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Library's button at the top right shows the lists and playlists as tiles, three to a row, each framed and pressing in as a whole; again for a list. The choice stays after a restart.
 - [ ] Liked: **Newest** (as before) or **A–Z** under letters. Local: tracks **Newest** or **A–Z**, albums and artists **Most tracks** or **A–Z**. Each one stays as chosen after a restart, and every list ends with "— end of tape —".
 
+## Home-screen widget
+- [ ] Add **CyberJuke** from the home screen's widgets: with nothing ever played it says NOTHING PLAYING and **[ ▶ OPEN CYBERJUKE ]** opens the app. Its border curves with the rounded corners, never cut.
+- [ ] Play a song: the widget shows its title and artist, and **❚❚**. A title or artist too long to fit scrolls; one that fits stays still. **|◀**, **❚❚ / ▶** and **▶|** work like the notification's, with the app closed too. A tap on the title or the background opens the app.
+- [ ] Pause and swipe CyberJuke away, or restart the phone: the widget still shows the last song, with **▶**; any tap opens the app, ready to play it. Clear the queue: NOTHING PLAYING.
+
 ## Account (if you use Cyberspace sign-in)
 - [ ] Signed out, Account shows **[+] Sign in to Cyberspace (optional)**; it opens the email and password form in place, ready to type, and a second tap (**[-]**) folds it away. TalkBack says whether it's expanded or collapsed.
 - [ ] Sign in: tracks marked **[members]** appear.

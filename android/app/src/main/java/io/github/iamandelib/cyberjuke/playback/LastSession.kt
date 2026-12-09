@@ -336,6 +336,15 @@ internal class LastSessionStore(context: Context) {
         }
     }
 
+    /** Read only: never clears or writes (the widget's last song, the service being gone). */
+    fun peek(): LastSession? = try {
+        if (!file.baseFile.exists()) null
+        else LastSession.decode(String(file.readFully(), Charsets.UTF_8), prefs.getString(KEY_POSITION, null))
+    } catch (e: Exception) {
+        Log.w(TAG, "Last session unreadable: ${e.javaClass.simpleName}")
+        null
+    }
+
     fun save(session: LastSession?) = enqueue(Pending(session))
 
     fun clear() {
