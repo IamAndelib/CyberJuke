@@ -108,7 +108,7 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   // No post to open, no genre page for a callsign.
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
-  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from Signal Radio · CIPHER');
+  await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Next from Signal Radio · CIPHER');
   await page.getByTestId('np-close').click();
 
   // The info button: the station's description and size, and Tune in.

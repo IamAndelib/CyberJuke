@@ -278,7 +278,7 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await page.getByTestId('shuffle-all').click();
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toHaveText('Playing from Shuffle the Jukebox');
-  await expect(page.getByTestId('upnext-list-label')).toHaveText('Next from Shuffle the Jukebox');
+  await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Next from Shuffle the Jukebox');
   await grab();
   await page.getByTestId('upnext-save').click();
   await page.getByTestId('name-input').fill('Mix');

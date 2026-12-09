@@ -12,6 +12,7 @@
 - **Remove from Recently played** in a song's ⋯ menu there, with Undo, as a playlist's Remove.
 
 ### Changed
+- Up next can turn Autoplay off where its tracks show (**[Turn off]** on Autoplay, **[Turn off Autoplay]** on a song's Similar tracks), as **Autoplay is off. [Turn on]** turns it on.
 - After the **N new tracks** button, a genre page you'd opened before shows the new tracks too, as Home and Search do.
 - An artist page opened offline shows their Jukebox tracks kept on the phone (dimmed, as in Search), and says No carrier only for their Global tracks and albums.
 - Searching inside a Global album or playlist searches all of it, loading the rest first, as on an artist page; it found only the part already loaded.

@@ -659,6 +659,13 @@ button.lyr-line {
 .upnext-label::before {
   content: '// ' / '';
 }
+/* Autoplay's [Turn off], at the heading's right end, in the link buttons' own type. */
+.upnext-turn {
+  float: right;
+  margin: -14px 0 -14px 8px;
+  text-transform: none;
+  letter-spacing: 0;
+}
 .np-members {
   font-size: 12px;
 }
