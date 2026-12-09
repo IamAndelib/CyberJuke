@@ -7,7 +7,7 @@ import { Screen } from '../../ui/components/Screen';
 import { OfflineGate } from '../../ui/components/OfflineGate';
 import { loadThis } from '../../core/offlineText';
 import { plural } from '../../core/text';
-import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS, albumFeedKey, albumLoader, loadWhole, openAlbumMenu } from '../../ui/components/Music';
+import { Cover, GlobalError, LoadMore, MUSIC_TRACK_OPTS, albumFeedKey, albumLoader, loadWhole, openAlbumMenu, releaseLabel } from '../../ui/components/Music';
 import { useFeed } from '../../ui/usePaged';
 import { list } from '../../ui/playAll';
 import { BackButton } from '../../ui/components/BackButton';
@@ -20,10 +20,12 @@ import { BRIDGE_MAX_ITEMS } from '../../player/native';
 
 /** Album or playlist from Global: cover, title, artist, Play/Shuffle and the track list; ⋯ adds it to the queue or a playlist. */
 export function AlbumPage({ album }: { album: AlbumRef }) {
-  const { feed, snap } = useFeed(albumFeedKey(album), albumLoader(album), MUSIC_TRACK_OPTS);
+  // Its feed, its list (a played track's PlayContext key) and its scroll place share one key.
+  const key = albumFeedKey(album);
+  const { feed, snap } = useFeed(key, albumLoader(album), MUSIC_TRACK_OPTS);
   const meta = snap.meta ?? album;
   const kindWord = album.kind === 'album' ? 'album' : 'playlist';
-  const kindLabel = album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist');
+  const kindLabel = releaseLabel(album);
   const tracks = snap.items;
   // Here searches all of it: the pages not loaded yet load once Search shows Here, and Search reads them as they come
   // (`rev`, bumped on every change of the list), as on an artist page.
@@ -31,12 +33,12 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
   useEffect(() => feed.subscribe(() => rev.value++), [feed, rev]);
   useSearchContext({
     label: meta.title,
-    key: `album:${album.url}`,
+    key,
     tracks: () => (void rev.value, feed.snapshot.items),
     load: () => fillFeed(feed, BRIDGE_MAX_ITEMS),
     loading: () => (void rev.value, isFilling(feed.snapshot, BRIDGE_MAX_ITEMS)),
   });
-  const ctx = list(meta.title, `album:${album.url}`);
+  const ctx = list(meta.title, key);
 
   return (
     <Screen
@@ -44,7 +46,7 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
       class="album-screen"
       title={meta.title}
       subtitle={kindLabel}
-      scrollKey={`album:${album.url}`}
+      scrollKey={key}
       left={
         <BackButton testid="album-back" />
       }

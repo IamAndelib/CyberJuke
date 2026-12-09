@@ -164,7 +164,7 @@ export interface AddRequest {
 /** What Add to playlist's sheet is for. */
 export const addToPlaylistFor = signal<AddRequest | null>(null);
 
-/** The playlist whose ⋯ sheet (Add to queue, Add to playlist, Edit songs, Rename, Delete) is open. */
+/** The playlist whose ⋯ sheet (Add to queue, Add to playlist, Edit tracks, Rename, Delete) is open. */
 export const playlistMenuFor = signal<string | null>(null);
 
 /** An album's ⋯ sheet (Add to queue, Add to playlist): its name, cover and tracks; a local artist's too. */
@@ -531,7 +531,7 @@ export interface SearchContext {
   tracks: Source<Track[]>;
   /** Called when Search shows Here: start loading the rest (e.g. an artist's song list). */
   load?: () => void;
-  /** More tracks are still on the way ("Searching all songs…"). */
+  /** More tracks are still on the way ("Searching all tracks…"). */
   loading?: Source<boolean>;
   /** Releases whose titles Here also matches, shown as a cover row above the tracks. */
   albums?: Source<AlbumRef[]>;
@@ -607,7 +607,7 @@ export function openSearch(ctx: SearchContext | null = pageSearchContext.value):
  * a signal or a getter reading signals keeps an open Search up to date as it grows.
  */
 export function useSearchContext(ctx: SearchContext | null): void {
-  const key = useContext(PageKey);
+  const page = useContext(PageKey);
   const latest = useRef(ctx);
   latest.current = ctx;
   const label = ctx?.label ?? null;
@@ -625,14 +625,14 @@ export function useSearchContext(ctx: SearchContext | null): void {
       ...(latest.current?.places ? { places: () => (latest.current?.places ? read(latest.current.places) : []) } : {}),
       ...(latest.current?.play ? { play: (t: Track) => latest.current?.play?.(t) } : {}),
     };
-    contexts.value = { ...contexts.value, [key]: mine };
+    contexts.value = { ...contexts.value, [page]: mine };
     return () => {
-      if (contexts.value[key] !== mine) return;
+      if (contexts.value[page] !== mine) return;
       const next = { ...contexts.value };
-      delete next[key];
+      delete next[page];
       contexts.value = next;
     };
-  }, [label, listKey, key]);
+  }, [label, listKey, page]);
 }
 
 // ---- Back --------------------------------------------------------------------------

@@ -2,10 +2,9 @@ import { computed, type ReadonlySignal, type Signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { libraryLayout, likedOrder, localAlbumsOrder, localArtistsOrder, localSongsOrder } from '../../stores/prefs';
 import { useCallback, useMemo, useRef } from 'preact/hooks';
-import type { Track } from '../../data/model';
+import { UNKNOWN_ARTIST, type Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
 import { historyShown, likedShown, recentShown, settings, updateSettings, type LocalView } from '../../stores/library';
-import { UNKNOWN_ARTIST } from '../../data/model';
 import { UNKNOWN_ALBUM_KEY, byMostSongs, type LocalAlbum, type LocalArtist } from '../../data/localGroups';
 import { localAvailable } from '../../data/local';
 import { groupAZ } from '../../ui/azSections';
@@ -19,14 +18,13 @@ import { takeSections, useChunks } from '../../ui/useChunks';
 import { clearHistoryWithUndo } from '../../stores/undo';
 import { Icon, type IconName } from '../../ui/icons';
 import { BackButton } from '../../ui/components/BackButton';
-import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
-import { playFrom } from '../../ui/playAll';
+import { EmptyState, PlayShuffle, Tracks, useRowPlayer } from '../../ui/components/TrackList';
 import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
 import { RECENTLY_PLAYED, askConfirm, askName, jumpToTab, listMenuFor, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
-import { list, listKey } from '../../ui/playAll';
+import { list, listKey, playFrom } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { useKeepPlace } from '../../ui/keepPlace';
 import { plural } from '../../core/text';
@@ -217,11 +215,11 @@ export function BrowseJukebox() {
   );
 }
 
-/** Liked, its own page: Play and Shuffle, the songs. */
 /** Liked in the chosen order: newest likes first (as kept), or A–Z as its letters run. */
 const likedAZ = computed(() => groupAZ(likedShown.value, (t) => t.title).flatMap((sec) => sec.items));
 const likedOrdered = computed(() => (likedOrder.value === 'az' ? likedAZ.value : likedShown.value));
 
+/** Liked, its own page: Play and Shuffle, the songs. */
 export function LikedPage() {
   const tracks = likedOrdered.value;
   const az = likedOrder.value === 'az';
@@ -497,9 +495,7 @@ function AZSections<T>({ items, name, unknown = () => false, children }: { items
 /** Songs A–Z under letters; a tap plays them all in this order. Rendered in chunks, the rest in idle time (the scroller reaches all of them). */
 function SongsAZ({ tracks, ctx, testid, inLocal, dimUnsaved, glow }: { tracks: Track[]; ctx: PlayContext; testid: string; inLocal?: boolean; dimUnsaved?: boolean; glow?: string }) {
   const { shown, sentinel, more } = useChunks(tracks.length, `${testid}:az`, undefined, { fill: true });
-  const list = useRef({ tracks, ctx });
-  list.current = { tracks, ctx };
-  const play = useCallback((i: number) => void playFrom(list.current.tracks, i, list.current.ctx), []);
+  const play = useRowPlayer(tracks, ctx);
   // Grouped once per list (the tracks come sorted A–Z, so the rows keep their index), then cut
   // to what is shown: not sorted again as each chunk comes in.
   const sections = useMemo(() => groupAZ(tracks, (t) => t.title), [tracks]);

@@ -598,7 +598,7 @@ const B = {
     '...##..##...',
     '............',
   ],
-  /** Up and down, side by side: Edit songs (reorder). */
+  /** Up and down, side by side: Edit tracks (reorder). */
   reorder: [
     '...#........',
     '..###.......',

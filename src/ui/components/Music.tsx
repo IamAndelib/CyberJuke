@@ -4,7 +4,6 @@
  * album's tracks and its ⋯ menu (held on any cover), and the error box. Never names the provider.
  */
 import { ArtFrame } from './Art';
-import type { ComponentChildren } from 'preact';
 import {
   RELEASE_LABEL,
   groupReleases,
@@ -59,6 +58,9 @@ interface AlbumMeta {
 /** The feed of an album's or playlist's tracks: its page reads it, and so does its menu held on a cover. */
 export const albumFeedKey = (album: AlbumRef) => `album:${album.url}`;
 
+/** What a release is called on its page and menu: its own label (Single, EP…), else Album or Playlist. */
+export const releaseLabel = (r: AlbumRef): string => r.label ?? (r.kind === 'album' ? 'Album' : 'Playlist');
+
 /** An album's or playlist's tracks, a page at a time, and its own name, artist and cover. */
 export function albumLoader(album: AlbumRef): FeedLoader<Track, string, AlbumMeta> {
   // An album's tracks carry its name (not a playlist's: a mix of albums), the same on every
@@ -98,7 +100,7 @@ export function openAlbumMenu(album: AlbumRef): void {
   listMenuFor.value = {
     title: s.meta?.title ?? album.title,
     kind: album.kind,
-    label: album.label ?? (album.kind === 'album' ? 'Album' : 'Playlist'),
+    label: releaseLabel(album),
     tracks: s.items,
     cover: s.meta?.thumbnailUrl ?? album.thumbnailUrl,
     ...((s.status !== 'ready' || s.hasMore) && { all: () => loadWhole(feed) }),
@@ -116,9 +118,9 @@ function albumRef(item: MusicItem, fallbackArtist = ''): AlbumRef {
 }
 
 /** Horizontal row of album covers. */
-export function AlbumShelf({ items, fallbackArtist, testid = 'album-shelf' }: { items: MusicItem[]; fallbackArtist?: string; testid?: string }) {
+export function AlbumShelf({ items, fallbackArtist }: { items: MusicItem[]; fallbackArtist?: string }) {
   return (
-    <ul class="shelf" data-testid={testid}>
+    <ul class="shelf" data-testid="album-shelf">
       {items.map((it) => (
         <li key={it.url} class="shelf-item">
           <button
@@ -229,16 +231,16 @@ export function ReleaseGrid({ releases, artist, kind }: { releases: Release[]; a
 }
 
 /** Releases matching a Here search: a row of small covers that open the album page. */
-export function CoverRow({ items, testid = 'here-releases' }: { items: AlbumRef[]; testid?: string }) {
+export function CoverRow({ items }: { items: AlbumRef[] }) {
   return (
-    <ul class="shelf shelf-sm" data-testid={testid}>
+    <ul class="shelf shelf-sm" data-testid="here-releases">
       {items.map((r) => (
         <li key={r.url} class="shelf-item">
           <button
             class="shelf-btn release-btn"
             {...longPressTo(() => openAlbumMenu(r))}
             onClick={(e) => afterPress(e.currentTarget, () => openAlbumPage(r))}
-            aria-label={`Open ${(r.label ?? (r.kind === 'album' ? 'Album' : 'Playlist')).toLowerCase()} ${r.title}`}
+            aria-label={`Open ${releaseLabel(r).toLowerCase()} ${r.title}`}
             data-testid="here-release"
           >
             <Cover url={r.thumbnailUrl} size="md" />
@@ -327,7 +329,7 @@ export function GlobalError({
   );
 }
 
-export function LoadMore({ busy, onClick, error, children = 'Load more', testid = 'load-more' }: { busy: boolean; onClick: () => void; error?: boolean; children?: ComponentChildren; testid?: string }) {
+export function LoadMore({ busy, onClick, error, testid = 'load-more' }: { busy: boolean; onClick: () => void; error?: boolean; testid?: string }) {
   // Offline nothing more can load: it says so, and the button is back with the connection.
   if (!online.value)
     return (
@@ -339,7 +341,7 @@ export function LoadMore({ busy, onClick, error, children = 'Load more', testid 
     <div class="list-foot">
       <button class="btn" onClick={onClick} disabled={busy} aria-busy={busy} data-testid={testid}>
         {busy ? <span class="spinner" aria-hidden="true" /> : <Icon name={error ? 'refresh' : 'down'} size={18} />}
-        {busy ? 'Loading…' : error ? 'Retry' : children}
+        {busy ? 'Loading…' : error ? 'Retry' : 'Load more'}
       </button>
     </div>
   );

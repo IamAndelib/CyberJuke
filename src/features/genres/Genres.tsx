@@ -150,7 +150,7 @@ export function GenreDetail({ genre }: { genre: string }) {
       scrollKey={`genre:${genre}`}
     >
       <OfflineGate>
-        <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!has} playTestid="genre-play-all" shuffleTestid="genre-shuffle" />
+        <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!has} playTestid="genre-play-all" />
         <PagedTracks paged={shown} ctx={ctx} queue={full} hideGenre chunkKey={key} />
       </OfflineGate>
     </Screen>
