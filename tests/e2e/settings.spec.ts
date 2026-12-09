@@ -91,7 +91,7 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
   await openSettings(page);
   const toggle = page.getByTestId('icon-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByTestId('icon-desc')).toHaveText("The home-screen icon takes the theme's colours. It changes once you've left the app with nothing playing, and the app closes then.");
+  await expect(page.getByTestId('icon-desc')).toHaveText("Changes when you leave with nothing playing; the app closes.");
   await page.getByTestId('theme-c64').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'c64');
   expect(await windowChrome(page, 'icon')).toEqual(['dark']);

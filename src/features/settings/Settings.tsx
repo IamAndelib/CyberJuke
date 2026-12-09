@@ -620,7 +620,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Match app icon to theme</div>
             <div class="setting-desc" id="icon-desc" data-testid="icon-desc">
-              The home-screen icon takes the theme's colours. It changes once you've left the app with nothing playing, and the app closes then.
+              Changes when you leave with nothing playing; the app closes.
             </div>
           </div>
           <Toggle on={s.matchIcon} onChange={(v) => updateSettings({ matchIcon: v })} label="Match app icon to theme" describedBy="icon-desc" testid="icon-toggle" />
