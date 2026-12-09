@@ -138,3 +138,40 @@ test("offline with no liked tracks saved, Home's Shuffle looks off (aria-disable
   await setOffline(page, backend, false);
   await expect(hero).not.toHaveAttribute('aria-disabled');
 });
+
+test('opened offline and scrolled down the saved Jukebox, Home keeps your place when the connection comes back', async ({ page, backend }) => {
+  await start(page);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __netUp: boolean };
+    w.__netUp = false;
+    Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => w.__netUp });
+  });
+  backend.offline = true;
+  await page.reload();
+  await expect(page.getByTestId('offline-banner')).toBeVisible();
+  const home = page.getByTestId('screen-home');
+  const rows = home.getByTestId('track-row');
+  await expect(rows.nth(40)).toBeAttached();
+  // Well down the list: the row at the top of the screen.
+  await rows.nth(40).scrollIntoViewIfNeeded();
+  await home.evaluate((el) => el.scrollBy(0, 0));
+  const topRow = () =>
+    home.evaluate((el) => {
+      const top = el.getBoundingClientRect().top + 120;
+      const r = [...el.querySelectorAll('[data-testid="track-row"]')].find((x) => x.getBoundingClientRect().bottom > top);
+      return r?.getAttribute('data-track-id') ?? null;
+    });
+  const before = await topRow();
+  expect(before).not.toBeNull();
+  // Back online.
+  backend.offline = false;
+  await page.evaluate(() => {
+    (window as unknown as { __netUp: boolean }).__netUp = true;
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.getByTestId('offline-banner')).toHaveCount(0);
+  // The list may refresh; the row you were at stays where it was.
+  await page.waitForTimeout(1500);
+  expect(await topRow()).toBe(before);
+});
