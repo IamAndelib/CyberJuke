@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Tapping the song that's playing in another list (a playlist, **Recently played**) starts it over and plays that list from it, as tapping any other song does.
+
 ## [1.5.3] - 2026-12-06
 
 ### Changed

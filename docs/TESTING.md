@@ -50,10 +50,9 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 - [ ] If the banner shows: tap **[Try now]**. It goes away; music resumes, or the banner comes back with a longer wait. Switching Wi-Fi ↔ mobile data also lifts it at once.
 - [ ] Settings shows a **Connection** line under IPv4 (IPv4 or IPv6, and the last limit, if any).
 - [ ] In **Library → Recently played**, scroll far down and play a song there: it moves to the top, and the rows you see stay where they were (no jump). At the very top, a song played shows on top; scrolling a long history down never jumps back up.
-- [ ] Tap a track on Home, let it play 30 seconds, then tap it in **Library → Recently played**: Recently played plays from it ("Playing from Recently played") and the track goes on from where it was, without a pause, not from its start. Offline it opens Now Playing instead. Tap it there again: Now Playing opens (paused: it resumes).
-- [ ] The same, but on an album page, tap **Play** while its first track is the one playing: the track starts over (only a tap on the track's own row keeps it going). Let an album play to its end, then tap its last track in Recently played: it plays from its start, not skipped.
-- [ ] While "YouTube is limiting requests" shows, tap the playing track in another list: it keeps playing (it isn't paused), and that list follows it.
-- [ ] With Crossfade on, tap the playing track in another list during a fade: the outgoing track comes back to full volume, then cuts to the new list's next track when its turn comes. With Gapless on, the same tap in a track's last 2 seconds may give a short hiccup; nothing worse.
+- [ ] Tap a track on Home, let it play 30 seconds, then tap it in **Library → Recently played**: Recently played plays from it ("Playing from Recently played") and the track starts over. Offline it opens Now Playing instead. Tap it there again: Now Playing opens (paused: it resumes).
+- [ ] The same, but on an album page, tap **Play** while its first track is the one playing: the track starts over, as a tap on its row does. Let an album play to its end, then tap its last track in Recently played: it plays from its start, not skipped.
+- [ ] While "YouTube is limiting requests" shows, tap the playing track in another list: Now Playing opens and it keeps playing, as offline.
 - [ ] Pause a track right after starting it: it stays paused once it has loaded.
 - [ ] Fling a long list and tap the search button (or a tab) while it is still moving: it opens on the first tap.
 

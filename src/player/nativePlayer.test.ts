@@ -273,16 +273,12 @@ describe('NativePlayer: a session native restored after a restart', () => {
     expect(call.startIndex).toBe(1);
   });
 
-  it('a list started on the song playing, at its position, sends that position and shows it at once; else none', async () => {
+  it('a list always starts its first track from its start: no position is sent, 0:00 shows at once', async () => {
     const p = new NativePlayer();
-    await p.playList([tr('A'), tr('B')], 1, { label: 'Liked', mode: 'list' }, { positionMs: 42_000 });
-    expect(fake.plugin.setQueue.mock.calls[0][0]).toMatchObject({ startIndex: 1, positionMs: 42_000, playWhenReady: true });
-    expect(p.state.value.positionMs).toBe(42_000);
-    await p.playList([tr('A'), tr('B')], 0, { label: 'Liked', mode: 'list' });
-    expect('positionMs' in fake.plugin.setQueue.mock.calls[1][0]).toBe(false);
-    // At 0:00 too: the request to keep the song is the position being there.
-    await p.playList([tr('A'), tr('B')], 1, { label: 'Liked', mode: 'list' }, { positionMs: 0 });
-    expect(fake.plugin.setQueue.mock.calls[2][0]).toMatchObject({ positionMs: 0 });
+    await p.playList([tr('A'), tr('B')], 1, { label: 'Liked', mode: 'list' });
+    expect(fake.plugin.setQueue.mock.calls[0][0]).toMatchObject({ startIndex: 1, playWhenReady: true });
+    expect('positionMs' in fake.plugin.setQueue.mock.calls[0][0]).toBe(false);
+    expect(p.state.value.positionMs).toBe(0);
   });
 
   it('clear sends an empty list (L4) and shows nothing loaded at once', async () => {

@@ -560,3 +560,19 @@ test('Here on the Genres tab says the Jukebox could not load (with Retry), not "
   }).toPass();
   await expect(page.getByTestId('search').getByTestId('offline')).toHaveCount(0);
 });
+
+test('while YouTube is limiting requests, the playing song tapped in another list opens Now Playing and keeps playing', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('screen-home').getByTestId('track-play').nth(2).click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  const title = (await page.getByTestId('mini-title').textContent())!.trim();
+  await openLibrary(page, 'recent');
+  await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+  const before = (await playerCalls(page, 'setQueue')).length;
+  await pastOpenGuard(page);
+  await page.getByTestId('recent-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await playerCalls(page, 'setQueue')).toHaveLength(before);
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+});

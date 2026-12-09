@@ -6,6 +6,7 @@ import { online } from '../../core/network';
 import { plural } from '../../core/text';
 import { currentId, currentPlaysOffline, isPlaying, playContext, queuedIds, type UpItem } from '../../player';
 import { listKey, openOrPlay } from '../playAll';
+import { block } from '../../stores/block';
 import { glow } from '../../stores/glow';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { haptic } from '../haptics';
@@ -24,14 +25,14 @@ let lastRowTap = { id: '', at: 0 };
 
 /**
  * A tap on a row: ignored right after a tap on the same row; on the track that's already
- * current, from this list (or offline, from any), it resumes (paused) or opens Now Playing (playing), never restarts;
- * otherwise it plays (the current track from another list: that list, from it, where it is).
+ * current, from this list (or from any while offline or YouTube is limiting requests), it resumes (paused) or opens Now Playing (playing), never restarts;
+ * otherwise it plays (the current track from another list: that list, from it, starting over).
  */
 function tapRow(track: Track, list: string | undefined, play: () => void, now = performance.now()): void {
   if (lastRowTap.id === track.id && now - lastRowTap.at < ROW_DOUBLE_TAP_MS) return;
   lastRowTap = { id: track.id, at: now };
-  // Offline, a new list from it couldn't load (savedQueue, or no re-prepare): the old way, any list.
-  if (currentId.peek() === track.id && (list == null || !online.peek() || list === listKey(playContext.peek()))) {
+  // Offline or blocked, a new list from it couldn't load (savedQueue, or no re-prepare): the old way, any list.
+  if (currentId.peek() === track.id && (list == null || !online.peek() || block.blocked.peek() || list === listKey(playContext.peek()))) {
     openOrPlay();
     return;
   }
