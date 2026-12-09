@@ -19,6 +19,7 @@ import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
@@ -31,6 +32,7 @@ import io.github.iamandelib.cyberjuke.ThemeWindow
 import io.github.iamandelib.cyberjuke.playback.LastSessionStore
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions
 import io.github.iamandelib.cyberjuke.playback.PlaybackService
+import io.github.iamandelib.cyberjuke.playback.isDebuggable
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.max
@@ -95,6 +97,50 @@ class JukeWidget : AppWidgetProvider() {
         /** Whether the saved cover was looked at since the process started. */
         @Volatile
         private var savedArtRead = false
+
+        /** The CI hook's extra (debuggable builds): `--es ci_widgets all`. */
+        private const val CI_WIDGETS = "ci_widgets"
+
+        /** Every widget layout, each in every theme (generated arrays, values/theme_styles.xml). */
+        private val LAYOUTS = intArrayOf(
+            R.array.widget_layouts_widget_juke,
+            R.array.widget_layouts_widget_juke_row_empty,
+            R.array.widget_layouts_widget_juke_strip,
+            R.array.widget_layouts_widget_juke_song,
+            R.array.widget_layouts_widget_juke_square,
+        )
+
+        /**
+         * CI only (debuggable builds, [CI_WIDGETS]): inflates every widget layout in every theme as
+         * a launcher does (RemoteViews.apply), so a colour its theme doesn't resolve fails on the
+         * emulator rather than as "Can't load widget" on a phone. Logs each failure, then
+         * `CI widgets ok=N failed=M` (scripts/ci-smoke.sh). Main thread.
+         */
+        @JvmStatic
+        fun maybeCheckLayouts(context: Context, intent: Intent?) {
+            if (intent?.getStringExtra(CI_WIDGETS) == null || !context.isDebuggable()) return
+            val res = context.resources
+            var ok = 0
+            var failed = 0
+            for (array in LAYOUTS) {
+                val layouts = res.obtainTypedArray(array)
+                try {
+                    for (i in 0 until layouts.length()) {
+                        val id = layouts.getResourceId(i, 0)
+                        try {
+                            RemoteViews(context.packageName, id).apply(context.applicationContext, FrameLayout(context))
+                            ok++
+                        } catch (e: Exception) {
+                            failed++
+                            Log.w(TAG, "CI widget ${res.getResourceEntryName(array)}[$i] failed: ${e.javaClass.simpleName}: ${e.message}")
+                        }
+                    }
+                } finally {
+                    layouts.recycle()
+                }
+            }
+            Log.i(TAG, "CI widgets ok=$ok failed=$failed")
+        }
 
         /** Shows [state] on every widget, unless they show it already or there are none. */
         internal fun push(context: Context, state: WidgetState) {

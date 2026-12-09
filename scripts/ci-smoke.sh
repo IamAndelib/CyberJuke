@@ -28,6 +28,8 @@
 # "<channel id>"`) and reports its counts per shelf (songs, albums, live, EPs, singles).
 # Phase 6 (soft, debug builds) loads one song's radio, two pages (`--es ci_radio "<video id>"`),
 # the source of Global autoplay.
+# Phase 7 (hard, debug builds) inflates every themed widget layout (`--es ci_widgets all`): one
+# that doesn't load would show "Can't load widget" on the home screen.
 #
 # Also checked (hard): Android lists the home-screen widget (widget.JukeWidget) among the
 # installed app widget providers, so it shows in the launcher's widget picker.
@@ -606,4 +608,28 @@ else
 fi
 log "Phase 6 radio: ${radio_res}${radio_line:+ ($radio_line)}"
 
-finish 0 "Pipeline: PLAYING and still PLAYING after ${BACKGROUND_WAIT}s in the background. Bridge: ok. Background ticks: ${ticker}. Live YouTube: ${live}. YouTube Music search: ${music}. Artist: ${artist_res}. Lyrics: ${lyrics_res}. Artist page: ${artist_page_res}. Radio: ${radio_res}"
+# ---- Phase 7 (hard, debug builds): every themed widget layout loads ---------------------
+# The widget's layouts take their colours from a theme (<layout>_<theme> wrappers); one that
+# doesn't inflate shows "Can't load widget" on every phone. JukeWidget.maybeCheckLayouts inflates
+# each as a launcher does and logs `CI widgets ok=N failed=M` (tag CyberJukeWidget), each failure first.
+log "Phase 7: widget layouts in every theme"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 2
+adb shell am start -W -n "$PKG/.MainActivity" --es ci_widgets all >/dev/null 2>&1 || true
+widgets_line=""
+for ((i = 1; i <= 30; i++)); do
+  widget_logs="$(adb logcat -d -v brief -s CyberJukeWidget:V 2>/dev/null)"
+  widgets_line="$(grep -E 'CI widgets ok=' <<<"$widget_logs" | tail -n 1)"
+  [[ -n "$widgets_line" ]] && break
+  sleep 1
+done
+printf '%s\n' "$widget_logs" > "$LOGS/widget-layouts.txt"
+widgets_line="${widgets_line//$'\r'/}"
+if [[ "$widgets_line" =~ ok=([1-9][0-9]*)\ failed=0 ]]; then
+  log "Widget layouts: ${BASH_REMATCH[1]} loaded"
+  summary "### :white_check_mark: Widget layouts: ${BASH_REMATCH[1]} loaded in every theme"
+else
+  finish 1 "Widget layouts didn't all load: ${widgets_line:-no 'CI widgets' log line within 30s} (logs/widget-layouts.txt)"
+fi
+
+finish 0 "Pipeline: PLAYING and still PLAYING after ${BACKGROUND_WAIT}s in the background. Bridge: ok. Background ticks: ${ticker}. Live YouTube: ${live}. YouTube Music search: ${music}. Artist: ${artist_res}. Lyrics: ${lyrics_res}. Artist page: ${artist_page_res}. Radio: ${radio_res}. Widget layouts: ok"

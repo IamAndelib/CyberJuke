@@ -22,6 +22,7 @@ import io.github.iamandelib.cyberjuke.bridge.NetworkPlugin;
 import io.github.iamandelib.cyberjuke.bridge.LocalPlugin;
 import io.github.iamandelib.cyberjuke.bridge.SecureStorePlugin;
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions;
+import io.github.iamandelib.cyberjuke.widget.JukeWidget;
 
 public class MainActivity extends BridgeActivity {
 
@@ -104,6 +105,7 @@ public class MainActivity extends BridgeActivity {
         keepSplashTheme();
         // CI only (debuggable builds): ci_music_search / ci_artist / ci_lyrics / ci_artist_page extras log one check each.
         MusicPlugin.maybeRunCiChecks(this, getIntent());
+        JukeWidget.maybeCheckLayouts(this, getIntent());
     }
 
     @Override
