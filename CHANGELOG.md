@@ -12,6 +12,7 @@
 - **Remove from Recently played** in a song's ⋯ menu there, with Undo, as a playlist's Remove.
 
 ### Changed
+- Adding an album or playlist to a playlist that has some of its tracks says how many went in, e.g. **Added 8 of 12 to Road trip: the rest were already in it**.
 - When Global finds nothing but the Jukebox has matches, Search offers **Search the Jukebox for …**, as the Jukebox offers Global.
 - An album opened from an artist page keeps the year its card showed.
 - Searching the Artists tab shows each artist's track count, as searching Genres does.
