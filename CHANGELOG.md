@@ -6,6 +6,7 @@
 - The launch screen opens in your theme's colours (Android 12 and newer).
 - The home-screen widget takes your theme's colours.
 - **Show all** on a local artist with more than 10 albums: every album as a grid, as on Global artists.
+- A local song's ⋯ menu has **Go to album** and **Go to artist**, here on the phone.
 
 ### Changed
 - Tapping the home-screen widget opens the song on **Now Playing**, as tapping the notification does, instead of the home screen.

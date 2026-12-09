@@ -29,14 +29,14 @@ import { block } from '../../stores/block';
 import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, focusCurrentPage, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openMenu, openStation, playlistEditing } from '../../ui/nav';
+import { artistChoice, focusCurrentPage, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openLocalPage, openMenu, openStation, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
 import { dialNeighbour, stationOfTrackId } from '../../player/radio';
-import { localFolderOf } from '../../stores/local';
+import { localFolderOf, localPlaceOf } from '../../stores/local';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { addToQueue } from '../../ui/addToQueue';
 import { tuneStation } from '../../ui/playAll';
@@ -936,6 +936,7 @@ export function TrackMenu() {
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
+  const place = local && t ? localPlaceOf(t.id) : undefined;
   // Now Playing's own ⋯ for the playing song: it plays already, so neither Add to queue nor a Remove (D29).
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const playing = held?.playing === true;
@@ -1070,6 +1071,17 @@ export function TrackMenu() {
             >
               <Icon name={fav ? 'heart' : 'heartOutline'} size={20} /> {fav ? 'Unlike' : 'Like'}
             </button>
+            {/* A local song: its album and artist here on the phone (as Gramophone's and Auxio's menus). */}
+            {place?.album && (
+              <button class="sheet-item" onClick={() => openLocalPage('localAlbum', place.album!)} data-testid="menu-go-album">
+                <Icon name="grid" size={20} /> Go to album
+              </button>
+            )}
+            {place && (
+              <button class="sheet-item" onClick={() => openLocalPage('localArtist', place.artist)} data-testid="menu-go-artist">
+                <Icon name="artists" size={20} /> Go to artist
+              </button>
+            )}
             {!local && creditedArtists(t).map((a) => (
               <button key={a.name} class="sheet-item" onClick={() => openCredited(a)} data-testid="menu-more-by">
                 <Icon name="artists" size={20} /> <span class="sheet-text">More by {a.name}</span>
