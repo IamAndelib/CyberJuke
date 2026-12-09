@@ -268,7 +268,8 @@ test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, 
   await grab();
   await page.getByTestId('saved-list').getByTestId('track-play').first().click();
   await openNowPlaying(page);
-  await expect(page.getByTestId('np-from')).toHaveText('Playing from Home · Top picks');
+  // A tapped song plays as its radio, named after it.
+  await expect(page.getByTestId('np-from')).toHaveText(/^Playing from .+ radio$/);
   await grab();
   await page.getByTestId('np-close').click();
   await page.getByTestId('sort-latest').click();

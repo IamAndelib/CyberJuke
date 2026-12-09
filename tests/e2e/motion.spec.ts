@@ -770,14 +770,15 @@ test('Now Playing says where the music comes from; a list says so, with no count
   await start(page);
   await playAndOpen(page, 0);
   const from = page.getByTestId('np-from');
-  // A Home tap: the feed it came from, no position; its radio's next songs are its own (S2).
-  await expect(from).toHaveText('Playing from Home · Latest');
+  // A Home tap: that song's radio, as YouTube Music names it, no position; its next songs are its own (S2).
+  const seed = (await page.getByTestId('np-title').textContent())!.trim();
+  await expect(from).toHaveText(`Playing from ${seed} radio`);
   const radioNext = page.locator('[data-testid="upnext-row"][data-section="list"]').first();
   await expect(radioNext).toBeVisible();
   const next = (await radioNext.locator('.row-title').textContent())!.trim();
   await page.getByTestId('np-next').click();
   await expect(page.getByTestId('np-title')).toHaveText(next);
-  await expect(from).toHaveText('Playing from Home · Latest');
+  await expect(from).toHaveText(`Playing from ${seed} radio`);
   await page.getByTestId('np-close').click();
   // A genre's Play: the list, with no count of its songs (U3).
   await page.getByTestId('tab-genres').click();

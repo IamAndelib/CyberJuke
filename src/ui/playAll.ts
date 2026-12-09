@@ -22,18 +22,21 @@ let started = 0;
 export const startedSoFar = (): number => started;
 
 /**
- * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28).
+ * A row tap: start `tracks` at `i`, a new queue, unshuffled (S1); in a radio, the tapped song alone, as its radio (D28),
+ * named as YouTube Music names it ("<title> radio") and still the feed's list for its rows (`key`, listKey).
  * The song playing, tapped in another list, starts over like any other row, as other players do: the restart shows
  * the list changed.
  */
 export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<void> {
   started++;
-  return ctx.mode === 'radio' ? player.playList([tracks[i]], 0, { ...ctx, mode: 'song' }) : player.playList(tracks, i, ctx);
+  if (ctx.mode !== 'radio') return player.playList(tracks, i, ctx);
+  const t = tracks[i]!;
+  return player.playList([t], 0, { label: `${t.title} radio`, mode: 'song', key: listKey(ctx) });
 }
 
 /**
  * A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?): its key, else
- * its mode and name. A song tapped in a feed plays as `song` (D28) from that feed's `radio` rows: the same list.
+ * its mode and name. A song tapped in a feed plays as `song` (D28) keyed by that feed's `radio` rows: the same list.
  */
 export const listKey = (ctx: PlayContext | null): string => (ctx ? (ctx.key ?? `${ctx.mode === 'song' ? 'radio' : ctx.mode}:${ctx.label}`) : '');
 
