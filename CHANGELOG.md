@@ -11,6 +11,7 @@
 - **Remove from Recently played** in a song's ⋯ menu there, with Undo, as a playlist's Remove.
 
 ### Changed
+- When Global finds nothing but the Jukebox has matches, Search offers **Search the Jukebox for …**, as the Jukebox offers Global.
 - An album opened from an artist page keeps the year its card showed.
 - Searching the Artists tab shows each artist's track count, as searching Genres does.
 - Clearer words: Settings → IPv4 and Gapless playback say what each choice does; Top picks says **past 30 days** (what it always showed) instead of this month; **Redial** says when there's still no carrier.

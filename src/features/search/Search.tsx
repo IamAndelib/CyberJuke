@@ -76,17 +76,28 @@ function useDebounced(value: string, ms: number, scope: string): string {
   return cleared || rescoped ? value : v.value;
 }
 
-/** The one place a wider scope is suggested: under few or no results. */
+/** The one place another scope is suggested: under few or no results (Here and Jukebox to wider, Global back to the Jukebox). */
 function Bridge({ q, to = 'global' }: { q: string; to?: 'jukebox' | 'global' }) {
   // Offline, Global can't be searched: no way there.
   if (to === 'global' && !online.value) return null;
+  const fromGlobal = searchMode.value === 'global';
   return (
     <div class="bridge">
-      <button class="link-btn bridge-btn" onClick={(e) => afterPress(e.currentTarget, () => (searchMode.value = to))} data-testid={to === 'global' ? 'search-bridge' : 'here-bridge'}>
-        {to === 'global' ? 'Search Global' : 'Search the whole Jukebox'} for “{q.trim()}” →
+      <button
+        class="link-btn bridge-btn"
+        onClick={(e) => afterPress(e.currentTarget, () => (searchMode.value = to))}
+        data-testid={to === 'global' ? 'search-bridge' : fromGlobal ? 'jukebox-bridge' : 'here-bridge'}
+      >
+        {to === 'global' ? 'Search Global' : fromGlobal ? 'Search the Jukebox' : 'Search the whole Jukebox'} for “{q.trim()}” →
       </button>
     </div>
   );
+}
+
+/** Whether the Jukebox has anything for `q` (tracks, artists or genres): Global's empty state offers it only then. */
+function jukeboxHas(q: string): boolean {
+  if (!q.trim()) return false;
+  return searchTracks(index.value, q).length > 0 || searchTitles(artistIndex.value.artists, (a) => a.name, q).length > 0 || searchGenres(genres.value, q).length > 0;
 }
 
 /** Shown while a Here list is still growing (an artist's full song list). */
@@ -383,9 +394,13 @@ function GlobalList({ q, filter }: { q: string; filter: MusicFilter }) {
   shown.current = any ? { filter, items } : null;
   if (!any) {
     return (
-      <EmptyState title="No matches" testid="global-empty">
-        Nothing found for “{q.trim()}”.
-      </EmptyState>
+      <>
+        <EmptyState title="No matches" testid="global-empty">
+          Nothing found for “{q.trim()}”.
+        </EmptyState>
+        {/* The way back, as the Jukebox's empty state has a way here; never to another empty list. */}
+        {jukeboxHas(q) && <Bridge q={q} to="jukebox" />}
+      </>
     );
   }
   return (
