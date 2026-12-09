@@ -85,6 +85,8 @@ export interface Settings {
   localMusic: boolean;
   /** What Library → Local shows: its songs, albums or artists. */
   localView: LocalView;
+  /** Settings → Theme: the home-screen icon in the theme's colours (off: today's Dark icon). Native only. */
+  matchIcon: boolean;
   /** The saved format's version: each migration below runs once. */
   version: number;
 }
@@ -115,6 +117,7 @@ const DEFAULT_SETTINGS: Settings = {
   downloadOnMobileData: false,
   localMusic: false,
   localView: 'songs',
+  matchIcon: false,
   version: SETTINGS_VERSION,
 };
 
@@ -309,6 +312,8 @@ export async function loadSettings(): Promise<void> {
   // Saved before Local music (or unknown): off, showing its songs.
   merged.localMusic = merged.localMusic === true;
   if (!LOCAL_VIEWS.includes(merged.localView)) merged.localView = DEFAULT_SETTINGS.localView;
+  // Saved before Match app icon to theme (or unknown): off.
+  merged.matchIcon = merged.matchIcon === true;
   // Previews had a sort (localSort) where the view now is.
   delete (merged as { localSort?: unknown }).localSort;
   settings.value = merged;

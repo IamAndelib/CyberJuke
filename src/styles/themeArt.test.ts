@@ -181,3 +181,54 @@ describe('resource files', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('theme icons', () => {
+  const ids = [...all.keys()];
+  const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  /** Each `<activity-alias …>…</activity-alias>`'s attributes and whether it has the launcher filter. */
+  const aliases = [...manifest.matchAll(/<activity-alias([^>]*)>([\s\S]*?)<\/activity-alias>/g)].map((m) => ({
+    attr: Object.fromEntries([...m[1].matchAll(/android:(\w+)="([^"]*)"/g)].map((a) => [a[1], a[2]])),
+    launcher: m[2].includes('android.intent.category.LAUNCHER'),
+  }));
+  const alias = (t: string) => (t === 'dark' ? '.MainActivity' : `.MainActivity_${t}`);
+
+  it.each(others)('%s has an adaptive icon and an older-Android icon in its colours', (t) => {
+    for (const f of [`mipmap-anydpi-v26/ic_launcher_${t}.xml`, `mipmap/ic_launcher_${t}.xml`]) {
+      expect(existsSync(new URL(f, RES)), f).toBe(true);
+      expect(res(f), f).toContain(`@color/theme_bg_${t}`);
+      expect(res(f), f).toContain(`@drawable/ic_launcher_foreground_${t}`);
+    }
+  });
+
+  it('every theme has a launcher alias to the app, and only Dark is on', () => {
+    expect(aliases.map((a) => a.attr.name)).toEqual(ids.map(alias));
+    for (const a of aliases) {
+      expect(a.attr.targetActivity, a.attr.name).toBe('.AppActivity');
+      expect(a.attr.exported, a.attr.name).toBe('true');
+      expect(a.launcher, a.attr.name).toBe(true);
+      expect(a.attr.enabled, a.attr.name).toBe(a.attr.name === '.MainActivity' ? 'true' : 'false');
+    }
+  });
+
+  it("each alias shows its theme's icon; Dark keeps today's", () => {
+    for (const t of ids) {
+      const a = aliases.find((x) => x.attr.name === alias(t))!;
+      const want = t === 'dark' ? ['@mipmap/ic_launcher', '@mipmap/ic_launcher_round'] : [`@mipmap/ic_launcher_${t}`, `@mipmap/ic_launcher_${t}`];
+      expect([a.attr.icon, a.attr.roundIcon], t).toEqual(want);
+    }
+  });
+
+  it("the icon switch names the aliases in the app's namespace (a release build's classes can't tell it)", () => {
+    const gradle = readFileSync(new URL('../../android/app/build.gradle', import.meta.url), 'utf8');
+    const ns = gradle.match(/namespace = "([^"]+)"/)![1];
+    const kt = readFileSync(new URL('../../android/app/src/main/java/io/github/iamandelib/cyberjuke/IconSwitch.kt', import.meta.url), 'utf8');
+    expect(kt).toContain(`private const val NAMESPACE = "${ns}"`);
+    expect(kt).not.toContain('::class.java.`package`');
+  });
+
+  it('the app itself is no launcher entry: only the aliases are', () => {
+    const app = manifest.match(/<activity\b[^>]*android:name="\.AppActivity"[^>]*?(\/>|>[\s\S]*?<\/activity>)/);
+    expect(app).not.toBeNull();
+    expect(app![1]).not.toContain('intent-filter');
+  });
+});

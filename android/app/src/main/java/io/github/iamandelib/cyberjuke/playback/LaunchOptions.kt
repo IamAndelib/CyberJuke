@@ -3,7 +3,7 @@ package io.github.iamandelib.cyberjuke.playback
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import io.github.iamandelib.cyberjuke.MainActivity
+import io.github.iamandelib.cyberjuke.AppActivity
 
 internal fun Context.isDebuggable(): Boolean =
     (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -38,7 +38,7 @@ object LaunchOptions {
 
     /** Opens the app on Now Playing, over whatever it showed: the notification's and the widget's tap. */
     @JvmStatic
-    fun nowPlaying(context: Context): Intent = Intent(context, MainActivity::class.java)
+    fun nowPlaying(context: Context): Intent = Intent(context, AppActivity::class.java)
         .setAction(ACTION_NOW_PLAYING)
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 

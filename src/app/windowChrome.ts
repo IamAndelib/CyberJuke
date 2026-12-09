@@ -1,5 +1,5 @@
 /**
- * The Android window around the page (MainActivity) follows the theme: the status and
+ * The Android window around the page (AppActivity) follows the theme: the status and
  * navigation bars' icons are light on a dark theme and dark on a light one, and the theme is
  * kept natively, so the next start opens in its background (not black on a light theme) and the
  * splash and the home-screen widget take its colours.
@@ -37,6 +37,16 @@ export function keepTheme(id: string, background: string): void {
   if (TEST_HOOKS) calls.push(['theme', `${id} ${background}`]);
   if (!native) return;
   JukePlayer.setTheme({ id, background }).catch((e: unknown) => logError('theme', e));
+}
+
+/**
+ * The theme whose home-screen icon the person wants (`'dark'` with Match app icon to theme off):
+ * kept natively, which switches the icon once the app is in the background with nothing playing.
+ */
+export function keepAppIcon(theme: string): void {
+  if (TEST_HOOKS) calls.push(['icon', theme]);
+  if (!native) return;
+  JukePlayer.setAppIcon({ theme }).catch((e: unknown) => logError('appIcon', e));
 }
 
 /** The first screen (or the start's error screen) has rendered: the launch splash may go. */

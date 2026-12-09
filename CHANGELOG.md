@@ -5,6 +5,7 @@
 ### Added
 - The launch screen opens in your theme's colours (Android 12 and newer).
 - The home-screen widget takes your theme's colours.
+- **Match app icon to theme** (Settings → Theme): the home-screen icon in your theme's colours. It changes once you've left the app with nothing playing.
 - **Show all** on a local artist with more than 10 albums: every album as a grid, as on Global artists.
 - A local song's ⋯ menu has **Go to album** and **Go to artist**, here on the phone.
 - Local albums and artists have a ⋯ menu (on their page, or hold their cover or row): **Add to queue** and **Add to playlist**, as Global albums have.

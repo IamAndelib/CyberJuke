@@ -115,8 +115,13 @@
   gap: 12px;
   padding: 10px 0;
 }
-.setting + .setting {
+.setting + .setting,
+.swatches + .setting {
   border-top: 1px dashed var(--color-border);
+}
+/* Under the theme swatches: as far below them as the line is below a setting (its padding). */
+.swatches + .setting {
+  margin-top: 10px;
 }
 .setting-text {
   flex: 1;

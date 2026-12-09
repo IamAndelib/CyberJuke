@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.ViewGroup;
@@ -24,7 +25,7 @@ import io.github.iamandelib.cyberjuke.bridge.SecureStorePlugin;
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions;
 import io.github.iamandelib.cyberjuke.widget.JukeWidget;
 
-public class MainActivity extends BridgeActivity {
+public class AppActivity extends BridgeActivity {
 
     private static final String TAG = "CyberJukeActivity";
 
@@ -99,6 +100,8 @@ public class MainActivity extends BridgeActivity {
             WebView webView = getBridge().getWebView();
             if (webView != null) restrictWebView(webView.getSettings());
         }
+        // An app icon on the home screen, should a switch ever have been cut short.
+        IconSwitch.repair(this);
         // The theme's own colour (not black on a light theme) before the page has loaded.
         applyBackground(ThemeWindow.saved(this));
         // Mends the splash Android keeps for the next launch if it ever differs from the theme.
@@ -168,10 +171,40 @@ public class MainActivity extends BridgeActivity {
         super.onPause();
     }
 
+    /** Set when the app opens something (a picker, a link): leaving for it isn't leaving the app. */
+    private boolean openedOther;
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        // startActivity goes through here too, as do Capacitor's activity results.
+        openedOther = true;
+        super.startActivityForResult(intent, requestCode, options);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        openedOther = false;
+        IconSwitch.visible = true;
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (isChangingConfigurations()) return;
+        // Left the app (Home, Back, Recents) with nothing playing: the icon may follow the theme now.
+        // Not when the screen went off with it in front: a switch would close it under the lock.
+        PowerManager power = getSystemService(PowerManager.class);
+        IconSwitch.visible = IconSwitch.INSTANCE.stillInApp(openedOther, power == null || power.isInteractive());
+        IconSwitch.maybeApply(this);
+    }
+
     @Override
     public void onResume() {
         super.onResume();
         resumed = true;
+        // Back from a chooser or dialog the app opened (those only pause it).
+        openedOther = false;
         if (recreateOnResume) {
             recreateOnResume = false;
             recreate();

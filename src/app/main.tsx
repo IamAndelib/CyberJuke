@@ -45,7 +45,7 @@ import { source } from '../data';
 import { App, Overlays } from './App';
 import { BootError } from './BootError';
 import { wireBack } from './back';
-import { firstScreenShown, keepTheme, styleSystemBars } from './windowChrome';
+import { firstScreenShown, keepAppIcon, keepTheme, styleSystemBars } from './windowChrome';
 import { Home } from '../features/home/Home';
 import { Library } from '../features/library/Library';
 import { Screen } from '../ui/components/Screen';
@@ -85,6 +85,9 @@ function applyTheme(): void {
     styleSystemBars(dark);
     keepTheme(t, bg);
   });
+  // The icon: its own effect, so turning Match app icon to theme on or off doesn't restyle the page.
+  const icon = computed(() => (settings.value.matchIcon ? settings.value.theme : 'dark'));
+  effect(() => keepAppIcon(icon.value));
 }
 
 /** A tap on the media notification opens Now Playing. */

@@ -1,7 +1,7 @@
 /**
  * Keep the fast-scroll thumb out of Android's back gesture (M4): while the thumb shows,
  * its rect is excluded from the system edge swipe, so dragging it near the right edge
- * scrolls the list instead of going back. Native only (MainActivity caps the area at
+ * scrolls the list instead of going back. Native only (AppActivity caps the area at
  * Android's 200dp per edge). Dev/test builds record the calls as
  * `window.__cyberjukeGestureExclusion` so e2e can check them on the web.
  */

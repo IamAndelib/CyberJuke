@@ -616,6 +616,15 @@ export function Settings() {
             <Swatch key={id} id={id} />
           ))}
         </div>
+        <div class="setting">
+          <div class="setting-text">
+            <div class="setting-name">Match app icon to theme</div>
+            <div class="setting-desc" id="icon-desc" data-testid="icon-desc">
+              Changes when you leave the app with nothing playing.
+            </div>
+          </div>
+          <Toggle on={s.matchIcon} onChange={(v) => updateSettings({ matchIcon: v })} label="Match app icon to theme" describedBy="icon-desc" testid="icon-toggle" />
+        </div>
       </section>
 
       <section class="card">

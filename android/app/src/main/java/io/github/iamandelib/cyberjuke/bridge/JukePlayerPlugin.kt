@@ -24,7 +24,8 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.google.common.util.concurrent.ListenableFuture
-import io.github.iamandelib.cyberjuke.MainActivity
+import io.github.iamandelib.cyberjuke.AppActivity
+import io.github.iamandelib.cyberjuke.IconSwitch
 import io.github.iamandelib.cyberjuke.ThemeWindow
 import io.github.iamandelib.cyberjuke.local.LocalLibrary
 import io.github.iamandelib.cyberjuke.net.BlockReason
@@ -1117,15 +1118,26 @@ class JukePlayerPlugin : Plugin() {
         val color = ThemeWindow.parse(call.getString("background")) ?: return call.reject("background must be #rgb or #rrggbb")
         val changed = ThemeWindow.save(context, id, color)
         main.post {
-            (activity as? MainActivity)?.applyBackground(color)
+            (activity as? AppActivity)?.applyBackground(color)
             // Another theme: the widgets are drawn in it (on the main thread, as the service pushes
             // to them), and the splash follows it from the next launch.
             if (changed) {
                 JukeWidget.themeChanged(context)
-                (activity as? MainActivity)?.keepSplashTheme()
+                (activity as? AppActivity)?.keepSplashTheme()
             }
             call.resolve()
         }
+    }
+
+    /**
+     * `setAppIcon({ theme })`: the theme whose home-screen icon is wanted ("dark" with Match app
+     * icon to theme off), kept for [IconSwitch]. Anything but a theme id rejects.
+     */
+    @PluginMethod
+    fun setAppIcon(call: PluginCall) {
+        val theme = ThemeWindow.themeId(call.getString("theme")) ?: return call.reject("theme must be a theme id")
+        IconSwitch.want(context, theme)
+        call.resolve()
     }
 
     /** `firstScreenShown()`: the page has rendered its first screen; the launch splash may go. */
@@ -1133,7 +1145,7 @@ class JukePlayerPlugin : Plugin() {
     fun firstScreenShown(call: PluginCall) {
         // Posted like setTheme: the background sent before it is on before the splash goes.
         main.post {
-            (activity as? MainActivity)?.firstScreenShown()
+            (activity as? AppActivity)?.firstScreenShown()
             call.resolve()
         }
     }

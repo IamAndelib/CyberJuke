@@ -85,6 +85,40 @@ test('the window follows the theme: bar icons light on a dark theme and dark on 
   expect(await windowChrome(page, 'theme')).toEqual(['dark #000', 'light #efe5c0', 'c64 #2a2ab8']);
 });
 
+test('the app icon follows the theme only when asked, and the choice is kept', async ({ page }) => {
+  await start(page);
+  expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+  await openSettings(page);
+  const toggle = page.getByTestId('icon-toggle');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByTestId('icon-desc')).toHaveText("Changes when you leave the app with nothing playing.");
+  // Set off from the swatches by the dashed line every card puts between its settings, as far below them as
+  // that line is below a setting's text (a setting's 10px padding).
+  const line = (testid: string) =>
+    page.getByTestId(testid).locator('xpath=ancestor::div[contains(@class,"setting")][1]').evaluate((row) => {
+      const cs = getComputedStyle(row);
+      const prev = row.previousElementSibling!;
+      const content = prev.classList.contains('setting') ? prev.querySelector('.setting-text')! : prev;
+      return { style: cs.borderTopStyle, width: cs.borderTopWidth, room: Math.round(row.getBoundingClientRect().top - content.getBoundingClientRect().bottom) };
+    });
+  const other = await line('gapless-toggle');
+  expect(other.style).toBe('dashed');
+  expect(await line('icon-toggle')).toEqual(other);
+  await page.getByTestId('theme-c64').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'c64');
+  expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+  await toggle.click();
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'c64']);
+  await page.getByTestId('theme-light').click();
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'c64', 'light']);
+  await toggle.click();
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'c64', 'light', 'dark']);
+  await page.reload();
+  await openSettings(page);
+  await expect(page.getByTestId('icon-toggle')).toHaveAttribute('aria-checked', 'false');
+  expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+});
+
 test('changing a setting other than the theme leaves the theme alone (no restyle)', async ({ page }) => {
   await start(page);
   await openSettings(page);

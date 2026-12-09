@@ -55,6 +55,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.iamandelib.cyberjuke.IconSwitch
 import io.github.iamandelib.cyberjuke.R
 import io.github.iamandelib.cyberjuke.findCause
 import io.github.iamandelib.cyberjuke.local.LocalLibrary
@@ -711,6 +712,9 @@ class PlaybackService : MediaSessionService() {
         next.addListener(listener)
         next.addAnalyticsListener(loadListener)
         player = next
+        // A player handed over (crossfade) raises no events of its own: its state, as onEvents keeps.
+        IconSwitch.playing = next.playWhenReady &&
+            next.playbackState != Player.STATE_ENDED && next.playbackState != Player.STATE_IDLE
         oneAhead = built.loadControl
         mediaSession?.player = SessionPlayer(next)
     }
@@ -947,6 +951,10 @@ class PlaybackService : MediaSessionService() {
         player = null
         YtDataSpecResolver.gate.allow(emptySet())
         // The listening cache stays open for the process's life (AudioCache): nothing to release here.
+        // Music that played when the app was left has stopped: the app icon may follow the theme.
+        // Last, after everything is saved, in case a launcher closes the app for it.
+        IconSwitch.playing = false
+        IconSwitch.maybeApply(this)
         super.onDestroy()
     }
 
@@ -1017,6 +1025,9 @@ class PlaybackService : MediaSessionService() {
         /** The song, its cover, its play state, position or the queue changed: the home-screen widget shows it. */
         override fun onEvents(player: Player, events: Player.Events) {
             widgets.onEvents(player, events)
+            // The app icon waits for this to be false (IconSwitch): paused, stopped or ended.
+            IconSwitch.playing = player.playWhenReady &&
+                player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
