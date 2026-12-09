@@ -230,7 +230,7 @@ class JukeWidget : AppWidgetProvider() {
             // The width beside the bar in the layout (padding, art, gap) and its text size.
             val (besideDp, sp) = when (layout) {
                 WidgetLayout.CARD -> 2 * WidgetLayout.CARD_PADDING_DP + artDp + WidgetLayout.CARD_GAP_DP to 12f
-                WidgetLayout.SQUARE -> 8f + 8f to 10f
+                WidgetLayout.SQUARE -> 12f + 12f to 10f
                 else -> return null
             }
             val metrics = context.resources.displayMetrics
