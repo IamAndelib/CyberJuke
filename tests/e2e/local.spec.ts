@@ -66,7 +66,7 @@ test.describe('turning it on', () => {
     await page.getByTestId('album-artist').click();
     await expect(page.getByTestId('screen-local-artist')).toContainText('Ana Tape');
     await expect(page.getByTestId('local-artist-albums').getByTestId('local-album-title')).toHaveText(['Attic']);
-    await expect(page.getByTestId('local-artist-songs').getByTestId('track-title')).toHaveText(['Music song A', 'Music song G', 'Music song M']);
+    await expect(page.getByTestId('local-artist-songs').getByTestId('track-title')).toHaveText(['Music song M', 'Music song G', 'Music song A']);
     await page.getByTestId('local-artist-back').click();
     await page.getByTestId('local-album-back').click();
     // Artists: A–Z with what they have, Unknown artist last; the choice is remembered.
@@ -77,7 +77,7 @@ test.describe('turning it on', () => {
     await expect(page.getByTestId('local-view-artists')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('local-artist').nth(1).click();
     await expect(page.getByTestId('screen-local-artist')).toContainText('Zed Loop');
-    await expect(page.getByTestId('local-artist-songs').getByTestId('track-title')).toHaveText(['Music song D', 'Music song J']);
+    await expect(page.getByTestId('local-artist-songs').getByTestId('track-title')).toHaveText(['Music song J', 'Music song D']);
   });
 });
 
@@ -392,10 +392,10 @@ test.describe('playing', () => {
     await page.getByTestId('local-artist-more').click();
     await expect(menu).toHaveAttribute('aria-label', 'Artist options');
     await expect(menu).toContainText('Ana Tape');
-    // Their songs, the same three: queued again, they move (as any song queued twice).
+    // Their songs, the same three, album by album: queued again, they move (as any song queued twice).
     await menu.getByTestId('list-add-queue').click();
     await expect(page.getByTestId('toast')).toHaveText('Added 3 tracks to queue');
-    await expect.poll(queued).toEqual(['Music song A', 'Music song G', 'Music song M']);
+    await expect.poll(queued).toEqual(['Music song M', 'Music song G', 'Music song A']);
     await page.getByTestId('local-artist-back').click();
     await page.getByTestId('local-album-back').click();
     await page.getByTestId('local-view-artists').click();

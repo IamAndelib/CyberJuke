@@ -4,7 +4,8 @@
  * - a song belongs to its album artist, or its artist when it has none (the full credit, not split);
  * - an album is its name and that artist, so two "Greatest Hits" stay apart. Names match
  *   whatever their case and spacing ("TOOL", "Tool"), and show in their most common spelling;
- * - an album's songs go by disc, then track, then title; an artist's albums newest first;
+ * - an album's songs go by disc, then track, then title; an artist's albums newest first, and their
+ *   songs album by album in that order (what their page lists is what Play plays), then the rest;
  * - songs with no album tag, whoever they're by, make one "Unknown album" at the end of the
  *   albums (by title); "Unknown artist" comes last among the artists.
  * Pure (localGroups.test.ts).
@@ -31,7 +32,7 @@ export interface LocalArtist {
   name: string;
   /** Newest first; those of unknown year last. */
   albums: LocalAlbum[];
-  /** Every song of theirs, by title. */
+  /** Every song of theirs: album by album (as [albums]), each in track order, then those with no album by title. */
   songs: LocalSong[];
 }
 
@@ -112,12 +113,11 @@ export function groupLocal(songs: readonly LocalSong[]): { albums: LocalAlbum[];
   const unknown = looseKey(UNKNOWN_ARTIST);
   const albumsOf = new Map<string, LocalAlbum[]>();
   for (const a of albums) if (a.key !== UNKNOWN_ALBUM_KEY) add(albumsOf, a.artistKey, a);
-  const artists = [...artistSongs].map(([key, list]): LocalArtist => ({
-    key,
-    name: mostCommon(list.map(ownerOf)),
-    albums: (albumsOf.get(key) ?? []).sort((a, b) => (b.year || -1) - (a.year || -1) || byName(a.title, b.title)),
-    songs: [...list].sort((a, b) => byName(a.title, b.title)),
-  }));
+  const artists = [...artistSongs].map(([key, list]): LocalArtist => {
+    const own = (albumsOf.get(key) ?? []).sort((a, b) => (b.year || -1) - (a.year || -1) || byName(a.title, b.title));
+    const loose = list.filter((s) => !s.album.trim()).sort((a, b) => byName(a.title, b.title));
+    return { key, name: mostCommon(list.map(ownerOf)), albums: own, songs: [...own.flatMap((a) => a.songs), ...loose] };
+  });
   artists.sort((a, b) => Number(a.key === unknown) - Number(b.key === unknown) || byName(a.name, b.name));
   return { albums, artists };
 }

@@ -86,19 +86,22 @@ describe('songs without tags', () => {
 });
 
 describe('local artists', () => {
-  it('list their albums newest first (unknown year last) and every song by title; Unknown artist goes last', () => {
+  it('list their albums newest first (unknown year last), and their songs album by album in that order, then the rest by title; Unknown artist goes last', () => {
     const { artists } = groupLocal([
       song('memo', 'Unknown artist'),
-      song('The Pot', 'TOOL', '10,000 Days', { year: 2006 }),
+      song('The Pot', 'TOOL', '10,000 Days', { year: 2006, track: 2 }),
+      song('Vicarious', 'TOOL', '10,000 Days', { year: 2006, track: 1 }),
       song('Forty Six & 2', 'TOOL', 'Ænima', { year: 1996 }),
       song('Demo', 'TOOL', 'Demos'),
+      song('Zed single', 'TOOL'),
       song('Loose single', 'TOOL'),
       song('Battery', 'Metallica', 'Master of Puppets', { year: 1986 }),
     ]);
     expect(artists.map((a) => a.name)).toEqual(['Metallica', 'TOOL', 'Unknown artist']);
     const tool = artists[1]!;
     expect(tool.albums.map((a) => a.title)).toEqual(['10,000 Days', 'Ænima', 'Demos']);
-    expect(tool.songs.map((s) => s.title)).toEqual(['Demo', 'Forty Six & 2', 'Loose single', 'The Pot']);
+    // What their page lists is what Play plays: a whole album at a time, as it goes.
+    expect(tool.songs.map((s) => s.title)).toEqual(['Vicarious', 'The Pot', 'Forty Six & 2', 'Demo', 'Loose single', 'Zed single']);
     expect(artists[2]!.albums).toEqual([]);
   });
 });
