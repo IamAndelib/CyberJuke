@@ -29,6 +29,9 @@
 # Phase 6 (soft, debug builds) loads one song's radio, two pages (`--es ci_radio "<video id>"`),
 # the source of Global autoplay.
 #
+# Also checked (hard): Android lists the home-screen widget (widget.JukeWidget) among the
+# installed app widget providers, so it shows in the launcher's widget picker.
+#
 # Also checked (debug builds log these at info/verbose level; R8 strips them from release):
 # - Web -> native bridge (hard): the web UI's boot call to JukePlayer.getLaunchOptions must
 #   reach native code (`BRIDGE getLaunchOptions`). This is what breaks if the CSP in
@@ -172,6 +175,24 @@ adb logcat -c || true
 log "Installing $APK"
 if ! adb install -r -g "$APK"; then
   finish 1 "adb install failed for $APK"
+fi
+
+# The widget picker lists the providers dumpsys appwidget names (cmp:ComponentInfo{pkg/class}).
+# Android adds a new app's widgets from the package-added broadcast, a moment after install
+# returns: wait up to 30 s. Read into a variable: with pipefail, grep -q ending a pipe fails it.
+mkdir -p "$LOGS"
+widget_listed=0
+for i in $(seq 1 30); do
+  widgets="$(adb shell dumpsys appwidget 2>/dev/null)"
+  if grep -qF "{$PKG/$PKG.widget.JukeWidget}" <<<"$widgets"; then widget_listed=1; break; fi
+  sleep 1
+done
+printf '%s\n' "$widgets" > "$LOGS/dumpsys-appwidget.txt"
+if ((widget_listed)); then
+  log "Widget provider registered after ${i}s"
+  summary "### :white_check_mark: Home-screen widget listed in the widget picker"
+else
+  finish 1 "Widget provider not registered (dumpsys appwidget doesn't list $PKG's widget.JukeWidget)"
 fi
 
 wait_playing() { # $1 = timeout seconds; returns 0 once PLAYING

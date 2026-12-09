@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The home-screen widget, in the Dark theme's colours (src/styles/themes.css :root). -->
+    <color name="widget_bg">#000000</color>
+    <color name="widget_fg">#EFE5C0</color>
+    <color name="widget_dim">#A89984</color>
+    <color name="widget_border">#3A3A3A</color>
+    <color name="widget_accent">#E0A044</color>
+
+    <string name="widget_description">Now playing, with play, pause and skip</string>
+    <string name="widget_nothing_playing">NOTHING PLAYING</string>
+    <string name="widget_open">[ ▶ OPEN CYBERJUKE ]</string>
+</resources>
