@@ -2,12 +2,13 @@
  * Y1 banners, above the mini player, never in the way of the rest of the app:
  * - YouTube is limiting this network: when CyberJuke tries again by itself (a countdown in
  *   whole minutes, updated as the minute changes) and "Try now"; dismissable until the next block.
- * - YouTube changed something: only an app update helps; links to the releases.
+ * - YouTube changed something: only an app update helps; links to the releases (F-Droid installs: update in F-Droid).
  */
 import { useEffect, useState } from 'preact/hooks';
 import { player } from '../../player';
 import { RELEASES_URL } from '../../data/model';
-import { block, blockedText, BROKEN_TEXT, msToNextMinute } from '../../stores/block';
+import { block, blockedText, brokenLine, msToNextMinute } from '../../stores/block';
+import { app } from '../../stores/updates';
 import { Icon } from '../icons';
 import { openExternal } from '../links';
 
@@ -44,20 +45,24 @@ function Blocked({ until }: { until: number }) {
 }
 
 function Broken() {
+  const line = brokenLine(app.value.fdroid);
   return (
     <div class="block-banner" role="status" data-testid="broken-banner" data-tap-through>
       <p class="block-text">
-        {BROKEN_TEXT}{' '}
-        <a
-          href={RELEASES_URL}
-          onClick={(e) => {
-            e.preventDefault();
-            openExternal(RELEASES_URL);
-          }}
-          data-testid="broken-releases"
-        >
-          Releases
-        </a>
+        {line.text}
+        {line.releases && ' '}
+        {line.releases && (
+          <a
+            href={RELEASES_URL}
+            onClick={(e) => {
+              e.preventDefault();
+              openExternal(RELEASES_URL);
+            }}
+            data-testid="broken-releases"
+          >
+            Releases
+          </a>
+        )}
       </p>
       <button class="icon-btn sm block-close" aria-label="Dismiss" onClick={() => block.dismissBroken()} data-testid="broken-dismiss">
         <Icon name="close" size={20} />
