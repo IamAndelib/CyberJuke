@@ -55,7 +55,6 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import io.github.iamandelib.cyberjuke.MainActivity
 import io.github.iamandelib.cyberjuke.R
 import io.github.iamandelib.cyberjuke.findCause
 import io.github.iamandelib.cyberjuke.local.LocalLibrary
@@ -580,13 +579,10 @@ class PlaybackService : MediaSessionService() {
         queue = NativeQueue(ExoQueueHost { checkNotNull(player) }, { it.mediaId }, settle = { crossfade?.settle() }, changed = ::listChanged)
 
         // A tap on the media notification (or the lock screen's player) opens Now Playing.
-        val openApp = Intent(this, MainActivity::class.java)
-            .setAction(LaunchOptions.ACTION_NOW_PLAYING)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val sessionActivity = PendingIntent.getActivity(
             this,
             0,
-            openApp,
+            LaunchOptions.nowPlaying(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

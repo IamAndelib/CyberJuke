@@ -27,6 +27,7 @@ import androidx.media3.session.PlaybackPendingIntentBuilder
 import io.github.iamandelib.cyberjuke.MainActivity
 import io.github.iamandelib.cyberjuke.R
 import io.github.iamandelib.cyberjuke.playback.LastSessionStore
+import io.github.iamandelib.cyberjuke.playback.LaunchOptions
 import io.github.iamandelib.cyberjuke.playback.PlaybackService
 import java.io.File
 import java.util.concurrent.Executors
@@ -229,7 +230,8 @@ class JukeWidget : AppWidgetProvider() {
 
         /** Every layout shares the views' ids; one without a view (one row has no bar) ignores it. */
         private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout, widthDp: Float, heightDp: Float): RemoteViews {
-            val open = openApp(context)
+            // A tap that opens the app opens the song on Now Playing, as the notification's does.
+            val open = openNowPlaying(context)
             val res = when (layout) {
                 WidgetLayout.STRIP -> R.layout.widget_juke_strip
                 WidgetLayout.CARD -> R.layout.widget_juke_song
@@ -281,6 +283,14 @@ class JukeWidget : AppWidgetProvider() {
                 // Its doc: foreground only for a play/pause that starts playback.
                 .setStartAsForegroundService(startsPlaying)
                 .build()
+
+        /** The notification's own tap (same intent, so the same PendingIntent). */
+        private fun openNowPlaying(context: Context): PendingIntent = PendingIntent.getActivity(
+            context,
+            0,
+            LaunchOptions.nowPlaying(context),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
             context,

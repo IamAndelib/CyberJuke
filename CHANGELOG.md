@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Tapping the home-screen widget opens the song on **Now Playing**, as tapping the notification does, instead of the home screen.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added
