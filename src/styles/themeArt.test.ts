@@ -218,6 +218,14 @@ describe('theme icons', () => {
     }
   });
 
+  it("the icon switch names the aliases in the app's namespace (a release build's classes can't tell it)", () => {
+    const gradle = readFileSync(new URL('../../android/app/build.gradle', import.meta.url), 'utf8');
+    const ns = gradle.match(/namespace = "([^"]+)"/)![1];
+    const kt = readFileSync(new URL('../../android/app/src/main/java/io/github/iamandelib/cyberjuke/IconSwitch.kt', import.meta.url), 'utf8');
+    expect(kt).toContain(`private const val NAMESPACE = "${ns}"`);
+    expect(kt).not.toContain('::class.java.`package`');
+  });
+
   it('the app itself is no launcher entry: only the aliases are', () => {
     const app = manifest.match(/<activity\b[^>]*android:name="\.AppActivity"[^>]*?(\/>|>[\s\S]*?<\/activity>)/);
     expect(app).not.toBeNull();

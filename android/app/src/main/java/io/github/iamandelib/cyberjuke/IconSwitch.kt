@@ -91,9 +91,15 @@ object IconSwitch {
 
     private fun ids(context: Context) = context.resources.getStringArray(R.array.theme_ids).asList()
 
-    /** An alias's component: this package (the app id, a Preview's too) and the alias's class name. */
-    private fun component(context: Context, alias: String) =
-        ComponentName(context, "${IconSwitch::class.java.`package`!!.name}.$alias")
+    /**
+     * Where the manifest's `.MainActivity…` names resolve: build.gradle's namespace (themeArt.test.ts
+     * checks they match). Spelt out: in a release or Preview build, R8 may move this object's code,
+     * and its class then says another package ("kotlin").
+     */
+    private const val NAMESPACE = "io.github.iamandelib.cyberjuke"
+
+    /** An alias's component: this app (its id, a Preview's too) and the alias's class name. */
+    private fun component(context: Context, alias: String) = ComponentName(context, "$NAMESPACE.$alias")
 
     /** The aliases on now ([isOn]). */
     private fun enabled(context: Context): List<String> {
