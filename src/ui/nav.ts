@@ -611,10 +611,13 @@ export function useSearchContext(ctx: SearchContext | null): void {
   const latest = useRef(ctx);
   latest.current = ctx;
   const label = ctx?.label ?? null;
+  // The page's list key: Here's hits play as the page's list (a playlist's id, an album's address), not one of its name.
+  const listKey = ctx?.key;
   useEffect(() => {
     if (label == null) return;
     const mine: SearchContext = {
       label,
+      ...(listKey ? { key: listKey } : {}),
       tracks: () => (latest.current ? read(latest.current.tracks) : []),
       load: () => latest.current?.load?.(),
       loading: () => (latest.current?.loading ? read(latest.current.loading) : false),
@@ -629,7 +632,7 @@ export function useSearchContext(ctx: SearchContext | null): void {
       delete next[key];
       contexts.value = next;
     };
-  }, [label, key]);
+  }, [label, listKey, key]);
 }
 
 // ---- Back --------------------------------------------------------------------------
