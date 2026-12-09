@@ -99,7 +99,7 @@ export interface Artist {
   key: string;
   /** Display name: the most common spelling. */
   name: string;
-  /** Tracks crediting this artist (ordering only, never shown). */
+  /** Tracks crediting this artist: the order, and the count Here's rows show (their page's list). */
   count: number;
 }
 

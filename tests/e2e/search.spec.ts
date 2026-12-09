@@ -512,8 +512,12 @@ test('Here on the Artists tab finds artists by name and opens the artist page', 
   await page.getByTestId('search-input').fill(name.slice(0, Math.max(3, name.length - 1)));
   const hit = page.getByTestId('here-places').locator(`[data-testid="here-place"][data-place="${name}"]`);
   await expect(hit).toBeVisible();
+  // With their track count, as genres have, the one their page shows.
+  await expect(hit).toContainText(/\d+ tracks?/);
+  const count = (await hit.innerText()).match(/(\d+) tracks?/)![0];
   await hit.click();
   await expect(page.getByTestId('screen-artist')).toBeVisible();
+  await expect(page.getByTestId('artist-jukebox').locator('.section-head')).toContainText(count);
   // Nothing matching: a way on to the whole Jukebox.
   await page.getByTestId('artist-back').click();
   await page.getByTestId('search-input').fill('zzqqxx');
@@ -626,4 +630,26 @@ test('at 320 px, [Clear all] stays on one line beside Recent searches', async ({
   const clear = page.getByTestId('recent-clear');
   await expect(clear).toBeVisible();
   expect(await lineCount(clear)).toBe(1);
+});
+
+test.describe('Global finds nothing', () => {
+  test.use({ musicOptions: { emptySearch: true } });
+  test('it offers the Jukebox back when the Jukebox has matches, as the Jukebox offers Global; not when it has none', async ({ page }) => {
+    await start(page);
+    const title = (await page.getByTestId('track-title').first().innerText()).trim();
+    await openSearch(page);
+    await page.getByTestId('search-input').fill(title);
+    await page.getByTestId('mode-global').click();
+    await expect(page.getByTestId('global-empty')).toBeVisible();
+    const back = page.getByTestId('jukebox-bridge');
+    await expect(back).toHaveText(`Search the Jukebox for “${title}” →`);
+    await back.click();
+    await expect(page.getByTestId('mode-jukebox')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('search-results').getByTestId('track-title').first()).toBeVisible();
+    // Nothing on the Jukebox either: no way back to another empty list.
+    await page.getByTestId('search-input').fill('qzxv nebulon');
+    await page.getByTestId('search-bridge').click();
+    await expect(page.getByTestId('global-empty')).toBeVisible();
+    await expect(page.getByTestId('jukebox-bridge')).toHaveCount(0);
+  });
 });
