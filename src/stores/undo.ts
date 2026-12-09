@@ -80,16 +80,20 @@ const playlistName = (id: string) => playlists.peek().find((p) => p.id === id)?.
 
 /**
  * Adds [tracks] (a song, or a whole album or playlist) to playlist [id], in order, those not in it yet: "Added to
- * Night drive", with no Undo, as adding to Liked or the queue has none (only a removal has one). When none could be
- * added, says why (already in it, or full).
+ * Night drive", with no Undo, as adding to Liked or the queue has none (only a removal has one). When some or none
+ * could be added, says how many and why (already in it, or full).
  */
 export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): void {
   const name = playlistName(id);
   if (!playlists.peek().some((p) => p.id === id)) return;
   const added = addAllToPlaylist(id, tracks);
   const full = `${PLAYLIST_MAX_SONGS.toLocaleString('en')} tracks`;
+  // Each song once, however often the list has it.
+  const total = new Set(tracks.map((t) => t.id)).size;
   // Some still not in it: the limit cut it short. How many went in, and why.
-  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${tracks.length} to ${name}: it's full (${full})`);
+  if (added.length && tracks.some((t) => !playlistHas(id, t.id))) toast(`Added ${added.length} of ${total} to ${name}: it's full (${full})`);
+  // Some were in it already: how many went in, and why not the rest.
+  else if (added.length && added.length < total) toast(`Added ${added.length} of ${total} to ${name}: the rest were already in it`);
   else if (added.length) toast(`Added to ${name}`);
   else if (tracks.every((t) => playlistHas(id, t.id))) toast(`Already in ${name}`);
   else toast(`${name} is full (${full})`);
