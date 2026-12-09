@@ -14,6 +14,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
 
@@ -77,12 +78,24 @@ internal class WidgetUpdater(
         JukeWidget.shown?.let { JukeWidget.push(context, it.stopped()) }
     }
 
+    /**
+     * The player changed without telling its listeners: a crossfade's hand-over to the player
+     * that's already on the next song. The widget catches up as for a track change.
+     */
+    fun caughtUp(p: Player) {
+        loadArt(p)
+        push()
+        schedule()
+    }
+
     fun onEvents(p: Player, events: Player.Events) {
         if (events.containsAny(Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) loadArt(p)
         if (events.containsAny(
                 Player.EVENT_MEDIA_METADATA_CHANGED,
                 Player.EVENT_PLAY_WHEN_READY_CHANGED,
                 Player.EVENT_IS_PLAYING_CHANGED,
+                // The end of the list, or a stop after an error: play shows again.
+                Player.EVENT_PLAYBACK_STATE_CHANGED,
                 Player.EVENT_MEDIA_ITEM_TRANSITION,
                 Player.EVENT_TIMELINE_CHANGED,
                 Player.EVENT_POSITION_DISCONTINUITY,
@@ -98,7 +111,10 @@ internal class WidgetUpdater(
         val m = p.mediaMetadata
         val position = if (p.playbackState == Player.STATE_ENDED) 0L else p.currentPosition
         val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: m.durationMs ?: 0L
-        JukeWidget.push(context, WidgetState.of(p.currentMediaItem?.mediaId, m.title, m.artist, p.playWhenReady, position, duration))
+        val state = WidgetState.of(p.currentMediaItem?.mediaId, m.title, m.artist, !Util.shouldShowPlayButton(p), position, duration)
+        // Nothing left (its cover deleted): the same song played again asks for its cover anew.
+        if (state == WidgetState.NothingPlaying) artAskedFor = null
+        JukeWidget.push(context, state)
     }
 
     private fun schedule() {

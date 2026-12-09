@@ -125,15 +125,29 @@ class JukeWidget : AppWidgetProvider() {
                     } catch (e: Exception) {
                         Log.w(TAG, "Widget cover not styled: ${e.javaClass.simpleName}")
                         null
+                    } catch (e: OutOfMemoryError) {
+                        // A huge picture on a phone short of memory: no cover, never a crash.
+                        Log.w(TAG, "Widget cover not styled: out of memory")
+                        null
                     }
                 }
                 try {
                     val file = File(app.noBackupFilesDir, ART_FILE)
                     // The JPEG the first widget builds kept: replaced by the PNG.
                     File(app.noBackupFilesDir, OLD_ART_FILE).delete()
-                    // PNG: JPEG would smear the dither's 1 px dots.
-                    if (look == null) file.delete() else file.outputStream().use { look.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ART_ID, id.takeIf { look != null }).apply()
+                    // The file and its song's id change together, even if the process dies halfway: the
+                    // id is cleared first (on disk), the picture replaced whole (written aside, then
+                    // renamed over), and the new id saved last. PNG: JPEG would smear the 1 px dots.
+                    val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    prefs.edit().remove(KEY_ART_ID).commit()
+                    if (look == null) {
+                        file.delete()
+                    } else {
+                        val part = File(app.noBackupFilesDir, "$ART_FILE.part")
+                        part.outputStream().use { look.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        if (!part.renameTo(file)) throw java.io.IOException("rename")
+                        prefs.edit().putString(KEY_ART_ID, id).commit()
+                    }
                 } catch (e: Exception) {
                     Log.w(TAG, "Widget cover not kept: ${e.javaClass.simpleName}")
                 }

@@ -21,7 +21,7 @@ class WidgetStateTest {
     fun aPlayingSongIsShownLiveWithPauseAndWhereItIs() {
         assertEquals(
             WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, positionMs = 42_000, durationMs = 200_000),
-            WidgetState.of("t1", "Title", "Artist", playWhenReady = true, positionMs = 42_000, durationMs = 200_000),
+            WidgetState.of("t1", "Title", "Artist", playing = true, positionMs = 42_000, durationMs = 200_000),
         )
     }
 
@@ -29,20 +29,20 @@ class WidgetStateTest {
     fun aPausedSongShowsPlay() {
         assertEquals(
             WidgetState.Song("t1", "Title", "Artist", playing = false, live = true),
-            WidgetState.of("t1", "Title", "Artist", playWhenReady = false),
+            WidgetState.of("t1", "Title", "Artist", playing = false),
         )
     }
 
     @Test
     fun anEmptyQueueShowsNothingPlaying() {
-        assertEquals(WidgetState.NothingPlaying, WidgetState.of(null, "Title", "Artist", playWhenReady = true))
+        assertEquals(WidgetState.NothingPlaying, WidgetState.of(null, "Title", "Artist", playing = true))
     }
 
     @Test
     fun aTitleNotLoadedYetIsBlankNotNull() {
         assertEquals(
             WidgetState.Song("t1", "", "", playing = true, live = true),
-            WidgetState.of("t1", null, null, playWhenReady = true),
+            WidgetState.of("t1", null, null, playing = true),
         )
     }
 
@@ -51,7 +51,7 @@ class WidgetStateTest {
         // C.TIME_UNSET is a large negative number.
         assertEquals(
             WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, positionMs = 0, durationMs = 0),
-            WidgetState.of("t1", "Title", "Artist", playWhenReady = true, positionMs = -1, durationMs = Long.MIN_VALUE + 1),
+            WidgetState.of("t1", "Title", "Artist", playing = true, positionMs = -1, durationMs = Long.MIN_VALUE + 1),
         )
     }
 
