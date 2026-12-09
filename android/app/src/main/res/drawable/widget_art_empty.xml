@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The art box before a cover arrives: nothing to see, but square, so the box keeps a cover's shape
+     (the square layout sizes its art from the picture's proportions). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size android:width="96dp" android:height="96dp" />
+</shape>

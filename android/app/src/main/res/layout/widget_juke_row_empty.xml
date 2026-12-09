@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:ellipsize="end"
-        android:fontFamily="monospace"
+        style="@style/WidgetFont"
         android:maxLines="1"
         android:text="@string/widget_open"
         android:textColor="@color/widget_accent"

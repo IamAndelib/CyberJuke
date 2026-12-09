@@ -1,22 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2×2 to 3×3 with a song (mockup "big art"): the art fills the top; the title (scrolling when
-     too long), the bar and |◀ ❚❚ ▶| under it. -->
+<!-- 2×2 to 3×3 with a song (mockup "big art"): the square art fills the top's height; the title and artist
+     (scrolling when too long), the bar and |◀ ❚❚ ▶| under it. 12 dp of padding keeps the art's and
+     the buttons' corners inside Android 12+'s rounded corners (clear up to a 36 dp radius). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_frame"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="12dp">
 
+    <!-- Square like a cover: as tall as the room left, its width from the picture (adjustViewBounds),
+         centred. -->
     <ImageView
         android:id="@+id/widget_art"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="0dp"
+        android:layout_gravity="center_horizontal"
         android:layout_weight="1"
+        android:adjustViewBounds="true"
         android:background="@drawable/widget_art_frame"
         android:importantForAccessibility="no"
-        android:scaleType="centerCrop" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/widget_art_empty" />
 
     <TextView
         android:id="@+id/widget_title"
@@ -26,7 +32,7 @@
         android:ellipsize="marquee"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        android:fontFamily="monospace"
+        style="@style/WidgetFont"
         android:marqueeRepeatLimit="marquee_forever"
         android:singleLine="true"
         android:textColor="@color/widget_fg"
@@ -36,11 +42,24 @@
     </TextView>
 
     <TextView
+        android:id="@+id/widget_artist"
+        style="@style/WidgetFont"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="marquee"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:marqueeRepeatLimit="marquee_forever"
+        android:singleLine="true"
+        android:textColor="@color/widget_dim"
+        android:textSize="11sp" />
+
+    <TextView
         android:id="@+id/widget_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:fontFamily="monospace"
+        style="@style/WidgetFont"
         android:importantForAccessibility="no"
         android:includeFontPadding="false"
         android:singleLine="true"
@@ -56,34 +75,31 @@
         <TextView
             android:id="@+id/widget_prev"
             style="@style/WidgetButton"
+            android:minHeight="48dp"
             android:background="@drawable/widget_button"
             android:contentDescription="@string/widget_previous"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
             android:text="@string/widget_glyph_previous"
             android:textColor="@color/widget_fg"
-            android:textSize="11sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_play"
             style="@style/WidgetButton"
+            android:minHeight="48dp"
             android:layout_marginStart="5dp"
             android:layout_marginEnd="5dp"
             android:background="@drawable/widget_button_on"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
             android:textColor="@color/widget_bg"
-            android:textSize="11sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/widget_next"
             style="@style/WidgetButton"
+            android:minHeight="48dp"
             android:background="@drawable/widget_button"
             android:contentDescription="@string/widget_next"
-            android:paddingTop="1dp"
-            android:paddingBottom="1dp"
             android:text="@string/widget_glyph_next"
             android:textColor="@color/widget_fg"
-            android:textSize="11sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 </LinearLayout>
