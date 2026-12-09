@@ -20,9 +20,11 @@
     <string name="widget_glyph_play" translatable="false">▶</string>
     <string name="widget_glyph_pause" translatable="false">❚❚</string>
     <string name="widget_glyph_next" translatable="false">▶|</string>
+    <string name="widget_bar_open" translatable="false">[</string>
+    <string name="widget_bar_close" translatable="false">]</string>
 
-    <!-- The widget's lettering: Departure Mono from Android 8 (values-v26), where a widget can load
-         the app's font; plain monospace before. -->
+    <!-- The widget's lettering: the phone's monospace. A widget can't use the app's own font
+         (Departure Mono): launchers draw it with the phone's fonts only. -->
     <style name="WidgetFont">
         <item name="android:fontFamily">monospace</item>
     </style>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The widget's lettering in the app's own Departure Mono (res/font, SIL Open Font License,
-         as public/fonts/OFL.txt), as in the mockup; the bar is measured in it (JukeWidget.bar). -->
-    <style name="WidgetFont">
-        <item name="android:fontFamily">@font/departure_mono</item>
-    </style>
-</resources>
