@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An outlined widget button's glyph: the text colour, dark while pressed (widget_button). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/widget_bg" android:state_pressed="true" />
+    <item android:color="@color/widget_fg" />
+</selector>

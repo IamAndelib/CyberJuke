@@ -39,7 +39,7 @@ internal enum class WidgetLayout {
          * The card's art at its biggest and smallest: about as tall as the title, artist, bar and
          * touch-sized buttons beside it (widget_juke_song), so they sit centred on it.
          */
-        private const val CARD_ART_MAX_DP = 112f
+        private const val CARD_ART_MAX_DP = 116f
         private const val CARD_ART_MIN_DP = 100f
 
         /** The card's square art: as tall as its text, smaller only to leave the text its room. */

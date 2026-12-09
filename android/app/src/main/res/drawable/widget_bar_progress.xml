@@ -3,9 +3,13 @@
      accent's dither dots (widget_bar_dots, cells of about 1 dp). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
-        <bitmap
-            android:src="@drawable/widget_bar_dots"
-            android:tileMode="repeat" />
+        <!-- In an inset: ProgressBar repeats a bare bitmap only sideways, stretching its top row
+             down into stripes. -->
+        <inset android:inset="0dp">
+            <bitmap
+                android:src="@drawable/widget_bar_dots"
+                android:tileMode="repeat" />
+        </inset>
     </item>
     <item android:id="@android:id/progress">
         <clip>

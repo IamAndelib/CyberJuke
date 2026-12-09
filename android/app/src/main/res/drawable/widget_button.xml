@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A widget button: a 2dp border in the theme's text colour (the mockup's chunky buttons). -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <stroke android:width="2dp" android:color="@color/widget_fg" />
-</shape>
+<!-- A widget button: a 2dp border in the theme's text colour (the mockup's chunky buttons). Pressed,
+     it fills with that colour (its glyph turns dark: widget_button_text), as the app's buttons do.
+     The box is inset in the button: the 8 dp gaps between buttons are theirs to tap too (a tap
+     there used to open the app). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <inset
+            android:insetLeft="4dp"
+            android:insetTop="2dp"
+            android:insetRight="4dp"
+            android:insetBottom="2dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/widget_fg" />
+            </shape>
+        </inset>
+    </item>
+    <item>
+        <inset
+            android:insetLeft="4dp"
+            android:insetTop="2dp"
+            android:insetRight="4dp"
+            android:insetBottom="2dp">
+            <shape android:shape="rectangle">
+                <stroke android:width="2dp" android:color="@color/widget_fg" />
+            </shape>
+        </inset>
+    </item>
+</selector>
