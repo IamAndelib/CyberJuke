@@ -92,6 +92,18 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
   const toggle = page.getByTestId('icon-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByTestId('icon-desc')).toHaveText("Changes when you leave with nothing playing; the app closes.");
+  // Set off from the swatches by the dashed line every card puts between its settings, as far below them as
+  // that line is below a setting's text (a setting's 10px padding).
+  const line = (testid: string) =>
+    page.getByTestId(testid).locator('xpath=ancestor::div[contains(@class,"setting")][1]').evaluate((row) => {
+      const cs = getComputedStyle(row);
+      const prev = row.previousElementSibling!;
+      const content = prev.classList.contains('setting') ? prev.querySelector('.setting-text')! : prev;
+      return { style: cs.borderTopStyle, width: cs.borderTopWidth, room: Math.round(row.getBoundingClientRect().top - content.getBoundingClientRect().bottom) };
+    });
+  const other = await line('gapless-toggle');
+  expect(other.style).toBe('dashed');
+  expect(await line('icon-toggle')).toEqual(other);
   await page.getByTestId('theme-c64').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'c64');
   expect(await windowChrome(page, 'icon')).toEqual(['dark']);
