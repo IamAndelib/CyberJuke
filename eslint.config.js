@@ -116,10 +116,10 @@ export default tseslint.config(
       'no-var': 'error',
     },
   },
-  // Layers (R1): app → features → ui → stores / player / data → core. Nothing imports
-  // upward; a feature doesn't import another feature; stores, player and data import each
-  // other only along the edges that exist (data/index.ts reads one setting from stores, and
-  // stores/block.ts the native plugin's types). Tests are exempt: they wire layers together.
+  // Layers (R1): app → features → ui → player → stores → data → core. Nothing imports
+  // upward, but for two edges: data/index.ts reads one setting from stores, and
+  // stores/block.ts the native plugin's types. A feature doesn't import another feature.
+  // Tests are exempt: they wire layers together.
   ...layerRules(),
   {
     // Test doubles and fixtures may use `any` freely.

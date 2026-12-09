@@ -8,7 +8,7 @@
 | [TESTING.md](TESTING.md) | Anyone testing a preview on a phone: a checklist to tick through. |
 | [PERFORMANCE.md](PERFORMANCE.md) | What has been measured (tab switches), what was left alone on purpose, and how to measure again. |
 | [fdroid/](fdroid/) | The F-Droid recipe draft and how it is submitted. |
-| [../CONTRIBUTING.md](../CONTRIBUTING.md) | Building, tests, the code layout and the commit style. |
+| [../CONTRIBUTING.md](../CONTRIBUTING.md) | Building, tests, releases and the commit style (the code layout is in [HOW-IT-WORKS.md](HOW-IT-WORKS.md)). |
 | [../SECURITY.md](../SECURITY.md) | Reporting a security problem. |
 
 Images for the README and the store listing live in [`../media/`](../media) and are made with `npm run media` ([`scripts/make-media.sh`](../scripts/make-media.sh)).

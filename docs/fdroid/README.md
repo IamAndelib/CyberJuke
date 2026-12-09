@@ -4,43 +4,31 @@
 
 The store listing (title, descriptions, icon, feature graphic, screenshots, per-version changelogs) comes from [`fastlane/metadata/android/en-US/`](../../fastlane/metadata/android/en-US) in this repository. F-Droid reads it from the tagged commit, so nothing about the listing goes in the recipe.
 
-## Before submitting
+## Status
 
-The recipe holds only the newest release (fdroiddata asks for that until an app is included; after that F-Droid's bot adds each new tag). Reproducible build checks passed for v1.0.1, v1.0.2, v1.1.0, v1.1.1, v1.1.2, v1.2.0, v1.3.0, v1.3.4, v1.5.0, v1.5.1, v1.5.2, v1.5.3 and v1.6.0 (see Actions → Reproducible build check); 1.0.0's signing re-aligned two files, so F-Droid's build can't match it (see the CHANGELOG). The file is exactly as `fdroid rewritemeta` writes it and passes `fdroid lint`.
+Submitted: [fdroiddata merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856), waiting for review. Reproducible build checks passed for v1.0.1, v1.0.2, v1.1.0, v1.1.1, v1.1.2, v1.2.0, v1.3.0, v1.3.4, v1.5.0, v1.5.1, v1.5.2, v1.5.3 and v1.6.0 (Actions → Reproducible build check); 1.0.0's signing re-aligned two files, so F-Droid's build can't match it (see the CHANGELOG). The recipe holds only the newest release, as fdroiddata asks until an app is included; it is exactly as `fdroid rewritemeta` writes it and passes `fdroid lint`.
 
-1. **Publish the release** with the Release workflow (Actions → Release → version, e.g. `1.0.1`). The workflow commits the version bump if needed, builds an unsigned APK, signs it in the protected `release` environment, checks that the signed APK is the unsigned build plus a signature, and tags the commit `v1.0.1`.
-2. **Fill in the recipe:**
-   - `commit:` the full hash of the `v1.0.1` tag: `git rev-parse v1.0.1^{commit}`.
-   - `AllowedAPKSigningKeys:` already filled in with the release certificate's SHA-256. Check it against the published APK:
-     ```bash
-     apksigner verify --print-certs CyberJuke-1.0.1.apk | sed -n 's/.*certificate SHA-256 digest: //p'
-     ```
-3. **Check that the build is reproducible:** run **Actions → Reproducible build check** with the tag `v1.0.1`, twice: once as it is, and once with `debian_node: forky`, the Node.js the recipe installs. It rebuilds the tag unsigned, the way F-Droid does, and compares it with the signed APK on the release. Move the recipe to the new version only once both match. To do the same by hand:
+The merge request says: it is a Capacitor app, and `scandelete: node_modules` removes the prebuilt binaries the scanner flags there after the web build; builds are reproducible with the developer's signature (`Binaries` + `AllowedAPKSigningKeys`); it is `NonFreeNet` (YouTube through NewPipeExtractor, Jukebox MP3s from latex.gg, Cyberspace's Firestore); NewPipeExtractor comes from JitPack, as in NewPipe's own recipe.
+
+## Each release
+
+1. **Publish it** with the Release workflow (Actions → Release). It tags the commit `v<version>`.
+2. **Check the build is reproducible:** run **Actions → Reproducible build check** on the tag twice, as it is and with `debian_node: forky` (the Node.js the recipe installs). It rebuilds the tag unsigned, as F-Droid does, and compares it with the signed APK. To do the same by hand:
    ```bash
-   git clone https://github.com/IamAndelib/CyberJuke && cd CyberJuke && git checkout v1.0.1
+   git clone https://github.com/IamAndelib/CyberJuke && cd CyberJuke && git checkout v<version>
    npm ci --ignore-scripts && npm run build && npx cap sync android --deployment
    cd android && ./gradlew assembleRelease
-   pipx run apksigcopier==1.1.1 compare CyberJuke-1.0.1.apk --unsigned app/build/outputs/apk/release/*.apk
+   pipx run apksigcopier==1.1.1 compare CyberJuke-<version>.apk --unsigned app/build/outputs/apk/release/*.apk
    ```
-   `apksigcopier` calls `apksigner`, so put the SDK build-tools on `PATH` first. `diffoscope` shows the differences if the comparison fails. Use a JDK 21 (CI uses Temurin; the F-Droid buildserver uses Debian's OpenJDK, which the Reproducible build check doesn't cover).
-4. **Lint the recipe** in an fdroiddata checkout, if you have `fdroidserver`:
+   `apksigcopier` calls `apksigner`, so put the SDK build-tools on `PATH` first; `diffoscope` shows what differs. Use a JDK 21 (CI uses Temurin; the F-Droid buildserver uses Debian's OpenJDK, which the check doesn't cover).
+3. **Move the recipe** to the new version once both match: `versionName`, `versionCode`, and `commit:` (`git rev-parse v<version>^{commit}`), in a pull request here and in the merge request. `AllowedAPKSigningKeys` stays: it is the release certificate's SHA-256 (`apksigner verify --print-certs CyberJuke-<version>.apk`).
+4. **Lint it**, if you have `fdroidserver`, in an fdroiddata checkout:
    ```bash
    cp docs/fdroid/io.github.iamandelib.cyberjuke.yml ../fdroiddata/metadata/
    cd ../fdroiddata
    fdroid readmeta && fdroid rewritemeta io.github.iamandelib.cyberjuke && fdroid lint io.github.iamandelib.cyberjuke
-   fdroid checkupdates --allow-dirty io.github.iamandelib.cyberjuke
    fdroid build -v -l io.github.iamandelib.cyberjuke   # needs the Android SDK
    ```
-
-## Submitting
-
-1. Fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata) on GitLab and add `metadata/io.github.iamandelib.cyberjuke.yml`.
-2. Open a merge request using the "App inclusion" template. Mention:
-   - It is a Capacitor app; `scandelete: node_modules` removes the prebuilt binaries the scanner flags in it, after the web build.
-   - Reproducible builds with the developer's signature (`Binaries` + `AllowedAPKSigningKeys`), so F-Droid and GitHub APKs update each other.
-   - `NonFreeNet`: YouTube playback through NewPipeExtractor, Jukebox MP3s from latex.gg, and Cyberspace's backend (Firestore).
-   - NewPipeExtractor comes from JitPack, as in NewPipe's own recipe.
-3. The F-Droid CI builds it; fix anything its `fdroid lint`/`build` jobs report.
 
 ## Things F-Droid's scanner checks that are already handled
 

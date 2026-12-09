@@ -80,14 +80,11 @@ When the preview has passed testing:
 
 After each release, run **Actions → Reproducible build check** on the new tag (as it is, and with `debian_node: forky`); once both match, the F-Droid recipe moves to the new tag: see [`docs/fdroid/README.md`](fdroid/README.md).
 
-## 7. Submit to F-Droid
+## 7. F-Droid
 
-1. Send me the release certificate fingerprint: the last line of `CyberJuke-secrets.txt`, or `~/cyberjuke-keys/release-cert-sha256.txt` with the script. I'll fill in [`docs/fdroid/io.github.iamandelib.cyberjuke.yml`](fdroid/io.github.iamandelib.cyberjuke.yml) with it and the release commit, and check that the build is reproducible (**Actions → Reproducible build check**, tag `v1.0.1`: the first release signed reproducibly).
-2. Create a free account on <https://gitlab.com> and **fork** <https://gitlab.com/fdroid/fdroiddata>.
-3. In your fork, add the file as `metadata/io.github.iamandelib.cyberjuke.yml`.
-4. Open a **merge request** using the "App inclusion" template. [`docs/fdroid/README.md`](fdroid/README.md) lists what to mention.
-5. F-Droid's volunteers review it. Expect questions and a few days to weeks. The app gets the **NonFreeNet** label, because it uses YouTube, latex.gg and Cyberspace's servers; that's normal for apps like NewPipe.
-6. **Reproducible builds:** F-Droid builds the same commit itself, and when its build matches yours, it ships **your** signed APK. So F-Droid and GitHub installs update each other.
+CyberJuke is submitted ([merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856)) and waits for F-Droid's volunteers to review it. It will carry the **NonFreeNet** label, because it uses YouTube, latex.gg and Cyberspace's servers; that's normal for apps like NewPipe. F-Droid builds the same commit itself, and when its build matches yours it ships **your** signed APK, so F-Droid and GitHub installs update each other.
+
+After each release the recipe moves to the new version once the reproducible build check matches: [`docs/fdroid/README.md`](fdroid/README.md) has the steps.
 
 ## 8. Your own F-Droid repository (once)
 
