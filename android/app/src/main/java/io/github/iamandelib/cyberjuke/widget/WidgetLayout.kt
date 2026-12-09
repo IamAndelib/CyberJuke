@@ -35,8 +35,11 @@ internal enum class WidgetLayout {
         /** The text beside the card's art keeps at least this width. */
         private const val CARD_TEXT_MIN_DP = 150f
 
-        /** The card's art at its smallest: the mockup's. */
-        const val CARD_ART_MIN_DP = 96f
+        /**
+         * The card's art at its smallest, and its text column's height before Android 12: room for
+         * title, artist, bar and touch-sized buttons (widget_juke_song).
+         */
+        const val CARD_ART_MIN_DP = 106f
 
         /**
          * The card's square art, as tall as the card allows (so the text beside it lines up with

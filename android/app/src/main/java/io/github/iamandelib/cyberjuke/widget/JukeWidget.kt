@@ -193,7 +193,7 @@ class JukeWidget : AppWidgetProvider() {
                 WidgetLayout.SQUARE -> R.layout.widget_juke_square
             }
             // The card's art as tall as the card, and the text beside it exactly as tall (12+ can
-            // size views; before, both stay 96 dp, centred).
+            // size views; before, both stay 106 dp, centred).
             val artDp = if (layout == WidgetLayout.CARD && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 WidgetLayout.cardArtDp(widthDp, heightDp)
             } else {

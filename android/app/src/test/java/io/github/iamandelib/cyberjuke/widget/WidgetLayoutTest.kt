@@ -39,5 +39,5 @@ class WidgetLayoutTest {
     fun theCardsArtLeavesTheTextItsRoom() = assertEquals(108f, WidgetLayout.cardArtDp(294.4f, 200f), 0.5f)
 
     @Test
-    fun theCardsArtIsNeverSmallerThanTheMockups() = assertEquals(96f, WidgetLayout.cardArtDp(250f, 130f), 0.01f)
+    fun theCardsArtLeavesRoomForTouchSizedButtons() = assertEquals(106f, WidgetLayout.cardArtDp(250f, 130f), 0.01f)
 }
