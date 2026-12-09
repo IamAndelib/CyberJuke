@@ -7,7 +7,7 @@
     <attr name="widgetDim" format="color" />
     <attr name="widgetBorder" format="color" />
     <attr name="widgetAccent" format="color" />
-    <!-- The covers' duotone tint and how it blends in (--art-tint, --art-blend): the cover is kept
+    <!-- The covers' duotone tint and how it blends in (themes.css art-tint and art-blend): the cover is kept
          grey with its scanlines and dots (ArtLook) and its ImageView tints it. The values are
          android:tintMode's. -->
     <attr name="widgetArtTint" format="color" />

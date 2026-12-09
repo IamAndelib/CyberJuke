@@ -5,7 +5,7 @@
  * Every file draws the same pixels as Dark's splash. Dark keeps today's icon colours exactly.
  */
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('./themes.css', import.meta.url), 'utf8');
 const RES = new URL('../../android/app/src/main/res/', import.meta.url);
@@ -162,5 +162,22 @@ describe('widget themes', () => {
     const info = res('xml/widget_juke_info.xml');
     expect(info).toContain('android:initialLayout="@layout/widget_juke_dark"');
     expect(info).toContain('android:previewLayout="@layout/widget_juke_dark"');
+  });
+});
+
+describe('resource files', () => {
+  it('have no "--" inside a comment (XML forbids it; the build fails)', () => {
+    const bad: string[] = [];
+    const walk = (dir: URL): void => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const url = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
+        if (e.isDirectory()) walk(url);
+        else if (e.name.endsWith('.xml')) {
+          for (const m of readFileSync(url, 'utf8').matchAll(/<!--([\s\S]*?)-->/g)) if (m[1].includes('--')) bad.push(url.pathname);
+        }
+      }
+    };
+    walk(RES);
+    expect(bad).toEqual([]);
   });
 });
