@@ -25,8 +25,8 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.PlaybackPendingIntentBuilder
+import io.github.iamandelib.cyberjuke.AppActivity
 import io.github.iamandelib.cyberjuke.AppThemes
-import io.github.iamandelib.cyberjuke.MainActivity
 import io.github.iamandelib.cyberjuke.R
 import io.github.iamandelib.cyberjuke.ThemeWindow
 import io.github.iamandelib.cyberjuke.playback.LastSessionStore
@@ -356,7 +356,7 @@ class JukeWidget : AppWidgetProvider() {
         private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+            Intent(context, AppActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }

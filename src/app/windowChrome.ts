@@ -1,5 +1,5 @@
 /**
- * The Android window around the page (MainActivity) follows the theme: the status and
+ * The Android window around the page (AppActivity) follows the theme: the status and
  * navigation bars' icons are light on a dark theme and dark on a light one, and the theme is
  * kept natively, so the next start opens in its background (not black on a light theme) and the
  * splash and the home-screen widget take its colours.

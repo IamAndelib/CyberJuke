@@ -25,22 +25,123 @@
              WebView takes the text size and bold text up only when it is created.
              taskAffinity="": its task shares an affinity with no other task, defence in depth;
              the launcher, Recents and the media notification (an explicit PendingIntent to
-             this activity) open it as before. -->
+             this activity) open it as before. The launcher opens it through an alias below. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|colorMode|navigation|density|mcc|mnc|grammaticalGender"
-            android:name=".MainActivity"
+            android:name=".AppActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:exported="true">
+            android:exported="true" />
 
+        <!-- The launcher entries: one per theme, each with that theme's icon (Settings → Theme →
+             Match app icon to theme; IconSwitch turns one on at a time). The Dark one keeps the
+             activity's old name, .MainActivity, so icons already on home screens keep working. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".AppActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_light"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_light"
+            android:roundIcon="@mipmap/ic_launcher_light"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_c64"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_c64"
+            android:roundIcon="@mipmap/ic_launcher_c64"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_vt320"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_vt320"
+            android:roundIcon="@mipmap/ic_launcher_vt320"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_matrix"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_matrix"
+            android:roundIcon="@mipmap/ic_launcher_matrix"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_crypt"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_crypt"
+            android:roundIcon="@mipmap/ic_launcher_crypt"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_bubblegum"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_bubblegum"
+            android:roundIcon="@mipmap/ic_launcher_bubblegum"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_brutalist"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_brutalist"
+            android:roundIcon="@mipmap/ic_launcher_brutalist"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Native player: Media3 MediaSessionService (foreground media notification,
              lock screen controls, headset buttons). Exported so system UI / Bluetooth

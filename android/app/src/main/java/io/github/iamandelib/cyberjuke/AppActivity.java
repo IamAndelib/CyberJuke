@@ -24,7 +24,7 @@ import io.github.iamandelib.cyberjuke.bridge.SecureStorePlugin;
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions;
 import io.github.iamandelib.cyberjuke.widget.JukeWidget;
 
-public class MainActivity extends BridgeActivity {
+public class AppActivity extends BridgeActivity {
 
     private static final String TAG = "CyberJukeActivity";
 

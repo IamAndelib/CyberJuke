@@ -4,7 +4,7 @@
 # Usage: scripts/ci-smoke.sh <apk file or directory containing it> [output dir]
 #
 # 1. installs the APK (no POST_NOTIFICATIONS: the media notification doesn't need it)
-# 2. launches MainActivity with `--es autoplay latest` (web UI plays the latest track)
+# 2. launches the app (.MainActivity, its launcher alias) with `--es autoplay latest` (web UI plays the latest track)
 # 3. waits up to SMOKE_TIMEOUT seconds for the media session to report PLAYING (state=3)
 # 4. screenshots, presses HOME, waits 30s, checks it is still PLAYING, screenshots the
 #    notification shade

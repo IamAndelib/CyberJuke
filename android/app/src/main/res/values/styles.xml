@@ -17,7 +17,7 @@
     </style>
 
 
-    <!-- The launch splash (MainActivity keeps it up until the page's first screen): the jukebox
+    <!-- The launch splash (AppActivity keeps it up until the page's first screen): the jukebox
          on black, on every Android version, then AppTheme.NoActionBar. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
