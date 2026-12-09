@@ -56,8 +56,12 @@ class JukeWidget : AppWidgetProvider() {
     companion object {
         private const val TAG = "CyberJukeWidget"
 
-        /** The cover's longest side: plenty for a 96 dp box, and far under RemoteViews' bitmap cap. */
-        private const val ART_PX = 240
+        /**
+         * The cover's longest side: sharp in the card's and the squares' big art (about 500 px on a
+         * phone), more than covers come at (YouTube's 480 × 360), and far under RemoteViews' bitmap
+         * cap (512² RGB_565 is 0.5 MB).
+         */
+        private const val ART_PX = 512
 
         /** The cover kept for after the service is gone (no_backup: never backed up), and whose it is. */
         private const val ART_FILE = "widget-art.jpg"
