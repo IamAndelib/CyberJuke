@@ -545,6 +545,18 @@ test("holding an album's cover, or a Global album row, opens the album's ⋯ men
 
 test.describe('an album that has more pages than are loaded', () => {
   test.use({ musicOptions: { albumPages: 3 } });
+  test('Here on it searches all of it, loading the rest first, as on an artist page', async ({ page }) => {
+    await start(page);
+    await page.getByTestId('tab-artists').click();
+    await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+    await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+    await expect(page.getByTestId('screen-album').getByTestId('track-row')).toHaveCount(8);
+    await openSearch(page);
+    await expect(page.getByTestId('mode-here')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('search-input').fill('bonus 16');
+    await expect(page.getByTestId('here-results').getByTestId('track-title')).toHaveText(['Bonus 16'], { timeout: 15_000 });
+  });
+
   test('⋯ → Add to queue loads the rest first and queues all of it, in order', async ({ page }) => {
     await start(page);
     await page.getByTestId('track-play').first().click();
