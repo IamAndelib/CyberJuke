@@ -129,6 +129,14 @@ describe('songs in a playlist', () => {
     expect(lastToast().text).toBe('Already in Night drive');
   });
 
+  it('playlistHasAll: every one of the tracks is in it (none is: true); an unknown playlist has none', () => {
+    const id = idOf(pl.createPlaylist('Night drive', [tr('a'), tr('b')]));
+    expect(pl.playlistHasAll(id, [tr('b'), tr('a'), tr('a')])).toBe(true);
+    expect(pl.playlistHasAll(id, [tr('a'), tr('c')])).toBe(false);
+    expect(pl.playlistHasAll(id, [])).toBe(true);
+    expect(pl.playlistHasAll('nope', [tr('a')])).toBe(false);
+  });
+
   it('a whole list adds the songs not in it yet, in order, once', () => {
     const id = idOf(pl.createPlaylist('Night drive', [tr('b')]));
     addToPlaylistWithToast(id, [tr('a'), tr('b'), tr('c'), tr('a')]);
