@@ -86,7 +86,7 @@ interface Persisted {
 export interface Catalog {
   /** Every known track, newest first, with the NSFW setting applied. */
   tracks: ReadonlySignal<Track[]>;
-  /** Total tracks including NSFW ones (for diagnostics/tests). */
+  /** Every known track, NSFW ones too. */
   all: ReadonlySignal<Track[]>;
   status: ReadonlySignal<CatalogStatus>;
   error: ReadonlySignal<LoadError | null>;

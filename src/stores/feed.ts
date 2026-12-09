@@ -355,7 +355,7 @@ export const feedKey = {
 };
 
 /** Prefixes of every feed of Jukebox posts (Home, genre pages). */
-export const HOME_FEED_PREFIX = 'home:';
+const HOME_FEED_PREFIX = 'home:';
 export const JUKEBOX_FEED_PREFIXES = [HOME_FEED_PREFIX, 'genre:'] as const;
 
 /** The app-wide cache. */

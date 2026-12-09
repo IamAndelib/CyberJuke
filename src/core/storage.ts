@@ -1,9 +1,9 @@
 /**
  * Storage for the app, in one place.
  *
- * - `kv`: small keys (settings, likes, favorites, sort orders) in Capacitor
+ * - `kv`: small keys (settings, favorites, sort orders) in Capacitor
  *   Preferences (SharedPreferences on Android, localStorage in the browser).
- * - Files: larger JSON (the catalog, history, the lyrics cache) through
+ * - Files: larger JSON (the catalog, Liked, history, the lyrics cache) through
  *   @capacitor/filesystem: `cyberjuke/<name>.json` in Directory.Data, or
  *   `cyberjuke-cache/<name>.json` in Directory.Cache. In the browser they fall back
  *   to localStorage (`cyberjuke.file:<path>`).

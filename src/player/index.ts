@@ -228,7 +228,7 @@ effect(() => {
   }
 });
 
-/** The Autoplay setting (C3); on unless turned off. */
+/** The autoplay engine (AP4), made once by startAutoplay. */
 let autoplay: Autoplay | null = null;
 
 /** Start autoplay (AP4): it answers the player's "running low" signals. Once. */

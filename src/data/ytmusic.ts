@@ -141,7 +141,7 @@ export function isEndOfList(e: unknown): boolean {
 
 // ---- Mapping --------------------------------------------------------------------------
 
-const YTM_PREFIX = 'ytm:';
+export const YTM_PREFIX = 'ytm:';
 
 function idFromUrl(url: string): string | undefined {
   try {
