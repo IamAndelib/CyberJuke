@@ -5,6 +5,7 @@ import { OFFLINE } from '../../core/offlineText';
 import { Icon } from '../icons';
 import { openLibrary } from '../nav';
 import { offlinePlays } from '../../stores/local';
+import { toast } from '../../stores/toast';
 
 /** Redial shows it's dialling at least this long, so a tap that changes nothing still shows. */
 const REDIAL_MIN_MS = 600;
@@ -43,10 +44,12 @@ export function OfflineState({
     if (busy) return;
     setBusy(true);
     const shown = new Promise((r) => setTimeout(r, REDIAL_MIN_MS));
-    await recheckNetwork();
+    const back = await recheckNetwork();
     onRedial?.();
     await shown;
     if (live.current) setBusy(false);
+    // Still offline: say it tried, as a pull to refresh does, instead of nothing changing.
+    if (!back && !online.peek()) toast(OFFLINE.redialAgain);
   };
   return (
     <div class={'state' + (compact ? ' compact' : '') + (fill ? ' fill' : '')} data-testid={testid} role={alert ? 'alert' : undefined}>

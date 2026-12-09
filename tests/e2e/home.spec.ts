@@ -82,18 +82,20 @@ test('Latest | Top picks and the range are Rails, each a radio group for a scree
   await expect(page.getByTestId('sort-saved')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('saved-range')).toHaveAttribute('role', 'radiogroup');
   await expect(page.getByTestId('range-month')).toHaveAttribute('aria-checked', 'true');
+  // It's the last 30 days, not the calendar month, and says so.
+  await expect(page.getByTestId('range-month')).toHaveText('past 30 days');
   await page.getByTestId('range-all').click();
   await expect(page.getByTestId('range-all')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('saved-list')).toBeVisible();
   await expect(page.locator('.sort-tab, .segmented.range')).toHaveCount(0);
 });
 
-test('Top picks with no saves this month says so, and its next step, all time, is a primary button', async ({ page }) => {
+test('Top picks with no saves in the past 30 days says so, and its next step, all time, is a primary button', async ({ page }) => {
   // A few years on: none of the Jukebox's posts is from the last month.
   await page.clock.install({ time: new Date('2031-01-15T12:00:00Z') });
   await start(page);
   await page.getByTestId('sort-saved').click();
-  await expect(page.getByTestId('screen-home').getByTestId('empty')).toContainText('No saves this month yet');
+  await expect(page.getByTestId('screen-home').getByTestId('empty')).toContainText('No saves in the past 30 days');
   const all = page.getByTestId('saved-all-time');
   await expect(all).toHaveText('Show all time');
   await expect(all).toHaveClass(/\bbtn primary\b/);

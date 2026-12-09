@@ -161,6 +161,8 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
   await expect(genres.getByTestId('retry')).toHaveAccessibleName('Redial, try again');
   await genres.getByTestId('retry').click();
   await expect(genres.getByTestId('retry')).toHaveAttribute('aria-busy', 'false');
+  // It says it tried, as a pull to refresh does.
+  await expect(page.getByTestId('toast')).toHaveText('Still no carrier. Connect, then Redial.');
   await expect(genres.getByTestId('offline')).toBeVisible();
   await page.getByTestId('tab-artists').click();
   const artists = page.getByTestId('screen-artists');

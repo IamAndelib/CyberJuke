@@ -33,7 +33,7 @@ The Cyberspace Jukebox is where people on Cyberspace share the music they love, 
 ## Features
 
 - **Latest tracks** posted to the Jukebox, as an endless list, with a "new tracks" button when something new is posted.
-- **Top picks**: the tracks people saved most on Cyberspace, this month or all time.
+- **Top picks**: the tracks people saved most on Cyberspace, in the past 30 days or all time.
 - **Shuffle the Jukebox**: one tap for a random mix from the whole Jukebox, or from the genre picked on Home, that keeps going with more random picks for as long as you listen.
 - **Signal Radio**: the Radio tab holds the curated stations Cyberspace's Jukebox plays as Signal Radio since its 4.0 update: hyphen8d's SIGNAL, in two bands. A station plays all its tracks in a shuffle, then another, for as long as you listen. A card at the top shows the station on air, and its **Scan** button tunes to a random one; **All | YM | ZM** picks the bands; and in Now Playing, **‹** and **›** hop to the station before or after on the dial.
 - **Autoplay**: when a list such as an album or a playlist ends, similar tracks keep playing. They show in Up next after the list's tracks, under Autoplay. A Jukebox track leads to Jukebox tracks picked by artist, genre and what the same people share; a Global track leads to that track's radio. With Autoplay on, a track you tap on Home or in Search (not Here) keeps going with similar tracks; with it off, that track plays alone. A station or Shuffle the Jukebox keeps going with more of its own whatever the setting.

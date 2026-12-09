@@ -277,7 +277,7 @@ test('Clear cache takes only the recent songs: saved liked songs stay, offline t
   const body = 'The audio kept for recently played tracks goes. Recently played and saved liked tracks stay.';
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
-  await expect(sheet).toContainText('Clear Audio cache?');
+  await expect(sheet).toContainText('Clear audio cache?');
   await expect(sheet).toContainText(body);
   await page.getByTestId('confirm-cancel').click();
   // Offline it no longer says nothing will play: the saved songs are untouched.
@@ -316,7 +316,7 @@ test('Settings → Audio cache: 256 MB by default, three sizes sent to the playe
   const clears = async () => (await playerCalls(page, 'clearCache')).length;
   await page.getByTestId('cache-clear').click();
   const sheet = page.getByTestId('confirm-sheet');
-  await expect(sheet).toContainText('Clear Audio cache?');
+  await expect(sheet).toContainText('Clear audio cache?');
   await expect(page.getByTestId('confirm-ok')).toHaveText('Clear cache');
   await page.getByTestId('confirm-cancel').click();
   await expect(sheet).toBeHidden();

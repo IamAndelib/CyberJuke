@@ -132,7 +132,8 @@ const SORTS: RailItem<'latest' | 'saved'>[] = [
   { id: 'saved', label: 'Top picks', testid: 'sort-saved' },
 ];
 const RANGES: RailItem<SavedRange>[] = [
-  { id: 'month', label: 'this month', testid: 'range-month' },
+  // The last 30 days, not the calendar month (catalog's 'month').
+  { id: 'month', label: 'past 30 days', testid: 'range-month' },
   { id: 'all', label: 'all time', testid: 'range-all' },
 ];
 
@@ -174,7 +175,7 @@ function MostSaved({ genre }: { genre: string | null }) {
   }
   if (!list.length) {
     return (
-      <EmptyState title={range === 'month' ? 'No saves this month yet' : 'No saves yet'}>
+      <EmptyState title={range === 'month' ? 'No saves in the past 30 days' : 'No saves yet'}>
         {range === 'month' ? (
           <div>
             <button class="btn primary" onClick={() => (savedRange.value = 'all')} data-testid="saved-all-time">

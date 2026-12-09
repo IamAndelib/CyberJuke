@@ -146,12 +146,17 @@ test('IPv4: Auto by default, sent to the player at start and on change, and kept
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'true');
   // Plain words: what to do and when, no IPv6 jargon.
   const network = page.getByTestId('screen-settings').locator('section.card').filter({ has: page.locator('.card-title', { hasText: /^Network$/ }) });
-  await expect(network.locator('.setting-desc').first()).toHaveText('If tracks often fail to play, try Always.');
+  // Each choice says what it does, as Audio quality's do.
+  const desc = network.locator('.setting-desc').first();
+  await expect(desc).toHaveText('Switches to IPv4 by itself when tracks fail to play.');
   await expect(network).not.toContainText('IPv6');
+  await page.getByTestId('ipv4-off').click();
+  await expect(desc).toHaveText('Never switches to IPv4, even when tracks fail.');
   await page.getByTestId('ipv4-always').click();
+  await expect(desc).toHaveText('Always uses IPv4. Try it if tracks often fail to play.');
   await expect(page.getByTestId('ipv4-always')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'false');
-  await expect.poll(prefs).toEqual([{ ipv4: 'auto' }, { ipv4: 'always' }]);
+  await expect.poll(prefs).toEqual([{ ipv4: 'auto' }, { ipv4: 'off' }, { ipv4: 'always' }]);
   await page.reload();
   await expect.poll(prefs).toEqual([{ ipv4: 'always' }]);
   await openSettings(page);
@@ -214,8 +219,14 @@ test('Gapless playback: on by default, sent to the player, kept when turned off'
   await expect(toggle).toHaveAccessibleDescription(
     'Tracks follow each other without a pause.',
   );
+  // With a crossfade set, it says what it changes then: an album's tracks aren't faded.
+  await page.getByTestId('crossfade-6000').click();
+  await expect(toggle).toHaveAccessibleDescription("An album's tracks run on, without a crossfade.");
+  await page.getByTestId('crossfade-0').click();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // Off says what you get instead.
+  await expect(toggle).toHaveAccessibleDescription('A short pause while the next track loads.');
   await expect.poll(sent).toEqual([{ enabled: true }, { enabled: false }]);
   await page.reload();
   await expect.poll(sent).toEqual([{ enabled: false }]);
