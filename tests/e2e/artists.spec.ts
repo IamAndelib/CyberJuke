@@ -80,10 +80,13 @@ test('artist page: Jukebox, Top tracks, Albums, Live albums, EPs, Singles in ord
   expect(Math.abs(cover.width - cover.height)).toBeLessThanOrEqual(1);
   expect((await albums.getByTestId('release-card').first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
+  const year = (await page.getByTestId('artist-live').getByTestId('release-card').nth(1).getByTestId('release-year').textContent())!.trim();
   await page.getByTestId('artist-live').getByTestId('release-card').nth(1).click();
   const album = page.getByTestId('screen-album');
   await expect(album.getByTestId('track-row').first()).toBeVisible();
   await expect(album.locator('.topbar-sub, .album-info .dim.small').first()).toContainText('Live album');
+  // The year its card showed stays on its page, as a local album's page shows its year.
+  await expect(album.locator('.album-info .dim.small')).toHaveText(new RegExp(`^Live album · ${year} · \\d+\\+? tracks?$`));
   await page.getByTestId('album-back').click();
 
   const showAll = page.getByTestId('artist-albums').getByTestId('see-all');

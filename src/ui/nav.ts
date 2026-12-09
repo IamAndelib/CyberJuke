@@ -36,6 +36,8 @@ export interface AlbumRef {
   kind: 'album' | 'playlist';
   /** What to call it instead of "Album" (Single, EP, Live album). */
   label?: string;
+  /** Its year, when the card it was opened from showed one (an artist page's shelves): the page shows it too. */
+  year?: string;
 }
 
 /** "See all" of one discography shelf on an artist page. */

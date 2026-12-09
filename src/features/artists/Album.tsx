@@ -84,6 +84,7 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
           )}
           <div class="dim small">
             {kindLabel}
+            {album.year && ` · ${album.year}`}
             {snap.status === 'ready' && ` · ${snap.hasMore ? `${tracks.length}+ tracks` : plural(tracks.length, 'track')}`}
           </div>
         </div>

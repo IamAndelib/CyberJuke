@@ -138,7 +138,7 @@ export function AlbumShelf({ items, fallbackArtist, testid = 'album-shelf' }: { 
 }
 
 export function releaseRef(r: Release, artist: string, kind: ReleaseKind = r.kind): AlbumRef {
-  return { url: r.url, title: r.title, subtitle: artist, thumbnailUrl: r.thumbnailUrl, kind: 'album', label: RELEASE_LABEL[kind] };
+  return { url: r.url, title: r.title, subtitle: artist, thumbnailUrl: r.thumbnailUrl, kind: 'album', label: RELEASE_LABEL[kind], ...(r.year && { year: r.year }) };
 }
 
 /** One release: square cover, title, year. Opens the album page. */
