@@ -27,6 +27,9 @@
 - A local artist's page lists their songs album by album, newest album first, each in track order, and **Play** goes the same way, instead of A–Z by title.
 - Tapping the home-screen widget opens the song on **Now Playing**, as tapping the notification does, instead of the home screen.
 
+### Fixed
+- The playing song found with Search inside its playlist or album opens Now Playing, as a tap on the page does, instead of starting it over.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added

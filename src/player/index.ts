@@ -23,6 +23,7 @@ import { heldFor } from '../core/held';
 import { online } from '../core/network';
 import { OFFLINE } from '../core/offlineText';
 import { exposeForTests } from '../core/testHooks';
+import { keepSet } from '../core/unique';
 import { isLocal, type Track } from '../data/model';
 import { isSaved, savedOffline, savedTracks } from '../stores/savedOffline';
 import { stationPlaying, type Station } from './radio';
@@ -178,8 +179,7 @@ let lastQueuedIds: ReadonlySet<string> = new Set();
 /** Ids of the songs waiting under Queued by you: their rows anywhere show Up next's "+" (TrackRow). The same set until those change. */
 export const queuedIds = computed<ReadonlySet<string>>(() => {
   const ids = queueView.value.runs.flatMap((r) => r.rows.filter((x) => x.kind === 'q').map((x) => x.track.id));
-  const same = ids.length === lastQueuedIds.size && ids.every((id) => lastQueuedIds.has(id));
-  return same ? lastQueuedIds : (lastQueuedIds = new Set(ids));
+  return (lastQueuedIds = keepSet(lastQueuedIds, ids));
 });
 
 // e2e: the next tracks (the first UP_NEXT_MAX) by kind, with the fields similarity works on, and the whole queue's ids in play order.

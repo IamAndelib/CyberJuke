@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start, queueState, fileKey, pastOpenGuard } from '../helpers';
+import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, openSearch, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start, queueState, fileKey, pastOpenGuard } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -787,4 +787,20 @@ test('at 320 px, Library\'s [New playlist] stays on one line beside its heading'
   const link = page.getByTestId('lib-new-playlist');
   await expect(link).toBeVisible();
   expect(await lineCount(link)).toBe(1);
+});
+
+test('the playing song found with Here on its own playlist opens Now Playing, as a tap on the page does, instead of starting it over', async ({ page }) => {
+  await seedStorage(page, seeded([{ id: 'pa', name: 'Twins', created: 2, updated: 2, tracks: [tr(1), tr(2)] }]));
+  await page.goto('/');
+  const setQueues = async () => (await playerCalls(page, 'setQueue')).length;
+  await openPlaylist(page, 'Twins');
+  await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+  expect(await setQueues()).toBe(1);
+  await openSearch(page);
+  await page.getByTestId('search-input').fill('Song 1');
+  await page.waitForTimeout(550);
+  await page.getByTestId('here-results').getByTestId('track-title').getByText('Song 1', { exact: true }).click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  expect(await setQueues()).toBe(1);
 });
