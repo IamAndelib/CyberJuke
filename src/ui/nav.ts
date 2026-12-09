@@ -97,8 +97,13 @@ export const menuTrack = signal<Track | null>(null);
 /** The Up next row the open menu was held on, or the playing song for Now Playing's ⋯, if any: a held row's menu offers a Remove for it, from queue under Queued by you, else from Up next (U3); the playing song's neither Add to queue nor a Remove (D29). */
 export const menuRow = signal<UpItem | null>(null);
 
-/** The playlist page the open menu was opened on (a row held, or its ⋯), if any: it offers Remove from that playlist. */
+/**
+ * The list the open menu was opened on (a row held, or its ⋯) that can let the song go, if any: a playlist's id (Remove
+ * from that playlist), or [RECENTLY_PLAYED] (Remove from Recently played).
+ */
 export const menuPlaylist = signal<string | null>(null);
+/** Recently played, as [menuPlaylist]: no playlist's id (theirs start "pl"). */
+export const RECENTLY_PLAYED = '#recent';
 
 /** The open menu was opened by a tap on a row's drag handle (Up next's, or Edit tracks'): only then it offers Move up and Move down, for TalkBack, which can't drag. */
 export const menuFromGrip = signal(false);

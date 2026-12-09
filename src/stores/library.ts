@@ -459,6 +459,15 @@ export function addRecent(track: Track, now = Date.now()): void {
   saveHistory(next);
 }
 
+/** Takes every play of track [id] out of the history; returns them (for Undo, restoreHistory). */
+export function removeRecent(id: string): HistoryEntry[] {
+  const gone = history.value.filter((e) => e.track.id === id);
+  if (!gone.length) return gone;
+  history.value = history.value.filter((e) => e.track.id !== id);
+  saveHistory(history.value);
+  return gone;
+}
+
 /** Clear history; returns the entries that were there (for Undo). */
 export function clearRecent(): HistoryEntry[] {
   const old = history.value;
