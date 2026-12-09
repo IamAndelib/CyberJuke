@@ -59,9 +59,10 @@ export type Page =
   | { kind: 'liked' }
   | { kind: 'recent' }
   | { kind: 'local' }
-  /** A local album or artist (data/localGroups keys). */
+  /** A local album or artist (data/localGroups keys), or every album of an artist (its key). */
   | { kind: 'localAlbum'; key: string }
   | { kind: 'localArtist'; key: string }
+  | { kind: 'localAlbums'; key: string }
   /** One of the person's own playlists (stores/playlists; `album` with kind playlist is Global's). */
   | { kind: 'userPlaylist'; id: string };
 
@@ -264,6 +265,7 @@ function samePage(a: Page, b: Page): boolean {
       return true;
     case 'localAlbum':
     case 'localArtist':
+    case 'localAlbums':
       return a.key === (b as typeof a).key;
     case 'userPlaylist':
       return a.id === (b as typeof a).id;
@@ -457,8 +459,8 @@ export function openStation(id: string): void {
   stationToShow.value = id;
 }
 
-/** A local album or artist, over Library → Local. */
-export function openLocalPage(kind: 'localAlbum' | 'localArtist', key: string): void {
+/** A local album or artist, or an artist's albums ("Show all"), over Library → Local. */
+export function openLocalPage(kind: 'localAlbum' | 'localArtist' | 'localAlbums', key: string): void {
   pushPage({ kind, key });
 }
 
