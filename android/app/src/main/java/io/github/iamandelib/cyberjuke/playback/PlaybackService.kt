@@ -55,6 +55,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.iamandelib.cyberjuke.IconSwitch
 import io.github.iamandelib.cyberjuke.R
 import io.github.iamandelib.cyberjuke.findCause
 import io.github.iamandelib.cyberjuke.local.LocalLibrary
@@ -905,6 +906,9 @@ class PlaybackService : MediaSessionService() {
         Log.i(TAG, "PlaybackService destroyed")
         destroying = true
         widgets.stop()
+        // Music that played when the app was left has stopped: the app icon may follow the theme.
+        IconSwitch.playing = false
+        IconSwitch.maybeApply(this)
         // The latest list and position, before the player goes.
         if (sessionDirty) saveSessionNow()
         savePosition()
@@ -1017,6 +1021,9 @@ class PlaybackService : MediaSessionService() {
         /** The song, its cover, its play state, position or the queue changed: the home-screen widget shows it. */
         override fun onEvents(player: Player, events: Player.Events) {
             widgets.onEvents(player, events)
+            // The app icon waits for this to be false (IconSwitch): paused, stopped or ended.
+            IconSwitch.playing = player.playWhenReady &&
+                player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

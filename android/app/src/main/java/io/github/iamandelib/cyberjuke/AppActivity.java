@@ -99,6 +99,8 @@ public class AppActivity extends BridgeActivity {
             WebView webView = getBridge().getWebView();
             if (webView != null) restrictWebView(webView.getSettings());
         }
+        // An app icon on the home screen, should a switch ever have been cut short.
+        IconSwitch.repair(this);
         // The theme's own colour (not black on a light theme) before the page has loaded.
         applyBackground(ThemeWindow.saved(this));
         // Mends the splash Android keeps for the next launch if it ever differs from the theme.
@@ -166,6 +168,32 @@ public class AppActivity extends BridgeActivity {
     public void onPause() {
         resumed = false;
         super.onPause();
+    }
+
+    /** Set when the app opens something (a picker, a link): leaving for it isn't leaving the app. */
+    private boolean openedOther;
+
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        // startActivity goes through here too, as do Capacitor's activity results.
+        openedOther = true;
+        super.startActivityForResult(intent, requestCode, options);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        openedOther = false;
+        IconSwitch.visible = true;
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (isChangingConfigurations()) return;
+        // Left the app (Home, Back, Recents) with nothing playing: the icon may follow the theme now.
+        IconSwitch.visible = openedOther;
+        IconSwitch.maybeApply(this);
     }
 
     @Override

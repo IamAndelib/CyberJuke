@@ -1,16 +1,35 @@
 package io.github.iamandelib.cyberjuke
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
+import android.util.Log
 
 /**
  * Settings → Theme → Match app icon to theme. Each theme has a launcher alias with its icon
  * (AndroidManifest.xml: .MainActivity is Dark's, the default; .MainActivity_<id> the others'), one
  * enabled at a time. The page sends the theme whose icon is wanted (JukePlayer.setAppIcon; Dark
- * when the setting is off), kept in [PREFS].
+ * when the setting is off), kept in [PREFS]. The switch waits until the app is out of sight with
+ * nothing playing ([maybeApply]: AppActivity.onStop, and PlaybackService.onDestroy for music that
+ * was still playing then), because a launcher may close the app when its icon changes.
  */
 object IconSwitch {
+    private const val TAG = "CyberJukeIcon"
     private const val PREFS = "cyberjuke_ui"
     private const val KEY = "icon"
+
+    /**
+     * The app's screen is in front, or the person left it for something it opened (a folder
+     * picker, a link, a share sheet: they come back to it). Main thread (AppActivity).
+     */
+    @Volatile
+    @JvmField
+    var visible = false
+
+    /** Music plays or is about to (not paused, stopped or ended). Main thread (PlaybackService). */
+    @Volatile
+    @JvmField
+    var playing = false
 
     /** Dark's alias: the default, and the one an unknown theme gets. */
     const val DARK = "MainActivity"
@@ -33,6 +52,49 @@ object IconSwitch {
 
     /** No alias on (a switch cut short): Dark's, so the app is on the home screen again. */
     fun repairTarget(enabled: List<String>): String? = if (enabled.isEmpty()) DARK else null
+
+    /** Switches to the wanted icon if it isn't on and the app is out of the way ([mayApply]). */
+    @JvmStatic
+    fun maybeApply(context: Context) {
+        if (!mayApply(visible, playing)) return
+        runCatching {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val steps = steps(enabled(context), alias(prefs.getString(KEY, null), ids(context)))
+            if (steps.isEmpty()) return
+            for ((alias, on) in steps) set(context, alias, on)
+            Log.i(TAG, "Icon switched")
+        }.onFailure { Log.w(TAG, "Icon switch failed: ${it.javaClass.simpleName}: ${it.message}") }
+    }
+
+    /** At start: an alias on again if none is ([repairTarget]), so the app is on the home screen. */
+    @JvmStatic
+    fun repair(context: Context) {
+        runCatching {
+            val target = repairTarget(enabled(context)) ?: return
+            set(context, target, true)
+            Log.i(TAG, "Icon repaired")
+        }.onFailure { Log.w(TAG, "Icon repair failed: ${it.javaClass.simpleName}: ${it.message}") }
+    }
+
+    private fun ids(context: Context) = context.resources.getStringArray(R.array.theme_ids).asList()
+
+    /** An alias's component: this package (the app id, a Preview's too) and the alias's class name. */
+    private fun component(context: Context, alias: String) =
+        ComponentName(context, "${IconSwitch::class.java.`package`!!.name}.$alias")
+
+    /** The aliases on now; one left at the manifest's default is on only if it's Dark's. */
+    private fun enabled(context: Context): List<String> = ids(context).map { alias(it, ids(context)) }.filter {
+        when (context.packageManager.getComponentEnabledSetting(component(context, it))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> it == DARK
+            else -> false
+        }
+    }
+
+    private fun set(context: Context, alias: String, on: Boolean) {
+        val state = if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        context.packageManager.setComponentEnabledSetting(component(context, alias), state, PackageManager.DONT_KILL_APP)
+    }
 
     /** Keeps theme [theme] as the one whose icon is wanted. */
     fun want(context: Context, theme: String) {
