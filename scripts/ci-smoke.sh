@@ -178,7 +178,11 @@ if ! adb install -r -g "$APK"; then
 fi
 
 # The widget picker lists the providers dumpsys appwidget names (cmp:ComponentInfo{pkg/class}).
-if adb shell dumpsys appwidget 2>/dev/null | grep -F "{$PKG/" | grep -qF "widget.JukeWidget}"; then
+# Read into a variable first: with pipefail, grep -q ending the pipe early fails it.
+mkdir -p "$LOGS"
+widgets="$(adb shell dumpsys appwidget 2>/dev/null)"
+printf '%s\n' "$widgets" > "$LOGS/dumpsys-appwidget.txt"
+if grep -qF "{$PKG/$PKG.widget.JukeWidget}" <<<"$widgets"; then
   log "Widget provider registered"
   summary "### :white_check_mark: Home-screen widget listed in the widget picker"
 else
