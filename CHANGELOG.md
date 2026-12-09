@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added
-- A home-screen widget in CyberJuke's look: the song playing, with play, pause and skip. A title too long to fit scrolls, and it changes layout as you resize it (more of it comes in the next updates).
+- A home-screen widget in CyberJuke's look: the song playing with its cover and a `[██████░░░░] 1:42` bar, play, pause and skip. A title too long to fit scrolls, and it changes layout as you resize it.
 
 ### Changed
 - The name box for a new or renamed playlist shows a faded **Playlist name** inside it, instead of a NAME label above it.

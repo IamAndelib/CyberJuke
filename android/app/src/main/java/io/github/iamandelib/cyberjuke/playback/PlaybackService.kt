@@ -68,9 +68,7 @@ import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.NetEpochState
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import io.github.iamandelib.cyberjuke.net.NetRule
-import io.github.iamandelib.cyberjuke.widget.JukeWidget
-import io.github.iamandelib.cyberjuke.widget.WidgetState
-import io.github.iamandelib.cyberjuke.widget.stopped
+import io.github.iamandelib.cyberjuke.widget.WidgetUpdater
 import org.json.JSONArray
 import java.io.EOFException
 import java.net.SocketException
@@ -119,6 +117,9 @@ class PlaybackService : MediaSessionService() {
 
     /** The service's listeners, on whichever player it has now ([adopt]). */
     private val listener = PlayerListener()
+
+    /** The home-screen widgets' updates: started with the session, stopped first in onDestroy. */
+    private val widgets = WidgetUpdater(this, handler, { player }, { mediaSession?.bitmapLoader })
 
     // A load finished (a track all buffered; isLoading may stay true for a gated one): the
     // liked saver looks again, as playback may not need the network any more.
@@ -607,6 +608,8 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_stat_cyberjuke) },
         )
+        // Before the restore: the widget hears of the song it brings back.
+        widgets.start()
         restoreLastSession()
         updateModeButtons()
         // The network as it is now (the callback then tells of changes).
@@ -903,8 +906,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         Log.i(TAG, "PlaybackService destroyed")
         destroying = true
-        // The widget keeps the song, paused; its taps open the app from now on.
-        JukeWidget.shown?.let { JukeWidget.push(this, it.stopped()) }
+        widgets.stop()
         // The latest list and position, before the player goes.
         if (sessionDirty) saveSessionNow()
         savePosition()
@@ -1014,17 +1016,9 @@ class PlaybackService : MediaSessionService() {
             likedSaver.check()
         }
 
-        /** The song, its play state or the queue changed: the home-screen widget shows it (no polling). */
+        /** The song, its cover, its play state, position or the queue changed: the home-screen widget shows it. */
         override fun onEvents(player: Player, events: Player.Events) {
-            if (!events.containsAny(
-                    Player.EVENT_MEDIA_METADATA_CHANGED,
-                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
-                    Player.EVENT_MEDIA_ITEM_TRANSITION,
-                    Player.EVENT_TIMELINE_CHANGED,
-                )
-            ) return
-            val m = player.mediaMetadata
-            JukeWidget.push(this@PlaybackService, WidgetState.of(player.currentMediaItem != null, m.title, m.artist, player.playWhenReady))
+            widgets.onEvents(player, events)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
