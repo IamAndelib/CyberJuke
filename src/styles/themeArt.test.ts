@@ -99,3 +99,68 @@ describe('theme styles', () => {
     });
   });
 });
+
+describe('widget themes', () => {
+  const ids = [...all.keys()];
+  const kinds = ['widget_juke', 'widget_juke_row_empty', 'widget_juke_strip', 'widget_juke_song', 'widget_juke_square'];
+  const hex = (c: string) => argb(c).replace('#FF', '#');
+
+  it.each(ids)("%s's widget colours are its theme's", (t) => {
+    const v = all.get(t)!;
+    expect(style(styles(), `WidgetTheme.${t}`)).toEqual({
+      widgetBg: hex(v['--color-bg']),
+      widgetFg: hex(v['--color-fg']),
+      widgetDim: hex(v['--color-fg-dim']),
+      widgetBorder: hex(v['--color-border']),
+      widgetAccent: hex(v['--color-accent']),
+      widgetArtTint: hex(v['--art-tint']),
+      widgetArtBlend: v['--art-blend'],
+    });
+  });
+
+  it("Dark's widget keeps today's colours", () => {
+    expect(style(styles(), 'WidgetTheme.dark')).toEqual({
+      widgetBg: '#000000',
+      widgetFg: '#EFE5C0',
+      widgetDim: '#A89984',
+      widgetBorder: '#3A3A3A',
+      widgetAccent: '#E0A044',
+      widgetArtTint: '#EFE5C0',
+      widgetArtBlend: 'multiply',
+    });
+  });
+
+  it.each(kinds)('%s has a layout per theme, in the theme order', (kind) => {
+    expect(arrayItems(styles(), `widget_layouts_${kind}`)).toEqual(ids.map((t) => `@layout/${kind}_${t}`));
+    for (const t of ids) {
+      const xml = res(`layout/${kind}_${t}.xml`);
+      expect(xml, `${kind}_${t}`).toContain(`android:theme="@style/WidgetTheme.${t}"`);
+      expect(xml, `${kind}_${t}`).toContain(`<include layout="@layout/${kind}" />`);
+    }
+  });
+
+  it("every widget layout, drawable and colour takes the theme's colours", () => {
+    const files = [
+      ...kinds.map((k) => `layout/${k}.xml`),
+      ...['widget_frame', 'widget_art_frame', 'widget_bar_progress', 'widget_button', 'widget_button_on'].map((d) => `drawable/${d}.xml`),
+      'drawable-v31/widget_frame.xml',
+      'color/widget_button_text.xml',
+    ];
+    for (const f of files) expect(res(f), f).not.toMatch(/@color\/widget_(bg|fg|dim|border|accent|art_tint)\b|#[0-9A-Fa-f]{6}\b/);
+  });
+
+  it("covers take the theme's art tint, blended as the app blends it", () => {
+    for (const k of ['widget_juke_strip', 'widget_juke_song', 'widget_juke_square']) {
+      const art = res(`layout/${k}.xml`).match(/<ImageView[^>]*android:id="@\+id\/widget_art"[^>]*>/)?.[0] ?? '';
+      expect(art, k).toContain('android:tint="?attr/widgetArtTint"');
+      expect(art, k).toContain('android:tintMode="?attr/widgetArtBlend"');
+    }
+    expect([...new Set([...all.values()].map((v) => v['--art-blend']))].sort()).toEqual(['multiply', 'screen']);
+  });
+
+  it('the picker and a new widget show the Dark layout', () => {
+    const info = res('xml/widget_juke_info.xml');
+    expect(info).toContain('android:initialLayout="@layout/widget_juke_dark"');
+    expect(info).toContain('android:previewLayout="@layout/widget_juke_dark"');
+  });
+});

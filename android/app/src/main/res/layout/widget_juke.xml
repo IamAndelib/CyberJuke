@@ -17,7 +17,7 @@
         style="@style/WidgetFont"
         android:maxLines="1"
         android:text="@string/widget_nothing_playing"
-        android:textColor="@color/widget_dim"
+        android:textColor="?attr/widgetDim"
         android:textSize="13sp" />
 
     <TextView
@@ -29,6 +29,6 @@
         style="@style/WidgetFont"
         android:maxLines="1"
         android:text="@string/widget_open"
-        android:textColor="@color/widget_accent"
+        android:textColor="?attr/widgetAccent"
         android:textSize="16sp" />
 </LinearLayout>

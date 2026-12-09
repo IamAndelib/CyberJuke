@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The home-screen widget, in the Dark theme's colours (src/styles/themes.css :root). -->
-    <color name="widget_bg">#000000</color>
-    <color name="widget_fg">#EFE5C0</color>
-    <color name="widget_dim">#A89984</color>
-    <color name="widget_border">#3A3A3A</color>
-    <color name="widget_accent">#E0A044</color>
-    <!-- The covers' duotone tint (the theme's art tint in themes.css): multiplied in by ArtLook. -->
-    <color name="widget_art_tint">#EFE5C0</color>
+    <!-- The home-screen widget's colours, set by its theme (WidgetTheme.<id> in theme_styles.xml,
+         generated from src/styles/themes.css; the layouts named <layout>_<id> apply it). -->
+    <attr name="widgetBg" format="color" />
+    <attr name="widgetFg" format="color" />
+    <attr name="widgetDim" format="color" />
+    <attr name="widgetBorder" format="color" />
+    <attr name="widgetAccent" format="color" />
+    <!-- The covers' duotone tint and how it blends in (--art-tint, --art-blend): the cover is kept
+         grey with its scanlines and dots (ArtLook) and its ImageView tints it. The values are
+         android:tintMode's. -->
+    <attr name="widgetArtTint" format="color" />
+    <attr name="widgetArtBlend" format="enum">
+        <enum name="multiply" value="14" />
+        <enum name="screen" value="15" />
+    </attr>
 
     <string name="widget_description">Now playing, with play, pause and skip</string>
     <string name="widget_nothing_playing">NOTHING PLAYING</string>

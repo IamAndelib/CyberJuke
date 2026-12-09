@@ -4,6 +4,7 @@
 
 ### Added
 - The launch screen opens in your theme's colours (Android 12 and newer).
+- The home-screen widget takes your theme's colours.
 
 ### Changed
 - Tapping the home-screen widget opens the song on **Now Playing**, as tapping the notification does, instead of the home screen.

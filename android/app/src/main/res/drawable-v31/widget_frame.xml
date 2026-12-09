@@ -3,7 +3,7 @@
      a square frame at the corners. The frame takes the same radius, so its border follows the
      curve instead (Android's own guidance for widget backgrounds). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/widget_bg" />
-    <stroke android:width="2dp" android:color="@color/widget_border" />
+    <solid android:color="?attr/widgetBg" />
+    <stroke android:width="2dp" android:color="?attr/widgetBorder" />
     <corners android:radius="@android:dimen/system_app_widget_background_radius" />
 </shape>

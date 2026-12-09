@@ -56,6 +56,7 @@ import io.github.iamandelib.cyberjuke.playback.TooLargeException
 import io.github.iamandelib.cyberjuke.playback.TrackExtras
 import io.github.iamandelib.cyberjuke.playback.playsNow
 import io.github.iamandelib.cyberjuke.playback.previousTarget
+import io.github.iamandelib.cyberjuke.widget.JukeWidget
 import io.github.iamandelib.cyberjuke.yt.MusicText
 import org.json.JSONArray
 import org.json.JSONObject
@@ -1107,8 +1108,8 @@ class JukePlayerPlugin : Plugin() {
     /**
      * `setTheme({ id, background })`: the theme's id and background (`#rgb` or `#rrggbb`). Kept for
      * the next start ([ThemeWindow]: the window and the WebView open in the background, before the
-     * page has loaded) and the background put on them now; another theme than before changes the
-     * next launch's splash. Anything else rejects.
+     * page has loaded) and the background put on them now; another theme than before redraws the
+     * home-screen widgets and changes the next launch's splash. Anything else rejects.
      */
     @PluginMethod
     fun setTheme(call: PluginCall) {
@@ -1117,8 +1118,12 @@ class JukePlayerPlugin : Plugin() {
         val changed = ThemeWindow.save(context, id, color)
         main.post {
             (activity as? MainActivity)?.applyBackground(color)
-            // Another theme: the splash follows it from the next launch.
-            if (changed) (activity as? MainActivity)?.keepSplashTheme()
+            // Another theme: the widgets are drawn in it (on the main thread, as the service pushes
+            // to them), and the splash follows it from the next launch.
+            if (changed) {
+                JukeWidget.themeChanged(context)
+                (activity as? MainActivity)?.keepSplashTheme()
+            }
             call.resolve()
         }
     }

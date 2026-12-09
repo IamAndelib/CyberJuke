@@ -16,6 +16,10 @@ object AppThemes {
     @JvmStatic
     fun splashStyle(context: Context, id: String): Int = pick(context, R.array.theme_splash_styles, id)
 
+    /** The widget's [layouts] (an R.array.widget_layouts_*) in theme [id]: <layout>_<id>. */
+    @JvmStatic
+    fun widgetLayout(context: Context, layouts: Int, id: String): Int = pick(context, layouts, id)
+
     /** The resource at theme [id]'s place in [array], one of the generated arrays. */
     private fun pick(context: Context, array: Int, id: String): Int {
         val res = context.resources
