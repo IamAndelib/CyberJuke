@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
@@ -19,14 +22,23 @@ import io.github.iamandelib.cyberjuke.playback.PlaybackService
 /**
  * The home-screen widget: plain RemoteViews, as Auxio and Metrolist draw theirs (no Glance). The
  * playback service pushes what it shows ([push]); it never polls (updatePeriodMillis 0). With the
- * service gone it shows the saved session's song, paused, and every tap opens the app.
+ * service gone it shows the saved session's song, paused, and every tap opens the app. Its layout
+ * follows its size ([WidgetLayout]).
  */
 class JukeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val state = shown ?: WidgetState.saved(LastSessionStore(context).peek()).also { shown = it }
-        val views = render(context, state)
-        for (id in ids) manager.updateAppWidget(id, views)
+        val state = current(context)
+        for (id in ids) manager.updateAppWidget(id, render(context, state, manager.getAppWidgetOptions(id)))
     }
+
+    /** Resized (or rotated, on 11 and lower): the layout for the new size. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        manager.updateAppWidget(id, render(context, current(context), options))
+    }
+
+    /** What the service last pushed; with none (it never ran in this process), the saved session's song. */
+    private fun current(context: Context): WidgetState =
+        shown ?: WidgetState.saved(LastSessionStore(context).peek()).also { shown = it }
 
     companion object {
         /** What the widgets show; null until the service pushed or onUpdate read the saved session. */
@@ -38,34 +50,63 @@ class JukeWidget : AppWidgetProvider() {
             if (state == shown) return
             shown = state
             val manager = AppWidgetManager.getInstance(context)
-            val widgets = ComponentName(context, JukeWidget::class.java)
-            if (manager.getAppWidgetIds(widgets).isEmpty()) return
-            manager.updateAppWidget(widgets, render(context, state))
+            for (id in manager.getAppWidgetIds(ComponentName(context, JukeWidget::class.java))) {
+                manager.updateAppWidget(id, render(context, state, manager.getAppWidgetOptions(id)))
+            }
         }
 
-        internal fun render(context: Context, state: WidgetState): RemoteViews = when (state) {
-            WidgetState.NothingPlaying -> nothingPlaying(context)
-            is WidgetState.Song -> song(context, state)
+        /**
+         * Android 12+: one layout per size the launcher may show it at (portrait, landscape), and
+         * Android picks ("exact layouts"). 11 and lower, or no sizes yet: the portrait size.
+         */
+        internal fun render(context: Context, state: WidgetState, options: Bundle?): RemoteViews {
+            @Suppress("DEPRECATION") // the typed getter is API 33; androidx avoids it on 13 too
+            val sizes = options?.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !sizes.isNullOrEmpty()) {
+                return RemoteViews(sizes.associateWith { views(context, state, WidgetLayout.of(it.width, it.height)) })
+            }
+            val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+            val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
+            // No size reported yet: the default 4×2 card.
+            val layout = if (width > 0 && height > 0) WidgetLayout.of(width.toFloat(), height.toFloat()) else WidgetLayout.CARD
+            return views(context, state, layout)
         }
 
-        /** "NOTHING PLAYING" and [ ▶ OPEN CYBERJUKE ]: a tap anywhere on it opens the app. */
-        fun nothingPlaying(context: Context): RemoteViews {
+        private fun views(context: Context, state: WidgetState, layout: WidgetLayout): RemoteViews = when (state) {
+            WidgetState.NothingPlaying -> nothingPlaying(context, layout)
+            is WidgetState.Song -> song(context, state, layout)
+        }
+
+        /**
+         * "NOTHING PLAYING" and [ ▶ OPEN CYBERJUKE ] (only the latter in one row): a tap anywhere
+         * on it opens the app.
+         */
+        private fun nothingPlaying(context: Context, layout: WidgetLayout): RemoteViews {
             val open = openApp(context)
-            return RemoteViews(context.packageName, R.layout.widget_juke).apply {
+            val oneRow = layout == WidgetLayout.SMALL || layout == WidgetLayout.STRIP
+            return RemoteViews(context.packageName, if (oneRow) R.layout.widget_juke_row_empty else R.layout.widget_juke).apply {
                 setOnClickPendingIntent(android.R.id.background, open)
                 setOnClickPendingIntent(R.id.widget_open, open)
             }
         }
 
-        private fun song(context: Context, s: WidgetState.Song): RemoteViews {
+        /** Every layout shares the views' ids; one without a view (2×1 has no title) ignores it. */
+        private fun song(context: Context, s: WidgetState.Song, layout: WidgetLayout): RemoteViews {
             val open = openApp(context)
-            return RemoteViews(context.packageName, R.layout.widget_juke_song).apply {
+            val res = when (layout) {
+                WidgetLayout.SMALL -> R.layout.widget_juke_small
+                WidgetLayout.STRIP -> R.layout.widget_juke_strip
+                WidgetLayout.CARD -> R.layout.widget_juke_song
+                WidgetLayout.SQUARE -> R.layout.widget_juke_square
+            }
+            return RemoteViews(context.packageName, res).apply {
                 setTextViewText(R.id.widget_title, s.title)
                 setTextViewText(R.id.widget_artist, s.artist)
                 setTextViewText(R.id.widget_play, context.getString(if (s.playing) R.string.widget_glyph_pause else R.string.widget_glyph_play))
                 setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.widget_pause else R.string.widget_play))
                 setOnClickPendingIntent(android.R.id.background, open)
                 setOnClickPendingIntent(R.id.widget_title, open)
+                setOnClickPendingIntent(R.id.widget_art, open)
                 // With the service gone a command would have to start it from the background:
                 // the app opens instead, ready to play the song.
                 setOnClickPendingIntent(R.id.widget_prev, if (s.live) command(context, Player.COMMAND_SEEK_TO_PREVIOUS, false) else open)

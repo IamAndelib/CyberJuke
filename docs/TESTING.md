@@ -185,6 +185,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 ## Home-screen widget
 - [ ] Add **CyberJuke** from the home screen's widgets: with nothing ever played it says NOTHING PLAYING and **[ ▶ OPEN CYBERJUKE ]** opens the app. Its border curves with the rounded corners, never cut.
 - [ ] Play a song: the widget shows its title and artist, and **❚❚**. A title or artist too long to fit scrolls; one that fits stays still. **|◀**, **❚❚ / ▶** and **▶|** work like the notification's, with the app closed too. A tap on the title or the background opens the app.
+- [ ] Resize it through 2×1, 4×1, 2×2, 4×2 and 3×3 (and bigger): 2×1 shows the art box and the buttons; one row wide adds the title and artist; 4×2 is the card (art on the left); squarer sizes put a big art box on top. Nothing is cut off at any size, playing or not.
 - [ ] Pause and swipe CyberJuke away, or restart the phone: the widget still shows the last song, with **▶**; any tap opens the app, ready to play it. Clear the queue: NOTHING PLAYING.
 
 ## Account (if you use Cyberspace sign-in)
