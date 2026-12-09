@@ -635,7 +635,7 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-list-label')).toHaveText(/ · Shuffled · Repeat all$/);
+    await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText(/ · Shuffled · Repeat all$/);
     await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
     const q = await queueState(page);
     expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);

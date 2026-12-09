@@ -388,20 +388,38 @@ export function UpNext() {
             starts[k] < shown && (
               <Fragment key={keys[k]}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
-                  {titles[r.heading]}
-                  {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
-                  {/* The space goes before the span: one starting an inline-block collapses. */}
-                  {k === listRun && (shuffle || repeat !== 'off') && (
-                    <>
-                      {' '}
-                      <span class="upnext-modes" data-testid="upnext-modes">
-                        {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
-                          .filter(Boolean)
-                          .map((m) => '· ' + m)
-                          .join(' ')}
-                      </span>
-                    </>
+                  {/* What Autoplay brings (its own run, or a song radio's similar tracks) can be turned off where it shows, as the end line turns it on. */}
+                  {settings.value.autoplay && (r.heading === 'autoplay' || (r.heading === 'list' && ctx?.mode === 'song')) && (
+                    <button
+                      class="link-btn upnext-turn"
+                      aria-label="Turn off Autoplay"
+                      onClick={() => {
+                        updateSettings({ autoplay: false });
+                        focusTitle();
+                      }}
+                      data-testid="upnext-autoplay-off"
+                    >
+                      {/* Under Similar tracks it says what goes off: Autoplay, everywhere, as in Settings. */}
+                      {r.heading === 'autoplay' ? '[Turn off]' : '[Turn off Autoplay]'}
+                    </button>
                   )}
+                  {/* The heading's words, without the button: its title, and on the list's the modes. */}
+                  <span class="upnext-title">
+                    {titles[r.heading]}
+                    {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
+                    {/* The space goes before the span: one starting an inline-block collapses. */}
+                    {k === listRun && (shuffle || repeat !== 'off') && (
+                      <>
+                        {' '}
+                        <span class="upnext-modes" data-testid="upnext-modes">
+                          {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
+                            .filter(Boolean)
+                            .map((m) => '· ' + m)
+                            .join(' ')}
+                        </span>
+                      </>
+                    )}
+                  </span>
                 </li>
                 {runRows(r, shown - starts[k], shuffle, glowing?.item)}
               </Fragment>
