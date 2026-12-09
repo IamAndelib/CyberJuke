@@ -63,3 +63,39 @@ describe('theme art', () => {
     expect(m && '#FF' + m[1].slice(1)).toBe(argb(all.get(t)!['--color-bg']));
   });
 });
+
+/** values/theme_styles.xml (generated): `name -> items` of a string-array or array, and the styles. */
+const styles = () => res('values/theme_styles.xml');
+function arrayItems(xml: string, name: string): string[] {
+  const m = xml.match(new RegExp(`<(?:string-)?array name="${name}"[^>]*>([\\s\\S]*?)</(?:string-)?array>`));
+  return m ? [...m[1].matchAll(/<item>([^<]*)<\/item>/g)].map((i) => i[1]) : [];
+}
+function style(xml: string, name: string): Record<string, string> | undefined {
+  const m = xml.match(new RegExp(`<style name="${name.replace(/\./g, '\\.')}"[^>]*?(?:/>|>([\\s\\S]*?)</style>)`));
+  if (!m) return undefined;
+  return Object.fromEntries([...(m[1] ?? '').matchAll(/<item name="([^"]+)">([^<]*)<\/item>/g)].map((i) => [i[1], i[2]]));
+}
+
+describe('theme styles', () => {
+  const ids = [...all.keys()];
+
+  it('lists the themes in themes.css order, Dark first', () => {
+    expect(arrayItems(styles(), 'theme_ids')).toEqual(ids);
+    expect(ids[0]).toBe('dark');
+  });
+
+  it('has a splash style per theme, in the same order', () => {
+    expect(arrayItems(styles(), 'theme_splash_styles')).toEqual(ids.map((t) => `@style/AppTheme.Splash.${t}`));
+  });
+
+  it("Dark's splash is the launch splash as it is", () => {
+    expect(style(styles(), 'AppTheme.Splash.dark')).toEqual({});
+  });
+
+  it.each(others)("%s's splash is its background and its jukebox", (t) => {
+    expect(style(styles(), `AppTheme.Splash.${t}`)).toEqual({
+      windowSplashScreenBackground: `@color/theme_bg_${t}`,
+      windowSplashScreenAnimatedIcon: `@drawable/ic_splash_${t}`,
+    });
+  });
+});

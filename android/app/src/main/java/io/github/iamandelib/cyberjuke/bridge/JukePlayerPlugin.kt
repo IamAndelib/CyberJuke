@@ -1107,15 +1107,18 @@ class JukePlayerPlugin : Plugin() {
     /**
      * `setTheme({ id, background })`: the theme's id and background (`#rgb` or `#rrggbb`). Kept for
      * the next start ([ThemeWindow]: the window and the WebView open in the background, before the
-     * page has loaded) and the background put on them now. Anything else rejects.
+     * page has loaded) and the background put on them now; another theme than before changes the
+     * next launch's splash. Anything else rejects.
      */
     @PluginMethod
     fun setTheme(call: PluginCall) {
         val id = ThemeWindow.themeId(call.getString("id")) ?: return call.reject("id must be a theme id")
         val color = ThemeWindow.parse(call.getString("background")) ?: return call.reject("background must be #rgb or #rrggbb")
-        ThemeWindow.save(context, id, color)
+        val changed = ThemeWindow.save(context, id, color)
         main.post {
             (activity as? MainActivity)?.applyBackground(color)
+            // Another theme: the splash follows it from the next launch.
+            if (changed) (activity as? MainActivity)?.keepSplashTheme()
             call.resolve()
         }
     }

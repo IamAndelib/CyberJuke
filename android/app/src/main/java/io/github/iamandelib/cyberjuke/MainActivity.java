@@ -100,6 +100,8 @@ public class MainActivity extends BridgeActivity {
         }
         // The theme's own colour (not black on a light theme) before the page has loaded.
         applyBackground(ThemeWindow.saved(this));
+        // Mends the splash Android keeps for the next launch if it ever differs from the theme.
+        keepSplashTheme();
         // CI only (debuggable builds): ci_music_search / ci_artist / ci_lyrics / ci_artist_page extras log one check each.
         MusicPlugin.maybeRunCiChecks(this, getIntent());
     }
@@ -141,6 +143,16 @@ public class MainActivity extends BridgeActivity {
         if (ThemeWindow.paintsNavigationBar(Build.VERSION.SDK_INT)) getWindow().setNavigationBarColor(color);
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         if (webView != null) webView.setBackgroundColor(color);
+    }
+
+    /**
+     * Android 12+: the launch splash in the saved theme's colours from the next launch on (the
+     * system keeps the style chosen, AppTheme.Splash.<id>). Before 12 the splash stays black.
+     */
+    public void keepSplashTheme() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSplashScreen().setSplashScreenTheme(AppThemes.splashStyle(this, ThemeWindow.savedTheme(this)));
+        }
     }
 
     /** The page has rendered its first screen: the launch splash may go. */

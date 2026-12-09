@@ -1,12 +1,30 @@
 package io.github.iamandelib.cyberjuke
 
+import android.content.Context
+
 /**
  * CyberJuke's themes outside the page: the resources made for each theme (the splash, the widget)
- * by media/brand/make_icon.py from src/styles/themes.css are picked by the theme's id. Dark, the
- * first theme, is the default.
+ * by media/brand/make_icon.py from src/styles/themes.css are picked by the theme's id
+ * (values/theme_styles.xml: theme_ids, and arrays in that order). Dark, the first, is the default.
  */
 object AppThemes {
     /** Where theme [id] is in [ids]; 0 (Dark) when it's missing or unknown. */
     @JvmStatic
     fun index(id: String?, ids: List<String>): Int = ids.indexOf(id).coerceAtLeast(0)
+
+    /** The launch splash style of theme [id] (AppTheme.Splash.<id>). */
+    @JvmStatic
+    fun splashStyle(context: Context, id: String): Int = pick(context, R.array.theme_splash_styles, id)
+
+    /** The resource at theme [id]'s place in [array], one of the generated arrays. */
+    private fun pick(context: Context, array: Int, id: String): Int {
+        val res = context.resources
+        val i = index(id, res.getStringArray(R.array.theme_ids).asList())
+        val a = res.obtainTypedArray(array)
+        try {
+            return a.getResourceId(i, 0)
+        } finally {
+            a.recycle()
+        }
+    }
 }
