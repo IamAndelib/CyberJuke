@@ -6,6 +6,7 @@
 - A home-screen widget in CyberJuke's look (more of it comes in the next updates).
 
 ### Changed
+- The name box for a new or renamed playlist shows a faded **Playlist name** inside it, instead of a NAME label above it.
 - Tapping the song that's playing in another list (a playlist, **Recently played**) starts it over and plays that list from it, as tapping any other song does.
 
 ## [1.5.3] - 2026-12-06

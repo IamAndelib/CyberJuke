@@ -43,6 +43,10 @@ test('with no playlists Library says so; New playlist names one and opens it, em
   await expect(sheet).toContainText('New playlist');
   // The field has focus, so the keyboard comes up for typing at once.
   await expect(page.getByTestId('name-input')).toBeFocused();
+  // No label over it: a faded "Playlist name" inside until you type, and TalkBack still names it.
+  await expect(page.getByTestId('name-input')).toHaveAttribute('placeholder', 'Playlist name');
+  await expect(sheet.getByRole('textbox', { name: 'Playlist name' })).toBeVisible();
+  await expect(sheet.getByText('Name', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('name-ok')).toBeDisabled();
   await page.getByTestId('name-input').fill('   ');
   await expect(page.getByTestId('name-ok')).toBeDisabled();

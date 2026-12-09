@@ -39,11 +39,12 @@ export function NameSheet() {
                 {r.note && <div class="row-artist confirm-body">{r.note}</div>}
               </div>
             </div>
-            <label class="field name-field">
-              <span class="field-label">Name</span>
+            <div class="field name-field">
               <input
                 class="field-input"
                 value={name}
+                placeholder="Playlist name"
+                aria-label="Playlist name"
                 maxLength={PLAYLIST_NAME_MAX}
                 onInput={(e) => setName(e.currentTarget.value)}
                 autocomplete="off"
@@ -51,7 +52,7 @@ export function NameSheet() {
                 data-testid="name-input"
                 data-autofocus
               />
-            </label>
+            </div>
             <button type="submit" class="sheet-item confirm-ok" disabled={!clean} data-testid="name-ok">
               <span class="sheet-text">{r.confirm}</span>
             </button>
