@@ -120,13 +120,13 @@ test('the playing song tapped in another list starts that list from it, starting
   await home.click();
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
   const title = (await page.getByTestId('mini-title').textContent())!.trim();
-  expect((await queues(page)).map((q) => q.context.label)).toEqual(['Home · Latest']);
+  expect((await queues(page)).map((q) => q.context.label)).toEqual([`${title} radio`]);
   // The same song in Recently played, another list: a tap starts Recently played from it, from its
   // start, and Now Playing stays closed, as for any other song there.
   await openLibrary(page, 'recent');
   await elapsed(page, 550);
   await page.getByTestId('recent-list').getByTestId('track-play').first().click();
-  await expect.poll(async () => (await queues(page)).map((q) => q.context.label)).toEqual(['Home · Latest', 'Recently played']);
+  await expect.poll(async () => (await queues(page)).map((q) => q.context.label)).toEqual([`${title} radio`, 'Recently played']);
   expect('positionMs' in (await queues(page)).at(-1)!).toBe(false);
   await expect(page.getByTestId('mini-title')).toHaveText(title);
   await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
@@ -425,7 +425,8 @@ test('Clear history asks first, away from Play; Undo brings the plays back (M3, 
 test('lists play with their context: Home is a radio, a genre plays its whole list, Play turns shuffle off (P2, P3, P8)', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
-  await expect.poll(async () => (await queues(page)).at(-1)?.context).toEqual({ label: 'Home · Latest', mode: 'song' });
+  const first = (await page.getByTestId('screen-home').getByTestId('track-title').first().textContent())!.trim();
+  await expect.poll(async () => (await queues(page)).at(-1)?.context).toEqual({ label: `${first} radio`, mode: 'song' });
 
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-grid').locator('[data-testid="genre-tile"][data-genre="pop"]').click();
