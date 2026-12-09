@@ -69,7 +69,7 @@ A stable release gets a review of the **whole** app, not only of what changed si
 - **UI/UX and function:** every screen and flow, all 8 themes at 360 px and 412 px, accessibility (labels, focus, 48 px targets).
 - **Native and lifecycle:** playback service, plugins, process and renderer death, Android 7–15 differences, R8.
 - **Code quality:** dead code (unused exports, files, CSS, icons, resources, dependencies), redundancy (duplicated logic worth merging, repeated literals), clean code (stale or misplaced comments, needless `eslint-disable`, casts, layering).
-- **Release files and docs:** README, privacy tables, `docs/`, the F-Droid recipe.
+- **Release files and docs:** README, the privacy tables (`docs/PRIVACY.md`), `docs/`, the F-Droid recipe.
 
 Every finding is checked before it is acted on; a confirmed bug gets a fix and a test that fails without it. Then all gates pass (`npm run check`, the full Playwright suite twice, the JVM tests), CI is green including the emulator smoke test, and a Preview has been tried on a phone.
 
