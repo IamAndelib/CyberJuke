@@ -166,5 +166,13 @@ export function netStatusText(
 
 export const BROKEN_TEXT = 'YouTube changed something. Update CyberJuke when a new version is available.';
 
+/**
+ * The broken banner's line for this install: an F-Droid install updates through F-Droid (as Settings → Updates
+ * says), so it's told that and gets no link to GitHub's Releases; others (or not known yet) get the link.
+ */
+export function brokenLine(fdroid: boolean | null): { text: string; releases: boolean } {
+  return fdroid ? { text: 'YouTube changed something. Update CyberJuke in F-Droid when a new version is available.', releases: false } : { text: BROKEN_TEXT, releases: true };
+}
+
 /** The app's block state. */
 export const block = createBlockStore();

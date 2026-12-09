@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BROKEN_TEXT, MAX_TIMER_MS, blockedText, createBlockStore, minutesLeft, msToNextMinute, netStatusText } from './block';
+import { BROKEN_TEXT, MAX_TIMER_MS, brokenLine, blockedText, createBlockStore, minutesLeft, msToNextMinute, netStatusText } from './block';
 
 function setup() {
   let clock = 1_000_000;
@@ -112,6 +112,14 @@ describe('block store', () => {
       'YouTube is limiting requests from your network. Trying again in 15 min.',
     );
     expect(BROKEN_TEXT).toBe('YouTube changed something. Update CyberJuke when a new version is available.');
+  });
+
+  it('"YouTube changed something" points to where updates come from: Releases, or F-Droid for an F-Droid install', () => {
+    expect(brokenLine(false)).toEqual({ text: BROKEN_TEXT, releases: true });
+    // Not known yet (native hasn't said): as a GitHub install, the link does no harm.
+    expect(brokenLine(null)).toEqual({ text: BROKEN_TEXT, releases: true });
+    // F-Droid brings its updates (Settings → Updates says so too): no link to GitHub's.
+    expect(brokenLine(true)).toEqual({ text: 'YouTube changed something. Update CyberJuke in F-Droid when a new version is available.', releases: false });
   });
 });
 
