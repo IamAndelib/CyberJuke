@@ -187,7 +187,7 @@ function ListeningCacheSetting() {
   // M3: it asks first.
   const clear = () =>
     askConfirm({
-      title: 'Clear Audio cache?',
+      title: 'Clear audio cache?',
       body: 'The audio kept for recently played tracks goes. Recently played and saved liked tracks stay.',
       confirm: 'Clear cache',
       run: () =>
@@ -485,6 +485,12 @@ function LicenseTexts() {
 }
 
 const IPV4_LABELS: Record<Ipv4Mode, string> = { auto: 'Auto', always: 'Always', off: 'Off' };
+/** What each IPv4 choice does, as Audio quality's say (no IPv6: plain words). */
+const IPV4_DESCS: Record<Ipv4Mode, string> = {
+  auto: 'Switches to IPv4 by itself when tracks fail to play.',
+  always: 'Always uses IPv4. Try it if tracks often fail to play.',
+  off: 'Never switches to IPv4, even when tracks fail.',
+};
 
 /** How the app reaches YouTube, for bug reports ("Tracks stopped playing" asks for it). */
 function NetStatusLine() {
@@ -660,7 +666,12 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Gapless playback</div>
             <div class="setting-desc" id="gapless-desc">
-              Tracks follow each other without a pause.
+              {/* What you get, each way: off the next track loads only once one ends; with a crossfade set, on keeps an album's tracks unfaded. */}
+              {!s.gapless
+                ? 'A short pause while the next track loads.'
+                : s.crossfadeMs > 0
+                  ? "An album's tracks run on, without a crossfade."
+                  : 'Tracks follow each other without a pause.'}
             </div>
           </div>
           <Toggle on={s.gapless} onChange={(v) => updateSettings({ gapless: v })} label="Gapless playback" describedBy="gapless-desc" testid="gapless-toggle" />
@@ -703,7 +714,7 @@ export function Settings() {
         <div class="setting stack">
           <div class="setting-text">
             <div class="setting-name">IPv4</div>
-            <div class="setting-desc">If tracks often fail to play, try Always.</div>
+            <div class="setting-desc">{IPV4_DESCS[s.ipv4]}</div>
           </div>
           <SegChoice
             options={IPV4_MODES}

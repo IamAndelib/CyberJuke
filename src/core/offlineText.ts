@@ -37,6 +37,8 @@ export const OFFLINE = {
   heroKicker: 'No carrier',
   heroLiked: 'Shuffle liked tracks',
   heroLikedSub: 'Saved on this phone · plays offline',
+  /** Redial tapped while still offline. */
+  redialAgain: 'Still no carrier. Connect, then Redial.',
   /** A pull to refresh while offline. */
   pullAgain: 'No carrier. Connect, then refresh.',
   lyrics: "No carrier. Lyrics load when you're back online.",
