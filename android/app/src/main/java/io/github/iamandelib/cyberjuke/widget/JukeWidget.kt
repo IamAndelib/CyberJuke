@@ -253,8 +253,9 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /**
-         * [text] in the phone's monospace, set on the text itself: One UI's launcher draws widget
-         * text in its own font whatever the layout's fontFamily says, but keeps a span's.
+         * [text] in the phone's monospace, set on the text itself as well as by the layouts'
+         * WidgetFont, for launchers that drop one or the other. Samsung's One UI draws every widget
+         * text in Samsung's font anyway (it swaps the phone's fonts in the launcher).
          */
         private fun mono(text: CharSequence): CharSequence =
             SpannableString(text).apply { setSpan(TypefaceSpan("monospace"), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
