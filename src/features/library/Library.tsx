@@ -697,6 +697,27 @@ export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
   );
 }
 
+/** How many albums a local artist's row shows: Global's artist shelves show 10, then "Show all". */
+const ARTIST_ROW_MAX = 10;
+
+/** One local album as a cover with its title and year; opens the album. */
+function LocalAlbumCard({ album }: { album: LocalAlbum }) {
+  return (
+    <button
+      class="shelf-btn release-btn"
+      onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localAlbum', album.key))}
+      aria-label={`Open album ${album.title}${album.year ? `, ${album.year}` : ''}`}
+      data-testid="local-album"
+    >
+      <Cover url={album.cover} size="md" />
+      <span class="shelf-title" data-testid="local-album-title">
+        {album.title}
+      </span>
+      {album.year > 0 && <span class="shelf-year">{album.year}</span>}
+    </button>
+  );
+}
+
 /** A local artist: Play and Shuffle, their albums newest first, then every song of theirs. */
 export function LocalArtistPage({ artistKey }: { artistKey: string }) {
   const a = localGroups.value.artists.find((x) => x.key === artistKey);
@@ -711,22 +732,21 @@ export function LocalArtistPage({ artistKey }: { artistKey: string }) {
         <section data-kind="album" data-testid="local-artist-albums">
           <div class="section-head">
             <h2 class="section-title">Albums</h2>
+            {a.albums.length > ARTIST_ROW_MAX && (
+              <button
+                class="link-btn see-all"
+                onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localAlbums', a.key))}
+                aria-label={`Show all albums by ${a.name}`}
+                data-testid="local-show-all"
+              >
+                [Show all]
+              </button>
+            )}
           </div>
           <ul class="shelf">
-            {a.albums.map((al) => (
+            {a.albums.slice(0, ARTIST_ROW_MAX).map((al) => (
               <li key={al.key} class="shelf-item">
-                <button
-                  class="shelf-btn release-btn"
-                  onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localAlbum', al.key))}
-                  aria-label={`Open album ${al.title}${al.year ? `, ${al.year}` : ''}`}
-                  data-testid="local-album"
-                >
-                  <Cover url={al.cover} size="md" />
-                  <span class="shelf-title" data-testid="local-album-title">
-                    {al.title}
-                  </span>
-                  {al.year > 0 && <span class="shelf-year">{al.year}</span>}
-                </button>
+                <LocalAlbumCard album={al} />
               </li>
             ))}
           </ul>
@@ -738,6 +758,24 @@ export function LocalArtistPage({ artistKey }: { artistKey: string }) {
       <div data-testid="local-artist-songs">
         <Tracks tracks={tracks} ctx={ctx} inLocal />
       </div>
+      <div class="list-foot end">— end of tape —</div>
+    </Screen>
+  );
+}
+
+/** "Show all" of a local artist's albums: every one as a grid, newest first, as on Global. */
+export function LocalArtistAlbumsPage({ artistKey }: { artistKey: string }) {
+  const a = localGroups.value.artists.find((x) => x.key === artistKey);
+  if (!a) return <GonePage testid="screen-local-albums" />;
+  return (
+    <Screen testid="screen-local-albums" title="Albums" subtitle={`${a.name} · ${plural(a.albums.length, 'album')}`} left={<BackButton testid="local-albums-back" />} scrollKey={`local-albums:${a.key}`}>
+      <ul class="release-grid">
+        {a.albums.map((al) => (
+          <li key={al.key}>
+            <LocalAlbumCard album={al} />
+          </li>
+        ))}
+      </ul>
       <div class="list-foot end">— end of tape —</div>
     </Screen>
   );

@@ -34,7 +34,7 @@ import { ArtistGrid } from '../features/artists/Artists';
 import { GenreDetail, GenreGrid } from '../features/genres/Genres';
 import { Home } from '../features/home/Home';
 import { Radio } from '../features/radio/Radio';
-import { Library, LikedPage, LocalAlbumPage, LocalArtistPage, LocalPage, RecentPage } from '../features/library/Library';
+import { Library, LikedPage, LocalAlbumPage, LocalArtistAlbumsPage, LocalArtistPage, LocalPage, RecentPage } from '../features/library/Library';
 import { PlaylistMenu, PlaylistPage } from '../features/library/Playlist';
 import { NameSheet } from '../ui/components/NameSheet';
 import { AddToPlaylistSheet } from '../ui/components/AddToPlaylistSheet';
@@ -148,6 +148,8 @@ function PageView({ page }: { page: Page }) {
       return <LocalAlbumPage albumKey={page.key} />;
     case 'localArtist':
       return <LocalArtistPage artistKey={page.key} />;
+    case 'localAlbums':
+      return <LocalArtistAlbumsPage artistKey={page.key} />;
     case 'userPlaylist':
       return <PlaylistPage id={page.id} />;
   }

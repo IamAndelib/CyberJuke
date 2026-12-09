@@ -238,6 +238,46 @@ test.describe('order', () => {
   });
 });
 
+test.describe("an artist's albums", () => {
+  // Pro Lific has 12 albums (2001 to 2012), one song each: more than the row's 10, as on Global.
+  const PRO: FakeLocalFolder = {
+    id: 'tree:pro',
+    name: 'Pro',
+    songs: Array.from({ length: 12 }, (_, i) => ({ hex: `00000000000000d${i.toString(16)}`, title: `Pro song ${i + 1}`, artist: 'Pro Lific', album: `Record ${i + 1}`, year: 2001 + i })),
+  };
+  test.use({ localOptions: { folders: [MUSIC, PRO] } });
+  const newestFirst = Array.from({ length: 12 }, (_, i) => `Record ${12 - i}`);
+
+  test('the row shows the 10 newest; Show all opens every album as a grid, newest first, and a cover opens its album', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-view-artists').click();
+    await page.getByTestId('local-artist').filter({ hasText: 'Pro Lific' }).click();
+    const row = page.getByTestId('local-artist-albums');
+    await expect(row.getByTestId('local-album-title')).toHaveText(newestFirst.slice(0, 10));
+    await row.getByTestId('local-show-all').click();
+    const grid = page.getByTestId('screen-local-albums');
+    await expect(grid).toContainText('Pro Lific · 12 albums');
+    await expect(grid.getByTestId('local-album-title')).toHaveText(newestFirst);
+    await grid.getByTestId('local-album').last().click();
+    await expect(page.getByTestId('screen-local-album')).toContainText('Record 1');
+    await page.getByTestId('local-album-back').click();
+    await page.getByTestId('local-albums-back').click();
+    await expect(page.getByTestId('screen-local-artist')).toContainText('Pro Lific');
+  });
+
+  test('an artist with 10 albums or fewer has no Show all', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-view-artists').click();
+    await page.getByTestId('local-artist').filter({ hasText: 'Ana Tape' }).click();
+    await expect(page.getByTestId('local-artist-albums').getByTestId('local-album-title')).toHaveText(['Attic']);
+    await expect(page.getByTestId('local-show-all')).toHaveCount(0);
+  });
+});
+
 test.describe('the A–Z scroller', () => {
   const MANY: FakeLocalFolder = { id: 'tree:many', name: 'Many', songs: Array.from({ length: 90 }, (_, i) => ({ hex: (0x200 + i).toString(16).padStart(16, '0'), title: `${String.fromCharCode(65 + (i % 26))} track ${i}`, artist: 'Ana Tape' })) };
   test.use({ localOptions: { folders: [MANY] } });
