@@ -163,7 +163,7 @@ export const TrackRow = memo(function TrackRow({
   playlist = null,
 }: {
   track: Track;
-  /** On one of your playlists' pages (its id): its menu offers Remove from that playlist. */
+  /** On one of your playlists' pages (its id), or in Recently played (RECENTLY_PLAYED): its menu offers a Remove from there. */
   playlist?: string | null;
   /** The list it's in (listKey of its play context): the playing song tapped here opens Now Playing only if it's from this list. */
   list?: string;

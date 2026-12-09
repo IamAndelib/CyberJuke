@@ -25,7 +25,7 @@ import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, jumpToTab, listMenuFor, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
+import { RECENTLY_PLAYED, askConfirm, askName, jumpToTab, listMenuFor, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { useKeepPlace } from '../../ui/keepPlace';
@@ -349,7 +349,7 @@ function HistoryDays() {
             </div>
             <ul class="list" data-testid="track-list">
               {d.tracks.slice(0, shown - start).map((t, i) => (
-                <TrackRow key={t.id} track={t} index={all.length - 1 - (start + i)} list={RECENT_LIST} onPlay={onPlay} />
+                <TrackRow key={t.id} track={t} index={all.length - 1 - (start + i)} list={RECENT_LIST} playlist={RECENTLY_PLAYED} onPlay={onPlay} />
               ))}
             </ul>
           </section>

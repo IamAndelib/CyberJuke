@@ -11,6 +11,7 @@ import {
   favArtists,
   favGenres,
   isLiked,
+  removeRecent,
   restoreHistory,
   restoreLike,
   toggleLike,
@@ -66,6 +67,13 @@ export function clearHistoryWithUndo(): void {
     run: () => restoreHistory(old),
     ...(old.some((e) => e.track.membersOnly) && { membersOnly: true }),
   });
+}
+
+/** A song out of Recently played (every day it shows), with Undo, as Remove from a playlist. */
+export function removeRecentWithUndo(track: Track): void {
+  const gone = removeRecent(track.id);
+  if (!gone.length) return;
+  toast('Removed from Recently played', undefined, { label: UNDO, run: () => restoreHistory(gone), ...(track.membersOnly && { membersOnly: true }) });
 }
 
 const playlistName = (id: string) => playlists.peek().find((p) => p.id === id)?.name ?? 'the playlist';

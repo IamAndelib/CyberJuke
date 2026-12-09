@@ -400,3 +400,35 @@ test('Undo after unliking a song in Liked: it comes back in its place and glows 
   await expect(rows.nth(1)).toHaveClass(/\bmoved\b/);
   await expect(list.locator('.row.moved')).toHaveCount(0, { timeout: 3000 });
 });
+
+test('a song can be removed from Recently played, every day it shows, with Undo; elsewhere its menu offers no such Remove', async ({ page }) => {
+  const D = 24 * 60 * 60 * 1000;
+  const noon = (daysAgo: number) => {
+    const d = new Date(Date.now() - daysAgo * D);
+    d.setHours(12, 0, 0, 0);
+    return Math.min(Date.now() - 1000, d.getTime());
+  };
+  await seedStorage(page, {
+    'CapacitorStorage.history': [
+      { track: tr('s1', 'Seed One'), playedAt: noon(0) },
+      { track: tr('s2', 'Seed Two'), playedAt: noon(1) },
+      { track: tr('s1', 'Seed One'), playedAt: noon(1) - 1000 },
+    ],
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  const titles = page.getByTestId('recent-list').getByTestId('track-title');
+  await expect(titles).toHaveText(['Seed One', 'Seed Two', 'Seed One']);
+  await page.getByTestId('recent-list').getByTestId('track-more').first().click();
+  await page.getByTestId('track-menu').getByTestId('menu-remove-recent').click();
+  await expect(titles).toHaveText(['Seed Two']);
+  await expect(page.getByTestId('toast')).toContainText('Removed from Recently played');
+  await page.getByTestId('toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(titles).toHaveText(['Seed One', 'Seed Two', 'Seed One']);
+  // Not from Liked or a feed: only where the song is in Recently played.
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('screen-home').getByTestId('track-more').first().click();
+  await expect(page.getByTestId('track-menu').getByTestId('menu-add-playlist')).toBeVisible();
+  await expect(page.getByTestId('track-menu').getByTestId('menu-remove-recent')).toHaveCount(0);
+});

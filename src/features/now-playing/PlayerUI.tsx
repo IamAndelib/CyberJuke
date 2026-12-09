@@ -26,10 +26,10 @@ import {
   type UpItem,
 } from '../../player';
 import { block } from '../../stores/block';
-import { removeFromPlaylistWithUndo, toggleLikeWithUndo } from '../../stores/undo';
+import { removeFromPlaylistWithUndo, removeRecentWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { artistChoice, focusCurrentPage, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openLocalPage, openMenu, openStation, playlistEditing } from '../../ui/nav';
+import { RECENTLY_PLAYED, artistChoice, focusCurrentPage, lyricsOpen, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLocalList, openLocalPage, openMenu, openStation, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
@@ -1045,6 +1045,19 @@ export function TrackMenu() {
                 data-testid="menu-remove-playlist"
               >
                 <Icon name="close" size={20} /> <span class="sheet-text">Remove from {pl.name}</span>
+              </button>
+            )}
+            {menuPlaylist.value === RECENTLY_PLAYED && (
+              <button
+                class="sheet-item"
+                onClick={() => {
+                  refocusNextRow();
+                  removeRecentWithUndo(t);
+                  close();
+                }}
+                data-testid="menu-remove-recent"
+              >
+                <Icon name="close" size={20} /> <span class="sheet-text">Remove from Recently played</span>
               </button>
             )}
             {!local && (
