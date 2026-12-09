@@ -25,7 +25,7 @@ import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { Mosaic } from '../../ui/components/Mosaic';
-import { askConfirm, askName, jumpToTab, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
+import { askConfirm, askName, jumpToTab, listMenuFor, openLibraryPage, openLocalPage, openUserPlaylist, openSettings, playlistMenuFor, useSearchContext } from '../../ui/nav';
 import { list, listKey } from '../../ui/playAll';
 import { afterPress } from '../../ui/press';
 import { useKeepPlace } from '../../ui/keepPlace';
@@ -376,7 +376,21 @@ function ViewSwitch() {
   );
 }
 
-/** Album covers in a grid; a tap opens the album. */
+/** A local album's or artist's ⋯ (Add to queue, Add to playlist), from its page or held on its cover or row. */
+const albumMenu = (a: LocalAlbum) => (listMenuFor.value = { title: a.title, kind: 'album', label: 'Album', tracks: tracksOf(a.songs), cover: a.cover });
+const artistMenu = (a: LocalArtist) => (listMenuFor.value = { title: a.name, kind: 'artist', label: 'Artist', tracks: tracksOf(a.songs), cover: artistCover(a) });
+const artistCover = (a: LocalArtist) => a.albums.find((x) => x.cover)?.cover;
+
+/** The ⋯ in a local album's or artist's top bar. */
+function MoreButton({ name, open, testid }: { name: string; open: () => void; testid: string }) {
+  return (
+    <button class="icon-btn" onClick={open} aria-label={`More options for ${name}`} aria-haspopup="dialog" data-testid={testid}>
+      <Icon name="more" />
+    </button>
+  );
+}
+
+/** Album covers in a grid; a tap opens the album, a hold its ⋯. */
 function AlbumCards({ albums }: { albums: LocalAlbum[] }) {
   return (
     <ul class="release-grid">
@@ -385,6 +399,7 @@ function AlbumCards({ albums }: { albums: LocalAlbum[] }) {
           <button
             class="shelf-btn release-btn"
             onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localAlbum', a.key))}
+            {...longPressTo(() => albumMenu(a))}
             aria-label={`Open album ${a.title}${a.artist ? ` by ${a.artist}` : ''}`}
             data-testid="local-album"
           >
@@ -421,15 +436,15 @@ function AlbumGrid() {
 /** "2 albums · 7 songs", or only the songs when there's no album. */
 const artistCounts = (a: LocalArtist) => (a.albums.length ? `${plural(a.albums.length, 'album')} · ${plural(a.songs.length, 'track')}` : plural(a.songs.length, 'track'));
 
-/** Artist rows; a tap opens the artist. */
+/** Artist rows; a tap opens the artist, a hold their ⋯. */
 function ArtistRows({ artists }: { artists: LocalArtist[] }) {
   return (
     <ul class="list lib-list">
       {artists.map((a) => (
         <li key={a.key} class="row lib-row">
-          <button class="row-main" onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localArtist', a.key))} data-testid="local-artist">
+          <button class="row-main" onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localArtist', a.key))} {...longPressTo(() => artistMenu(a))} data-testid="local-artist">
             <div class="row-art">
-              <Cover url={a.albums.find((x) => x.cover)?.cover} size="sm" round />
+              <Cover url={artistCover(a)} size="sm" round />
             </div>
             <div class="row-text">
               <div class="row-title" data-testid="local-artist-name">
@@ -666,7 +681,7 @@ export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
   if (!a) return <GonePage testid="screen-local-album" />;
   const ctx = list(a.title, `localAlbum:${a.key}`);
   return (
-    <Screen testid="screen-local-album" class="album-screen" title={a.title} subtitle="Album · on this phone" left={<BackButton testid="local-album-back" />} scrollKey={`local-album:${a.key}`}>
+    <Screen testid="screen-local-album" class="album-screen" title={a.title} subtitle="Album · on this phone" left={<BackButton testid="local-album-back" />} right={<MoreButton name={a.title} open={() => albumMenu(a)} testid="local-album-more" />} scrollKey={`local-album:${a.key}`}>
       <div class="album-head">
         <div class="dos album-cover">
           <div class="dos-frame">
@@ -706,6 +721,7 @@ function LocalAlbumCard({ album }: { album: LocalAlbum }) {
     <button
       class="shelf-btn release-btn"
       onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localAlbum', album.key))}
+      {...longPressTo(() => albumMenu(album))}
       aria-label={`Open album ${album.title}${album.year ? `, ${album.year}` : ''}`}
       data-testid="local-album"
     >
@@ -726,7 +742,7 @@ export function LocalArtistPage({ artistKey }: { artistKey: string }) {
   if (!a) return <GonePage testid="screen-local-artist" />;
   const ctx = list(a.name, `localArtist:${a.key}`);
   return (
-    <Screen testid="screen-local-artist" title={a.name} subtitle="Artist · on this phone" left={<BackButton testid="local-artist-back" />} scrollKey={`local-artist:${a.key}`}>
+    <Screen testid="screen-local-artist" title={a.name} subtitle="Artist · on this phone" left={<BackButton testid="local-artist-back" />} right={<MoreButton name={a.name} open={() => artistMenu(a)} testid="local-artist-more" />} scrollKey={`local-artist:${a.key}`}>
       <PlayShuffle tracks={tracks} ctx={ctx} testid="artist" />
       {a.albums.length > 0 && (
         <section data-kind="album" data-testid="local-artist-albums">

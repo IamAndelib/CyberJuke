@@ -1,5 +1,5 @@
 import { expect, musicFolder, test, type FakeLocalFolder } from '../fixtures';
-import { androidBack, nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, saved, seedStorage, setOffline, pastOpenGuard } from '../helpers';
+import { androidBack, hold, nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, queueState, saved, seedStorage, setOffline, pastOpenGuard } from '../helpers';
 
 /**
  * Local music (Settings → Local music, Library → Local) on the fake JukeLocal: the folder
@@ -364,6 +364,43 @@ test.describe('playing', () => {
     await page.getByTestId('np-artist').click();
     await expect(page.getByTestId('screen-artist')).toBeVisible();
     await expect(page.getByTestId('screen-artist')).toContainText('Ana Tape');
+  });
+
+  test("a local album's and artist's \u22ef, and holding their cover or row, add them to the queue or a playlist", async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-play').click();
+    await expect(page.getByTestId('mini-player')).toBeVisible();
+    const queued = () => queueState(page).then((q) => q.queued.map((t) => t.title));
+    const menu = page.getByTestId('list-menu');
+    // Held on a cover in Albums: the album's menu, its songs in track order.
+    await page.getByTestId('local-view-albums').click();
+    await hold(page.getByTestId('local-album').first(), menu);
+    await expect(menu).toHaveAttribute('aria-label', 'Album options');
+    await expect(menu).toContainText('Attic');
+    await menu.getByTestId('list-add-queue').click();
+    await expect.poll(queued).toEqual(['Music song M', 'Music song G', 'Music song A']);
+    // The album's own page: its \u22ef, Add to playlist there.
+    await page.getByTestId('local-album').first().click();
+    await page.getByTestId('local-album-more').click();
+    await expect(menu.getByTestId('list-add-playlist')).toBeVisible();
+    await androidBack(page);
+    await expect(menu).toBeHidden();
+    // An artist: their page's \u22ef and their row in Artists, all their songs.
+    await page.getByTestId('album-artist').click();
+    await page.getByTestId('local-artist-more').click();
+    await expect(menu).toHaveAttribute('aria-label', 'Artist options');
+    await expect(menu).toContainText('Ana Tape');
+    // Their songs, the same three: queued again, they move (as any song queued twice).
+    await menu.getByTestId('list-add-queue').click();
+    await expect(page.getByTestId('toast')).toHaveText('Added 3 tracks to queue');
+    await expect.poll(queued).toEqual(['Music song A', 'Music song G', 'Music song M']);
+    await page.getByTestId('local-artist-back').click();
+    await page.getByTestId('local-album-back').click();
+    await page.getByTestId('local-view-artists').click();
+    await hold(page.getByTestId('local-artist').first(), menu);
+    await expect(menu).toContainText('Ana Tape');
   });
 
   test("a playing song's \u22ef goes to its album and its artist, here on this phone", async ({ page }) => {

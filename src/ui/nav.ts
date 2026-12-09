@@ -160,10 +160,10 @@ export const addToPlaylistFor = signal<AddRequest | null>(null);
 /** The playlist whose ⋯ sheet (Add to queue, Add to playlist, Edit songs, Rename, Delete) is open. */
 export const playlistMenuFor = signal<string | null>(null);
 
-/** An album's ⋯ sheet (Add to queue, Add to playlist): its name, cover and tracks. */
+/** An album's ⋯ sheet (Add to queue, Add to playlist): its name, cover and tracks; a local artist's too. */
 export interface ListMenuRequest {
   title: string;
-  kind: 'album' | 'playlist';
+  kind: 'album' | 'playlist' | 'artist';
   /** What it is, said while its tracks haven't loaded: "Album", "Single", "EP", "Playlist". */
   label: string;
   tracks: Track[];
