@@ -48,6 +48,36 @@ class SettledReadTest {
     fun theBackupGoneMidReadFallsBackToTheBase() {
         val base = file("last-session.json", "new")
         file("last-session.json.bak", "old")
-        assertEquals("new", readSettled(base, backupOpen = { throw FileNotFoundException() }).text())
+        val open = { f: File -> if (f == base) f.readBytes() else throw FileNotFoundException() }
+        assertEquals("new", readSettled(base, open).text())
+    }
+
+    @Test
+    fun aLegacyWriteStartedMidReadReadsTheBackup() {
+        val base = file("last-session.json", "old")
+        // Read the base just as a write starts on API 29 and older: the base is moved to .bak and
+        // the new one is half written.
+        val open = { f: File ->
+            if (f == base) {
+                base.renameTo(File(base.path + ".bak"))
+                base.writeText("ha")
+            }
+            f.readBytes()
+        }
+        assertEquals("old", readSettled(base, open).text())
+    }
+
+    @Test
+    fun theBaseGoneMidRenameReadsTheBackup() {
+        val base = file("last-session.json", "old")
+        // The base read lands between the legacy write's rename to .bak and its new base.
+        val open = { f: File ->
+            if (f == base) {
+                base.renameTo(File(base.path + ".bak"))
+                throw FileNotFoundException()
+            }
+            f.readBytes()
+        }
+        assertEquals("old", readSettled(base, open).text())
     }
 }

@@ -308,21 +308,25 @@ internal data class LastSession(
  * goes: it deletes a write in progress (`.new`, API 30+) or puts the backup back over it (`.bak`,
  * API 29 and older), and that save is lost. Here a `.bak` is the last complete copy (the base is
  * being written), else the base (a `.new` is still being written); one that goes as it's read
- * (the write just finished) leaves the base, complete again. Null with neither.
+ * (the write just finished) leaves the base, complete again, and one that appears while the base
+ * is read (a legacy write just started) is read instead. Null with neither.
  */
-internal fun readSettled(base: File, backupOpen: (File) -> ByteArray = File::readBytes): ByteArray? {
+internal fun readSettled(base: File, open: (File) -> ByteArray = File::readBytes): ByteArray? {
     val backup = File(base.path + ".bak")
-    if (backup.exists()) {
-        try {
-            return backupOpen(backup)
-        } catch (_: FileNotFoundException) {
-        }
-    }
-    return try {
-        base.readBytes()
+    fun backupOrNull() = try {
+        if (backup.exists()) open(backup) else null
     } catch (_: FileNotFoundException) {
         null
     }
+    backupOrNull()?.let { return it }
+    val read = try {
+        open(base)
+    } catch (_: FileNotFoundException) {
+        null
+    }
+    // A legacy write may have started during that read (the base moved to .bak, a new one half
+    // written or not there yet): its backup is the complete copy.
+    return backupOrNull() ?: read
 }
 
 /**
