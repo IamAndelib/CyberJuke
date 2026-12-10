@@ -4,6 +4,7 @@
 
 ### Fixed
 - The widget or a theme change could, rarely, make the app forget the queue it had just saved.
+- After the player closed, a late network change could keep the phone awake for a while.
 
 ## [1.7.0] - 2026-12-10
 

@@ -84,6 +84,9 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private val handler = Handler(Looper.getMainLooper())
 
+    /** News from other threads (the network, a back-off): nothing of it runs once the service is destroyed. */
+    private val posts = MainPosts { handler.post(it) }
+
     /** Per-video failures in a row without reaching STATE_READY; guards against skip loops. */
     private var consecutiveFailures = 0
     /** Outage pauses in a row with nothing played between ([TrackErrorPolicy.Facts.outagePauses]). */
@@ -299,25 +302,25 @@ class PlaybackService : MediaSessionService() {
             val online = NetRule.online(caps, blocked = false)
             val unmetered = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
             AudioCache.online = online
-            handler.post { likedSaver.onNetwork(online, unmetered) }
+            posts.post { likedSaver.onNetwork(online, unmetered) }
             // Online again: playback an outage stopped picks up again.
             // (This fires again and again on a network that's up: at most every few seconds.)
             if (online && NetBlock.resumePending() &&
                 SystemClock.elapsedRealtime() - lastNetResumeAt > NET_RESUME_GAP_MS
             ) {
                 lastNetResumeAt = SystemClock.elapsedRealtime()
-                handler.post { resumeAfterBlock() }
+                posts.post { resumeAfterBlock() }
             }
         }
 
         // API 29+: Doze, Battery Saver or data saver block the app while the network stays up.
         override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
-            handler.post { likedSaver.onBlocked(blocked) }
+            posts.post { likedSaver.onBlocked(blocked) }
         }
 
         override fun onLost(network: Network) {
             AudioCache.online = false
-            handler.post { likedSaver.onNetwork(online = false, unmetered = false) }
+            posts.post { likedSaver.onNetwork(online = false, unmetered = false) }
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
@@ -348,7 +351,7 @@ class PlaybackService : MediaSessionService() {
         StreamResolver.dropBoundTo(families)
         Http.evictConnections()
         if (newNetwork) NetBlock.reset(keepLevel = false)
-        handler.post {
+        posts.post {
             prefetchedKey = null
             schedulePrefetch()
         }
@@ -361,14 +364,14 @@ class PlaybackService : MediaSessionService() {
     /** Resumes playback a back-off stopped once it ends (lifted early, or ran out). */
     private val blockListener = object : NetBlock.Listener {
         override fun onBlocked(until: Long, reason: BlockReason) {
-            handler.post {
+            posts.post {
                 scheduleResume(until)
                 likedSaver.check() // a running save stops
             }
         }
 
         override fun onUnblocked() {
-            handler.post {
+            posts.post {
                 blockEnded.run()
                 likedSaver.check()
             }
@@ -378,7 +381,7 @@ class PlaybackService : MediaSessionService() {
         // going, and the resume's timer, now with its wake lock. An MP3 doesn't wait for the
         // back-off (its outage tries keep their own wake lock), so nothing stays awake for it.
         override fun onResumeWanted() {
-            handler.post {
+            posts.post {
                 pausedOnExternal = hasExternalOutput()
                 if (!BackOffHold.resumeWaits(blocked = true, currentIsMp3 = JukeUris.isOwnFile(player?.currentMediaItem))) return@post
                 NetBlock.active().first.takeIf { it > 0L }?.let { scheduleResume(it) }
@@ -387,7 +390,7 @@ class PlaybackService : MediaSessionService() {
 
         // Paused in the app (or anywhere else) while a resume waited: no reason to stay awake.
         override fun onResumeCancelled() {
-            handler.post { releaseResumeWakeLock() }
+            posts.post { releaseResumeWakeLock() }
         }
     }
 
@@ -908,6 +911,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         Log.i(TAG, "PlaybackService destroyed")
         destroying = true
+        posts.stop()
         widgets.stop()
         // The latest list and position, before the player goes.
         if (sessionDirty) saveSessionNow()
