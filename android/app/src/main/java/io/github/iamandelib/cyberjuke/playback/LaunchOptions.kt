@@ -8,6 +8,13 @@ import io.github.iamandelib.cyberjuke.AppActivity
 internal fun Context.isDebuggable(): Boolean =
     (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+/**
+ * A CI hook's launch extra, read only on a debuggable build. The launcher activity is exported:
+ * on Android 7 to 12 reading one extra unparcels them all, and one of a class the app doesn't
+ * have (sent by another app) throws.
+ */
+internal inline fun <T> debugOnly(debuggable: Boolean, read: () -> T?): T? = if (debuggable) read() else null
+
 /** Launch options from the activity intent (`--es autoplay latest`, debuggable builds), read by getLaunchOptions(). */
 object LaunchOptions {
     @Volatile
@@ -17,10 +24,8 @@ object LaunchOptions {
     /** The `autoplay` extra is a CI hook: honoured on debuggable builds only (S2). */
     @JvmStatic
     fun updateFrom(context: Context, intent: Intent?) {
-        autoplay = if (context.isDebuggable()) {
+        autoplay = debugOnly(context.isDebuggable()) {
             intent?.getStringExtra("autoplay")?.takeIf { it == "latest" || it == CI_TONE }
-        } else {
-            null
         }
         ciToneConsumed = false
     }

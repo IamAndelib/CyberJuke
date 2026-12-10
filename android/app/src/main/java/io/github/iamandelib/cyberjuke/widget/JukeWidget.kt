@@ -32,6 +32,7 @@ import io.github.iamandelib.cyberjuke.ThemeWindow
 import io.github.iamandelib.cyberjuke.playback.LastSessionStore
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions
 import io.github.iamandelib.cyberjuke.playback.PlaybackService
+import io.github.iamandelib.cyberjuke.playback.debugOnly
 import io.github.iamandelib.cyberjuke.playback.isDebuggable
 import java.io.File
 import java.util.concurrent.Executors
@@ -118,7 +119,7 @@ class JukeWidget : AppWidgetProvider() {
          */
         @JvmStatic
         fun maybeCheckLayouts(context: Context, intent: Intent?) {
-            if (intent?.getStringExtra(CI_WIDGETS) == null || !context.isDebuggable()) return
+            debugOnly(context.isDebuggable()) { intent?.getStringExtra(CI_WIDGETS) } ?: return
             val res = context.resources
             var ok = 0
             var failed = 0
