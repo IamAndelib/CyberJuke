@@ -533,8 +533,7 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         lastSession = LastSessionStore(this)
         loudness = LoudnessStore(this)
-        StreamResolver.loudness = loudness
-        gain.enabled = PlayerPrefsStore.normalise(this)
+        setNormalise(PlayerPrefsStore.normalise(this))
         // Before anything touches the network: the IPv4 setting applies to extraction and streams.
         NetPrefsStore.load(this)
         // The page's settings as it last sent them (it may not be there to send them again).
@@ -768,7 +767,19 @@ class PlaybackService : MediaSessionService() {
         // Normalise volume: each player follows its own track's loudness (a crossfade blends two).
         gain.setLoudness(exo, null)
         exo.addListener(object : Player.Listener {
-            override fun onTracksChanged(tracks: Tracks) = gain.setLoudness(exo, loudnessOf(exo, tracks))
+            override fun onTracksChanged(tracks: Tracks) {
+                val db = loudnessOf(exo, tracks)
+                gain.setLoudness(exo, db)
+                if (db != null || !gain.enabled) return
+                // Unknown (a copy cached before the setting was on): learnt, then applied if still playing.
+                val id = JukeUris.ytIdOf(exo.currentMediaItem) ?: return
+                StreamResolver.learnLoudness(id) { v ->
+                    handler.post {
+                        val live = exo === player || exo === incoming?.player
+                        if (live && JukeUris.ytIdOf(exo.currentMediaItem) == id) gain.setLoudness(exo, Loudness.fromYouTube(v))
+                    }
+                }
+            }
         })
         return Built(exo, loadControl)
     }
@@ -1383,6 +1394,17 @@ class PlaybackService : MediaSessionService() {
         crossfade?.setSetting(ms)
         // Crossfade readies the next track early too (LoadAhead.wanted): with Gapless off, the setting decides the load-ahead.
         updateLoadAhead()
+    }
+
+    /**
+     * The Normalise volume setting: saved, and every player follows at once. Loudness is kept
+     * only while it is on (nothing about what you play is kept for a setting you don't use).
+     */
+    private fun setNormalise(on: Boolean) {
+        PlayerPrefsStore.setNormalise(this, on)
+        gain.enabled = on
+        StreamResolver.loudness = loudness.takeIf { on }
+        if (!on) loudness.clear()
     }
 
     /** The Gapless playback setting: saved, and the load-ahead follows it at once. */
@@ -2050,11 +2072,7 @@ class PlaybackService : MediaSessionService() {
                         CrossfadePlan.valid(args.getInt(QueueCommands.ARG_MS, -1)) ?: return bad,
                     )
                     QueueCommands.ACTION_SET_GAPLESS -> setGapless(args.getBoolean(QueueCommands.ARG_ENABLED, true))
-                    QueueCommands.ACTION_SET_NORMALISE -> {
-                        val on = args.getBoolean(QueueCommands.ARG_ENABLED, false)
-                        PlayerPrefsStore.setNormalise(this@PlaybackService, on)
-                        gain.enabled = on
-                    }
+                    QueueCommands.ACTION_SET_NORMALISE -> setNormalise(args.getBoolean(QueueCommands.ARG_ENABLED, false))
                     QueueCommands.ACTION_SET_SLEEP -> {
                         val minutes = SleepTimer.valid(args.getInt(QueueCommands.ARG_MINUTES, -1)) ?: return bad
                         val timer = sleep ?: return bad
