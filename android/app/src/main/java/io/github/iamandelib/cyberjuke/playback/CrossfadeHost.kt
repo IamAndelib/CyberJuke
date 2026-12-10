@@ -54,6 +54,8 @@ internal class ExoCrossfadeHost(
     private val incoming: () -> ExoPlayer?,
     /** Settings → Gapless playback, as the service has it. */
     private val gapless: () -> Boolean,
+    /** PlaybackService's sleep timer. */
+    private val sleep: () -> SleepTimer?,
     /** PlaybackService.startIncoming. */
     private val start: () -> Boolean,
     /** PlaybackService.handOver. */
@@ -87,6 +89,7 @@ internal class ExoCrossfadeHost(
             sameAlbum = album != null && album.toString() == targetAlbum?.toString(),
             // Prepared by the main player (Crossfade loads the next track ahead): its length is known.
             nextReady = nextDurationMs() > 0L,
+            sleepSoon = sleep()?.stopsWithin(settingMs + SleepTimer.FADE_MS) == true,
         )
     }
 
@@ -138,6 +141,8 @@ internal class ExoCrossfadeHost(
     override fun dropIncoming() = drop()
 
     override fun resumeMain() {
+        // Stopped at its track's end for the sleep timer: that stop stays.
+        if (sleep()?.endOfTrack == true) return
         main()?.play()
     }
 

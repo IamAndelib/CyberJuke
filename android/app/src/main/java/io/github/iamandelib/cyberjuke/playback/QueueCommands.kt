@@ -28,6 +28,9 @@ internal object QueueCommands {
     /** The Gapless playback setting: [ARG_ENABLED]. Off loads the next track only once it is current ([LoadAhead]). */
     const val ACTION_SET_GAPLESS = "io.github.iamandelib.cyberjuke.SET_GAPLESS"
 
+    /** The sleep timer (P1): [ARG_MINUTES] ([SleepTimer.valid]; 0 = off), or [ARG_END_OF_TRACK]. */
+    const val ACTION_SET_SLEEP = "io.github.iamandelib.cyberjuke.SET_SLEEP"
+
     /**
      * A tap in Up next: [ARG_INDEX] (and [ARG_EXPECT]). On an autoplay item the radio continues
      * from it.
@@ -68,6 +71,8 @@ internal object QueueCommands {
     /** An Undo token (Long), [NativeQueue.remove]'s. */
     const val ARG_REMOVAL = "removal"
     const val ARG_MS = "ms"
+    const val ARG_MINUTES = "minutes"
+    const val ARG_END_OF_TRACK = "endOfTrack"
 
     /** SessionResult extra: the reject code for the web (see [STALE_INDEX], [TOO_LARGE]). */
     const val RESULT_CODE = "code"
@@ -92,7 +97,8 @@ internal object QueueCommands {
     val RESTORE = SessionCommand(ACTION_RESTORE, Bundle.EMPTY)
     val SET_CROSSFADE = SessionCommand(ACTION_SET_CROSSFADE, Bundle.EMPTY)
     val SET_GAPLESS = SessionCommand(ACTION_SET_GAPLESS, Bundle.EMPTY)
-    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS)
+    val SET_SLEEP = SessionCommand(ACTION_SET_SLEEP, Bundle.EMPTY)
+    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS, SET_SLEEP)
 
     /** Played autoplay items kept behind the current one, or played items of any kind on an endless queue (older ones are trimmed). */
     const val KEEP_PLAYED_AUTO = 50

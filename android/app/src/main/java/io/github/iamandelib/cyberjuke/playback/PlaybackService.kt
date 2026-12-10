@@ -150,6 +150,9 @@ class PlaybackService : MediaSessionService() {
     /** The Crossfade setting, in ms (0 = Off), as the load-ahead needs it ([LoadAhead.wanted]). */
     private var crossfadeMs = 0
 
+    /** The sleep timer (P1), on whichever player is the service's. */
+    private var sleep: SleepTimer? = null
+
     /** Gapless playback (Settings; on by default): the next track is readied while this one plays ([LoadAhead]). */
     private var gapless = true
 
@@ -565,6 +568,7 @@ class PlaybackService : MediaSessionService() {
                 main = { player },
                 incoming = { incoming?.player },
                 gapless = { gapless },
+                sleep = { sleep },
                 start = ::startIncoming,
                 hand = ::handOver,
                 drop = ::dropIncoming,
@@ -572,6 +576,37 @@ class PlaybackService : MediaSessionService() {
             crossfadeMs,
         )
         crossfade = fader
+        sleep = SleepTimer(
+            object : SleepTimer.Host {
+                override fun now() = SystemClock.elapsedRealtime()
+
+                override fun trackLeftMs(): Long? {
+                    val p = player ?: return null
+                    return p.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.let { (it - p.currentPosition).coerceAtLeast(0L) }
+                }
+
+                override fun setVolume(v: Float) {
+                    player?.volume = v
+                }
+
+                override fun pause() {
+                    player?.pause()
+                }
+
+                // A crossfade under way stops the old track at its end too (startIncoming).
+                override fun setPauseAtEnd(on: Boolean) {
+                    player?.pauseAtEndOfMediaItems = on || incoming != null
+                }
+
+                override fun post(delayMs: Long, r: Runnable) {
+                    handler.postDelayed(r, delayMs)
+                }
+
+                override fun remove(r: Runnable) = handler.removeCallbacks(r)
+
+                override fun changed() = SleepInfo.changed()
+            },
+        )
         crossfadeEvents = CrossfadeEvents(fader)
         incomingEvents = IncomingEvents(fader)
 
@@ -717,6 +752,8 @@ class PlaybackService : MediaSessionService() {
             next.playbackState != Player.STATE_ENDED && next.playbackState != Player.STATE_IDLE
         oneAhead = built.loadControl
         mediaSession?.player = SessionPlayer(next)
+        // A crossfade's hand-over: the sleep timer's stop at the track's end and its volume come along.
+        sleep?.reapply()
     }
 
     /**
@@ -884,7 +921,8 @@ class PlaybackService : MediaSessionService() {
         // Not inside its own callback (a drop may come from its error); at once when the service
         // ends, before the gate opens (its loader may wait there for the track after next).
         if (destroying) next.release() else handler.post { next.release() }
-        player?.pauseAtEndOfMediaItems = false
+        // The sleep timer's End of track keeps its stop there.
+        player?.pauseAtEndOfMediaItems = sleep?.endOfTrack == true
         updateLoadAhead()
     }
 
@@ -937,6 +975,8 @@ class PlaybackService : MediaSessionService() {
         // the gate opens: a load waiting at it ends with the player instead of starting.
         crossfade?.release()
         crossfade = null
+        sleep?.cancel()
+        sleep = null
         if (networkCallbackRegistered) {
             try {
                 connectivity().unregisterNetworkCallback(networkCallback)
@@ -983,7 +1023,10 @@ class PlaybackService : MediaSessionService() {
             }
             // A stall stops a liked save; ready (or idle), one may start.
             likedSaver.check()
-            if (playbackState == Player.STATE_ENDED) endedAt = now
+            if (playbackState == Player.STATE_ENDED) {
+                endedAt = now
+                sleep?.onPausedAtEnd()
+            }
             // Loading again (a restored session's first Play, or a retry): autoplay may top up.
             if (playbackState != Player.STATE_IDLE) {
                 handler.removeCallbacks(lowCheck)
@@ -1032,6 +1075,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Stopped at the track's end for the sleep timer (a crossfade's stop there never reaches
+            // this listener: the hand-over took the old player from it first).
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) sleep?.onPausedAtEnd()
             // Our own pause (pauseToResume) arrives here after it returned (Media3 queues events
             // raised inside onPlayerError): it must not cancel the resume it asked for.
             if (!playWhenReady && ownPause) {
@@ -1054,6 +1100,7 @@ class PlaybackService : MediaSessionService() {
             reason: Int,
         ) {
             schedulePrefetch()
+            sleep?.onJump()
             // A seek, a skip or a removal: the buffering it causes is no rebuffer.
             if (reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) rebuffers.onJump(SystemClock.elapsedRealtime())
             if (reason == Player.DISCONTINUITY_REASON_SEEK) savePosition()
@@ -1943,6 +1990,15 @@ class PlaybackService : MediaSessionService() {
                         CrossfadePlan.valid(args.getInt(QueueCommands.ARG_MS, -1)) ?: return bad,
                     )
                     QueueCommands.ACTION_SET_GAPLESS -> setGapless(args.getBoolean(QueueCommands.ARG_ENABLED, true))
+                    QueueCommands.ACTION_SET_SLEEP -> {
+                        val minutes = SleepTimer.valid(args.getInt(QueueCommands.ARG_MINUTES, -1)) ?: return bad
+                        val timer = sleep ?: return bad
+                        when {
+                            args.getBoolean(QueueCommands.ARG_END_OF_TRACK, false) -> timer.setEndOfTrack()
+                            minutes == 0 -> timer.cancel()
+                            else -> timer.set(minutes)
+                        }
+                    }
                     QueueCommands.ACTION_SKIP_TO -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         refuse(index)?.let { return it }

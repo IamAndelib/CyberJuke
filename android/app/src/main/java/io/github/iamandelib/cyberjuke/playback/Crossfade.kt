@@ -103,6 +103,8 @@ internal object CrossfadePlan {
          * end short when it fails, so this track ends the usual way and the error rules skip it.
          */
         val nextReady: Boolean = true,
+        /** The sleep timer stops the music within the fade, or at this track's end: its own fade has the volume. */
+        val sleepSoon: Boolean = false,
     )
 
     enum class Skip {
@@ -114,12 +116,16 @@ internal object CrossfadePlan {
 
         /** The track the fade goes into isn't prepared: it can't play, or the link is too slow. */
         NEXT_NOT_READY,
+
+        /** The sleep timer stops the music there, fading it out itself (Metrolist cancels its crossfade too). */
+        SLEEP,
     }
 
     /** A fade that came due: null to fade, else why not. */
     fun decide(f: Facts): Skip? = when {
         f.settingMs <= 0L -> Skip.OFF
         !f.playing -> Skip.NOT_PLAYING
+        f.sleepSoon -> Skip.SLEEP
         // Repeat one fades into its own start, as Metrolist does.
         !f.hasNext && !f.repeatOne -> Skip.LAST
         f.outage -> Skip.OUTAGE

@@ -52,6 +52,8 @@ import io.github.iamandelib.cyberjuke.playback.PlayerPrefsStore
 import io.github.iamandelib.cyberjuke.playback.QueueCommands
 import io.github.iamandelib.cyberjuke.playback.QueueInfo
 import io.github.iamandelib.cyberjuke.playback.SessionPolicy
+import io.github.iamandelib.cyberjuke.playback.SleepInfo
+import io.github.iamandelib.cyberjuke.playback.SleepTimer
 import io.github.iamandelib.cyberjuke.playback.StreamResolver
 import io.github.iamandelib.cyberjuke.playback.TooLargeException
 import io.github.iamandelib.cyberjuke.playback.TrackExtras
@@ -213,7 +215,7 @@ class JukePlayerPlugin : Plugin() {
         }
     }
 
-    // `filling` changed: a radio page that added nothing changes no item, so no player event carries it.
+    // `filling` or the sleep timer changed: no player event carries either (a radio page that added nothing changes no item).
     private val fillingListener = Runnable { main.post { controller?.let { emitState(it) } } }
 
     // The network's validation flipped: `waitingForNetwork` may have, and no player event carries it.
@@ -300,6 +302,7 @@ class JukePlayerPlugin : Plugin() {
         NetBlock.add(blockListener)
         QueueInfo.addLow(queueLowListener)
         QueueInfo.addFilling(fillingListener)
+        SleepInfo.add(fillingListener)
         main.post {
             // No page listens yet (it asks getBlockState): armed, so the block's end still is.
             val (until, reason) = NetBlock.active()
@@ -382,6 +385,7 @@ class JukePlayerPlugin : Plugin() {
         NetBlock.remove(blockListener)
         QueueInfo.removeLow(queueLowListener)
         QueueInfo.removeFilling(fillingListener)
+        SleepInfo.remove(fillingListener)
         main.post {
             main.removeCallbacks(ticker)
             main.removeCallbacks(unblockTimer)
@@ -569,6 +573,17 @@ class JukePlayerPlugin : Plugin() {
         val enabled = call.getBoolean("enabled") ?: return call.reject("enabled is required")
         val args = Bundle().apply { putBoolean(QueueCommands.ARG_ENABLED, enabled) }
         withController(call) { c -> sendCommand(call, c, QueueCommands.SET_AUTOPLAY, args) }
+    }
+
+    /** `setSleepTimer({ minutes, endOfTrack })`: the sleep timer (P1), counted in PlaybackService ([SleepTimer]); minutes 0 = off. */
+    @PluginMethod
+    fun setSleepTimer(call: PluginCall) {
+        val minutes = SleepTimer.valid(call.getInt("minutes")) ?: return call.reject("minutes must be 0, 15, 30, 45 or 60")
+        val args = Bundle().apply {
+            putInt(QueueCommands.ARG_MINUTES, minutes)
+            putBoolean(QueueCommands.ARG_END_OF_TRACK, call.getBoolean("endOfTrack") ?: false)
+        }
+        withController(call) { c -> sendCommand(call, c, QueueCommands.SET_SLEEP, args) }
     }
 
     /** Sends a custom command to PlaybackService; [then] runs on success, with the result (default: resolve). */
