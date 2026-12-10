@@ -20,6 +20,8 @@
 # tap must open Now Playing on the page that loads on return.
 # Phase 2c (hard, debug builds) force-stops the app and opens it again: the last session (the
 # tone) must come back, paused. Pressing play then is a soft check.
+# Phase 2d (hard, debug builds) pauses, stops the service as a swipe-away does, and sends a Play
+# key: the media button receiver must start it again and the last session must play.
 # Phase 3 (soft, debug builds) runs one YouTube Music search through NewPipeExtractor via
 # `--es ci_music_search "<query>"` and reports the logged result count. It never fails the job.
 # Phase 4 (soft, debug builds) resolves artist candidates (`--es ci_artist`) and looks up one
@@ -449,6 +451,33 @@ if wait_playing 20; then
 else
   echo "::warning title=Restored session not resumed::'cmd media_session dispatch play' did not start the restored session (the media key may not have reached it)"
   summary "### :warning: Play on the restored session: not verified"
+fi
+
+# ---- Phase 2d: after a swipe-away stopped the service, a Play key resumes the last session ----
+# Paused and swiped away, the service stops (onTaskRemoved); headphones, Bluetooth or a car's Play
+# then reach the app only through its media button receiver, which starts the service again: it
+# restores the last session and plays it (Media3 playback resumption).
+log "Phase 2d: pausing, stopping the service as a swipe-away does, then a Play key"
+adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+adb shell am stopservice -n "$PKG/.playback.PlaybackService" >/dev/null 2>&1 || true
+stopped=0
+for _ in $(seq 1 15); do
+  sleep 1
+  if ! adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "PlaybackService"; then stopped=1; break; fi
+done
+if (( stopped != 1 )); then
+  diagnostics
+  finish 1 "The playback service did not stop (am stopservice), so Play after a swipe-away could not be checked"
+fi
+adb shell input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1 || true
+if wait_playing 25; then
+  log "A Play key resumed the last session after the service had stopped"
+  summary "### :white_check_mark: After a swipe-away, a Play key (headphones, Bluetooth, a car) resumes the last session"
+else
+  diagnostics
+  finish 1 "After the service stopped, a Play key did not resume the last session (media button receiver / playback resumption)"
 fi
 
 # ---- Phase 3 (soft): YouTube Music search (MusicPlugin CI hook, debug builds only) ----------
