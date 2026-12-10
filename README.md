@@ -48,7 +48,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 - **Now Playing** with synced lyrics, and **Up next** showing exactly what plays: your queue, the list, then **Autoplay** (similar tracks when a list ends).
 - **Background playback** with notification, lock screen, headset and a home-screen **widget**.
 - **Audio cache** so a weak signal doesn't stop the music; **liked tracks play offline**.
-- **Audio quality** (Auto, High, Low), **Crossfade**, **Gapless playback**, and it reopens where you left off.
+- **Audio quality** (Auto, High, Low), **Crossfade**, **Gapless playback**, a **Sleep timer**, and it reopens where you left off.
 
 **Your library**
 - **Liked**, **Recently played**, your own **playlists**, and **local music** from folders you pick (no storage permission).

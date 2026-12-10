@@ -16,7 +16,7 @@ import { trackErrorText } from './errorText';
 import { stationTrack } from './radio';
 import { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING, JukePlayer, STALE_INDEX, type NativeState, type NativeTrack, type RepeatMode } from './native';
 import { autoplayFilling } from './autoplay';
-import { EMPTY_STATE, LIST_CONTEXT, isEmpty, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueKind, type QueueLow, type UpNextItem } from './types';
+import { EMPTY_STATE, LIST_CONTEXT, isEmpty, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueKind, type QueueLow, type SleepChoice, type UpNextItem } from './types';
 
 /** K6: text native would refuse as too long is cut (a link that long is dropped). */
 const clip = (s: string) => (s.length > BRIDGE_MAX_STRING ? s.slice(0, BRIDGE_MAX_STRING) : s);
@@ -106,6 +106,16 @@ function fromNative(t: NativeTrack): Track | null {
 
 function placeholder(id: string): Track {
   return makeTrack({ id, ytId: '', title: UNTITLED, artist: '' });
+}
+
+/**
+ * The sleep timer as it was, while native only counts it down (its end moved by under a second): the
+ * same object, so nothing that shows it redraws on each state event (once a second while playing).
+ */
+function sameSleep(prev: PlayerState['sleep'], next: PlayerState['sleep']): PlayerState['sleep'] {
+  if (!prev || !next) return next;
+  if (prev.endsAt === null || next.endsAt === null) return prev.endsAt === next.endsAt ? prev : next;
+  return Math.abs(prev.endsAt - next.endsAt) < 1000 ? prev : next;
 }
 
 export class NativePlayer implements Player {
@@ -298,6 +308,7 @@ export class NativePlayer implements Player {
       waitingForNetwork: st.waitingForNetwork,
       bufferedAheadMs: st.bufferedAheadMs,
       synced: true,
+      sleep: sameSleep(prev.sleep, st.sleepEndOfTrack ? { endsAt: null } : st.sleepMs != null ? { endsAt: performance.now() + st.sleepMs } : null),
     };
   }
 
@@ -505,6 +516,7 @@ export class NativePlayer implements Player {
   setQuality = (quality: Quality) => JukePlayer.setQuality({ quality });
   setCrossfade = (ms: CrossfadeMs) => JukePlayer.setCrossfade({ ms });
   setGapless = (enabled: boolean) => JukePlayer.setGapless({ enabled });
+  setSleepTimer = (choice: SleepChoice | null) => JukePlayer.setSleepTimer({ minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' });
   setNetworkPrefs = (prefs: { ipv4: Ipv4Mode }) => JukePlayer.setNetworkPrefs({ ipv4: prefs.ipv4 });
   retryNow = () => JukePlayer.retryNow();
 

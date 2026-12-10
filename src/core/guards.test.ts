@@ -37,6 +37,8 @@ describe('parseNativeState', () => {
       currentAuto: true,
       waitingForNetwork: true,
       bufferedAheadMs: 4000,
+      sleepMs: 90_000,
+      sleepEndOfTrack: false,
     };
     expect(parseNativeState(st)).toEqual(st);
   });
@@ -99,7 +101,7 @@ describe('parseNativeState', () => {
   });
 
   it('repairs junk instead of throwing', () => {
-    const st = parseNativeState({ isPlaying: 'yes', index: 7, positionMs: -5, durationMs: NaN, repeat: 'sometimes', queueIds: ['a', 3, null], queueKinds: 'l', upNextIds: 'x' });
+    const st = parseNativeState({ isPlaying: 'yes', index: 7, positionMs: -5, durationMs: NaN, repeat: 'sometimes', queueIds: ['a', 3, null], queueKinds: 'l', upNextIds: 'x', sleepMs: 'soon', sleepEndOfTrack: 1 });
     expect(st).toEqual({
       isPlaying: false,
       isBuffering: false,
@@ -120,6 +122,8 @@ describe('parseNativeState', () => {
       currentAuto: false,
       waitingForNetwork: false,
       bufferedAheadMs: 0,
+      sleepMs: null,
+      sleepEndOfTrack: false,
     });
     expect(parseNativeState(null)).toBeNull();
     expect(parseNativeState([1])).toBeNull();

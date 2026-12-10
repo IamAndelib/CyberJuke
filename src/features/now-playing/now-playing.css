@@ -372,6 +372,28 @@
   color: var(--color-fg-dim);
   font-variant-numeric: tabular-nums;
 }
+/* The sleep timer (P1), between the times: zZ and its countdown, a tap to its choices. As small as
+   the times, so the row keeps its height; its tap area reaches past it (::before). */
+.np-sleep {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-fg);
+}
+.np-sleep::before {
+  content: '';
+  position: absolute;
+  /* Up only to just below the seek thumb (26px in the bar's 48px strip): grabbing its lower half seeks. */
+  inset: -4px -8px -13px;
+}
+.np-sleep:is(:active, [data-pressed]) {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
 
 .np-controls {
   display: flex;
@@ -715,4 +737,102 @@ button.lyr-line {
   display: block;
   width: fit-content;
   margin: 4px auto 0 calc(var(--gutter) - 4px);
+}
+
+/* The mini player's sleep timer: a zZ badge on the cover's corner. zZ comes in steps (z, then zZ, over
+   again), pixel frames as the icons are, not a glide; still where motion is turned down. */
+.mini-art {
+  position: relative;
+  flex: none;
+  display: block;
+}
+.mini-sleep {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  padding: 2px;
+  border: 1px solid var(--color-fg);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+.zz {
+  position: relative;
+  display: block;
+}
+.zz .icon {
+  display: block;
+}
+.zz-full {
+  position: absolute;
+  inset: 0;
+  animation: zz-steps 1.2s steps(1, end) infinite;
+}
+@keyframes zz-steps {
+  0% {
+    visibility: hidden;
+  }
+  50% {
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zz-full {
+    animation: none;
+  }
+}
+
+/* The sleep timer's wheel: three rows show, the middle one (between the dashes) is the choice; it
+   snaps there. Its own scroll, so no glide when a tap brings a row to the middle. */
+.sleep-wheel {
+  position: relative;
+  height: 144px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding: 48px 0;
+  margin: 4px 0;
+  /* The middle row's two lines, still while the rows go by. */
+  background:
+    linear-gradient(var(--color-border), var(--color-border)) center 48px / 70% 1px no-repeat,
+    linear-gradient(var(--color-border), var(--color-border)) center 95px / 70% 1px no-repeat;
+}
+.sleep-wheel::-webkit-scrollbar {
+  display: none;
+}
+.sleep-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  scroll-snap-align: center;
+  color: var(--color-fg-dim);
+}
+.sleep-choice.on {
+  color: var(--color-fg);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+.sleep-actions {
+  /* Three even columns, each button in its own: none moves when [Turn off] comes or goes. */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+}
+.sleep-actions .sleep-cancel {
+  grid-column: 1;
+}
+.sleep-actions .sleep-off {
+  grid-column: 2;
+}
+.sleep-actions .sleep-start {
+  grid-column: 3;
+}
+.sleep-actions .sleep-off:not(:active, [data-pressed]) {
+  color: var(--color-accent);
+}
+.sleep-actions .sleep-start:not(:active, [data-pressed]) {
+  color: var(--color-fg);
 }

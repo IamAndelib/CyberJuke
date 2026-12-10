@@ -150,6 +150,9 @@ class PlaybackService : MediaSessionService() {
     /** The Crossfade setting, in ms (0 = Off), as the load-ahead needs it ([LoadAhead.wanted]). */
     private var crossfadeMs = 0
 
+    /** The sleep timer (P1), on whichever player is the service's. */
+    private var sleep: SleepTimer? = null
+
     /** Gapless playback (Settings; on by default): the next track is readied while this one plays ([LoadAhead]). */
     private var gapless = true
 
@@ -466,9 +469,7 @@ class PlaybackService : MediaSessionService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY || !NetBlock.resumePending()) return
             Log.i(TAG, "Audio output changed while a resume was pending: cancelled")
-            NetBlock.cancelResume()
-            releaseResumeWakeLock()
-            stopOutageRetry()
+            callOffResume()
         }
     }
     private var noisyRegistered = false
@@ -565,6 +566,7 @@ class PlaybackService : MediaSessionService() {
                 main = { player },
                 incoming = { incoming?.player },
                 gapless = { gapless },
+                sleep = { sleep },
                 start = ::startIncoming,
                 hand = ::handOver,
                 drop = ::dropIncoming,
@@ -572,6 +574,40 @@ class PlaybackService : MediaSessionService() {
             crossfadeMs,
         )
         crossfade = fader
+        sleep = SleepTimer(
+            object : SleepTimer.Host {
+                override fun now() = SystemClock.elapsedRealtime()
+
+                override fun trackLeftMs(): Long? {
+                    val p = player ?: return null
+                    return p.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.let { (it - p.currentPosition).coerceAtLeast(0L) }
+                }
+
+                override fun setVolume(v: Float) {
+                    player?.volume = v
+                }
+
+                override fun stop() {
+                    player?.pause()
+                    callOffResume()
+                }
+
+                override fun playing() = player?.isPlaying == true
+
+                // A crossfade under way stops the old track at its end too (startIncoming).
+                override fun setPauseAtEnd(on: Boolean) {
+                    player?.pauseAtEndOfMediaItems = on || incoming != null
+                }
+
+                override fun post(delayMs: Long, r: Runnable) {
+                    handler.postDelayed(r, delayMs)
+                }
+
+                override fun remove(r: Runnable) = handler.removeCallbacks(r)
+
+                override fun changed() = SleepInfo.changed()
+            },
+        )
         crossfadeEvents = CrossfadeEvents(fader)
         incomingEvents = IncomingEvents(fader)
 
@@ -717,6 +753,8 @@ class PlaybackService : MediaSessionService() {
             next.playbackState != Player.STATE_ENDED && next.playbackState != Player.STATE_IDLE
         oneAhead = built.loadControl
         mediaSession?.player = SessionPlayer(next)
+        // A crossfade's hand-over: the sleep timer's stop at the track's end and its volume come along.
+        sleep?.reapply()
     }
 
     /**
@@ -884,7 +922,8 @@ class PlaybackService : MediaSessionService() {
         // Not inside its own callback (a drop may come from its error); at once when the service
         // ends, before the gate opens (its loader may wait there for the track after next).
         if (destroying) next.release() else handler.post { next.release() }
-        player?.pauseAtEndOfMediaItems = false
+        // The sleep timer's End of track keeps its stop there.
+        player?.pauseAtEndOfMediaItems = sleep?.endOfTrack == true
         updateLoadAhead()
     }
 
@@ -937,6 +976,8 @@ class PlaybackService : MediaSessionService() {
         // the gate opens: a load waiting at it ends with the player instead of starting.
         crossfade?.release()
         crossfade = null
+        sleep?.cancel()
+        sleep = null
         if (networkCallbackRegistered) {
             try {
                 connectivity().unregisterNetworkCallback(networkCallback)
@@ -983,7 +1024,10 @@ class PlaybackService : MediaSessionService() {
             }
             // A stall stops a liked save; ready (or idle), one may start.
             likedSaver.check()
-            if (playbackState == Player.STATE_ENDED) endedAt = now
+            if (playbackState == Player.STATE_ENDED) {
+                endedAt = now
+                sleep?.onPausedAtEnd()
+            }
             // Loading again (a restored session's first Play, or a retry): autoplay may top up.
             if (playbackState != Player.STATE_IDLE) {
                 handler.removeCallbacks(lowCheck)
@@ -1001,6 +1045,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            sleep?.onPlayingChanged()
             if (isPlaying) {
                 // Its stream works (also after a gapless move to it, which has no READY).
                 lastReadyId = player?.currentMediaItem?.mediaId
@@ -1032,6 +1077,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Stopped at the track's end for the sleep timer (a crossfade's stop there never reaches
+            // this listener: the hand-over took the old player from it first).
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) sleep?.onPausedAtEnd()
             // Our own pause (pauseToResume) arrives here after it returned (Media3 queues events
             // raised inside onPlayerError): it must not cancel the resume it asked for.
             if (!playWhenReady && ownPause) {
@@ -1042,9 +1090,7 @@ class PlaybackService : MediaSessionService() {
             // a refused play the plugin turned into a pause keeps its resume; an MP3 plays
             // through a back-off, so its pause is the user's.)
             if (!playWhenReady && BackOffHold.pauseIsUsers(NetBlock.isBlocked(), JukeUris.isOwnFile(player?.currentMediaItem))) {
-                NetBlock.cancelResume()
-                releaseResumeWakeLock()
-                stopOutageRetry()
+                callOffResume()
             }
         }
 
@@ -1054,6 +1100,7 @@ class PlaybackService : MediaSessionService() {
             reason: Int,
         ) {
             schedulePrefetch()
+            sleep?.onJump()
             // A seek, a skip or a removal: the buffering it causes is no rebuffer.
             if (reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) rebuffers.onJump(SystemClock.elapsedRealtime())
             if (reason == Player.DISCONTINUITY_REASON_SEEK) savePosition()
@@ -1221,8 +1268,10 @@ class PlaybackService : MediaSessionService() {
         p.shuffleModeEnabled = shuffle
         // A new list starts the failure count over (the old list's failures say nothing here).
         resetFailures()
-        // An empty list clears everything: no context, no seed, no radio (L4).
+        // An empty list clears everything: no context, no seed, no radio (L4), and no sleep timer
+        // (closing the player; nothing on screen would explain music played later stopping).
         context = if (items.isEmpty()) null else ctx
+        if (items.isEmpty()) sleep?.cancel()
         // R4: repeat carries over, but an endless queue has no repeat all (R1).
         p.repeatMode = ModeButtons.allowedRepeat(p.repeatMode, endless)
         val seed = items.getOrNull(start.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
@@ -1672,6 +1721,13 @@ class PlaybackService : MediaSessionService() {
         p.prepare()
     }
 
+    /** A pause that's the user's (or the sleep timer's): nothing resumes it later. */
+    private fun callOffResume() {
+        NetBlock.cancelResume()
+        releaseResumeWakeLock()
+        stopOutageRetry()
+    }
+
     /**
      * Pauses for a back-off or an outage; if it was playing, it resumes once the back-off ends
      * or the network is back (within [NetBlock.RESUME_WINDOW_MS]).
@@ -1840,9 +1896,7 @@ class PlaybackService : MediaSessionService() {
             val fromNotification = session.isMediaNotificationController(controllerInfo)
             if (!BackOffHold.keyStopsWait(key.keyCode, NetBlock.waitingForNetwork(), fromNotification)) return false
             Log.i(TAG, "Pause key while a resume was pending: cancelled")
-            NetBlock.cancelResume()
-            releaseResumeWakeLock()
-            stopOutageRetry()
+            callOffResume()
             return key.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || key.keyCode == KeyEvent.KEYCODE_HEADSETHOOK
         }
 
@@ -1943,6 +1997,18 @@ class PlaybackService : MediaSessionService() {
                         CrossfadePlan.valid(args.getInt(QueueCommands.ARG_MS, -1)) ?: return bad,
                     )
                     QueueCommands.ACTION_SET_GAPLESS -> setGapless(args.getBoolean(QueueCommands.ARG_ENABLED, true))
+                    QueueCommands.ACTION_SET_SLEEP -> {
+                        val minutes = SleepTimer.valid(args.getInt(QueueCommands.ARG_MINUTES, -1)) ?: return bad
+                        val timer = sleep ?: return bad
+                        when {
+                            args.getBoolean(QueueCommands.ARG_END_OF_TRACK, false) -> timer.setEndOfTrack()
+                            minutes == 0 -> timer.cancel()
+                            else -> timer.set(minutes)
+                        }
+                        // A fade under way that the timer cuts short stops; the timer then sets its volume again.
+                        crossfade?.onSleepSet()
+                        timer.reapply()
+                    }
                     QueueCommands.ACTION_SKIP_TO -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         refuse(index)?.let { return it }

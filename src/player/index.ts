@@ -134,6 +134,9 @@ export const wrapsTo = computed<Track | null>(() => wrapsToOf(state.value));
 /** "Next" does something: a track after this one, or repeat wraps around. */
 export const canSkipNext = computed(() => state.value.upNext.length > 0 || state.value.repeat === 'all');
 
+/** The sleep timer (P1): when it stops the music, or endsAt null for the track's end; null when off. */
+export const sleepTimer = computed(() => state.value.sleep);
+
 /** The context the current list was started with (C2); null before the first. Changes only with the list. */
 export const playContext = computed<PlayContext | null>(() => state.value.context);
 

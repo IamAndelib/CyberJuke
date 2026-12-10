@@ -22,7 +22,8 @@ class CrossfadeTest {
         sameAlbum: Boolean = false,
         fading: Boolean = false,
         nextReady: Boolean = true,
-    ) = CrossfadePlan.Facts(settingMs, playing, repeatOne, hasNext, outage, gapless, sameAlbum, fading, nextReady)
+        sleepSoon: Boolean = false,
+    ) = CrossfadePlan.Facts(settingMs, playing, repeatOne, hasNext, outage, gapless, sameAlbum, fading, nextReady, sleepSoon)
 
     // ---- CrossfadePlan --------------------------------------------------------------------
 
@@ -32,6 +33,13 @@ class CrossfadeTest {
         for (ms in CrossfadePlan.CHOICES_MS) assertEquals(ms, CrossfadePlan.valid(ms))
         for (ms in listOf(-1, 1, 2_999, 5_000, 12_000, Int.MAX_VALUE)) assertNull(CrossfadePlan.valid(ms))
         assertNull(CrossfadePlan.valid(null))
+    }
+
+    @Test
+    fun noFadeWhenTheSleepTimerStopsTheMusicThere() {
+        // Its own fade-out has the volume (SleepTimer): two fades on one volume would fight.
+        assertEquals(Skip.SLEEP, CrossfadePlan.decide(facts(sleepSoon = true)))
+        assertNull(CrossfadePlan.decide(facts(sleepSoon = false)))
     }
 
     @Test
@@ -405,6 +413,25 @@ class CrossfadeTest {
         assertTrue("no step left", h.posted.isEmpty())
         assertEquals(own, h.mainLevel, 0f)
         assertEquals("n1", h.item)
+    }
+
+    @Test
+    fun endOfTrackChosenWhileCrossingStopsTheFade() {
+        // Sleep timer → End of track during a fade: the music stops at the end of the track that
+        // was playing, not after the whole next one.
+        val (h, c) = crossing()
+        h.run(1_000L)
+        h.f = facts(sleepSoon = true)
+        c.onSleepSet()
+        assertDropped(h, c)
+    }
+
+    @Test
+    fun aSleepTimerFarOffLeavesAFadeUnderWay() {
+        val (h, c) = crossing()
+        h.run(1_000L)
+        c.onSleepSet()
+        assertEquals(Crossfader.Phase.CROSSING, c.phase)
     }
 
     @Test
