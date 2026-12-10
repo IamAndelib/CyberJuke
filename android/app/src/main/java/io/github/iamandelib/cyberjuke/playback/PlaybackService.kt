@@ -296,6 +296,10 @@ class PlaybackService : MediaSessionService() {
                 if (NetPrefs.onNetwork(networkKey(it))) StreamResolver.clear()
             }
             if (NetEpoch.onNetwork(network.toString())) onNetworkChanged(newNetwork = true, NetEpochState.ALL_FAMILIES)
+            // Android 7 may send no onCapabilitiesChanged after it ([NetRule.capsFollowAvailable]).
+            if (!NetRule.capsFollowAvailable(Build.VERSION.SDK_INT)) {
+                runCatching { connectivity().getNetworkCapabilities(network) }.getOrNull()?.let { onCapabilitiesChanged(network, it) }
+            }
         }
 
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {

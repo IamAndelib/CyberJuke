@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -30,6 +31,11 @@ class NetworkPlugin : Plugin() {
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = report()
+
+        // Android 7 may send no onCapabilitiesChanged after it ([NetRule.capsFollowAvailable]).
+        override fun onAvailable(network: Network) {
+            if (!NetRule.capsFollowAvailable(Build.VERSION.SDK_INT)) report()
+        }
 
         // Android calls it after every onAvailable too: only a change is news (each report reruns onReconnect work).
         override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {

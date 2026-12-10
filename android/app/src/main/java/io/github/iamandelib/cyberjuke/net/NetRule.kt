@@ -21,6 +21,12 @@ internal object NetRule {
         blocked = blocked,
     )
 
+    /**
+     * Android sends onCapabilitiesChanged right after onAvailable from 8.0 (API 26); Android 7 may
+     * not, so there onAvailable reads the new network's state itself.
+     */
+    fun capsFollowAvailable(sdk: Int): Boolean = sdk >= 26
+
     /** The default network now; true when it can't be read (SecurityException): requests decide. */
     fun online(cm: ConnectivityManager, blocked: Boolean = false): Boolean =
         runCatching { online(cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }, blocked) }.getOrDefault(true)
