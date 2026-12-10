@@ -20,6 +20,10 @@
 # tap must open Now Playing on the page that loads on return.
 # Phase 2c (hard, debug builds) force-stops the app and opens it again: the last session (the
 # tone) must come back, paused. Pressing play then is a soft check.
+# Phase 2d (hard, debug builds) pauses, swipes the app away (`am stack remove`, Recents' own
+# removeTask) and sends a Play key: the media button receiver must start the service again and
+# the last session must play.
+# Phase 2e (hard, debug builds) does it again with the saved session damaged: no crash.
 # Phase 3 (soft, debug builds) runs one YouTube Music search through NewPipeExtractor via
 # `--es ci_music_search "<query>"` and reports the logged result count. It never fails the job.
 # Phase 4 (soft, debug builds) resolves artist candidates (`--es ci_artist`) and looks up one
@@ -450,6 +454,77 @@ else
   echo "::warning title=Restored session not resumed::'cmd media_session dispatch play' did not start the restored session (the media key may not have reached it)"
   summary "### :warning: Play on the restored session: not verified"
 fi
+
+# ---- Phase 2d: after a swipe-away stopped the service, a Play key resumes the last session ----
+# Paused and swiped away, the service stops (onTaskRemoved); headphones, Bluetooth or a car's Play
+# then reach the app only through its media button receiver, which starts the service again: it
+# restores the last session and plays it (Media3 playback resumption).
+log "Phase 2d: pausing, swiping the app away (its task removed, as Recents does), then a Play key"
+adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
+sleep 2
+task="$(adb shell am stack list 2>/dev/null | tr -d '\r' | grep "$PKG/" | sed -n 's/.*taskId=\([0-9]*\).*/\1/p' | head -n 1)"
+if [[ -z "$task" ]]; then
+  diagnostics
+  finish 1 "No task of the app in 'am stack list', so the swipe-away could not be done"
+fi
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+adb shell am stack remove "$task" >/dev/null 2>&1 || true
+stopped=0
+for _ in $(seq 1 15); do
+  sleep 1
+  if ! adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "PlaybackService"; then stopped=1; break; fi
+done
+if (( stopped != 1 )); then
+  diagnostics
+  finish 1 "The playback service did not stop after the swipe-away, so a Play key could not be checked"
+fi
+adb shell input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1 || true
+if wait_playing 25; then
+  log "A Play key resumed the last session after the service had stopped"
+  summary "### :white_check_mark: After a swipe-away, a Play key (headphones, Bluetooth, a car) resumes the last session"
+else
+  diagnostics
+  finish 1 "After the service stopped, a Play key did not resume the last session (media button receiver / playback resumption)"
+fi
+
+# ---- Phase 2e: a Play key with a last session that can't be restored doesn't crash the app ----
+# The session file is there but unreadable (an update's stricter check, a damaged file): the service
+# a key starts in the foreground then has nothing to play, and must stop cleanly, not be ended by
+# Android (ForegroundServiceDidNotStartInTimeException) later on.
+log "Phase 2e: opening the app, pausing, swiping it away, damaging the saved session, then a Play key"
+adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 5
+adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
+sleep 2
+task="$(adb shell am stack list 2>/dev/null | tr -d '\r' | grep "$PKG/" | sed -n 's/.*taskId=\([0-9]*\).*/\1/p' | head -n 1)"
+[[ -n "$task" ]] || finish 1 "No task of the app in 'am stack list', so the swipe-away could not be done"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+adb shell am stack remove "$task" >/dev/null 2>&1 || true
+stopped=0
+for _ in $(seq 1 15); do
+  sleep 1
+  if ! adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "PlaybackService"; then stopped=1; break; fi
+done
+(( stopped == 1 )) || finish 1 "The playback service did not stop after the second swipe-away"
+adb shell "echo broken | run-as $PKG sh -c 'cat > no_backup/last-session.json'" >/dev/null 2>&1 || true
+adb logcat -b crash -c >/dev/null 2>&1 || true
+since="$(device_now)"
+adb shell input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1 || true
+sleep 15
+logged_since "$since" CyberJukeService "PlaybackService created" \
+  || finish 1 "The Play key didn't start the service with a damaged last session, so the no-crash check proves nothing"
+crash="$(adb logcat -d -b crash 2>/dev/null | grep -E "$PKG|ForegroundService" | head -n 5)"
+if [[ -n "$crash" ]]; then
+  echo "$crash"
+  finish 1 "A Play key with an unrestorable last session crashed the app"
+fi
+# Still there, it waits to go foreground until Android ends the app (later than this wait).
+if adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "PlaybackService"; then
+  diagnostics
+  finish 1 "With an unrestorable last session the service a Play key started is still waiting to go foreground (Android will end the app)"
+fi
+log "A Play key with an unrestorable last session: no crash"
+summary "### :white_check_mark: A Play key with a damaged last session doesn't crash the app"
 
 # ---- Phase 3 (soft): YouTube Music search (MusicPlugin CI hook, debug builds only) ----------
 # Annotations only: a bot check, an error or a timeout is a warning, never a failure.

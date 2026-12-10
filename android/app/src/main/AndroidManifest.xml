@@ -161,6 +161,16 @@
             </intent-filter>
         </service>
 
+        <!-- Play on headphones, Bluetooth or a car after a swipe-away (playback.ResumeButtonReceiver).
+             Exported, as Media3's guide has it: Android delivers media keys from outside the app. -->
+        <receiver
+            android:name=".playback.ResumeButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- The home-screen widget. Not exported, as in Android's own widget guide: the system's
              widget service still delivers APPWIDGET_UPDATE, and no other app can send it one. -->
         <receiver

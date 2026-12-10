@@ -9,7 +9,8 @@ internal sealed interface WidgetState {
 
     /**
      * A song ([id]: whose cover the art is). [playing] shows ❚❚ (else ▶). [live]: the playback
-     * service runs, so the buttons command it; otherwise every tap opens the app, ready to play it.
+     * service runs, so the buttons command it; otherwise ▶ starts it and plays the song, and every
+     * other tap opens the app.
      * [positionMs] and [durationMs] draw the bar (0: unknown).
      */
     data class Song(

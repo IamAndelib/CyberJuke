@@ -335,6 +335,11 @@ internal fun readSettled(base: File, open: (File) -> ByteArray = File::readBytes
  */
 internal fun hasSavedCopy(base: File): Boolean = base.exists() || File(base.path + ".bak").exists()
 
+private fun sessionFile(context: Context) = File(context.noBackupFilesDir, "last-session.json")
+
+/** Whether a last session is saved (any thread, nothing read): a Play key may start the player. */
+internal fun hasSavedSession(context: Context): Boolean = hasSavedCopy(sessionFile(context))
+
 /**
  * [LastSession] on disk, in the app's no-backup files (a session is no use on another phone).
  * The list is written whenever it changes (off the main thread, the newest one only, atomically,
@@ -342,7 +347,7 @@ internal fun hasSavedCopy(base: File): Boolean = base.exists() || File(base.path
  * into a tiny preference instead.
  */
 internal class LastSessionStore(context: Context) {
-    private val file = AtomicFile(File(context.noBackupFilesDir, "last-session.json"))
+    private val file = AtomicFile(sessionFile(context))
     private val prefs = context.getSharedPreferences("last_session", Context.MODE_PRIVATE)
     private val io: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "JukeSession").apply { isDaemon = true }
