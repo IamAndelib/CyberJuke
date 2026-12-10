@@ -15,7 +15,9 @@ class SleepTimerTest {
         var clock = 0L
         var trackLeft: Long? = 3 * 60_000L
         var level = 1f
-        var pauses = 0
+        var stops = 0
+        var playing = true
+        var posts = 0
         var stopsAtEnd = false
         var changes = 0
         val posted = ArrayList<Pair<Long, Runnable>>()
@@ -28,15 +30,18 @@ class SleepTimerTest {
             level = v
         }
 
-        override fun pause() {
-            pauses++
+        override fun stop() {
+            stops++
         }
+
+        override fun playing() = playing
 
         override fun setPauseAtEnd(on: Boolean) {
             stopsAtEnd = on
         }
 
         override fun post(delayMs: Long, r: Runnable) {
+            posts++
             posted.add(clock + delayMs to r)
         }
 
@@ -54,11 +59,11 @@ class SleepTimerTest {
             while (true) {
                 val next = posted.minByOrNull { it.first }?.takeIf { it.first <= end } ?: break
                 posted.remove(next)
-                trackLeft = trackLeft?.let { (it - (next.first - clock)).coerceAtLeast(0L) }
+                if (playing) trackLeft = trackLeft?.let { (it - (next.first - clock)).coerceAtLeast(0L) }
                 clock = next.first
                 next.second.run()
             }
-            trackLeft = trackLeft?.let { (it - (end - clock)).coerceAtLeast(0L) }
+            if (playing) trackLeft = trackLeft?.let { (it - (end - clock)).coerceAtLeast(0L) }
             clock = end
         }
     }
@@ -79,14 +84,16 @@ class SleepTimerTest {
     }
 
     @Test
-    fun minutesPauseAtTheDeadlineThenTheVolumeIsBackAtFull() {
+    fun minutesStopAtTheDeadlineThenTheVolumeIsBackAtFull() {
+        // At 0:00 it stops as the user's pause does (Host.stop): a resume an outage or a back-off left
+        // pending goes too, or the music would come back at full volume when the network does.
         timer.set(15)
         assertEquals(1, host.changes)
         assertEquals(15 * min, SleepInfo.leftMs(host.clock))
         host.pass(15 * min - 1)
-        assertEquals(0, host.pauses)
+        assertEquals(0, host.stops)
         host.pass(1)
-        assertEquals(1, host.pauses)
+        assertEquals(1, host.stops)
         assertEquals(1f, host.level)
         assertFalse(timer.on)
         assertNull(SleepInfo.leftMs(host.clock))
@@ -121,7 +128,7 @@ class SleepTimerTest {
         assertEquals(1f, host.level)
         assertTrue(host.posted.isEmpty())
         host.pass(10 * min)
-        assertEquals(0, host.pauses)
+        assertEquals(0, host.stops)
         assertEquals(2, host.changes)
     }
 
@@ -185,5 +192,22 @@ class SleepTimerTest {
         assertTrue(timer.stopsWithin(20_000))
         timer.setEndOfTrack()
         assertTrue(timer.stopsWithin(0))
+    }
+
+    @Test
+    fun pausedInTheFadeOfEndOfTrackItWaitsInsteadOfTicking() {
+        // Paused in the track's last seconds: what's left stands still, so no step every 50 ms meanwhile.
+        host.trackLeft = 5_000L
+        timer.setEndOfTrack()
+        host.playing = false
+        timer.onPlayingChanged()
+        val before = host.posts
+        host.pass(10 * min)
+        assertTrue("a step a minute at most while paused", host.posts - before <= 11)
+        // Playing again: the fade goes on at once, in its small steps.
+        host.playing = true
+        timer.onPlayingChanged()
+        assertEquals(CrossfadePlan.STEP_MS, host.posted.minOf { it.first } - host.clock)
+        assertTrue(timer.on)
     }
 }

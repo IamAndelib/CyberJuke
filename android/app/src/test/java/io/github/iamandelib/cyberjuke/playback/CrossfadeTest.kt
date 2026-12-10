@@ -416,6 +416,25 @@ class CrossfadeTest {
     }
 
     @Test
+    fun endOfTrackChosenWhileCrossingStopsTheFade() {
+        // Sleep timer → End of track during a fade: the music stops at the end of the track that
+        // was playing, not after the whole next one.
+        val (h, c) = crossing()
+        h.run(1_000L)
+        h.f = facts(sleepSoon = true)
+        c.onSleepSet()
+        assertDropped(h, c)
+    }
+
+    @Test
+    fun aSleepTimerFarOffLeavesAFadeUnderWay() {
+        val (h, c) = crossing()
+        h.run(1_000L)
+        c.onSleepSet()
+        assertEquals(Crossfader.Phase.CROSSING, c.phase)
+    }
+
+    @Test
     fun offSetsNothing() {
         val (h, c) = armed(settingMs = 0)
         h.playTo(dur)
