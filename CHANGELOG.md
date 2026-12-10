@@ -5,6 +5,9 @@
 ### Added
 - **Start radio** in a song's ⋯ menu: that song, then similar ones.
 
+### Changed
+- Tap **Playing from …** in Now Playing to open that list: Liked, a playlist, an album, a genre, an artist or a station.
+
 ### Fixed
 - Opened offline, a genre on Home no longer shows songs posted since, once you're back online.
 

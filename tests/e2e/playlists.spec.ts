@@ -99,6 +99,28 @@ test.describe('a playlist', () => {
     expect(q.list.map((t) => t.title)).toEqual(['Song 3']);
   });
 
+  test('"Playing from Night drive" opens the playlist, from another tab too; once it is deleted, it is text', async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    await page.getByTestId('pl-list').getByTestId('track-play').first().click();
+    await page.getByTestId('tab-home').click();
+    await openNowPlaying(page);
+    const open = page.getByTestId('np-from-open');
+    await expect(open).toHaveAccessibleName('Playing from Night drive: open it');
+    await open.click();
+    await expect(page.getByTestId('now-playing')).toBeHidden();
+    // On Home's tab, over Home (Library's has its own).
+    const shown = page.locator('[data-testid="screen-playlist"]:visible');
+    await expect(shown.getByTestId('pl-count')).toHaveText('Playlist · 3 tracks');
+    await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    // Deleted, it has no page: the line stays, as text.
+    await shown.getByTestId('pl-more').click();
+    await page.getByTestId('pl-delete').click();
+    await page.getByTestId('confirm-ok').click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Night drive');
+    await expect(page.getByTestId('np-from-open')).toHaveCount(0);
+  });
+
   test('a cover is the first four covers, a note in each square without one; an empty playlist is its icon', async ({ page }) => {
     await page.getByTestId('tab-library').click();
     const night = page.getByTestId('lib-playlist').filter({ hasText: 'Night drive' });
