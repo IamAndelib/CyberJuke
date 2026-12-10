@@ -372,8 +372,8 @@
   color: var(--color-fg-dim);
   font-variant-numeric: tabular-nums;
 }
-/* The sleep timer (P1), between the times: ☾ and what's left, a tap to its choices. As small as the
-   times, so the row keeps its height; its tap area reaches past it (::before). */
+/* The sleep timer (P1), between the times: zZ and its countdown, a tap to its choices. As small as
+   the times, so the row keeps its height; its tap area reaches past it (::before). */
 .np-sleep {
   position: relative;
   display: inline-flex;
@@ -736,4 +736,91 @@ button.lyr-line {
   display: block;
   width: fit-content;
   margin: 4px auto 0 calc(var(--gutter) - 4px);
+}
+
+/* The mini player's sleep timer: zZ over the countdown, before its buttons. zZ comes in steps (z, then
+   zZ, over again), pixel frames as the icons are, not a glide; still where motion is turned down. */
+.mini-sleep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+.mini-sleep:is(:active, [data-pressed]) {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+.zz {
+  position: relative;
+  display: block;
+}
+.zz .icon {
+  display: block;
+}
+.zz-full {
+  position: absolute;
+  inset: 0;
+  animation: zz-steps 1.2s steps(1, end) infinite;
+}
+@keyframes zz-steps {
+  0% {
+    visibility: hidden;
+  }
+  50% {
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zz-full {
+    animation: none;
+  }
+}
+
+/* The sleep timer's wheel: three rows show, the middle one (between the dashes) is the choice; it
+   snaps there. Its own scroll, so no glide when a tap brings a row to the middle. */
+.sleep-wheel {
+  position: relative;
+  height: 132px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding: 44px 0;
+  margin: 4px 0;
+  /* The middle row's two lines, still while the rows go by. */
+  background:
+    linear-gradient(var(--color-border), var(--color-border)) center 44px / 70% 1px no-repeat,
+    linear-gradient(var(--color-border), var(--color-border)) center 87px / 70% 1px no-repeat;
+}
+.sleep-wheel::-webkit-scrollbar {
+  display: none;
+}
+.sleep-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  scroll-snap-align: center;
+  color: var(--color-fg-dim);
+}
+.sleep-choice.on {
+  color: var(--color-fg);
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 1px;
+}
+.sleep-actions {
+  gap: 8px;
+}
+.sleep-actions .sleep-off:not(:active, [data-pressed]) {
+  color: var(--color-accent);
+}
+.sleep-actions .sleep-start:not(:active, [data-pressed]) {
+  color: var(--color-fg);
 }

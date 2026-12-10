@@ -1,20 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { sleepChoiceText, sleepLeftText } from './sleepText';
+import { SLEEP_CHOICES, sleepChoiceText, sleepCountdown } from './sleepText';
 
 describe('sleep timer text (P1)', () => {
-  it('says the minutes left, rounded up, so it never shows 0 while it runs', () => {
-    expect(sleepLeftText({ endsAt: 1_000 + 23 * 60_000 }, 1_000)).toBe('23 min');
-    expect(sleepLeftText({ endsAt: 1_000 + 22 * 60_000 + 1 }, 1_000)).toBe('23 min');
-    expect(sleepLeftText({ endsAt: 1_000 + 5_000 }, 1_000)).toBe('1 min');
-    expect(sleepLeftText({ endsAt: 1_000 }, 5_000)).toBe('1 min');
+  it('counts down minutes and seconds, rounded up so it shows 0:00 only at the end', () => {
+    expect(sleepCountdown({ endsAt: 1_000 + 14 * 60_000 + 32_000 }, 1_000, null)).toBe('14:32');
+    expect(sleepCountdown({ endsAt: 1_000 + 14 * 60_000 + 31_200 }, 1_000, null)).toBe('14:32');
+    expect(sleepCountdown({ endsAt: 1_000 + 5_000 }, 1_000, null)).toBe('0:05');
+    expect(sleepCountdown({ endsAt: 1_000 }, 5_000, null)).toBe('0:00');
   });
 
-  it('says the end of the track, or nothing when off', () => {
-    expect(sleepLeftText({ endsAt: null }, 0)).toBe('end of track');
-    expect(sleepLeftText(null, 0)).toBeNull();
+  it('shows hours past an hour', () => {
+    expect(sleepCountdown({ endsAt: 90 * 60_000 }, 0, null)).toBe('1:30:00');
+    expect(sleepCountdown({ endsAt: 60 * 60_000 }, 0, null)).toBe('1:00:00');
+    expect(sleepCountdown({ endsAt: 60 * 60_000 - 1_000 }, 0, null)).toBe('59:59');
   });
 
-  it('names each choice as the sheet does', () => {
-    expect([15, 30, 45, 60, 'end'].map((c) => sleepChoiceText(c as 15))).toEqual(['15 min', '30 min', '45 min', '1 hour', 'End of track']);
+  it('counts down the song for End of track, and nothing when off', () => {
+    expect(sleepCountdown({ endsAt: null }, 0, 134_000)).toBe('2:14');
+    expect(sleepCountdown({ endsAt: null }, 0, null)).toBe('--:--');
+    expect(sleepCountdown(null, 0, 134_000)).toBeNull();
+  });
+
+  it('names the wheel\'s choices: 5, 10, 15, then quarter hours to an hour, 1 h 30, 2 hours, End of track', () => {
+    expect(SLEEP_CHOICES.map(sleepChoiceText)).toEqual(['5 min', '10 min', '15 min', '30 min', '45 min', '1 hour', '1 h 30', '2 hours', 'End of track']);
   });
 });

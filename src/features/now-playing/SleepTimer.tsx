@@ -1,40 +1,58 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { player, sleepTimer, type SleepChoice } from '../../player';
 import { toast } from '../../stores/toast';
-import { SheetCancel } from '../../ui/components/ConfirmSheet';
 import { Icon } from '../../ui/icons';
 import { sleepSheetOpen } from '../../ui/nav';
+import { positionNow, useTickValue } from '../../ui/useTick';
 import { useModal, useSheetContent } from '../../ui/useModal';
-import { sleepChoiceText, sleepLeftText } from './sleepText';
+import { SLEEP_CHOICES, sleepChoiceText, sleepCountdown } from './sleepText';
 
-const CHOICES: readonly SleepChoice[] = [15, 30, 45, 60, 'end'];
-const END = 'end of track';
+/** A wheel row's height (px): three show, the middle one is the choice. */
+const ROW = 44;
+const FIRST = SLEEP_CHOICES.indexOf(30);
 
-/** What's left of the sleep timer, kept current while it runs (paused, no state comes to redraw it). */
-export function useSleepLeft(): string | null {
+/** The sleep timer's countdown, redrawn each second it changes (the shared ticker); null when off. */
+export function useSleepCountdown(): string | null {
   const s = sleepTimer.value;
-  const [, redraw] = useState(0);
-  useEffect(() => {
-    if (s?.endsAt == null) return;
-    const id = setInterval(() => redraw((n) => n + 1), 5_000);
-    return () => clearInterval(id);
-  }, [s]);
-  return sleepLeftText(s, performance.now());
+  return useTickValue(s != null, () => {
+    const dur = player.state.peek().durationMs;
+    return sleepCountdown(s, performance.now(), dur > 0 ? dur - positionNow() : null);
+  });
 }
 
-/** As YouTube Music's and Gramophone's: a few lengths or the end of the track, then it fades out and pauses (native counts it). */
+/** What a screen reader says for the countdown. */
+const spoken = (text: string) => (sleepTimer.peek()?.endsAt === null ? `Sleep timer: stops at the end of this track, ${text} left` : `Sleep timer: ${text} left`);
+
+/**
+ * The sleep timer's choices on a wheel (maintainer, 2026-12-10): it snaps a choice to the middle,
+ * a tap on one brings it there, [Start] sets it (native counts it, then fades out and pauses).
+ * While one runs, [Turn off] sits by [Cancel], apart from the lengths.
+ */
 export function SleepSheet() {
   const open = sleepSheetOpen.value;
   const sheet = useRef<HTMLDivElement>(null);
+  const wheel = useRef<HTMLDivElement>(null);
   // Its content stays while it closes, as the other sheets' (then goes: nothing of it to find while closed).
   const shown = useSheetContent(open || null, sheet);
   useModal(open, sheet);
-  const left = useSleepLeft();
+  const left = useSleepCountdown();
+  const [at, setAt] = useState(FIRST);
+  // Opened: on End of track if that runs, else on 30 min.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const i = sleepTimer.peek()?.endsAt === null ? SLEEP_CHOICES.length - 1 : FIRST;
+    setAt(i);
+    if (wheel.current) wheel.current.scrollTop = i * ROW;
+  }, [open]);
   const close = () => (sleepSheetOpen.value = false);
-  const pick = (c: SleepChoice | null) => {
+  const choose = (c: SleepChoice | null) => {
     close();
     void player.setSleepTimer(c);
-    toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? END : sleepChoiceText(c)}`);
+    toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? 'end of track' : sleepChoiceText(c)}`);
+  };
+  const pick = (i: number) => {
+    setAt(i);
+    if (wheel.current) wheel.current.scrollTop = i * ROW;
   };
   return (
     <div class={'sheet-wrap' + (open ? ' open' : '')} aria-hidden={!open} inert={!open}>
@@ -45,20 +63,34 @@ export function SleepSheet() {
             <div class="sheet-head confirm-head">
               <div class="row-text">
                 <div class="row-title">Sleep timer</div>
-                {left && <div class="row-artist">{left === END ? 'Stops at the end of this track, fading out' : `Stops in ${left}, fading out`}</div>}
+                {left && <div class="row-artist">{sleepTimer.value?.endsAt === null ? 'Stops at the end of this track, fading out' : `Stops in ${left}, fading out`}</div>}
               </div>
             </div>
-            {CHOICES.map((c) => (
-              <button key={c} class="sheet-item" onClick={() => pick(c)}>
-                <span class="sheet-text">{sleepChoiceText(c)}</span>
+            <div
+              class="sleep-wheel"
+              ref={wheel}
+              onScroll={(e) => setAt(Math.min(SLEEP_CHOICES.length - 1, Math.max(0, Math.round(e.currentTarget.scrollTop / ROW))))}
+              data-testid="sleep-wheel"
+            >
+              {SLEEP_CHOICES.map((c, i) => (
+                <button key={c} class={'sleep-choice' + (i === at ? ' on' : '')} aria-pressed={i === at} onClick={() => pick(i)} data-testid="sleep-choice">
+                  {sleepChoiceText(c)}
+                </button>
+              ))}
+            </div>
+            <div class="sheet-cancel sleep-actions">
+              {left && (
+                <button class="link-btn sleep-off" onClick={() => choose(null)} data-testid="sleep-off">
+                  [Turn off]
+                </button>
+              )}
+              <button class="link-btn" onClick={close}>
+                [Cancel]
               </button>
-            ))}
-            {left && (
-              <button class="sheet-item" onClick={() => pick(null)} data-testid="sleep-off">
-                <span class="sheet-text">Turn off</span>
+              <button class="link-btn sleep-start" onClick={() => choose(SLEEP_CHOICES[at])} data-autofocus data-testid="sleep-start">
+                [Start]
               </button>
-            )}
-            <SheetCancel onClose={close} />
+            </div>
           </>
         )}
       </div>
@@ -66,18 +98,28 @@ export function SleepSheet() {
   );
 }
 
-/** ☾ and what's left, between the seek bar's times while the sleep timer runs; a tap opens its choices. */
+/** zZ and the countdown, between the seek bar's times while the sleep timer runs; a tap opens its choices. */
 export function SleepChip() {
-  const left = useSleepLeft();
+  const left = useSleepCountdown();
   if (!left) return null;
   return (
-    <button
-      class="np-sleep"
-      onClick={() => (sleepSheetOpen.value = true)}
-      aria-label={left === END ? 'Sleep timer: stops at the end of this track' : `Sleep timer: ${left} left`}
-      data-testid="np-sleep"
-    >
-      <Icon name="moon" size={12} />
+    <button class="np-sleep" onClick={() => (sleepSheetOpen.value = true)} aria-label={spoken(left)} data-testid="np-sleep">
+      <Icon name="sleep" size={12} />
+      {left}
+    </button>
+  );
+}
+
+/** The mini player's: zZ in steps (z, then zZ) over the countdown, before its buttons; a tap opens the choices. */
+export function MiniSleep() {
+  const left = useSleepCountdown();
+  if (!left) return null;
+  return (
+    <button class="mini-sleep" onClick={() => (sleepSheetOpen.value = true)} aria-label={spoken(left)} data-testid="mini-sleep">
+      <span class="zz">
+        <Icon name="sleepZ" size={24} />
+        <Icon name="sleep" size={24} class="zz-full" />
+      </span>
       {left}
     </button>
   );

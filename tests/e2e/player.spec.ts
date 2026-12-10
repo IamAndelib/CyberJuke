@@ -931,7 +931,7 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await expect(page.locator('[data-testid="screen-genre"]:visible .topbar-title')).toHaveText('pop');
 });
 
-test('Sleep timer: set in Now Playing\'s ⋯, it shows ☾ with the minutes left, and pauses when they run out', async ({ page }) => {
+test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down there and in the mini player (zZ), and pauses at 0:00', async ({ page }) => {
   await clockStart(page);
   await start(page);
   // A row's ⋯ is about that song: no Sleep timer.
@@ -947,27 +947,35 @@ test('Sleep timer: set in Now Playing\'s ⋯, it shows ☾ with the minutes left
   await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer');
   await page.getByTestId('menu-sleep').click();
   const sheet = page.getByTestId('sleep-sheet');
-  await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.sheet-item')).toHaveText(['15 min', '30 min', '45 min', '1 hour', 'End of track']);
-  await sheet.getByRole('button', { name: '15 min' }).click();
+  const choices = sheet.getByTestId('sleep-choice');
+  await expect(choices).toHaveText(['5 min', '10 min', '15 min', '30 min', '45 min', '1 hour', '1 h 30', '2 hours', 'End of track']);
+  // It opens on 30 min; a tap on another brings it to the middle.
+  await expect(choices.filter({ hasText: '30 min' })).toHaveAttribute('aria-pressed', 'true');
+  await choices.filter({ hasText: '15 min' }).click();
+  await expect(choices.filter({ hasText: '15 min' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByTestId('sleep-start').click();
   await expect(sheet).toBeHidden();
   await expect(page.getByTestId('toast')).toHaveText('Sleep timer: 15 min');
   expect(await playerCalls(page, 'setSleepTimer')).toEqual([['setSleepTimer', { minutes: 15, endOfTrack: false }]]);
-  const chip = page.getByTestId('np-sleep');
-  await expect(chip).toHaveText('15 min');
-  await expect(chip).toHaveAccessibleName('Sleep timer: 15 min left');
+  const box = page.getByTestId('np-sleep');
+  await expect(box).toHaveText('15:00');
+  await expect(box).toHaveAccessibleName('Sleep timer: 15:00 left');
   await page.getByTestId('np-more').click();
-  await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer · 15 min');
+  await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer · 15:00');
   await page.keyboard.press('Escape');
 
   await page.clock.runFor(5 * 60_000);
-  await expect(chip).toHaveText('10 min');
+  await expect(box).toHaveText('10:00');
+  await page.getByTestId('np-close').click();
+  const mini = page.getByTestId('mini-sleep');
+  await expect(mini).toHaveText('10:00');
+  await expect(mini).toHaveAccessibleName('Sleep timer: 10:00 left');
   await page.clock.runFor(10 * 60_000);
-  await expect(page.getByTestId('np-toggle')).toHaveAccessibleName('Play');
-  await expect(chip).toHaveCount(0);
+  await expect(page.getByTestId('mini-toggle')).toHaveAccessibleName('Play');
+  await expect(mini).toHaveCount(0);
 });
 
-test('Sleep timer: ☾ opens the choices; End of track, then Turn off', async ({ page }) => {
+test('Sleep timer: scrolled to End of track, it counts down the song; Back closes the wheel; [Turn off] by [Cancel]', async ({ page }) => {
   await start(page);
   await playAndOpen(page, 0);
   await page.getByTestId('np-more').click();
@@ -981,18 +989,21 @@ test('Sleep timer: ☾ opens the choices; End of track, then Turn off', async ({
   await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
   await page.getByTestId('np-more').click();
   await page.getByTestId('menu-sleep').click();
-  await sheet.getByRole('button', { name: 'End of track' }).click();
+  // Scrolled to its end, the wheel's middle is End of track.
+  await sheet.getByTestId('sleep-wheel').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(sheet.getByTestId('sleep-choice').filter({ hasText: 'End of track' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByTestId('sleep-start').click();
   await expect(page.getByTestId('toast')).toHaveText('Sleep timer: end of track');
-  const chip = page.getByTestId('np-sleep');
-  await expect(chip).toHaveText('end of track');
-  await chip.click();
+  const box = page.getByTestId('np-sleep');
+  await expect(box).toHaveText(/^\d+:\d\d$/);
+  await box.click();
   await expect(sheet).toContainText('Stops at the end of this track, fading out');
+  await expect(sheet.locator('.sheet-cancel button')).toHaveText(['[Turn off]', '[Cancel]', '[Start]']);
   await sheet.getByTestId('sleep-off').click();
   await expect(page.getByTestId('toast').filter({ hasText: 'Sleep timer off' })).toBeVisible();
-  await expect(chip).toHaveCount(0);
+  await expect(box).toHaveCount(0);
   expect((await playerCalls(page, 'setSleepTimer')).map((c) => c[1])).toEqual([
     { minutes: 0, endOfTrack: true },
     { minutes: 0, endOfTrack: false },
   ]);
 });
-

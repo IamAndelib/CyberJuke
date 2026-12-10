@@ -23,7 +23,7 @@ import { refocusNextRow, useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
 import { startRadio } from '../../ui/playAll';
-import { useSleepLeft } from './SleepTimer';
+import { useSleepCountdown } from './SleepTimer';
 
 /** A credited artist's page; with their channel known, it opens by that channel, not by a name search. */
 export function openCredited(a: CreditedArtist): void {
@@ -69,7 +69,7 @@ export function TrackMenu() {
   useModal(open != null, sheet);
   const close = () => (menuTrack.value = null);
   const fav = useLiked(t?.id);
-  const sleepLeft = useSleepLeft();
+  const sleepLeft = useSleepCountdown();
   // A track still being looked up (nothing to play yet) can't be queued, shared or liked.
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
@@ -164,7 +164,7 @@ export function TrackMenu() {
                 }}
                 data-testid="menu-sleep"
               >
-                <Icon name="moon" size={20} /> Sleep timer{sleepLeft && ` · ${sleepLeft}`}
+                <Icon name="sleep" size={20} /> Sleep timer{sleepLeft && ` · ${sleepLeft}`}
               </button>
             )}
             {!waiting && !playing && (

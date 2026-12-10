@@ -4,7 +4,7 @@
 
 ### Added
 - **Start radio** in a song's ⋯ menu: that song, then similar ones.
-- **Sleep timer** in Now Playing's ⋯: 15 minutes to an hour, or the end of the track. The music fades out, then pauses; ☾ shows the time left.
+- **Sleep timer** in Now Playing's ⋯: 5 minutes to 2 hours, or the end of the track. The music fades out, then pauses; zZ counts down in Now Playing and the mini player.
 
 ### Changed
 - Tap **Playing from …** in Now Playing to open that list: Liked, a playlist, an album, a genre, an artist or a station.

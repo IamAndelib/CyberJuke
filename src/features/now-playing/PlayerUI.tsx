@@ -46,6 +46,7 @@ import { useLiked } from '../../ui/useFavs';
 import { afterPress } from '../../ui/press';
 
 import { SeekBar } from './SeekBar';
+import { MiniSleep } from './SleepTimer';
 import { useSwipeToClose } from './swipeToClose';
 import { openCredited } from './TrackMenu';
 /** Play/pause glyph (a spinner while loading, Pause while waiting for the network); reads only the play state. */
@@ -211,6 +212,7 @@ function MiniBar({ track: t }: { track: Track }) {
           <MiniSub artist={t.artist} />
         </span>
       </button>
+      <MiniSleep />
       <MiniToggle />
       <NextButton size={28} class="icon-btn" testid="mini-next" />
     </div>

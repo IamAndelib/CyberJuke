@@ -197,7 +197,7 @@ export interface PlayerState {
 }
 
 /** A sleep timer's choice (P1): minutes, or the end of the playing track. */
-export type SleepChoice = 15 | 30 | 45 | 60 | 'end';
+export type SleepChoice = 5 | 10 | 15 | 30 | 45 | 60 | 90 | 120 | 'end';
 
 export const EMPTY_STATE: PlayerState = {
   queue: [],
