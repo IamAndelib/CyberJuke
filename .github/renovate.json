@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Needs the Renovate GitHub App installed on the repository by its owner (https://github.com/apps/renovate). See CONTRIBUTING.md > Dependency updates.",
+  "description": "Needs the Renovate GitHub App installed on the repository by its owner (https://github.com/apps/renovate). See CONTRIBUTING.md > Dependencies.",
   "extends": [
     "config:recommended",
     ":dependencyDashboard",

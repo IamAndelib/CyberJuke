@@ -34,14 +34,6 @@ Playing audio without the official YouTube player goes against YouTube's Terms o
 
 ## F-Droid
 
-CyberJuke is [submitted to F-Droid](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856) and waiting for review. It's built for [F-Droid](https://f-droid.org):
+CyberJuke is [submitted to F-Droid](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856) and waiting for review. It is built for it: no proprietary libraries (no Google Play Services, Firebase SDK or `google-services` plugin), a literal version, the store listing and a changelog per version in [`fastlane/`](../fastlane/metadata/android/en-US), and reproducible builds, so F-Droid can ship the same developer-signed APK as GitHub. F-Droid will mark it **NonFreeNet** (YouTube, Cyberspace's backend, latex.gg). The recipe, what F-Droid's scanner checks and the steps for each release are in [`docs/fdroid/`](fdroid/).
 
-- No proprietary libraries: no Google Play Services, Firebase SDK or `google-services` plugin.
-- Store listing in [`fastlane/metadata/android/en-US/`](../fastlane/metadata/android/en-US).
-- Literal `versionCode`/`versionName` in `android/app/build.gradle`, and a changelog per version in `fastlane/.../changelogs/<versionCode>.txt`.
-- Reproducible builds (no dependency-metadata block, no build timestamps), so F-Droid can ship the same developer-signed APK as GitHub and the two update each other.
-- F-Droid will mark it **NonFreeNet**: it depends on YouTube, on Cyberspace's backend and on latex.gg (Jukebox MP3s).
-
-The recipe and the submission steps are in [`docs/fdroid/`](fdroid/).
-
-Maintainers: the publishing steps (signing keys, test builds, releases, F-Droid submission) are in [`docs/PUBLISHING.md`](PUBLISHING.md).
+Maintainers: the publishing steps (signing keys, test builds, releases) are in [`docs/PUBLISHING.md`](PUBLISHING.md).
