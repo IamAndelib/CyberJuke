@@ -1,0 +1,3 @@
+- Opened offline, Home's saved list stays as it is once you're back online; New tracks or a pull brings the live one.
+- The widget or a theme change no longer, rarely, makes the app forget the queue it just saved.
+- A late network change after the player closed no longer keeps the phone awake.
