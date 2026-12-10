@@ -9,6 +9,7 @@ import io.github.iamandelib.cyberjuke.yt.YtMusic
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -303,6 +304,28 @@ internal data class LastSession(
 }
 
 /**
+ * The last complete copy of AtomicFile [base], read only. AtomicFile's own read tidies up as it
+ * goes: it deletes a write in progress (`.new`, API 30+) or puts the backup back over it (`.bak`,
+ * API 29 and older), and that save is lost. Here a `.bak` is the last complete copy (the base is
+ * being written), else the base (a `.new` is still being written); one that goes as it's read
+ * (the write just finished) leaves the base, complete again. Null with neither.
+ */
+internal fun readSettled(base: File, backupOpen: (File) -> ByteArray = File::readBytes): ByteArray? {
+    val backup = File(base.path + ".bak")
+    if (backup.exists()) {
+        try {
+            return backupOpen(backup)
+        } catch (_: FileNotFoundException) {
+        }
+    }
+    return try {
+        base.readBytes()
+    } catch (_: FileNotFoundException) {
+        null
+    }
+}
+
+/**
  * [LastSession] on disk, in the app's no-backup files (a session is no use on another phone).
  * The list is written whenever it changes (off the main thread, the newest one only, atomically,
  * so a crash mid-write leaves the previous one); the position, which changes all the time, goes
@@ -337,10 +360,12 @@ internal class LastSessionStore(context: Context) {
         }
     }
 
-    /** Read only: never clears or writes (the widget's last song, the service being gone). */
+    /**
+     * Read only: never clears or writes (the widget's last song, the service being gone). Any
+     * thread, while the service may be writing: [readSettled], never AtomicFile's own read.
+     */
     fun peek(): LastSession? = try {
-        if (!file.baseFile.exists()) null
-        else LastSession.decode(String(file.readFully(), Charsets.UTF_8), prefs.getString(KEY_POSITION, null))
+        readSettled(file.baseFile)?.let { LastSession.decode(String(it, Charsets.UTF_8), prefs.getString(KEY_POSITION, null)) }
     } catch (e: Exception) {
         Log.w(TAG, "Last session unreadable: ${e.javaClass.simpleName}")
         null

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- The widget or a theme change could, rarely, make the app forget the queue it had just saved.
+
 ## [1.7.0] - 2026-12-10
 
 ### Added
