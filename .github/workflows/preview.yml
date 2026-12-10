@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: '22.22.0' # exact: the Release build; reproducible.yml (debian_node: forky) proves the recipe's Debian nodejs builds the same APK
+  NODE_VERSION: '24.24.0' # exact: the Release build; reproducible.yml (debian_node: forky) proves the recipe's Debian nodejs builds the same APK
   JAVA_VERSION: '21'
 
 jobs:
