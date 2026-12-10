@@ -967,9 +967,14 @@ test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down the
   await page.clock.runFor(5 * 60_000);
   await expect(box).toHaveText('10:00');
   await page.getByTestId('np-close').click();
+  // In the mini player zZ is part of the title's tap area (maintainer, 2026-12-10): a tap opens Now Playing.
   const mini = page.getByTestId('mini-sleep');
   await expect(mini).toHaveText('10:00');
-  await expect(mini).toHaveAccessibleName('Sleep timer: 10:00 left');
+  await expect(page.getByTestId('mini-open')).toHaveAccessibleName(/Sleep timer on\. Open Now Playing$/);
+  await mini.click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  await expect(page.getByTestId('sleep-sheet')).toBeHidden();
+  await page.getByTestId('np-close').click();
   await page.clock.runFor(10 * 60_000);
   await expect(page.getByTestId('mini-toggle')).toHaveAccessibleName('Play');
   await expect(mini).toHaveCount(0);
@@ -998,7 +1003,7 @@ test('Sleep timer: scrolled to End of track, it counts down the song; Back close
   await expect(box).toHaveText(/^\d+:\d\d$/);
   await box.click();
   await expect(sheet).toContainText('Stops at the end of this track, fading out');
-  await expect(sheet.locator('.sheet-cancel button')).toHaveText(['[Turn off]', '[Cancel]', '[Start]']);
+  await expect(sheet.locator('.sheet-cancel button')).toHaveText(['[Cancel]', '[Turn off]', '[Start]']);
   await sheet.getByTestId('sleep-off').click();
   await expect(page.getByTestId('toast').filter({ hasText: 'Sleep timer off' })).toBeVisible();
   await expect(box).toHaveCount(0);

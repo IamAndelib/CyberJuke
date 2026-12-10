@@ -26,7 +26,7 @@ const spoken = (text: string) => (sleepTimer.peek()?.endsAt === null ? `Sleep ti
 /**
  * The sleep timer's choices on a wheel (maintainer, 2026-12-10): it snaps a choice to the middle,
  * a tap on one brings it there, [Start] sets it (native counts it, then fades out and pauses).
- * While one runs, [Turn off] sits by [Cancel], apart from the lengths.
+ * Its strip: [Cancel] left, [Turn off] in the middle while one runs, [Start] right, each in its own place.
  */
 export function SleepSheet() {
   const open = sleepSheetOpen.value;
@@ -79,14 +79,14 @@ export function SleepSheet() {
               ))}
             </div>
             <div class="sheet-cancel sleep-actions">
+              <button class="link-btn sleep-cancel" onClick={close}>
+                [Cancel]
+              </button>
               {left && (
                 <button class="link-btn sleep-off" onClick={() => choose(null)} data-testid="sleep-off">
                   [Turn off]
                 </button>
               )}
-              <button class="link-btn" onClick={close}>
-                [Cancel]
-              </button>
               <button class="link-btn sleep-start" onClick={() => choose(SLEEP_CHOICES[at])} data-autofocus data-testid="sleep-start">
                 [Start]
               </button>
@@ -110,17 +110,23 @@ export function SleepChip() {
   );
 }
 
-/** The mini player's: zZ in steps (z, then zZ) over the countdown, before its buttons; a tap opens the choices. */
+/**
+ * The mini player's, before the artist (maintainer, 2026-12-10): zZ in steps (z, then zZ) and the
+ * countdown. Part of the title's tap area, so the title keeps its room; a tap opens Now Playing.
+ */
 export function MiniSleep() {
   const left = useSleepCountdown();
   if (!left) return null;
   return (
-    <button class="mini-sleep" onClick={() => (sleepSheetOpen.value = true)} aria-label={spoken(left)} data-testid="mini-sleep">
-      <span class="zz">
-        <Icon name="sleepZ" size={24} />
-        <Icon name="sleep" size={24} class="zz-full" />
+    <>
+      <span class="mini-sleep" data-testid="mini-sleep">
+        <span class="zz">
+          <Icon name="sleepZ" size={12} />
+          <Icon name="sleep" size={12} class="zz-full" />
+        </span>
+        {left}
       </span>
-      {left}
-    </button>
+      {' · '}
+    </>
   );
 }

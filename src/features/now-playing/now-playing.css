@@ -738,27 +738,17 @@ button.lyr-line {
   margin: 4px auto 0 calc(var(--gutter) - 4px);
 }
 
-/* The mini player's sleep timer: zZ over the countdown, before its buttons. zZ comes in steps (z, then
+/* The mini player's sleep timer, before the artist: zZ and the countdown. zZ comes in steps (z, then
    zZ, over again), pixel frames as the icons are, not a glide; still where motion is turned down. */
 .mini-sleep {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 44px;
-  min-height: 44px;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
   color: var(--color-fg);
-}
-.mini-sleep:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  font-variant-numeric: tabular-nums;
 }
 .zz {
   position: relative;
-  display: block;
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 6px;
 }
 .zz .icon {
   display: block;
@@ -816,7 +806,19 @@ button.lyr-line {
   letter-spacing: 1px;
 }
 .sleep-actions {
-  gap: 8px;
+  /* Three even columns, each button in its own: none moves when [Turn off] comes or goes. */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+}
+.sleep-actions .sleep-cancel {
+  grid-column: 1;
+}
+.sleep-actions .sleep-off {
+  grid-column: 2;
+}
+.sleep-actions .sleep-start {
+  grid-column: 3;
 }
 .sleep-actions .sleep-off:not(:active, [data-pressed]) {
   color: var(--color-accent);
