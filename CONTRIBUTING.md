@@ -6,7 +6,7 @@ Security problems: please don't open a public issue. See [SECURITY.md](SECURITY.
 
 ## Setup
 
-You need **Node 22**, **JDK 21** (Temurin is what CI uses) and the **Android SDK** with compile SDK 36. Android Studio is optional.
+You need **Node 24**, **JDK 21** (Temurin is what CI uses) and the **Android SDK** with compile SDK 36. Android Studio is optional.
 
 ```bash
 git clone https://github.com/IamAndelib/CyberJuke && cd CyberJuke

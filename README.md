@@ -116,7 +116,7 @@ Details: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
 ## Building
 
-Node 22, JDK 21 and the Android SDK (compile SDK 36):
+Node 24, JDK 21 and the Android SDK (compile SDK 36):
 
 ```bash
 npm ci --ignore-scripts && npm run check && npm run e2e
