@@ -23,6 +23,7 @@
 # Phase 2d (hard, debug builds) pauses, swipes the app away (`am stack remove`, Recents' own
 # removeTask) and sends a Play key: the media button receiver must start the service again and
 # the last session must play.
+# Phase 2e (hard, debug builds) does it again with the saved session damaged: no crash.
 # Phase 3 (soft, debug builds) runs one YouTube Music search through NewPipeExtractor via
 # `--es ci_music_search "<query>"` and reports the logged result count. It never fails the job.
 # Phase 4 (soft, debug builds) resolves artist candidates (`--es ci_artist`) and looks up one
@@ -485,6 +486,28 @@ else
   diagnostics
   finish 1 "After the service stopped, a Play key did not resume the last session (media button receiver / playback resumption)"
 fi
+
+# ---- Phase 2e: a Play key with a last session that can't be restored doesn't crash the app ----
+# The session file is there but unreadable (an update's stricter check, a damaged file): the service
+# a key starts in the foreground then has nothing to play, and must stop cleanly, not be ended by
+# Android (ForegroundServiceDidNotStartInTimeException) about 10 s later.
+log "Phase 2e: swiping away again, damaging the saved session, then a Play key"
+adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
+sleep 2
+task="$(adb shell am stack list 2>/dev/null | tr -d '\r' | grep "$PKG/" | sed -n 's/.*taskId=\([0-9]*\).*/\1/p' | head -n 1)"
+[[ -n "$task" ]] && adb shell am stack remove "$task" >/dev/null 2>&1
+sleep 5
+adb shell "echo broken | run-as $PKG sh -c 'cat > no_backup/last-session.json'" >/dev/null 2>&1 || true
+adb logcat -b crash -c >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1 || true
+sleep 15
+crash="$(adb logcat -d -b crash 2>/dev/null | grep -E "$PKG|ForegroundService" | head -n 5)"
+if [[ -n "$crash" ]]; then
+  echo "$crash"
+  finish 1 "A Play key with an unrestorable last session crashed the app"
+fi
+log "A Play key with an unrestorable last session: no crash"
+summary "### :white_check_mark: A Play key with a damaged last session doesn't crash the app"
 
 # ---- Phase 3 (soft): YouTube Music search (MusicPlugin CI hook, debug builds only) ----------
 # Annotations only: a bot check, an error or a timeout is a warning, never a failure.
