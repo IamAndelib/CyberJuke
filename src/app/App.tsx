@@ -63,7 +63,8 @@ function topScroller(t: Tab): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-pane="${t}"] > .page.top .screen`);
 }
 
-let lastRetap = 0;
+/** No re-tap yet: the first is never a second tap, however soon after the start. */
+let lastRetap = -Infinity;
 
 /**
  * P5: tapping the tab you're on scrolls its page to the top; a second tap (or a tap
