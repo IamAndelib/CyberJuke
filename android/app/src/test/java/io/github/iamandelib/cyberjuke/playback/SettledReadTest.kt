@@ -3,7 +3,9 @@ package io.github.iamandelib.cyberjuke.playback
 import java.io.File
 import java.io.FileNotFoundException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -79,5 +81,18 @@ class SettledReadTest {
             f.readBytes()
         }
         assertEquals("old", readSettled(base, open).text())
+    }
+
+    @Test
+    fun atStartTheBackupOfAnUnfinishedLegacyWriteCounts() {
+        // API 29 and older: a write moves the base to .bak first. The process killed right then
+        // leaves only the .bak, which AtomicFile's own read puts back; that save isn't lost.
+        val base = file("last-session.json")
+        assertFalse(hasSavedCopy(base))
+        file("last-session.json.bak", "kept")
+        assertTrue(hasSavedCopy(base))
+        File(base.path + ".bak").delete()
+        file("last-session.json", "new")
+        assertTrue(hasSavedCopy(base))
     }
 }

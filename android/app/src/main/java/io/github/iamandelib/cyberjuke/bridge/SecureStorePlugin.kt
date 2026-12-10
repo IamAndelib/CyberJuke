@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.bridge
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
@@ -137,7 +138,7 @@ internal object SecureBox {
     private const val ATTEMPTS = 3
     private const val RETRY_DELAY_MS = 150L
 
-    /** How the current key was made ("unlocked" / "plain"); absent for keys from before S4. */
+    /** How the current key was made ([KeyUpgrade]'s flags); absent for keys from before S4. */
     private const val PREF_KEY_FLAGS = "key_flags"
 
     /** SharedPreferences.commit() returned false (disk full?): nothing was stored. */
@@ -186,6 +187,7 @@ internal object SecureBox {
     @Synchronized
     fun set(context: Context, key: String, value: String) {
         val prefs = prefs(context)
+        deviceSecure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
         migrateKey(prefs)
         var last: Exception? = null
         for (attempt in 0 until ATTEMPTS) {
@@ -231,13 +233,17 @@ internal object SecureBox {
         if (!ok) throw DiskWriteException()
     }
 
+    /** The device has a screen lock (read at each `set`): the unlocked-device rule needs one. */
+    private var deviceSecure = false
+
     /**
-     * L11: a key made before the unlocked-device rule (no [PREF_KEY_FLAGS] marker) is replaced
-     * by one that has it, and what it protected is re-encrypted. Postponed (tried again on the
+     * L11: a key without the unlocked-device rule is replaced by one that has it ([KeyUpgrade]: one
+     * from before the rule, or one made with no screen lock once there is one), and what it
+     * protected is re-encrypted. Postponed (tried again on the
      * next `set`) while a value cannot be read; a value that can never be read again is dropped.
      */
     private fun migrateKey(prefs: SharedPreferences) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || prefs.contains(PREF_KEY_FLAGS)) return
+        if (!KeyUpgrade.needed(Build.VERSION.SDK_INT, prefs.getString(PREF_KEY_FLAGS, null), deviceSecure)) return
         val old = try {
             existingKey() ?: return // the next getOrCreateKey makes a flagged key
         } catch (e: Exception) {
@@ -349,13 +355,13 @@ internal object SecureBox {
         existingKey()?.let { return it }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
-                return generateKey(unlockedDeviceRequired = true).also { markKey(prefs, "unlocked") }
+                return generateKey(unlockedDeviceRequired = true).also { markKey(prefs, KeyUpgrade.UNLOCKED) }
             } catch (e: Exception) {
                 // Some devices refuse the flag (e.g. no secure lock screen): fall back.
                 Log.w(TAG, "unlocked-device key unavailable: ${e.javaClass.simpleName}")
             }
         }
-        return generateKey(unlockedDeviceRequired = false).also { markKey(prefs, "plain") }
+        return generateKey(unlockedDeviceRequired = false).also { markKey(prefs, KeyUpgrade.flagsForFallback(deviceSecure)) }
     }
 
     private fun markKey(prefs: SharedPreferences, flags: String) {
@@ -384,6 +390,24 @@ internal object SecureBox {
             Log.w(TAG, "could not delete keystore key: ${e.javaClass.simpleName}")
         }
     }
+}
+
+/**
+ * When the key is replaced by one with the unlocked-device rule (Android 9+), as a pure function
+ * (KeyUpgradeTest): one from before the rule ([flags] absent), or one made [PLAIN] (no screen
+ * lock then) once the device has one. Not one the device [REFUSED] the rule for with a lock: it
+ * would only refuse again, and every save would re-encrypt everything.
+ */
+internal object KeyUpgrade {
+    const val UNLOCKED = "unlocked"
+    const val PLAIN = "plain"
+    const val REFUSED = "refused"
+
+    fun needed(sdk: Int, flags: String?, deviceSecure: Boolean): Boolean =
+        sdk >= Build.VERSION_CODES.P && (flags == null || (flags == PLAIN && deviceSecure))
+
+    /** The flags for a key made without the rule. */
+    fun flagsForFallback(deviceSecure: Boolean): String = if (deviceSecure) REFUSED else PLAIN
 }
 
 /**

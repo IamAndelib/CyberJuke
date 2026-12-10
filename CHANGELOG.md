@@ -12,6 +12,7 @@
 
 ### Fixed
 - Opened offline, a genre on Home no longer shows songs posted since, once you're back online.
+- If the app was closed mid-save, what you were playing comes back next time.
 
 ## [1.7.1] - 2026-12-10
 
