@@ -967,9 +967,10 @@ test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down the
   await page.clock.runFor(5 * 60_000);
   await expect(box).toHaveText('10:00');
   await page.getByTestId('np-close').click();
-  // In the mini player zZ is part of the title's tap area (maintainer, 2026-12-10): a tap opens Now Playing.
-  const mini = page.getByTestId('mini-sleep');
-  await expect(mini).toHaveText('10:00');
+  // In the mini player zZ sits on the cover's corner, with no time (maintainer, 2026-12-10); a tap opens Now Playing.
+  const mini = page.getByTestId('mini-open').locator('.mini-art').getByTestId('mini-sleep');
+  await expect(mini).toBeVisible();
+  await expect(mini).toHaveText('');
   await expect(page.getByTestId('mini-open')).toHaveAccessibleName(/Sleep timer on\. Open Now Playing$/);
   await mini.click();
   await expect(page.getByTestId('now-playing')).toHaveClass(/open/);

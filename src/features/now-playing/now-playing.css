@@ -738,17 +738,26 @@ button.lyr-line {
   margin: 4px auto 0 calc(var(--gutter) - 4px);
 }
 
-/* The mini player's sleep timer, before the artist: zZ and the countdown. zZ comes in steps (z, then
-   zZ, over again), pixel frames as the icons are, not a glide; still where motion is turned down. */
+/* The mini player's sleep timer: a zZ badge on the cover's corner. zZ comes in steps (z, then zZ, over
+   again), pixel frames as the icons are, not a glide; still where motion is turned down. */
+.mini-art {
+  position: relative;
+  flex: none;
+  display: block;
+}
 .mini-sleep {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  padding: 2px;
+  border: 1px solid var(--color-fg);
+  border-radius: 4px;
+  background: var(--color-bg);
   color: var(--color-fg);
-  font-variant-numeric: tabular-nums;
 }
 .zz {
   position: relative;
-  display: inline-block;
-  vertical-align: -1px;
-  margin-right: 6px;
+  display: block;
 }
 .zz .icon {
   display: block;

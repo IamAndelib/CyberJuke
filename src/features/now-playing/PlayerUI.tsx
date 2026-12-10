@@ -191,10 +191,7 @@ function MiniSub({ artist }: { artist: string }) {
       {OFFLINE.waiting}
     </span>
   ) : (
-    <span class="mini-artist">
-      <MiniSleep />
-      {artist}
-    </span>
+    <span class="mini-artist">{artist}</span>
   );
 }
 
@@ -210,7 +207,10 @@ function MiniBar({ track: t }: { track: Track }) {
     <div class="mini" ref={bar} data-testid="mini-player">
       <MiniProgress />
       <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}.${sleepTimer.value ? ' Sleep timer on.' : ''} Open Now Playing`} data-testid="mini-open">
-        <Art track={t} size="sm" />
+        <span class="mini-art">
+          <Art track={t} size="sm" />
+          <MiniSleep />
+        </span>
         <span class="mini-text">
           <MiniTitle text={t.title} />
           <MiniSub artist={t.artist} />

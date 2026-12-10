@@ -111,22 +111,17 @@ export function SleepChip() {
 }
 
 /**
- * The mini player's, before the artist (maintainer, 2026-12-10): zZ in steps (z, then zZ) and the
- * countdown. Part of the title's tap area, so the title keeps its room; a tap opens Now Playing.
+ * The mini player's, on the cover's corner (maintainer, 2026-12-10): zZ in steps (z, then zZ), no time
+ * (that's in Now Playing), so the title keeps its room. Part of the cover's tap area: it opens Now Playing.
  */
 export function MiniSleep() {
-  const left = useSleepCountdown();
-  if (!left) return null;
+  if (!sleepTimer.value) return null;
   return (
-    <>
-      <span class="mini-sleep" data-testid="mini-sleep">
-        <span class="zz">
-          <Icon name="sleepZ" size={12} />
-          <Icon name="sleep" size={12} class="zz-full" />
-        </span>
-        {left}
+    <span class="mini-sleep" data-testid="mini-sleep">
+      <span class="zz">
+        <Icon name="sleepZ" size={14} />
+        <Icon name="sleep" size={14} class="zz-full" />
       </span>
-      {' · '}
-    </>
+    </span>
   );
 }
