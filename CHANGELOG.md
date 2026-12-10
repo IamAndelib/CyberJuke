@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Opened offline, Home's saved list stays as it is once you're back online; **N new tracks** or a pull brings the live one.
+
 ### Fixed
 - The widget or a theme change could, rarely, make the app forget the queue it had just saved.
 - After the player closed, a late network change could keep the phone awake for a while.

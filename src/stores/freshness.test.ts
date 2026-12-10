@@ -162,6 +162,25 @@ describe('freshness results', () => {
     expect(h.f.pending.value).toBeNull();
   });
 
+  it('a held list counts from its own newest: a Latest page loaded behind it neither moves that nor clears the pill', async () => {
+    const h = harness();
+    h.f.hold('2026-10-08T11:00:00Z');
+    // Latest loads out of sight, newer than the held list.
+    h.f.seen('2026-10-08T12:00:00Z');
+    h.newerThan.mockResolvedValue({ count: 1, newest: '2026-10-08T12:00:00Z' });
+    await h.f.check();
+    expect(h.newerThan).toHaveBeenCalledWith('2026-10-08T11:00:00Z');
+    expect(h.f.pending.value).toEqual({ count: 1, newest: '2026-10-08T12:00:00Z' });
+    h.f.seen('2026-10-08T12:00:00Z');
+    expect(h.f.pending.value).not.toBeNull();
+    // Let go (the pill or a pull): Latest is on screen, and its page clears the pill.
+    h.f.release();
+    h.f.seen('2026-10-08T12:00:00Z');
+    expect(h.f.pending.value).toBeNull();
+    await h.f.check();
+    expect(h.newerThan).toHaveBeenLastCalledWith('2026-10-08T12:00:00Z');
+  });
+
   it('dismiss hides the pill; a failed check changes nothing', async () => {
     const h = harness();
     h.newerThan.mockResolvedValue({ count: 1, newest: '2026-10-08T12:00:00Z' });

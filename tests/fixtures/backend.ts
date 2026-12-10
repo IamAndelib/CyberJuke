@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import { authUser, buildDataset, type Dataset } from './data';
+import { authUser, buildDataset, type Dataset, type Doc } from './data';
 import { isPublicQuery, runQuery, type StructuredQuery } from './firestore';
 
 /**
@@ -41,6 +41,8 @@ export interface Backend {
   failNext: number;
   /** Drop every request for a later page (a query with `startAt`) until set back to false; first pages still load. */
   failPages: boolean;
+  /** Posts made since the test began (`newPost`): every query sees them too. */
+  posts: Doc[];
 }
 
 const CORS = {
@@ -68,6 +70,7 @@ export async function stubBackend(page: Page, opts: BackendOptions = {}): Promis
     delay: opts.delay ?? 0,
     failNext: 0,
     failPages: false,
+    posts: [],
   };
   let issued = 0;
   const valid = new Set<string>();
@@ -139,7 +142,7 @@ export async function stubBackend(page: Page, opts: BackendOptions = {}): Promis
       // The members query needs a login, as on the real server.
       if (!isPublicQuery(q)) return route.fulfill(json(403, [{ error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } }]));
     }
-    return route.fulfill(json(200, runQuery(data.docs, q)));
+    return route.fulfill(json(200, runQuery(b.posts.length ? [...data.docs, ...b.posts] : data.docs, q)));
   });
   return b;
 }

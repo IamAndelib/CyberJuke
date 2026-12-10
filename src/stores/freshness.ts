@@ -47,6 +47,14 @@ interface Freshness {
   check(): Promise<void>;
   /** Hide the pill (it was tapped). */
   dismiss(): void;
+  /**
+   * Home shows a list as it was (the saved Jukebox it opened offline on): what's new counts from
+   * its [newest], and a Latest page loaded out of sight neither moves that nor clears the pill,
+   * until [release].
+   */
+  hold(newest: string): void;
+  /** Latest is on screen again (the pill or a pull). */
+  release(): void;
   /** Start the timer (call once at startup). */
   start(): void;
   /** The app came to the foreground or back online. */
@@ -69,6 +77,7 @@ export function createFreshness(deps: FreshnessDeps): Freshness {
   const clearTimer = deps.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>));
   const pending = signal<NewTracks | null>(null);
   let shown: string | null = null;
+  let held: string | null = null;
   let timer: unknown = null;
   let lastCheckAt = 0;
   /** When a check last came due but couldn't run (offline, no baseline). */
@@ -78,7 +87,7 @@ export function createFreshness(deps: FreshnessDeps): Freshness {
   /** Bumped by reset(): a check from the other sign-in state counts posts this one can't show. */
   let epoch = 0;
 
-  const baseline = () => shown ?? deps.fallbackBaseline();
+  const baseline = () => held ?? shown ?? deps.fallbackBaseline();
 
   function stopTimer(): void {
     if (timer != null) clearTimer(timer);
@@ -137,11 +146,17 @@ export function createFreshness(deps: FreshnessDeps): Freshness {
     pending,
     seen(newest) {
       if (!shown || newest > shown) shown = newest;
-      if (pending.value && pending.value.newest <= newest) pending.value = null;
+      if (!held && pending.value && pending.value.newest <= newest) pending.value = null;
     },
     check,
     dismiss() {
       pending.value = null;
+    },
+    hold(newest) {
+      held = newest;
+    },
+    release() {
+      held = null;
     },
     start() {
       if (started) return;
@@ -165,7 +180,7 @@ export function createFreshness(deps: FreshnessDeps): Freshness {
     reset() {
       epoch++;
       running = null;
-      shown = null;
+      shown = held = null;
       pending.value = null;
     },
     get lastCheckAt() {
