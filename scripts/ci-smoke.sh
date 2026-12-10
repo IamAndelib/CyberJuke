@@ -491,16 +491,28 @@ fi
 # The session file is there but unreadable (an update's stricter check, a damaged file): the service
 # a key starts in the foreground then has nothing to play, and must stop cleanly, not be ended by
 # Android (ForegroundServiceDidNotStartInTimeException) about 10 s later.
-log "Phase 2e: swiping away again, damaging the saved session, then a Play key"
+log "Phase 2e: opening the app, pausing, swiping it away, damaging the saved session, then a Play key"
+adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+sleep 5
 adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
 sleep 2
 task="$(adb shell am stack list 2>/dev/null | tr -d '\r' | grep "$PKG/" | sed -n 's/.*taskId=\([0-9]*\).*/\1/p' | head -n 1)"
-[[ -n "$task" ]] && adb shell am stack remove "$task" >/dev/null 2>&1
-sleep 5
+[[ -n "$task" ]] || finish 1 "No task of the app in 'am stack list', so the swipe-away could not be done"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+adb shell am stack remove "$task" >/dev/null 2>&1 || true
+stopped=0
+for _ in $(seq 1 15); do
+  sleep 1
+  if ! adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "PlaybackService"; then stopped=1; break; fi
+done
+(( stopped == 1 )) || finish 1 "The playback service did not stop after the second swipe-away"
 adb shell "echo broken | run-as $PKG sh -c 'cat > no_backup/last-session.json'" >/dev/null 2>&1 || true
 adb logcat -b crash -c >/dev/null 2>&1 || true
+since="$(device_now)"
 adb shell input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1 || true
 sleep 15
+logged_since "$since" CyberJukeService "PlaybackService created" \
+  || finish 1 "The Play key didn't start the service with a damaged last session, so the no-crash check proves nothing"
 crash="$(adb logcat -d -b crash 2>/dev/null | grep -E "$PKG|ForegroundService" | head -n 5)"
 if [[ -n "$crash" ]]; then
   echo "$crash"
