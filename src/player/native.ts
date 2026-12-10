@@ -160,6 +160,8 @@ interface JukePlayerPlugin {
    * little data for it; a short pause as it starts), unless Crossfade is on. Saved natively.
    */
   setGapless(o: { enabled: boolean }): Promise<void>;
+  /** Normalise volume: each track turned down by its loudness (never up). Saved natively. */
+  setNormalise(o: { enabled: boolean }): Promise<void>;
   /** The sleep timer (P1): minutes 5, 10, 15, 30, 45, 60, 90 or 120, or End of track; minutes 0 without it turns it off. */
   setSleepTimer(o: { minutes: number; endOfTrack: boolean }): Promise<void>;
   getState(): Promise<NativeState>;

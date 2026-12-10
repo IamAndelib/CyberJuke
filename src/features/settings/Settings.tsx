@@ -370,6 +370,15 @@ export function Settings() {
           <Toggle on={s.gapless} onChange={(v) => updateSettings({ gapless: v })} label="Gapless playback" describedBy="gapless-desc" testid="gapless-toggle" />
         </div>
         <CrossfadeSetting />
+        <div class="setting">
+          <div class="setting-text">
+            <div class="setting-name">Normalise volume</div>
+            <div class="setting-desc" id="normalise-desc">
+              Tracks play at an even volume.
+            </div>
+          </div>
+          <Toggle on={s.normalise} onChange={(v) => updateSettings({ normalise: v })} label="Normalise volume" describedBy="normalise-desc" testid="normalise-toggle" />
+        </div>
       </section>
 
       <section class="card">

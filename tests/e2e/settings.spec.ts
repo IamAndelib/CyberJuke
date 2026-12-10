@@ -268,6 +268,23 @@ test('Gapless playback: on by default, sent to the player, kept when turned off'
   await expect(page.getByTestId('gapless-toggle')).toHaveAttribute('aria-checked', 'false');
 });
 
+test('Normalise volume: off by default, says what it does, sent to the player, kept when on', async ({ page }) => {
+  await page.goto('/');
+  const sent = async () => (await playerCalls(page, 'setNormalise')).map((c) => c[1]);
+  await expect.poll(sent).toEqual([{ enabled: false }]);
+  await openSettings(page);
+  const toggle = page.getByTestId('normalise-toggle');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(toggle).toHaveAccessibleDescription('Tracks play at an even volume.');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(sent).toEqual([{ enabled: false }, { enabled: true }]);
+  await page.reload();
+  await expect.poll(sent).toEqual([{ enabled: true }]);
+  await openSettings(page);
+  await expect(page.getByTestId('normalise-toggle')).toHaveAttribute('aria-checked', 'true');
+});
+
 test('saved settings without the Gapless key keep it on', async ({ page }) => {
   await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', showNsfw: false, quality: 'low', crossfadeMs: 6000, version: 2 } });
   await page.goto('/');
@@ -342,7 +359,7 @@ test('Account is the first card and says "members-only tracks"', async ({ page }
   // Small groups, each about one thing.
   await expect(settings.locator('.card-title')).toHaveText(['Account', 'Theme', 'Playback', 'Content', 'Storage', 'Network', 'Updates', 'About', 'Support', 'Licenses', 'Source code']);
   const card = (title: string) => settings.locator('section.card').filter({ has: page.locator('.card-title', { hasText: new RegExp(`^${title}$`) }) });
-  await expect(card('Playback').locator('.setting-name')).toHaveText(['Audio quality', 'Autoplay', 'Gapless playback', 'Crossfade']);
+  await expect(card('Playback').locator('.setting-name')).toHaveText(['Audio quality', 'Autoplay', 'Gapless playback', 'Crossfade', 'Normalise volume']);
   await expect(card('Content').locator('.setting-name')).toHaveText(['Show NSFW tracks', 'Check for new tracks']);
   await expect(card('Storage').locator('.setting-name')).toHaveText(['Audio cache', 'Save liked tracks on mobile data']);
   await expect(card('Network').locator('.setting-name')).toHaveText(['IPv4']);

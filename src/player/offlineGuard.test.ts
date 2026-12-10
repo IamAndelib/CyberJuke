@@ -34,6 +34,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     setQuality: cmd(),
     setCrossfade: cmd(),
     setGapless: cmd(),
+    setNormalise: cmd(),
     setSleepTimer: cmd(),
     setNetworkPrefs: cmd(),
     retryNow: cmd(),
@@ -165,7 +166,8 @@ describe('offlineGuard', () => {
     await p.setQuality('low');
     await p.setCrossfade(6000);
     await p.setGapless(false);
-    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless]) {
+    await p.setNormalise(true);
+    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless, inner.setNormalise]) {
       expect(c).toHaveBeenCalledTimes(1);
     }
     expect(refused).not.toHaveBeenCalled();

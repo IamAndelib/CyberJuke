@@ -278,6 +278,8 @@ export interface Player {
   setCrossfade(ms: CrossfadeMs): Promise<void>;
   /** Gapless playback: the next track readied while this one plays (native only; the web player ignores it). */
   setGapless(enabled: boolean): Promise<void>;
+  /** Normalise volume: loud tracks turned down to an even level (native only; the web player ignores it). */
+  setNormalise(enabled: boolean): Promise<void>;
   /** The sleep timer (P1), counted by native; null turns it off. */
   setSleepTimer(choice: SleepChoice | null): Promise<void>;
   /** Y6: the IPv4 setting for YouTube requests (native only; the web player ignores it). */

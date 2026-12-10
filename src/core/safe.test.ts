@@ -50,6 +50,7 @@ describe('safePlayer', () => {
       setQuality: vi.fn(fail),
       setCrossfade: vi.fn(fail),
       setGapless: vi.fn(fail),
+      setNormalise: vi.fn(fail),
       setSleepTimer: vi.fn(fail),
       setNetworkPrefs: vi.fn(fail),
       retryNow: vi.fn(fail),
