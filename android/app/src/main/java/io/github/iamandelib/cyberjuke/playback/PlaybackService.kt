@@ -927,8 +927,13 @@ class PlaybackService : MediaSessionService() {
         updateLoadAhead()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
-        mediaSession
+    // A key that started the service (ResumeButtonReceiver, the widget's ▶): no session when the
+    // last one couldn't be restored, so Media3 stops the service instead of Android ending the app.
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        val byKey = controllerInfo.connectionHints
+            .getString(MediaSessionService.CONNECTION_HINT_KEY_CONTROLLER_INFO_TYPE) == Intent.ACTION_MEDIA_BUTTON
+        return if (ResumeKeys.servesKey(byKey, player?.mediaItemCount ?: 0)) mediaSession else null
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         savePosition()

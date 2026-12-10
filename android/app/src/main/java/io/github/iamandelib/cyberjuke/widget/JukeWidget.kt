@@ -42,8 +42,8 @@ import kotlin.math.min
 /**
  * The home-screen widget: plain RemoteViews, as Auxio and Metrolist draw theirs (no Glance). The
  * playback service pushes what it shows ([WidgetUpdater]); it never polls (updatePeriodMillis 0).
- * With the service gone it shows the saved session's song, paused, with its saved cover, and every
- * tap opens the app. Its layout follows its size ([WidgetLayout]).
+ * With the service gone it shows the saved session's song, paused, with its saved cover: ▶ plays it
+ * (the service starts and restores it), every other tap opens the app. Its layout follows its size ([WidgetLayout]).
  */
 class JukeWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
