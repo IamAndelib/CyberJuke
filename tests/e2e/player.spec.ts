@@ -1013,3 +1013,23 @@ test('Sleep timer: scrolled to End of track, it counts down the song; Back close
     { minutes: 0, endOfTrack: false },
   ]);
 });
+
+test('Sleep timer: closing the player turns it off, so music played later doesn\'t stop unexplained', async ({ page }) => {
+  await clockStart(page);
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  await page.getByTestId('sleep-start').click();
+  await expect(page.getByTestId('np-sleep')).toBeVisible();
+  await page.getByTestId('np-toggle').click();
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-close-player').click();
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+  // The close settles once its Undo is gone (playing again before that only brings the player back).
+  await page.clock.runFor(30_000);
+  await expect(page.getByTestId('toast')).toHaveCount(0);
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await expect(page.getByTestId('mini-sleep')).toHaveCount(0);
+});
