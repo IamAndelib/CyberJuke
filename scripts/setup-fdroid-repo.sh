@@ -56,7 +56,7 @@ main_only() {
     printf '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
       | gh api -X PUT "repos/$REPO/environments/$1" --input - >/dev/null || die "Couldn't set up the '$1' environment."
   fi
-  if ! gh api "repos/$REPO/environments/$1/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main; then
+  if ! grep -qx main <<<"$(gh api "repos/$REPO/environments/$1/deployment-branch-policies" --jq '.branch_policies[].name')"; then
     printf '{"name":"main","type":"branch"}' \
       | gh api -X POST "repos/$REPO/environments/$1/deployment-branch-policies" --input - >/dev/null \
       || die "Couldn't allow main in the '$1' environment."
@@ -87,7 +87,8 @@ else
     read -r -s -p "  New password for the repository key (8+ characters): " PW || true; echo
     (( ${#PW} >= 8 )) || { warn "Too short."; continue; }
     read -r -s -p "  Repeat it: " P2 || true; echo
-    [[ "$PW" == "$P2" ]] && break || warn "They don't match."
+    [[ "$PW" == "$P2" ]] && break
+    warn "They don't match."
   done
   TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
   # The private key is encrypted with the password from the start, never plain on disk.

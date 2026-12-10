@@ -8,6 +8,7 @@
 
 ### Changed
 - Tap **Playing from …** in Now Playing to open that list: Liked, a playlist, an album, a genre, an artist or a station.
+- No Google Safe Browsing checks: the app only loads its own pages and a few allowed sites.
 
 ### Fixed
 - Opened offline, a genre on Home no longer shows songs posted since, once you're back online.
