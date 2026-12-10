@@ -2,6 +2,7 @@ package io.github.iamandelib.cyberjuke.widget
 
 import io.github.iamandelib.cyberjuke.playback.LastSession
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 
 /** What the home-screen widget shows: from the running player, or the saved session once it's gone. */
@@ -75,5 +76,28 @@ class WidgetStateTest {
             WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, positionMs = 5_000).stopped(),
         )
         assertEquals(WidgetState.NothingPlaying, WidgetState.NothingPlaying.stopped())
+    }
+
+    // A theme change redraws the widgets: with none placed, the saved session isn't even read.
+    @Test
+    fun noWidgetReadsNoSession() {
+        redraw(intArrayOf(), { throw AssertionError("session read") }) { _, _ -> fail("drawn") }
+    }
+
+    @Test
+    fun eachWidgetIsDrawnOnce() {
+        var reads = 0
+        val shown = WidgetState.saved(session(3, 1))
+        val drawn = mutableListOf<Pair<Int, WidgetState>>()
+        redraw(intArrayOf(3, 7), { reads++; shown }) { id, s -> drawn += id to s }
+        assertEquals(1, reads)
+        assertEquals(listOf(3 to shown, 7 to shown), drawn)
+    }
+
+    @Test
+    fun noSessionStillRedraws() {
+        val drawn = mutableListOf<Pair<Int, WidgetState>>()
+        redraw(intArrayOf(3), { WidgetState.saved(null) }) { id, s -> drawn += id to s }
+        assertEquals(listOf(3 to WidgetState.saved(null)), drawn)
     }
 }

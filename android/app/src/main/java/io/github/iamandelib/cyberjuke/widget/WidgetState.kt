@@ -57,3 +57,13 @@ internal fun WidgetState.stopped(): WidgetState = when (this) {
     is WidgetState.Song -> copy(playing = false, live = false)
     WidgetState.NothingPlaying -> this
 }
+
+/**
+ * Draws [state] on each widget in [ids]: read once, and not at all with none placed (a theme
+ * change then reads no saved session).
+ */
+internal inline fun redraw(ids: IntArray, state: () -> WidgetState, draw: (Int, WidgetState) -> Unit) {
+    if (ids.isEmpty()) return
+    val s = state()
+    for (id in ids) draw(id, s)
+}
