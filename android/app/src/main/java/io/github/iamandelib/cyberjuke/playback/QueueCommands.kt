@@ -28,6 +28,9 @@ internal object QueueCommands {
     /** The Gapless playback setting: [ARG_ENABLED]. Off loads the next track only once it is current ([LoadAhead]). */
     const val ACTION_SET_GAPLESS = "io.github.iamandelib.cyberjuke.SET_GAPLESS"
 
+    /** The Normalise volume setting: [ARG_ENABLED]. On, loud tracks are turned down ([PlayerGain]). */
+    const val ACTION_SET_NORMALISE = "io.github.iamandelib.cyberjuke.SET_NORMALISE"
+
     /** The sleep timer (P1): [ARG_MINUTES] ([SleepTimer.valid]; 0 = off), or [ARG_END_OF_TRACK]. */
     const val ACTION_SET_SLEEP = "io.github.iamandelib.cyberjuke.SET_SLEEP"
 
@@ -97,8 +100,9 @@ internal object QueueCommands {
     val RESTORE = SessionCommand(ACTION_RESTORE, Bundle.EMPTY)
     val SET_CROSSFADE = SessionCommand(ACTION_SET_CROSSFADE, Bundle.EMPTY)
     val SET_GAPLESS = SessionCommand(ACTION_SET_GAPLESS, Bundle.EMPTY)
+    val SET_NORMALISE = SessionCommand(ACTION_SET_NORMALISE, Bundle.EMPTY)
     val SET_SLEEP = SessionCommand(ACTION_SET_SLEEP, Bundle.EMPTY)
-    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS, SET_SLEEP)
+    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS, SET_NORMALISE, SET_SLEEP)
 
     /** Played autoplay items kept behind the current one, or played items of any kind on an endless queue (older ones are trimmed). */
     const val KEEP_PLAYED_AUTO = 50

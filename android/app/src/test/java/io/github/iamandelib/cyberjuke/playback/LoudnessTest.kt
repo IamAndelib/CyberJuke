@@ -1,9 +1,5 @@
 package io.github.iamandelib.cyberjuke.playback
 
-import androidx.annotation.OptIn
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.cache.ContentMetadataMutations
-import androidx.media3.datasource.cache.DefaultContentMetadata
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -42,13 +38,5 @@ class LoudnessTest {
         assertNull(Loudness.fromTags(listOf("REPLAYGAIN_TRACK_GAIN" to "loud")))
         assertNull(Loudness.fromTags(listOf("REPLAYGAIN_ALBUM_GAIN" to "-3 dB")))
         assertNull(Loudness.fromTags(emptyList()))
-    }
-
-    @OptIn(UnstableApi::class)
-    @Test
-    fun cachedCopyKeepsItsLoudness() {
-        val kept = DefaultContentMetadata.EMPTY.copyWithMutationsApplied(Loudness.write(ContentMetadataMutations(), 5.71f))
-        assertEquals(5.71f, Loudness.read(kept)!!, 0.001f)
-        assertNull(Loudness.read(DefaultContentMetadata.EMPTY))
     }
 }

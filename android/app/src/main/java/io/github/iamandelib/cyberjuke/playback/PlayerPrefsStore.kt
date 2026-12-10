@@ -16,6 +16,7 @@ internal object PlayerPrefsStore {
     private const val KEY_CACHE_MB = "cacheMb"
     private const val KEY_CROSSFADE_MS = "crossfadeMs"
     private const val KEY_GAPLESS = "gapless"
+    private const val KEY_NORMALISE = "normalise"
     private const val KEY_DOWNLOAD_ON_MOBILE_DATA = "downloadOnMobileData"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,5 +60,12 @@ internal object PlayerPrefsStore {
 
     fun setGapless(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_GAPLESS, enabled).apply()
+    }
+
+    /** Normalise volume (loud tracks turned down); off unless turned on. */
+    fun normalise(context: Context): Boolean = prefs(context).getBoolean(KEY_NORMALISE, false)
+
+    fun setNormalise(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_NORMALISE, enabled).apply()
     }
 }

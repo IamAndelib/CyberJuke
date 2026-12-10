@@ -34,8 +34,8 @@ internal fun durationOf(p: Player, index: Int, window: Timeline.Window): Long {
 /**
  * [Crossfader.Host] over the service's players: the [main] one (the session's) and, during a fade,
  * the [incoming] one. Position messages are the main player's own ([PlayerMessage]: delivered as
- * playback passes a position, no timer). Volumes are the players' own ([ExoPlayer.setVolume]),
- * which the session's controllers hear of: the notification and the platform session ignore
+ * playback passes a position, no timer). Volumes are each player's fade in [PlayerGain], which
+ * sets [ExoPlayer.setVolume]; the session's controllers hear of it: the notification and the platform session ignore
  * them, and the JukePlayer plugin sends the page no state for them (bridge/StateEvents).
  *
  * The audio focus is ExoPlayer's: the main player keeps it through the fade (a call or another
@@ -56,6 +56,8 @@ internal class ExoCrossfadeHost(
     private val gapless: () -> Boolean,
     /** PlaybackService's sleep timer. */
     private val sleep: () -> SleepTimer?,
+    /** Each player's volume (its fade here, times its loudness and the sleep timer's). */
+    private val gain: PlayerGain,
     /** PlaybackService.startIncoming. */
     private val start: () -> Boolean,
     /** PlaybackService.handOver. */
@@ -153,14 +155,14 @@ internal class ExoCrossfadeHost(
     override val mainHeldBack: Boolean
         get() = (main()?.playbackSuppressionReason ?: Player.PLAYBACK_SUPPRESSION_REASON_NONE) != Player.PLAYBACK_SUPPRESSION_REASON_NONE
 
-    override val mainVolume: Float get() = main()?.volume ?: 1f
+    override val mainVolume: Float get() = main()?.let(gain::fade) ?: 1f
 
     override fun setMainVolume(v: Float) {
-        main()?.volume = v.coerceIn(0f, 1f)
+        main()?.let { gain.setFade(it, v) }
     }
 
     override fun setIncomingVolume(v: Float) {
-        incoming()?.volume = v.coerceIn(0f, 1f)
+        incoming()?.let { gain.setFade(it, v) }
     }
 
     override fun setIncomingPlayWhenReady(playing: Boolean) {

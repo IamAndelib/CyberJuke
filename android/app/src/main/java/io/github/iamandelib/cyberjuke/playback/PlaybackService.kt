@@ -25,9 +25,11 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceBitmapLoader
@@ -44,6 +46,9 @@ import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.metadata.id3.InternalFrame
+import androidx.media3.extractor.metadata.id3.TextInformationFrame
+import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -185,6 +190,12 @@ class PlaybackService : MediaSessionService() {
 
     /** What was playing, kept on disk so the app opens on it again (paused) after a restart. */
     private lateinit var lastSession: LastSessionStore
+
+    /** Normalise volume: each YouTube track's loudness, kept for cached and offline plays. */
+    private lateinit var loudness: LoudnessStore
+
+    /** Every player's volume: loudness × fade × sleep (nothing else sets it). */
+    private val gain = PlayerGain { p, v -> (p as ExoPlayer).volume = v }
     private val saveSession = Runnable { saveSessionNow() }
 
     /** The list changed since it was last saved. */
@@ -521,6 +532,9 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         lastSession = LastSessionStore(this)
+        loudness = LoudnessStore(this)
+        StreamResolver.loudness = loudness
+        gain.enabled = PlayerPrefsStore.normalise(this)
         // Before anything touches the network: the IPv4 setting applies to extraction and streams.
         NetPrefsStore.load(this)
         // The page's settings as it last sent them (it may not be there to send them again).
@@ -571,6 +585,7 @@ class PlaybackService : MediaSessionService() {
                 incoming = { incoming?.player },
                 gapless = { gapless },
                 sleep = { sleep },
+                gain = gain,
                 start = ::startIncoming,
                 hand = ::handOver,
                 drop = ::dropIncoming,
@@ -587,9 +602,7 @@ class PlaybackService : MediaSessionService() {
                     return p.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.let { (it - p.currentPosition).coerceAtLeast(0L) }
                 }
 
-                override fun setVolume(v: Float) {
-                    player?.volume = v
-                }
+                override fun setVolume(v: Float) = gain.setSleep(v)
 
                 override fun stop() {
                     player?.pause()
@@ -683,6 +696,26 @@ class PlaybackService : MediaSessionService() {
     private class Built(val player: ExoPlayer, val loadControl: OneAheadLoadControl)
 
     /**
+     * How much [p]'s track is turned down (dB): a file's ReplayGain/R128 tags, else YouTube's
+     * loudness for a streamed track (MP3s' ID3 tags aren't read, see buildPlayer).
+     */
+    private fun loudnessOf(p: Player, tracks: Tracks): Float? {
+        val audio = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+        val format = audio?.let { g -> (0 until g.length).firstOrNull(g::isTrackSelected)?.let(g::getTrackFormat) }
+        format?.metadata?.let { Loudness.fromTags(tagsOf(it)) }?.let { return it }
+        return Loudness.fromYouTube(JukeUris.ytIdOf(p.currentMediaItem)?.let(loudness::get))
+    }
+
+    private fun tagsOf(m: Metadata): List<Pair<String, String>> = (0 until m.length()).mapNotNull { i ->
+        when (val e = m.get(i)) {
+            is TextInformationFrame -> e.description?.let { d -> e.values.firstOrNull()?.let { d to it } }
+            is VorbisComment -> e.key to e.value
+            is InternalFrame -> e.description to e.text
+            else -> null
+        }
+    }
+
+    /**
      * A new player for the service: the shared sources ([dataSources]), a load control of its own
      * (two players can't share one), audio focus ([handleAudioFocus]) and becoming-noisy handled, a
      * wake lock while it plays, audio only.
@@ -732,6 +765,11 @@ class PlaybackService : MediaSessionService() {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .setTrackTypeDisabled(C.TRACK_TYPE_IMAGE, true)
             .build()
+        // Normalise volume: each player follows its own track's loudness (a crossfade blends two).
+        gain.setLoudness(exo, null)
+        exo.addListener(object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) = gain.setLoudness(exo, loudnessOf(exo, tracks))
+        })
         return Built(exo, loadControl)
     }
 
@@ -820,7 +858,7 @@ class PlaybackService : MediaSessionService() {
             next.repeatMode = old.repeatMode
             next.shuffleModeEnabled = old.shuffleModeEnabled
             next.playbackParameters = old.playbackParameters
-            next.volume = 0f
+            gain.setFade(next, 0f)
             // Its load control knows its pair before it loads (the gate holds the item after next
             // until the hand-over).
             built.loadControl.currentIndex = target
@@ -830,6 +868,7 @@ class PlaybackService : MediaSessionService() {
             next.play()
         } catch (e: RuntimeException) {
             Log.w(ExoCrossfadeHost.TAG, "Crossfade: no second player: ${e.javaClass.simpleName}")
+            gain.forget(next)
             next.release()
             return false
         }
@@ -873,17 +912,18 @@ class PlaybackService : MediaSessionService() {
      * hand-over may come from its stop at the end).
      */
     private fun letGo(old: ExoPlayer, next: ExoPlayer) {
-        val from = old.volume
+        val from = gain.fade(old)
         val steps = if (old.isPlaying && from > 0.01f) LET_GO_STEPS else 0
         var done = 0
         val step = object : Runnable {
             override fun run() {
                 if (done < steps && !destroying) {
                     done++
-                    old.volume = from * (1f - done.toFloat() / steps)
+                    gain.setFade(old, from * (1f - done.toFloat() / steps))
                     handler.postDelayed(this, LET_GO_MS / LET_GO_STEPS)
                     return
                 }
+                gain.forget(old)
                 old.release()
                 if (player === next) next.setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             }
@@ -922,10 +962,14 @@ class PlaybackService : MediaSessionService() {
         incoming = null
         val next = built.player
         incomingEvents?.let { next.removeListener(it) }
-        next.volume = 0f
+        gain.setFade(next, 0f)
         // Not inside its own callback (a drop may come from its error); at once when the service
         // ends, before the gate opens (its loader may wait there for the track after next).
-        if (destroying) next.release() else handler.post { next.release() }
+        val release = {
+            gain.forget(next)
+            next.release()
+        }
+        if (destroying) release() else handler.post(release)
         // The sleep timer's End of track keeps its stop there.
         player?.pauseAtEndOfMediaItems = sleep?.endOfTrack == true
         updateLoadAhead()
@@ -2006,6 +2050,11 @@ class PlaybackService : MediaSessionService() {
                         CrossfadePlan.valid(args.getInt(QueueCommands.ARG_MS, -1)) ?: return bad,
                     )
                     QueueCommands.ACTION_SET_GAPLESS -> setGapless(args.getBoolean(QueueCommands.ARG_ENABLED, true))
+                    QueueCommands.ACTION_SET_NORMALISE -> {
+                        val on = args.getBoolean(QueueCommands.ARG_ENABLED, false)
+                        PlayerPrefsStore.setNormalise(this, on)
+                        gain.enabled = on
+                    }
                     QueueCommands.ACTION_SET_SLEEP -> {
                         val minutes = SleepTimer.valid(args.getInt(QueueCommands.ARG_MINUTES, -1)) ?: return bad
                         val timer = sleep ?: return bad

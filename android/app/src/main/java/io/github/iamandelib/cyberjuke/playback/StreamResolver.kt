@@ -107,6 +107,10 @@ internal object StreamResolver {
     @Volatile
     var autoRung: Int = 0
 
+    /** Where each extraction's loudness goes (Normalise volume); PlaybackService sets it. */
+    @Volatile
+    var loudness: LoudnessStore? = null
+
     private val cache = StreamUrlCache(MAX_CACHE)
 
     /**
@@ -250,6 +254,7 @@ internal object StreamResolver {
             if (kind == FailureKind.BROKEN) PlayerBus.emitExtractorBroken(reason)
             throw ResolveException(ytId, reason, e, kind)
         }
+        extracted.loudnessDb?.let { loudness?.put(ytId, it) }
         val stream = choose(ytId, extracted, rung, preferItag, gen)
         if (!Hosts.isAllowedMediaUrl(stream.url)) {
             throw ResolveException(ytId, "NO_STREAM: not an https googlevideo URL", null, FailureKind.CONTENT)

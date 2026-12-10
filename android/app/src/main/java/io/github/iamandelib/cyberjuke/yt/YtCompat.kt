@@ -46,6 +46,8 @@ internal object YtCompat {
         val hlsUrl: String?,
         /** Not used for playback; the canary tests check it to tell a real extraction. */
         val durationSec: Long,
+        /** YouTube's loudness for the track (Normalise volume); the lean path only. */
+        val loudnessDb: Float? = null,
     )
 
     @Volatile private var initialized = false
@@ -96,12 +98,16 @@ internal object YtCompat {
     fun extractLean(ytId: String): Extracted {
         ensureInit()
         val extractor = ServiceList.YouTube.getStreamExtractor(watchUrl(ytId))
-        LeanRequests.during { extractor.fetchPage() }
+        val loudnessDb = LeanRequests.during {
+            extractor.fetchPage()
+            LeanRequests.heardLoudness()
+        }
         val out = Extracted(
             audio = audioCandidates(extractor.audioStreams),
             muxed = muxedCandidates(extractor.videoStreams),
             hlsUrl = extractor.hlsUrl.takeIf { it.isNotBlank() },
             durationSec = extractor.length,
+            loudnessDb = loudnessDb,
         )
         if (out.audio.isEmpty() && out.muxed.isEmpty() && out.hlsUrl == null) {
             throw ParsingException("lean: no streams in the player response")
