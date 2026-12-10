@@ -7,7 +7,7 @@ Install **CyberJuke Preview** from <https://github.com/IamAndelib/CyberJuke/rele
 ## Install
 - [ ] It installs next to the regular CyberJuke (if you have it) and shows as **CyberJuke Preview**, with its icon.
 - [ ] The first start shows Home with tracks within a few seconds.
-- [ ] Opening the app shows the jukebox on black (also on Android 12 and newer: not a plain or white icon), then Home, with no black or empty screen in between. With Settings → Theme **Light**, close the app completely and open it: after the jukebox, Home shows in the light theme at once, with no black flash. The jukebox never stays more than a couple of seconds, even on a slow connection.
+- [ ] Opening the app shows the jukebox (on Android 12 and newer in your theme's colours, before 12 on black; never a plain or white icon), then Home, with no black or empty screen in between. With Settings → Theme **Light**, close the app completely and open it: after the jukebox, Home shows in the light theme at once, with no black flash. The jukebox never stays more than a couple of seconds, even on a slow connection.
 
 ## Playback
 - [ ] A Home track plays. So do a genre track, an artist page track and a **Global** search result.
@@ -50,6 +50,8 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 - [ ] If the banner shows: tap **[Try now]**. It goes away; music resumes, or the banner comes back with a longer wait. Switching Wi-Fi ↔ mobile data also lifts it at once.
 - [ ] Settings shows a **Connection** line under IPv4 (IPv4 or IPv6, and the last limit, if any).
 - [ ] In **Library → Recently played**, scroll far down and play a song there: it moves to the top, and the rows you see stay where they were (no jump). At the very top, a song played shows on top; scrolling a long history down never jumps back up.
+- [ ] Tap a track on Home, swipe CyberJuke away from Recents while it plays, reopen it and tap the same row on Home: Now Playing opens, the track doesn't start over.
+- [ ] A song's ⋯ in Recently played → **Remove from Recently played**: it goes; **Undo** brings it back where it was.
 - [ ] Tap a track on Home, let it play 30 seconds, then tap it in **Library → Recently played**: Recently played plays from it ("Playing from Recently played") and the track starts over. Offline it opens Now Playing instead. Tap it there again: Now Playing opens (paused: it resumes).
 - [ ] The same, but on an album page, tap **Play** while its first track is the one playing: the track starts over, as a tap on its row does. Let an album play to its end, then tap its last track in Recently played: it plays from its start, not skipped.
 - [ ] While "YouTube is limiting requests" shows, tap the playing track in another list: Now Playing opens and it keeps playing, as offline.
@@ -135,6 +137,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Like a local track: in Liked it has an "On this phone" tag. Airplane mode on: it isn't dimmed, and it plays. Lyrics open for a well-known track.
 - [ ] An SD card: choose a folder on it, then take the card out (or turn it off in Android's storage settings) and reopen the app: Local says "Can't reach …" and hides its tracks, and Settings says "Can't reach this folder". Put it back and tap **[Choose it again]**: the tracks return.
 - [ ] ✕ on a folder: its row and tracks go at once; **Undo** brings them back. Without Undo, it stays gone after the app restarts.
+- [ ] A local album's and a local artist's ⋯ (on their page, or hold their cover or row): **Add to queue** and **Add to playlist** work as a Global album's. A local song's ⋯: **Go to album** and **Go to artist** open the local pages. An artist with more than 10 albums shows **Show all**, every album as a grid. Their page lists songs album by album, newest album first, and **Play** goes the same way.
 - [ ] Turn local music off: it asks first; then Local stays in Library with 0 tracks, local tracks leave the queue, and choosing folders again starts from nothing.
 
 ## Browsing and gestures
@@ -171,6 +174,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Settings → **Updates**: the automatic check is off on a fresh install and after upgrading from 1.1.x, and nothing asks GitHub until you turn it on or tap **Check now**; **Check now** says "Up to date (vx.y.z)" or, when a newer release is out, shows it at the top of Settings with **Download**, and a dot on the Settings button at the top right of Home. Turning the toggle on stays on after a restart. Installed from F-Droid, the card only says updates come through F-Droid.
 - [ ] The ⋯ menu of a liked track says **Unlike**; of any other track, **Like**. After **Next**, the Now Playing ♥ shows the new track's state.
 - [ ] Every theme (Settings → Theme) is readable.
+- [ ] Settings → Theme → **Match app icon to theme** on, then pick another theme and leave the app with nothing playing: the home-screen icon takes that theme's colours. Off: the usual icon.
 - [ ] Settings → Theme **Light**, then **Bubblegum**: the clock and icons at the top and the navigation buttons or bar at the bottom are dark and easy to see; on **Dark** and **C64** they are light. Turn the phone sideways and back, and switch the phone's dark mode on and off: they stay that way. Close the app completely and open it: the screen doesn't shift down after it shows, and there's no grey or white strip above or below the app.
 
 ## Playlists
@@ -187,6 +191,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Play a song: the widget shows its title and artist, and **❚❚**. A title or artist too long to fit scrolls; one that fits stays still. **|◀**, **❚❚ / ▶** and **▶|** work like the notification's, with the app closed too; each lights up while pressed, and a tap in the gap between two buttons or just above or below one still presses a button (never opens the app). A tap on the title, the cover or the background opens the app on Now Playing, as the notification's does.
 - [ ] Resize it through 3×1, 4×1, 2×2, 4×2 and 3×3 (and bigger); it won't go smaller than 3×1. One row shows the title, artist and buttons, and from 4×1 the art box too; 4×2 is the card (an art box about as tall as the title, artist, bar and buttons beside it, centred on it); squarer sizes put a big art box on top, with the title and artist centred under it. The lettering is the phone's monospace (a widget can't use the app's font); on a Samsung it's Samsung's own font, as in every widget there. Nothing is cut off at any size, playing or not.
 - [ ] The art box shows the song's cover in every size, in the app's pixel look (grey, tinted, with scanlines and dither dots, cropped like the app's), never the previous song's; a song without one leaves the box empty. On 4×2 and the square sizes the `[██████░░░░] 1:42` bar fills the width with its time inside the frame, moves about every 10 seconds while playing, stops while paused, and jumps at once after a seek. With the screen off for a while and back on, it shows where the song is now.
+- [ ] Switch Settings → Theme through every theme: the widget redraws in each theme's colours, never "Can't load widget".
 - [ ] Pause and swipe CyberJuke away, or restart the phone: the widget still shows the last song, its cover and where it stopped, with **▶**; any tap opens the app on Now Playing, ready to play it. Clear the queue: NOTHING PLAYING.
 
 ## Account (if you use Cyberspace sign-in)

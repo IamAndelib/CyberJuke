@@ -1,0 +1,7 @@
+- The launch screen, the widget and, if you like, the app icon take your theme's colours.
+- Local music: menus for albums and artists, Go to album and artist, Show all, and an artist's songs album by album.
+- Remove a song from Recently played.
+- Turn Autoplay off right in Up next.
+- Searching inside a Global album or playlist searches all of it.
+- Tapping the widget opens Now Playing.
+- Plus smaller fixes and clearer wording.

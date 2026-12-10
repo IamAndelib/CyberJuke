@@ -2,35 +2,34 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-10
+
 ### Added
-- The launch screen opens in your theme's colours (Android 12 and newer).
-- The home-screen widget takes your theme's colours.
-- **Match app icon to theme** (Settings → Theme): the home-screen icon in your theme's colours. It changes once you've left the app with nothing playing.
-- **Show all** on a local artist with more than 10 albums: every album as a grid, as on Global artists.
-- A local song's ⋯ menu has **Go to album** and **Go to artist**, here on the phone.
-- Local albums and artists have a ⋯ menu (on their page, or hold their cover or row): **Add to queue** and **Add to playlist**, as Global albums have.
-- **Remove from Recently played** in a song's ⋯ menu there, with Undo, as a playlist's Remove.
+- Your theme's colours on the launch screen (Android 12 and newer), the home-screen widget and, with **Match app icon to theme** (Settings → Theme), the app icon. The icon changes once you've left the app with nothing playing.
+- Local albums and artists have a ⋯ menu (on their page, or hold their cover or row) with **Add to queue** and **Add to playlist**, and a local song's has **Go to album** and **Go to artist**.
+- **Show all** on a local artist with more than 10 albums.
+- **Remove from Recently played** in a song's ⋯ menu there, with Undo.
 
 ### Changed
-- Home opened offline keeps your place in the saved Jukebox when the connection comes back, instead of jumping to the top; pull down to refresh it.
-- Installed from F-Droid, **YouTube changed something** says to update in F-Droid instead of linking to GitHub.
-- Adding an album or playlist to a playlist that has some of its tracks says how many went in, e.g. **Added 8 of 12 to Road trip: the rest were already in it**.
-- When Global finds nothing but the Jukebox has matches, Search offers **Search the Jukebox for …**, as the Jukebox offers Global.
-- An album opened from an artist page keeps the year its card showed.
-- Searching the Artists tab shows each artist's track count, as searching Genres does.
-- Clearer words: Settings → IPv4 and Gapless playback say what each choice does; Top picks says **past 30 days** (what it always showed) instead of this month; **Redial** says when there's still no carrier.
-- Up next can turn Autoplay off where its tracks show (**[Turn off]** on Autoplay, **[Turn off Autoplay]** on a song's Similar tracks), as **Autoplay is off. [Turn on]** turns it on.
-- After the **N new tracks** button, a genre page you'd opened before shows the new tracks too, as Home and Search do.
-- An artist page opened offline shows their Jukebox tracks kept on the phone (dimmed, as in Search), and says No carrier only for their Global tracks and albums.
-- Searching inside a Global album or playlist searches all of it, loading the rest first, as on an artist page; it found only the part already loaded.
-- A song tapped on Home or in Search plays as its radio, and Now Playing now says so: "Playing from *song* radio", as Up next's "Similar tracks" does.
-- A local artist's page lists their songs album by album, newest album first, each in track order, and **Play** goes the same way, instead of A–Z by title.
-- Tapping the home-screen widget opens the song on **Now Playing**, as tapping the notification does, instead of the home screen.
+- Up next can turn Autoplay off where its tracks show: **[Turn off]** on Autoplay, **[Turn off Autoplay]** on a song's Similar tracks.
+- A song tapped on Home or in Search plays as its radio, and Now Playing says so: "Playing from *song* radio".
+- A local artist's songs go album by album, newest album first, each in track order.
+- Tapping the home-screen widget opens Now Playing.
+- When Global finds nothing, Search offers **Search the Jukebox for …**.
+- Searching the Artists tab shows each artist's track count.
+- Adding to a playlist that has some of the tracks says how many went in: **Added 8 of 12 to Road trip: the rest were already in it**.
+- Installed from F-Droid, **YouTube changed something** says to update in F-Droid.
+- Clearer words for Settings → IPv4 and Gapless playback, Top picks (**past 30 days**) and **Redial**.
 
 ### Fixed
-- The playing song found with Search inside its playlist or album opens Now Playing, as a tap on the page does, instead of starting it over.
-- Reopened while music plays, the app still knows the list the song came from: tapping the playing song there opens Now Playing instead of starting it over.
-- The song the widget shows stays out of phone backups, as your history does.
+- Home opened offline keeps your place in the saved Jukebox when the connection comes back.
+- An artist page opened offline shows their Jukebox tracks kept on this phone.
+- After **N new tracks**, a genre page you'd opened before shows the new tracks too.
+- An album opened from an artist page keeps its year.
+- Searching inside a Global album or playlist searches all of it, not just the part loaded.
+- The playing song opens Now Playing, instead of starting over, when found with Search inside its own playlist or album, or tapped in its list after the app was reopened.
+- A song you queued twice no longer keeps its **+** after it leaves **Queued by you**.
+- The song the widget shows stays out of phone backups.
 
 ## [1.6.0] - 2026-12-09
 

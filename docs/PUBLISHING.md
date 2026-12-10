@@ -112,6 +112,6 @@ CyberJuke's own repository, at `https://iamandelib.github.io/CyberJuke/repo`, le
 | `gh: command not found` / `keytool: command not found` | Step 1. On Windows, use Git Bash, not PowerShell. |
 | "is not an admin of IamAndelib/CyberJuke" | Run `gh auth logout`, then `gh auth login` with the owner account. |
 | Preview or Release run fails at "Check signing secrets" | The error lists the missing names: add them (step 2), or rerun the script. |
-| Release run stops at "prepare" with a push error | `main` has a branch rule. Add `github-actions[bot]` to its bypass list (the script warns about this). |
+| Release run stops at "Check and bump to v<version>" with a push error | `main` has a branch rule. Add `github-actions[bot]` to its bypass list (the script warns about this). |
 | Lost a key | Restore it from your backup into `~/cyberjuke-keys/` and run the script again. |
 | F-Droid repo run fails at "Check the public key" or "Decode keystore" | Run `setup-fdroid-repo.sh` (step 8). |

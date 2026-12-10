@@ -33,7 +33,7 @@
 <p>Five tabs and a big player, made for thumbs. Cyberspace's terminal look in eight themes; the splash screen, the widget and, if you like, the app icon follow your theme.</p>
 
 <p><b>Privacy</b></p>
-<p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (the track list, MP3 covers and the login if you sign in), YouTube (audio, artwork, Global search, artist pages and some lyrics), latex.gg (Jukebox MP3s) and LRCLIB (lyrics); and, from GitHub installs only if you turn it on, GitHub once a day for a new release. Your password goes only to Cyberspace's own login and is never stored; the login token is encrypted on the phone. Your library and history stay on this phone, outside backups.</p>
+<p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (on Google's Firebase: the track list, MP3 covers and the login if you sign in), YouTube and Google's image servers (audio, artwork, Global search, artist pages and some lyrics), latex.gg (Jukebox MP3s) and LRCLIB (lyrics); and, from GitHub installs only if you turn it on, GitHub once a day for a new release. Your password goes only to Cyberspace's own login and is never stored; the login token is encrypted on the phone. Your liked songs, playlists and history stay on this phone, outside backups.</p>
 
 <p><b>YouTube and NewPipe</b></p>
 <p>Most Jukebox tracks are YouTube links, played with NewPipeExtractor and Media3/ExoPlayer, hence the NonFreeNet anti-feature. When YouTube changes something, playback can stop for everyone until an update. A network YouTube limits is retried over IPv4 and resumed by itself; videos that can't play are skipped.</p>
