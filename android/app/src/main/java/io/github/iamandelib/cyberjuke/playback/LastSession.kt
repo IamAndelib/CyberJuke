@@ -330,6 +330,12 @@ internal fun readSettled(base: File, open: (File) -> ByteArray = File::readBytes
 }
 
 /**
+ * There's a saved copy of AtomicFile [base] to read at start: the base, or the backup of a legacy
+ * write (API 29 and older) the process died in, which AtomicFile's read puts back.
+ */
+internal fun hasSavedCopy(base: File): Boolean = base.exists() || File(base.path + ".bak").exists()
+
+/**
  * [LastSession] on disk, in the app's no-backup files (a session is no use on another phone).
  * The list is written whenever it changes (off the main thread, the newest one only, atomically,
  * so a crash mid-write leaves the previous one); the position, which changes all the time, goes
@@ -351,7 +357,7 @@ internal class LastSessionStore(context: Context) {
     /** Main thread, at service start (one small file). */
     fun load(validYtId: (String) -> Boolean): LastSession? {
         val text = try {
-            if (!file.baseFile.exists()) return null
+            if (!hasSavedCopy(file.baseFile)) return null
             String(file.readFully(), Charsets.UTF_8)
         } catch (e: Exception) {
             Log.w(TAG, "Last session unreadable: ${e.javaClass.simpleName}")
