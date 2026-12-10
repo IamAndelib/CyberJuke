@@ -18,6 +18,7 @@ import {
   positionSample,
   repeatMode,
   shuffleOn,
+  sleepTimer,
   waitingForNetwork,
 } from '../../player';
 import { toggleLikeWithUndo } from '../../stores/undo';
@@ -46,6 +47,7 @@ import { useLiked } from '../../ui/useFavs';
 import { afterPress } from '../../ui/press';
 
 import { SeekBar } from './SeekBar';
+import { MiniSleep } from './SleepTimer';
 import { useSwipeToClose } from './swipeToClose';
 import { openCredited } from './TrackMenu';
 /** Play/pause glyph (a spinner while loading, Pause while waiting for the network); reads only the play state. */
@@ -204,8 +206,11 @@ function MiniBar({ track: t }: { track: Track }) {
   return (
     <div class="mini" ref={bar} data-testid="mini-player">
       <MiniProgress />
-      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}. Open Now Playing`} data-testid="mini-open">
-        <Art track={t} size="sm" />
+      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}.${sleepTimer.value ? ' Sleep timer on.' : ''} Open Now Playing`} data-testid="mini-open">
+        <span class="mini-art">
+          <Art track={t} size="sm" />
+          <MiniSleep />
+        </span>
         <span class="mini-text">
           <MiniTitle text={t.title} />
           <MiniSub artist={t.artist} />

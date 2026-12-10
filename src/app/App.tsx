@@ -22,6 +22,7 @@ import {
 } from '../ui/nav';
 import { MiniPlayer, NowPlaying } from '../features/now-playing/PlayerUI';
 import { ArtistChooser, TrackMenu } from '../features/now-playing/TrackMenu';
+import { SleepSheet } from '../features/now-playing/SleepTimer';
 import { Toasts } from '../ui/components/Toasts';
 import { holdInert, releaseInert } from '../ui/inert';
 import { ConfirmSheet } from '../ui/components/ConfirmSheet';
@@ -316,6 +317,7 @@ export function Overlays() {
     <>
       <NowPlaying />
       <TrackMenu />
+      <SleepSheet />
       <ArtistChooser />
       <PlaylistMenu />
       <ListMenu />

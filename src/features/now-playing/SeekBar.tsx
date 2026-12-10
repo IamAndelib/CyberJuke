@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { currentId, durationMs, isAdvancing, player, waitingForNetwork } from '../../player';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { OFFLINE } from '../../core/offlineText';
+import { SleepChip } from './SleepTimer';
 
 function fmt(ms: number): string {
   if (!isFinite(ms) || ms < 0) ms = 0;
@@ -163,12 +164,17 @@ export function SeekBar() {
       </div>
       <div class="seek-times">
         {waitingForNetwork.value ? (
-          <span role="status" data-testid="np-waiting">
-            {OFFLINE.waiting}
-          </span>
+          <>
+            <span role="status" data-testid="np-waiting">
+              {OFFLINE.waiting}
+            </span>
+            {/* The timer runs on while it waits: its countdown stays. */}
+            <SleepChip />
+          </>
         ) : (
           <>
             <span data-testid="time-pos">{fmt(pos)}</span>
+            <SleepChip />
             <span data-testid="time-dur">{dur > 0 ? fmt(dur) : '--:--'}</span>
           </>
         )}

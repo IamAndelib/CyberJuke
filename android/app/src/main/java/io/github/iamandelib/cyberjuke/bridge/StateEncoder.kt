@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.bridge
 
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
@@ -9,6 +10,7 @@ import io.github.iamandelib.cyberjuke.net.NetBlock
 import io.github.iamandelib.cyberjuke.playback.AudioCache
 import io.github.iamandelib.cyberjuke.playback.MusicQueue
 import io.github.iamandelib.cyberjuke.playback.QueueInfo
+import io.github.iamandelib.cyberjuke.playback.SleepInfo
 import io.github.iamandelib.cyberjuke.playback.kindOf
 import org.json.JSONObject
 
@@ -101,7 +103,14 @@ internal object StateEncoder {
                 online = AudioCache.online,
             ),
         )
+        putSleep(state, SleepInfo.leftMs(SystemClock.elapsedRealtime()), SleepInfo.endOfTrack)
         return state
+    }
+
+    /** The sleep timer (P1): `sleepMs`, what's left of its minutes (null when none), and `sleepEndOfTrack`. */
+    fun putSleep(state: JSONObject, leftMs: Long?, endOfTrack: Boolean) {
+        state.put("sleepMs", leftMs ?: JSONObject.NULL)
+        state.put("sleepEndOfTrack", endOfTrack)
     }
 
     /**

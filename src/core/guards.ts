@@ -113,6 +113,8 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     currentAuto: x.currentAuto === true,
     waitingForNetwork: x.waitingForNetwork === true,
     bufferedAheadMs: Math.max(0, finite(x.bufferedAheadMs) ?? 0),
+    sleepMs: finite(x.sleepMs) ?? null,
+    sleepEndOfTrack: x.sleepEndOfTrack === true,
   };
 }
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { androidBack, box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -931,3 +931,124 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await expect(page.locator('[data-testid="screen-genre"]:visible .topbar-title')).toHaveText('pop');
 });
 
+test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down there and in the mini player (zZ), and pauses at 0:00', async ({ page }) => {
+  await clockStart(page);
+  await start(page);
+  // A row's ⋯ is about that song: no Sleep timer.
+  await page.locator('[data-testid="track-more"]:visible').first().click();
+  await expect(page.getByTestId('track-menu')).toBeVisible();
+  await expect(page.getByTestId('menu-sleep')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await playAndOpen(page, 0);
+  await expect(page.getByTestId('np-toggle')).toHaveAccessibleName('Pause');
+  await expect(page.getByTestId('np-sleep')).toHaveCount(0);
+
+  await page.getByTestId('np-more').click();
+  await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer');
+  await page.getByTestId('menu-sleep').click();
+  const sheet = page.getByTestId('sleep-sheet');
+  const choices = sheet.getByTestId('sleep-choice');
+  await expect(choices).toHaveText(['5 min', '10 min', '15 min', '30 min', '45 min', '1 hour', '1 h 30', '2 hours', 'End of track']);
+  // It opens on 30 min; a tap on another brings it to the middle.
+  await expect(choices.filter({ hasText: '30 min' })).toHaveAttribute('aria-pressed', 'true');
+  await choices.filter({ hasText: '15 min' }).click();
+  await expect(choices.filter({ hasText: '15 min' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByTestId('sleep-start').click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId('toast')).toHaveText('Sleep timer: 15 min');
+  expect(await playerCalls(page, 'setSleepTimer')).toEqual([['setSleepTimer', { minutes: 15, endOfTrack: false }]]);
+  const box = page.getByTestId('np-sleep');
+  await expect(box).toHaveText('15:00');
+  await expect(box).toHaveAccessibleName('Sleep timer: 15:00 left');
+  await page.getByTestId('np-more').click();
+  await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer · 15:00');
+  await page.keyboard.press('Escape');
+
+  await page.clock.runFor(5 * 60_000);
+  await expect(box).toHaveText('10:00');
+  await page.getByTestId('np-close').click();
+  // In the mini player zZ sits on the cover's corner, with no time (maintainer, 2026-12-10); a tap opens Now Playing.
+  const mini = page.getByTestId('mini-open').locator('.mini-art').getByTestId('mini-sleep');
+  await expect(mini).toBeVisible();
+  await expect(mini).toHaveText('');
+  await expect(page.getByTestId('mini-open')).toHaveAccessibleName(/Sleep timer on\. Open Now Playing$/);
+  await mini.click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  await expect(page.getByTestId('sleep-sheet')).toBeHidden();
+  await page.getByTestId('np-close').click();
+  await page.clock.runFor(10 * 60_000);
+  await expect(page.getByTestId('mini-toggle')).toHaveAccessibleName('Play');
+  await expect(mini).toHaveCount(0);
+});
+
+test('Sleep timer: scrolled to End of track, it counts down the song; Back closes the wheel; [Turn off] by [Cancel]', async ({ page }) => {
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  const sheet = page.getByTestId('sleep-sheet');
+  // Nothing to turn off yet.
+  await expect(sheet.getByTestId('sleep-off')).toHaveCount(0);
+  // Back closes the sheet, as every sheet's, and only it: Now Playing stays.
+  await androidBack(page);
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  // Scrolled to its end, the wheel's middle is End of track.
+  await sheet.getByTestId('sleep-wheel').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(sheet.getByTestId('sleep-choice').filter({ hasText: 'End of track' })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByTestId('sleep-start').click();
+  await expect(page.getByTestId('toast')).toHaveText('Sleep timer: end of track');
+  const box = page.getByTestId('np-sleep');
+  await expect(box).toHaveText(/^\d+:\d\d$/);
+  await box.click();
+  await expect(sheet).toContainText('Stops at the end of this track, fading out');
+  await expect(sheet.locator('.sheet-cancel button')).toHaveText(['[Cancel]', '[Turn off]', '[Start]']);
+  await sheet.getByTestId('sleep-off').click();
+  await expect(page.getByTestId('toast').filter({ hasText: 'Sleep timer off' })).toBeVisible();
+  await expect(box).toHaveCount(0);
+  expect((await playerCalls(page, 'setSleepTimer')).map((c) => c[1])).toEqual([
+    { minutes: 0, endOfTrack: true },
+    { minutes: 0, endOfTrack: false },
+  ]);
+});
+
+test('Sleep timer: closing the player turns it off, so music played later doesn\'t stop unexplained', async ({ page }) => {
+  await clockStart(page);
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  await page.getByTestId('sleep-start').click();
+  await expect(page.getByTestId('np-sleep')).toBeVisible();
+  await page.getByTestId('np-toggle').click();
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-close-player').click();
+  await expect(page.getByTestId('mini-player')).toHaveCount(0);
+  // The close settles once its Undo is gone (playing again before that only brings the player back).
+  await page.clock.runFor(30_000);
+  await expect(page.getByTestId('toast')).toHaveCount(0);
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await expect(page.getByTestId('mini-sleep')).toHaveCount(0);
+});
+
+test('Sleep timer: its box leaves the seek thumb to the seek bar, shows while waiting for the network; the wheel\'s rows are 48px', async ({ page }) => {
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  for (const b of await page.getByTestId('sleep-choice').all()) expect((await box(b)).height).toBeGreaterThanOrEqual(48);
+  await page.getByTestId('sleep-start').click();
+  const chip = page.getByTestId('np-sleep');
+  await expect(chip).toBeVisible();
+  // The thumb's lower half (26px, centred in the bar's 48px strip) above the box is the seek bar's.
+  const seek = await box(page.getByTestId('seek'));
+  const c = await box(chip);
+  const onSeek = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.seek-hit, [data-testid="seek"]') != null, [c.x + c.width / 2, seek.y + 35]);
+  expect(onSeek).toBe(true);
+  await waitingForNetwork(page, true);
+  await expect(page.getByTestId('np-waiting')).toBeVisible();
+  await expect(chip).toBeVisible();
+});

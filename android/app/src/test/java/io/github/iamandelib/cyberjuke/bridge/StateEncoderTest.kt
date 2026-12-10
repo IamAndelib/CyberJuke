@@ -25,4 +25,15 @@ class StateEncoderTest {
         assertEquals("", state.getString("queueKinds"))
         assertTrue(state.getBoolean("filling"))
     }
+
+    @Test
+    fun theStateSaysWhatIsLeftOfTheSleepTimer() {
+        val state = JSONObject()
+        StateEncoder.putSleep(state, leftMs = 90_000L, endOfTrack = false)
+        assertEquals(90_000L, state.getLong("sleepMs"))
+        assertFalse(state.getBoolean("sleepEndOfTrack"))
+        StateEncoder.putSleep(state, leftMs = null, endOfTrack = true)
+        assertTrue(state.isNull("sleepMs"))
+        assertTrue(state.getBoolean("sleepEndOfTrack"))
+    }
 }
