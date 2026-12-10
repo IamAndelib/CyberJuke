@@ -427,6 +427,8 @@ test.describe('playing', () => {
     await page.getByTestId('np-more').click();
     await expect(page.getByTestId('track-menu').getByTestId('menu-go-album')).toHaveCount(0);
     await expect(page.getByTestId('track-menu').getByTestId('menu-go-artist')).toBeVisible();
+    // A song of the phone's own has no radio (a local list ends like an album).
+    await expect(page.getByTestId('track-menu').getByTestId('menu-start-radio')).toHaveCount(0);
   });
 
   test('Now Playing\u2019s "On this phone" opens Library \u2192 Local, from any tab, without changing what plays', async ({ page }) => {

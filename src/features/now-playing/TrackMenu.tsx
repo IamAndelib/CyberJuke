@@ -22,6 +22,7 @@ import { moveRow, movesOf, refocusAfterMenu, removeWithUndo } from './UpNext';
 import { refocusNextRow, useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
+import { startRadio } from '../../ui/playAll';
 
 /** A credited artist's page; with their channel known, it opens by that channel, not by a name search. */
 export function openCredited(a: CreditedArtist): void {
@@ -138,6 +139,19 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
+            {!local && (
+              <button
+                class="sheet-item"
+                onClick={() => {
+                  if (t) void startRadio(t);
+                  close();
+                }}
+                disabled={!known}
+                data-testid="menu-start-radio"
+              >
+                <Icon name="radio" size={20} /> Start radio
+              </button>
+            )}
             {!waiting && !playing && (
               <button class="sheet-item" onClick={add} disabled={!known} data-testid="menu-add-queue">
                 <Icon name="addQueue" size={20} /> Add to queue

@@ -65,6 +65,27 @@ async function playAlbum(page: Page): Promise<string[]> {
   return titles;
 }
 
+test("Start radio in a song's ⋯ plays that song as its radio: similar songs follow under \"Similar tracks\"", async ({ page }) => {
+  await start(page);
+  // A genre's page plays as a list: Start radio is what makes a radio of one of its songs.
+  await page.getByTestId('tab-genres').click();
+  await page.getByTestId('genre-grid').locator('[data-testid="genre-tile"][data-genre="pop"]').click();
+  const screen = page.getByTestId('screen-genre');
+  await expect(screen.getByTestId('track-row').nth(2)).toBeVisible();
+  const title = (await screen.getByTestId('track-title').nth(2).textContent())!.trim();
+  await screen.getByTestId('track-more').nth(2).click();
+  const item = page.getByTestId('track-menu').locator('.sheet-item').first();
+  await expect(item).toHaveAttribute('data-testid', 'menu-start-radio');
+  await expect(item).toHaveText('Start radio');
+  await item.click();
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  const q = await withMore(page);
+  expect(q.context).toEqual({ label: `${title} radio`, mode: 'song' });
+  expect(q.seed?.title).toBe(title);
+  await openNowPlaying(page);
+  await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Similar tracks');
+});
+
 test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs under \"Similar tracks\", with no Autoplay row (S2)", async ({ page }) => {
   await start(page);
   // The most used genre, so the catalog has plenty alike (a rare genre widens sooner).

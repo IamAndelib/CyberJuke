@@ -673,7 +673,7 @@ test('"More by <artist>" in a track\'s ⋯ lands focus on the artist page\'s tit
   await row.getByTestId('track-more').focus();
   await page.keyboard.press('Enter');
   // The menu has taken focus (its first item) before we move on to More by.
-  await expect(page.getByTestId('menu-add-queue')).toBeFocused();
+  await expect(page.getByTestId('menu-start-radio')).toBeFocused();
   const more = page.getByTestId('menu-more-by').first();
   await more.focus();
   await page.keyboard.press('Enter');

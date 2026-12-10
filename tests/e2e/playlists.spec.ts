@@ -215,7 +215,7 @@ test.describe('a playlist', () => {
       await list.getByTestId('track-more').nth(n).focus();
       await page.keyboard.press('Enter');
       // The menu has taken focus (its first item), as it does a frame after it opens.
-      await expect(page.getByTestId('menu-add-queue')).toBeFocused();
+      await expect(page.getByTestId('menu-start-radio')).toBeFocused();
       await page.getByTestId('menu-remove-playlist').focus();
       await page.keyboard.press('Enter');
     };
