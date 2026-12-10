@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-10
+
 ### Changed
 - Opened offline, Home's saved list stays as it is once you're back online; **N new tracks** or a pull brings the live one.
 
