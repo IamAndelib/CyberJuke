@@ -30,6 +30,15 @@ class KeyUpgradeTest {
     }
 
     @Test
+    fun neverWhileTheDeviceIsLocked() {
+        // The new key can't encrypt until the device is unlocked: moving the values then would
+        // lose them (a sign-out). The next save, unlocked, does it.
+        assertFalse(KeyUpgrade.needed(p, flags = null, deviceSecure = true, locked = true))
+        assertFalse(KeyUpgrade.needed(p, flags = KeyUpgrade.PLAIN, deviceSecure = true, locked = true))
+        assertTrue(KeyUpgrade.needed(p, flags = KeyUpgrade.PLAIN, deviceSecure = true, locked = false))
+    }
+
+    @Test
     fun beforeAndroid9ThereIsNoRule() {
         assertFalse(KeyUpgrade.needed(27, flags = null, deviceSecure = true))
         assertFalse(KeyUpgrade.needed(27, flags = KeyUpgrade.PLAIN, deviceSecure = true))
