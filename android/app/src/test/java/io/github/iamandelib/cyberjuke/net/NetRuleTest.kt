@@ -27,4 +27,14 @@ class NetRuleTest {
     fun noNetworkIsOffline() {
         assertFalse(NetRule.online(caps = null, blocked = false))
     }
+
+    @Test
+    fun onAndroid7TheNewNetworksStateComesWithOnAvailable() {
+        // API 24–25 may send no onCapabilitiesChanged after onAvailable (8.0 and later always do):
+        // there the app reads the new network itself, or it stays "offline" after Wi-Fi comes back.
+        assertFalse(NetRule.capsFollowAvailable(24))
+        assertFalse(NetRule.capsFollowAvailable(25))
+        assertTrue(NetRule.capsFollowAvailable(26))
+        assertTrue(NetRule.capsFollowAvailable(35))
+    }
 }
