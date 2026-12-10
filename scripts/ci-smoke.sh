@@ -20,8 +20,9 @@
 # tap must open Now Playing on the page that loads on return.
 # Phase 2c (hard, debug builds) force-stops the app and opens it again: the last session (the
 # tone) must come back, paused. Pressing play then is a soft check.
-# Phase 2d (hard, debug builds) pauses, stops the service as a swipe-away does, and sends a Play
-# key: the media button receiver must start it again and the last session must play.
+# Phase 2d (hard, debug builds) pauses, swipes the app away (`am stack remove`, Recents' own
+# removeTask) and sends a Play key: the media button receiver must start the service again and
+# the last session must play.
 # Phase 3 (soft, debug builds) runs one YouTube Music search through NewPipeExtractor via
 # `--es ci_music_search "<query>"` and reports the logged result count. It never fails the job.
 # Phase 4 (soft, debug builds) resolves artist candidates (`--es ci_artist`) and looks up one
@@ -457,11 +458,16 @@ fi
 # Paused and swiped away, the service stops (onTaskRemoved); headphones, Bluetooth or a car's Play
 # then reach the app only through its media button receiver, which starts the service again: it
 # restores the last session and plays it (Media3 playback resumption).
-log "Phase 2d: pausing, stopping the service as a swipe-away does, then a Play key"
+log "Phase 2d: pausing, swiping the app away (its task removed, as Recents does), then a Play key"
 adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
 sleep 2
+task="$(adb shell am stack list 2>/dev/null | tr -d '\r' | grep "$PKG/" | sed -n 's/.*taskId=\([0-9]*\).*/\1/p' | head -n 1)"
+if [[ -z "$task" ]]; then
+  diagnostics
+  finish 1 "No task of the app in 'am stack list', so the swipe-away could not be done"
+fi
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-adb shell am stopservice -n "$PKG/.playback.PlaybackService" >/dev/null 2>&1 || true
+adb shell am stack remove "$task" >/dev/null 2>&1 || true
 stopped=0
 for _ in $(seq 1 15); do
   sleep 1
@@ -469,7 +475,7 @@ for _ in $(seq 1 15); do
 done
 if (( stopped != 1 )); then
   diagnostics
-  finish 1 "The playback service did not stop (am stopservice), so Play after a swipe-away could not be checked"
+  finish 1 "The playback service did not stop after the swipe-away, so a Play key could not be checked"
 fi
 adb shell input keyevent KEYCODE_MEDIA_PLAY >/dev/null 2>&1 || true
 if wait_playing 25; then
