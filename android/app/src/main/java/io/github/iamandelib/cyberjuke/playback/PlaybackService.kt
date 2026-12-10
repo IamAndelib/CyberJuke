@@ -705,6 +705,18 @@ class PlaybackService : MediaSessionService() {
         return Loudness.fromYouTube(JukeUris.ytIdOf(p.currentMediaItem)?.let(loudness::get))
     }
 
+    /** [p]'s YouTube track with no known loudness (Normalise on): learnt, then applied if [p] still plays it. */
+    private fun learnLoudness(p: ExoPlayer) {
+        if (!gain.enabled) return
+        val id = JukeUris.ytIdOf(p.currentMediaItem) ?: return
+        StreamResolver.learnLoudness(id) { v ->
+            handler.post {
+                val live = p === player || p === incoming?.player
+                if (live && JukeUris.ytIdOf(p.currentMediaItem) == id) gain.setLoudness(p, Loudness.fromYouTube(v))
+            }
+        }
+    }
+
     private fun tagsOf(m: Metadata): List<Pair<String, String>> = (0 until m.length()).mapNotNull { i ->
         when (val e = m.get(i)) {
             is TextInformationFrame -> e.description?.let { d -> e.values.firstOrNull()?.let { d to it } }
@@ -770,15 +782,7 @@ class PlaybackService : MediaSessionService() {
             override fun onTracksChanged(tracks: Tracks) {
                 val db = loudnessOf(exo, tracks)
                 gain.setLoudness(exo, db)
-                if (db != null || !gain.enabled) return
-                // Unknown (a copy cached before the setting was on): learnt, then applied if still playing.
-                val id = JukeUris.ytIdOf(exo.currentMediaItem) ?: return
-                StreamResolver.learnLoudness(id) { v ->
-                    handler.post {
-                        val live = exo === player || exo === incoming?.player
-                        if (live && JukeUris.ytIdOf(exo.currentMediaItem) == id) gain.setLoudness(exo, Loudness.fromYouTube(v))
-                    }
-                }
+                if (db == null) learnLoudness(exo)
             }
         })
         return Built(exo, loadControl)
@@ -1405,6 +1409,8 @@ class PlaybackService : MediaSessionService() {
         gain.enabled = on
         StreamResolver.loudness = loudness.takeIf { on }
         if (!on) loudness.clear()
+        // Turned on mid-track: what plays now is levelled too, not only from the next track.
+        listOfNotNull(player, incoming?.player).forEach(::learnLoudness)
     }
 
     /** The Gapless playback setting: saved, and the load-ahead follows it at once. */
