@@ -196,13 +196,20 @@ function MostSaved({ genre }: { genre: string | null }) {
   );
 }
 
+/** The saved Jukebox as it first showed, per genre, and for which account and NSFW setting. */
+interface Saved {
+  as: string;
+  lists: Map<string, Track[]>;
+}
+
 /**
  * Latest or Top picks. Opened offline, Latest is the Jukebox saved on the phone from before
  * (newest first, the chip's genre): its saved liked songs play and the rest are dimmed, as a
  * list that loses the connection keeps its rows. Back online it stays that list, as it was (its
  * rows light up, your place stays, nothing arrives on its own): its newest post counts as seen,
  * so **N new tracks** says what's new, and the pill or a pull brings the live one (`fromStore`,
- * a snapshot per genre). With nothing saved, the offline state.
+ * a snapshot per genre). Signing in or out or changing Show NSFW tracks (`seenAs`) lets it go
+ * too: it would list posts that account can't see. With nothing saved, the offline state.
  */
 function LatestOrSaved({
   sort,
@@ -211,13 +218,15 @@ function LatestOrSaved({
   queue,
   chunkKey,
   fromStore,
+  seenAs,
 }: {
   sort: 'latest' | 'saved';
   genre: string | null;
   paged: ReturnType<typeof usePaged>;
   queue: () => Track[];
   chunkKey: string;
-  fromStore: { current: Map<string, Track[]> | null };
+  fromStore: { current: Saved | null };
+  seenAs: string;
 }) {
   const seen = useSeenOnline();
   const ctx = radio(genre == null ? 'Home · Latest' : `Home · ${genre}`);
@@ -229,13 +238,17 @@ function LatestOrSaved({
       </OfflineGate>
     );
   const stored = genre == null ? catalog.tracks.value : catalogGenre(genre);
+  if (fromStore.current && fromStore.current.as !== seenAs) {
+    fromStore.current = null;
+    freshness.release();
+  }
   if (!seen && stored.length && !fromStore.current) {
-    fromStore.current = new Map();
+    fromStore.current = { as: seenAs, lists: new Map() };
     // What's new is what came after this list: the pill counts from its newest post.
     const newest = catalog.tracks.value[0]?.createdAt;
     if (newest) freshness.hold(newest);
   }
-  const frozen = fromStore.current;
+  const frozen = fromStore.current?.lists;
   if (frozen && stored.length) {
     // The list as it was when it first showed: the saved Jukebox taking new posts doesn't move it.
     let shown = frozen.get(genre ?? '');
@@ -260,12 +273,13 @@ export function Home() {
   const sort = homeSort.value;
   const nsfw = showNsfw.value;
   // Latest stays loaded while Top picks is shown, so switching back is instant.
-  const key = feedKey.home(auth.state.value.status === 'signedIn', g, nsfw);
+  const signedIn = auth.state.value.status === 'signedIn';
+  const key = feedKey.home(signedIn, g, nsfw);
   const paged = usePaged(key, (c) => (g == null ? source.latest(c) : source.byGenre(g, c)));
   // P2: a tap plays from the whole list (the cached catalog), not only the loaded pages.
   const queue = () => withRest(paged.tracks, g == null ? catalog.tracks.value : catalogGenre(g));
   // Opened offline on the saved Jukebox: kept as it was once back online, until a pull or the pill (LatestOrSaved).
-  const fromStore = useRef<Map<string, Track[]> | null>(null);
+  const fromStore = useRef<Saved | null>(null);
   const toLive = () => {
     fromStore.current = null;
     freshness.release();
@@ -296,7 +310,7 @@ export function Home() {
       <ShuffleHero />
       <GenreChips />
       <SortRail />
-      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} />
+      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} seenAs={feedKey.home(signedIn, null, nsfw)} />
     </Screen>
   );
 }

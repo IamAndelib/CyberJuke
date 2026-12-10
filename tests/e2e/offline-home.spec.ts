@@ -1,6 +1,6 @@
-import { expect, newPost, test } from '../fixtures';
+import { AUTH_USER, MEMBERS_POSTS, expect, newPost, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { openSearch, playerCalls, saved, seedStorage, setOffline, start, fileKey, pastOpenGuard } from '../helpers';
+import { openSearch, openSettings, playerCalls, saved, seedStorage, setOffline, start, fileKey, pastOpenGuard } from '../helpers';
 
 /**
  * Opened offline, Home and Search still lead to music: Home's hero shuffles the liked songs
@@ -232,5 +232,21 @@ test('the new-tracks pill on the saved Jukebox brings the live Latest, the new p
   await pill.click();
   await expect(home.getByTestId('track-title').first()).toHaveText(NEW.title);
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
+});
+
+test('the held saved Jukebox gives way when you sign in: Home shows the live Latest with the members-only posts', async ({ page, backend }) => {
+  await savedThenOnline(page, backend);
+  await openSettings(page);
+  const open = page.getByTestId('signin-open');
+  if ((await open.getAttribute('aria-expanded')) === 'false') await open.click();
+  await page.getByTestId('signin-email').fill(AUTH_USER.email);
+  await page.getByTestId('signin-password').fill(AUTH_USER.password);
+  await page.getByTestId('signin-submit').click();
+  await expect(page.getByTestId('signed-in')).toBeVisible();
+  await page.getByTestId('tab-home').click();
+  // The live Latest for the account: the post made meanwhile, then the members-only posts.
+  const titles = page.getByTestId('screen-home').getByTestId('track-title');
+  await expect(titles.nth(0)).toHaveText(NEW.title);
+  await expect(titles.nth(1)).toHaveText(MEMBERS_POSTS[0].title);
 });
 
