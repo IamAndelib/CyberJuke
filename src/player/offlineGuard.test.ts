@@ -34,6 +34,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     setQuality: cmd(),
     setCrossfade: cmd(),
     setGapless: cmd(),
+    setSleepTimer: cmd(),
     setNetworkPrefs: cmd(),
     retryNow: cmd(),
   } satisfies Player;

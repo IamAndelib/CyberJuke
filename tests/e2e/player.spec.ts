@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -929,5 +929,64 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await page.getByTestId('np-from-open').click();
   await expect(page.getByTestId('now-playing')).toBeHidden();
   await expect(page.locator('[data-testid="screen-genre"]:visible .topbar-title')).toHaveText('pop');
+});
+
+test('Sleep timer: set in Now Playing\'s ⋯, it shows ☾ with the minutes left, and pauses when they run out', async ({ page }) => {
+  await clockStart(page);
+  await start(page);
+  // A row's ⋯ is about that song: no Sleep timer.
+  await page.locator('[data-testid="track-more"]:visible').first().click();
+  await expect(page.getByTestId('track-menu')).toBeVisible();
+  await expect(page.getByTestId('menu-sleep')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await playAndOpen(page, 0);
+  await expect(page.getByTestId('np-toggle')).toHaveAccessibleName('Pause');
+  await expect(page.getByTestId('np-sleep')).toHaveCount(0);
+
+  await page.getByTestId('np-more').click();
+  await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer');
+  await page.getByTestId('menu-sleep').click();
+  const sheet = page.getByTestId('sleep-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.sheet-item')).toHaveText(['15 min', '30 min', '45 min', '1 hour', 'End of track']);
+  await sheet.getByRole('button', { name: '15 min' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId('toast')).toHaveText('Sleep timer: 15 min');
+  expect(await playerCalls(page, 'setSleepTimer')).toEqual([['setSleepTimer', { minutes: 15, endOfTrack: false }]]);
+  const chip = page.getByTestId('np-sleep');
+  await expect(chip).toHaveText('15 min');
+  await expect(chip).toHaveAccessibleName('Sleep timer: 15 min left');
+  await page.getByTestId('np-more').click();
+  await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer · 15 min');
+  await page.keyboard.press('Escape');
+
+  await page.clock.runFor(5 * 60_000);
+  await expect(chip).toHaveText('10 min');
+  await page.clock.runFor(10 * 60_000);
+  await expect(page.getByTestId('np-toggle')).toHaveAccessibleName('Play');
+  await expect(chip).toHaveCount(0);
+});
+
+test('Sleep timer: ☾ opens the choices; End of track, then Turn off', async ({ page }) => {
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  const sheet = page.getByTestId('sleep-sheet');
+  // Nothing to turn off yet.
+  await expect(sheet.getByTestId('sleep-off')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'End of track' }).click();
+  await expect(page.getByTestId('toast')).toHaveText('Sleep timer: end of track');
+  const chip = page.getByTestId('np-sleep');
+  await expect(chip).toHaveText('end of track');
+  await chip.click();
+  await expect(sheet).toContainText('Stops at the end of this track, fading out');
+  await sheet.getByTestId('sleep-off').click();
+  await expect(page.getByTestId('toast').filter({ hasText: 'Sleep timer off' })).toBeVisible();
+  await expect(chip).toHaveCount(0);
+  expect((await playerCalls(page, 'setSleepTimer')).map((c) => c[1])).toEqual([
+    { minutes: 0, endOfTrack: true },
+    { minutes: 0, endOfTrack: false },
+  ]);
 });
 

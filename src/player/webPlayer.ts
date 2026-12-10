@@ -16,7 +16,7 @@ import { autoplayFilling } from './autoplay';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { allowedRepeat, dropOnAutoplayOff, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow } from './types';
+import { allowedRepeat, dropOnAutoplayOff, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type SleepChoice } from './types';
 
 /** A track played by the audio element: a Jukebox MP3 by its link, a local song by the fake's route (tests). */
 const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
@@ -109,6 +109,8 @@ export class WebPlayer implements Player {
   private lowListeners = new Set<(e: QueueLow) => void>();
   /** The low state last announced, so each one is announced once. */
   private lowKey: string | null = null;
+  /** The sleep timer's minutes, counted here (native counts its own, and fades). */
+  private sleepTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     // The browser player never waits for the network (waitingForNetwork stays false); e2e
@@ -164,10 +166,7 @@ export class WebPlayer implements Player {
     });
     on('waiting', () => this.publish({ isBuffering: true, ...this.audioSample(a) }));
     on('durationchange', () => this.publish({ durationMs: duration() }));
-    on('ended', () => {
-      this.stopPoll();
-      this.advance(true);
-    });
+    on('ended', () => this.ended());
     on('error', () => {
       toast(trackErrorText({ skipped: true }, this.q.current?.title ?? UNTITLED));
       this.advance(false, true);
@@ -298,8 +297,7 @@ export class WebPlayer implements Player {
     } else if (code === YT_BUFFERING) {
       this.publish({ isBuffering: true, positionMs: Math.round(yt.getCurrentTime() * 1000), sampledAt: now, bufferedAheadMs: this.loadedAhead(yt) });
     } else if (code === YT_ENDED) {
-      this.stopPoll();
-      this.advance(true);
+      this.ended();
     }
   }
 
@@ -369,6 +367,13 @@ export class WebPlayer implements Player {
     this.loadedId = t.ytId;
     if (play) yt.loadVideoById(t.ytId);
     else yt.cueVideoById(t.ytId);
+  }
+
+  /** A track's own end: the sleep timer's End of track stops there, else the next plays. */
+  private ended(): void {
+    this.stopPoll();
+    if (this.s.value.sleep?.endsAt === null) this.publish({ sleep: null, isPlaying: false, isBuffering: false });
+    else this.advance(true);
   }
 
   private advance(auto: boolean, afterError = false): void {
@@ -547,6 +552,21 @@ export class WebPlayer implements Player {
   async setCrossfade(ms: CrossfadeMs): Promise<void> {
     // The IFrame player has no crossfade; e2e checks the call the native plugin would get.
     record(['setCrossfade', { ms }]);
+  }
+
+  async setSleepTimer(choice: SleepChoice | null): Promise<void> {
+    // e2e checks the call the native plugin would get.
+    record(['setSleepTimer', { minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' }]);
+    if (this.sleepTimer) clearTimeout(this.sleepTimer);
+    this.sleepTimer = null;
+    if (typeof choice === 'number') {
+      this.sleepTimer = setTimeout(() => {
+        this.sleepTimer = null;
+        this.publish({ sleep: null });
+        void this.pause();
+      }, choice * 60_000);
+    }
+    this.publish({ sleep: choice == null ? null : { endsAt: choice === 'end' ? null : performance.now() + choice * 60_000 } });
   }
 
   async setGapless(enabled: boolean): Promise<void> {

@@ -372,6 +372,27 @@
   color: var(--color-fg-dim);
   font-variant-numeric: tabular-nums;
 }
+/* The sleep timer (P1), between the times: ☾ and what's left, a tap to its choices. As small as the
+   times, so the row keeps its height; its tap area reaches past it (::before). */
+.np-sleep {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  color: var(--color-fg);
+}
+.np-sleep::before {
+  content: '';
+  position: absolute;
+  inset: -13px -8px;
+}
+.np-sleep:is(:active, [data-pressed]) {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
 
 .np-controls {
   display: flex;

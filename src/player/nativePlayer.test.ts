@@ -32,6 +32,7 @@ const fake = vi.hoisted(() => {
       pause: cmd(),
       setShuffle: cmd(),
       setRepeat: cmd(),
+      setSleepTimer: cmd(),
     },
   };
 });
@@ -636,5 +637,32 @@ describe('NativePlayer: the current track from autoplay', () => {
     expect(p.state.value.currentAuto).toBe(true);
     emit('state', state({ index: 1, trackId: 'B', queueIds: ['A', 'B'], upNextIds: [], upNextKinds: '', upNextIndex: [] }));
     expect(p.state.value.currentAuto).toBe(false);
+  });
+});
+
+describe('NativePlayer: the sleep timer (P1)', () => {
+  it('turns what native says is left into an end time, or the end of the track', () => {
+    const p = new NativePlayer();
+    const before = performance.now();
+    emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', sleepMs: 90_000, sleepEndOfTrack: false }));
+    const endsAt = p.state.value.sleep?.endsAt ?? 0;
+    expect(endsAt).toBeGreaterThanOrEqual(before + 90_000);
+    expect(endsAt).toBeLessThanOrEqual(performance.now() + 90_000);
+    emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', sleepMs: null, sleepEndOfTrack: true }));
+    expect(p.state.value.sleep).toEqual({ endsAt: null });
+    emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', sleepMs: null, sleepEndOfTrack: false }));
+    expect(p.state.value.sleep).toBeNull();
+  });
+
+  it('sends a choice as minutes, the end of the track, or off', async () => {
+    const p = new NativePlayer();
+    await p.setSleepTimer(30);
+    await p.setSleepTimer('end');
+    await p.setSleepTimer(null);
+    expect(fake.plugin.setSleepTimer.mock.calls.map((c) => c[0])).toEqual([
+      { minutes: 30, endOfTrack: false },
+      { minutes: 0, endOfTrack: true },
+      { minutes: 0, endOfTrack: false },
+    ]);
   });
 });

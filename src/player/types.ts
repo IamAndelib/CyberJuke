@@ -192,7 +192,12 @@ export interface PlayerState {
    * queue may hold the session it restored, so whether anything is loaded isn't known yet.
    */
   synced: boolean;
+  /** The sleep timer (P1): when it stops the music (performance.now), or endsAt null for the playing track's end; null when off. */
+  sleep: { endsAt: number | null } | null;
 }
+
+/** A sleep timer's choice (P1): minutes, or the end of the playing track. */
+export type SleepChoice = 15 | 30 | 45 | 60 | 'end';
 
 export const EMPTY_STATE: PlayerState = {
   queue: [],
@@ -214,6 +219,7 @@ export const EMPTY_STATE: PlayerState = {
   waitingForNetwork: false,
   bufferedAheadMs: 0,
   synced: true,
+  sleep: null,
 };
 
 /** Same interface for the native (Android) and web (YouTube IFrame) implementations. */
@@ -272,6 +278,8 @@ export interface Player {
   setCrossfade(ms: CrossfadeMs): Promise<void>;
   /** Gapless playback: the next track readied while this one plays (native only; the web player ignores it). */
   setGapless(enabled: boolean): Promise<void>;
+  /** The sleep timer (P1), counted by native; null turns it off. */
+  setSleepTimer(choice: SleepChoice | null): Promise<void>;
   /** Y6: the IPv4 setting for YouTube requests (native only; the web player ignores it). */
   setNetworkPrefs(prefs: { ipv4: Ipv4Mode }): Promise<void>;
   /** The block banner's "Try now": lift YouTube's back-off now (playback it stopped resumes). */

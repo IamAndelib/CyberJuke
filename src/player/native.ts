@@ -63,6 +63,10 @@ export interface NativeState {
    * position, at least 0 (a restored session not loaded yet has none).
    */
   bufferedAheadMs: number;
+  /** The sleep timer (P1): what's left of its minutes when sent, null when none runs by minutes. */
+  sleepMs: number | null;
+  /** The sleep timer stops the music at the playing track's end. */
+  sleepEndOfTrack: boolean;
 }
 /** Why YouTube is refusing requests from this network (Y1). */
 export type BlockReason = 'BOT_CHECK' | 'RATE_LIMIT' | 'STREAM_FORBIDDEN';
@@ -156,6 +160,8 @@ interface JukePlayerPlugin {
    * little data for it; a short pause as it starts), unless Crossfade is on. Saved natively.
    */
   setGapless(o: { enabled: boolean }): Promise<void>;
+  /** The sleep timer (P1): minutes 15, 30, 45 or 60, or End of track; minutes 0 without it turns it off. */
+  setSleepTimer(o: { minutes: number; endOfTrack: boolean }): Promise<void>;
   getState(): Promise<NativeState>;
   /** From an Android intent extra (debuggable builds), used by the CI smoke test. */
   getLaunchOptions(): Promise<{ autoplay?: 'latest' }>;
