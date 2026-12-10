@@ -103,7 +103,7 @@ Releases are built from a tagged commit by the `Release` workflow and signed in 
 
 ## Privacy
 
-No account of its own, no analytics, no ads, no tracking, and no Google Play Services or Firebase SDK. Your library, history and saved tracks stay on your phone. CyberJuke talks only to Cyberspace, YouTube, latex.gg (Jukebox MP3s), LRCLIB (lyrics) and, only if you turn on update checks, GitHub. Nothing is sent to the developer.
+No account of its own, no analytics, no ads, no tracking, and no Google Play Services or Firebase SDK. Your library, history and saved tracks stay on your phone. CyberJuke talks only to Cyberspace (hosted on Google's Firebase), YouTube (with Google's image servers for artwork), latex.gg (Jukebox MP3s), LRCLIB (lyrics) and, only if you turn on update checks, GitHub. Nothing is sent to the developer.
 
 Everything that's stored and sent, and how signing in works: **[docs/PRIVACY.md](docs/PRIVACY.md)**.
 
@@ -129,7 +129,7 @@ npm run sync && cd android && ./gradlew assembleDebug
 
 - **[Cyberspace](https://beta.cyberspace.online)** and its creator **[@genghis_khan](https://beta.cyberspace.online/genghis_khan)**, for the site, its look and the Jukebox.
 - **Everyone who posts music** to the Jukebox. Every track is credited to its poster and links to their post.
-- **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** by Team NewPipe (GPL-3.0), for playback and the YouTube Music data.
+- **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** by Team NewPipe (GPL-3.0), for playback and Global's data.
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** (GPL-3.0), whose queue model the player follows.
 - **Signal Radio** stations: [hyphen8d/signal](https://github.com/hyphen8d/signal) by hyphen8d (MIT), bundled at a pinned commit.
 - **Artist names** with a comma ("Earth, Wind & Fire"): [MusicBrainz](https://musicbrainz.org) and [ListenBrainz](https://listenbrainz.org) (CC0).
