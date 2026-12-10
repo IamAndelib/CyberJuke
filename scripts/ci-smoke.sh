@@ -490,7 +490,7 @@ fi
 # ---- Phase 2e: a Play key with a last session that can't be restored doesn't crash the app ----
 # The session file is there but unreadable (an update's stricter check, a damaged file): the service
 # a key starts in the foreground then has nothing to play, and must stop cleanly, not be ended by
-# Android (ForegroundServiceDidNotStartInTimeException) about 10 s later.
+# Android (ForegroundServiceDidNotStartInTimeException) later on.
 log "Phase 2e: opening the app, pausing, swiping it away, damaging the saved session, then a Play key"
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
 sleep 5
@@ -517,6 +517,11 @@ crash="$(adb logcat -d -b crash 2>/dev/null | grep -E "$PKG|ForegroundService" |
 if [[ -n "$crash" ]]; then
   echo "$crash"
   finish 1 "A Play key with an unrestorable last session crashed the app"
+fi
+# Still there, it waits to go foreground until Android ends the app (later than this wait).
+if adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "PlaybackService"; then
+  diagnostics
+  finish 1 "With an unrestorable last session the service a Play key started is still waiting to go foreground (Android will end the app)"
 fi
 log "A Play key with an unrestorable last session: no crash"
 summary "### :white_check_mark: A Play key with a damaged last session doesn't crash the app"
