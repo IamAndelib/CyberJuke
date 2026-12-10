@@ -187,7 +187,9 @@ internal object SecureBox {
     @Synchronized
     fun set(context: Context, key: String, value: String) {
         val prefs = prefs(context)
-        deviceSecure = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        deviceSecure = keyguard?.isDeviceSecure == true
+        deviceLocked = keyguard?.isDeviceLocked == true
         migrateKey(prefs)
         var last: Exception? = null
         for (attempt in 0 until ATTEMPTS) {
@@ -236,6 +238,9 @@ internal object SecureBox {
     /** The device has a screen lock (read at each `set`): the unlocked-device rule needs one. */
     private var deviceSecure = false
 
+    /** The device is locked now (read at each `set`): a new unlocked-device key can't encrypt yet. */
+    private var deviceLocked = false
+
     /**
      * L11: a key without the unlocked-device rule is replaced by one that has it ([KeyUpgrade]: one
      * from before the rule, or one made with no screen lock once there is one), and what it
@@ -243,7 +248,7 @@ internal object SecureBox {
      * next `set`) while a value cannot be read; a value that can never be read again is dropped.
      */
     private fun migrateKey(prefs: SharedPreferences) {
-        if (!KeyUpgrade.needed(Build.VERSION.SDK_INT, prefs.getString(PREF_KEY_FLAGS, null), deviceSecure)) return
+        if (!KeyUpgrade.needed(Build.VERSION.SDK_INT, prefs.getString(PREF_KEY_FLAGS, null), deviceSecure, deviceLocked)) return
         val old = try {
             existingKey() ?: return // the next getOrCreateKey makes a flagged key
         } catch (e: Exception) {
@@ -403,8 +408,9 @@ internal object KeyUpgrade {
     const val PLAIN = "plain"
     const val REFUSED = "refused"
 
-    fun needed(sdk: Int, flags: String?, deviceSecure: Boolean): Boolean =
-        sdk >= Build.VERSION_CODES.P && (flags == null || (flags == PLAIN && deviceSecure))
+    /** While [locked], never: the new key couldn't encrypt what it moves (the next `set` does it). */
+    fun needed(sdk: Int, flags: String?, deviceSecure: Boolean, locked: Boolean = false): Boolean =
+        sdk >= Build.VERSION_CODES.P && !locked && (flags == null || (flags == PLAIN && deviceSecure))
 
     /** The flags for a key made without the rule. */
     fun flagsForFallback(deviceSecure: Boolean): String = if (deviceSecure) REFUSED else PLAIN
