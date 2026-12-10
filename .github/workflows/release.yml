@@ -8,8 +8,9 @@ name: Release
 #            no dependency install scripts)
 #   sign     signs it with apksigner in the protected "release" environment, the only job
 #            that sees the signing secrets; it runs nothing but apksigner
-#   compare  checks the signed APK is the unsigned build plus a signature (F-Droid's check,
-#            a tool from PyPI), with a read-only token and no secrets
+#   compare  checks the signed APK is signed by the release key F-Droid pins, and is the
+#            unsigned build plus a signature (F-Droid's check, a tool from PyPI), with a
+#            read-only token and no secrets
 #   publish  publishes the GitHub release, tagging the bump commit v<version> (no secrets)
 # F-Droid builds the same tagged commit and, with reproducible builds, ships this signed APK.
 on:
@@ -300,7 +301,7 @@ jobs:
   # the signing secrets. Nothing is published unless F-Droid's own check would pass: the
   # signed APK is the unsigned build plus a signature.
   compare:
-    name: Check the signed APK is reproducible
+    name: Check the signed APK's key and that it is reproducible
     needs: [prepare, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -313,6 +314,8 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/apk-compare.sh
+            scripts/apk-signer-check.sh
+            docs/fdroid/io.github.iamandelib.cyberjuke.yml
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -324,6 +327,13 @@ jobs:
         with:
           name: signed-apk
           path: out
+
+      - name: Check the signing key
+        run: |
+          if ! bash scripts/apk-signer-check.sh "out/CyberJuke-$VERSION.apk"; then
+            echo "::error title=Wrong signing key::The APK isn't signed by the release key F-Droid pins (AllowedAPKSigningKeys); updates would fail to install. Nothing was published."
+            exit 1
+          fi
 
       - name: Compare
         run: |

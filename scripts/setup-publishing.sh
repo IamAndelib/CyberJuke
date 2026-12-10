@@ -98,7 +98,16 @@ step "2/7  Signing keys in $KEYS_DIR"
 mkdir -p "$KEYS_DIR"
 chmod 700 "$KEYS_DIR" 2>/dev/null || true
 
-env_secrets() { gh secret list --env "$1" --repo "$REPO" --json name --jq '.[].name' 2>/dev/null || true; }
+# The names of an environment's secrets. One not made yet has none; any other error stops here:
+# read as "none", it could lead to a second signing key.
+env_secrets() {
+  local out
+  if out=$(gh secret list --env "$1" --repo "$REPO" --json name --jq '.[].name' 2>&1); then
+    printf '%s\n' "$out"
+  elif [[ "$out" != *"HTTP 404"* ]]; then
+    die "Couldn't list the '$1' environment's secrets: $out"
+  fi
+}
 
 # make_or_load_key LABEL FILE ALIAS DNAME ENV PASSWORD_VAR NEW_VAR
 #   Creates FILE if missing (asking for a new password), else asks for its password.
@@ -111,7 +120,9 @@ make_or_load_key() {
     printf -v "$__new" '%s' false
     skip "$label key: $file"
   else
-    if env_secrets "$env" | grep -Eqx '(PREVIEW_)?KEYSTORE_FILE'; then
+    local secrets
+    secrets=$(env_secrets "$env")
+    if grep -Eqx '(PREVIEW_)?KEYSTORE_FILE' <<<"$secrets"; then
       die "The '$env' environment already has a $label key, but $file is missing.
        Copy your backup of it to $file and run this again. (Making a new key would force
        everyone to uninstall and reinstall the app.)"
@@ -150,7 +161,7 @@ ensure_env() {
     has_policy=true
   fi
   local has_reviewer=false
-  if $exists && gh api "repos/$REPO/environments/$name" --jq '[.protection_rules[]? | select(.type=="required_reviewers")] | length' | grep -qv '^0$'; then
+  if $exists && grep -qv '^0$' <<<"$(gh api "repos/$REPO/environments/$name" --jq '[.protection_rules[]? | select(.type=="required_reviewers")] | length')"; then
     has_reviewer=true
   fi
   if $exists && $has_policy && { [[ "$reviewer" == false ]] || $has_reviewer; }; then
@@ -172,7 +183,7 @@ ensure_env() {
       return 0
     fi
   fi
-  if gh api "repos/$REPO/environments/$name/deployment-branch-policies" --jq '.branch_policies[].name' 2>/dev/null | grep -qx main; then
+  if grep -qx main <<<"$(gh api "repos/$REPO/environments/$name/deployment-branch-policies" --jq '.branch_policies[].name' 2>/dev/null)"; then
     skip "'$name' allows main"
   else
     printf '{"name":"main","type":"branch"}' | gh api -X POST "repos/$REPO/environments/$name/deployment-branch-policies" --input - >/dev/null \
