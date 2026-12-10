@@ -58,19 +58,31 @@ class LeanResolverTest {
 
     @Test
     fun theTracksLoudnessComesWithTheStreams() {
-        // The track's audioConfig value, not a format's own loudnessDb.
-        player = { playerResponse(it, audioConfig = AUDIO_CONFIG) }
-        assertEquals(5.71f, YtCompat.extractLean(VIDEO).loudnessDb!!, 0.001f)
-        player = { playerResponse(it) }
+        // visionOS (what the lean path gets): audioConfig has the track's LUFS, not loudnessDb.
+        player = { playerResponse(it, audioConfig = VISIONOS_AUDIO_CONFIG) }
+        assertEquals(5.71f, YtCompat.extractLean(VIDEO).loudnessDb!!, 0.01f)
+        player = { playerResponse(it, formats = "[" + format(140, M4A, 130_000, loudnessDb = null) + "]") }
         assertNull(YtCompat.extractLean(VIDEO).loudnessDb)
     }
 
     @Test
     fun loudnessIsReadOnlyFromThePlayerResponse() {
-        val body = playerResponse(VIDEO, audioConfig = AUDIO_CONFIG)
-        assertEquals(5.71f, LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false", body)!!, 0.001f)
+        val body = playerResponse(VIDEO, audioConfig = VISIONOS_AUDIO_CONFIG)
+        assertEquals(5.71f, LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false", body)!!, 0.01f)
         assertNull(LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/next", body))
-        assertNull(LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/player", playerResponse(VIDEO)))
+    }
+
+    @Test
+    fun loudnessComesFromWhicheverFieldTheResponseHas() {
+        val url = "https://youtubei.googleapis.com/youtubei/v1/player"
+        // WEB_REMIX/ANDROID_MUSIC (InnerTune's source): audioConfig.loudnessDb.
+        val music = """"playerConfig":{"audioConfig":{"loudnessDb":-2.5,"perceptualLoudnessDb":-16.5}},"""
+        assertEquals(-2.5f, LeanRequests.loudnessOf(url, playerResponse(VIDEO, audioConfig = music))!!, 0.01f)
+        // Only the formats' own (Metrolist's fallback).
+        val formatsOnly = "[" + format(140, M4A, 130_000, loudnessDb = "0.99") + "]"
+        assertEquals(0.99f, LeanRequests.loudnessOf(url, playerResponse(VIDEO, formats = formatsOnly))!!, 0.01f)
+        // None at all: no change.
+        assertNull(LeanRequests.loudnessOf(url, playerResponse(VIDEO, formats = "[" + format(140, M4A, 130_000, loudnessDb = null) + "]")))
     }
 
     @Test
@@ -132,6 +144,7 @@ class LeanResolverTest {
 
     companion object {
         const val VIDEO = "dQw4w9WgXcQ"
+        private const val M4A = "audio/mp4; codecs=\\\"mp4a.40.2\\\""
 
         private const val VISITOR =
             """{"responseContext":{"visitorData":"CgtUZXN0VmlzaXRvchIA","serviceTrackingParams":[]}}"""
@@ -140,14 +153,14 @@ class LeanResolverTest {
             """{"responseContext":{},"playabilityStatus":{"status":"LOGIN_REQUIRED",""" +
                 """"reason":"Sign in to confirm you're not a bot","messages":["This helps protect our community."]}}"""
 
-        private fun format(itag: Int, mime: String, bitrate: Int) =
+        private fun format(itag: Int, mime: String, bitrate: Int, loudnessDb: String? = "5.71") =
             """{"itag":$itag,"url":"https://rr1---sn-test.googlevideo.com/videoplayback?expire=1999999999&itag=$itag""" +
                 """&ip=203.0.113.9&mime=audio%2Fx","mimeType":"$mime","bitrate":$bitrate,"averageBitrate":$bitrate,""" +
                 """"contentLength":"3500000","approxDurationMs":"213000","audioQuality":"AUDIO_QUALITY_MEDIUM",""" +
-                """"audioSampleRate":"48000","audioChannels":2,"loudnessDb":3.1,"lastModified":"1","quality":"tiny"}"""
+                """"audioSampleRate":"48000","audioChannels":2,${loudnessDb?.let { "\"loudnessDb\":$it," } ?: ""}"lastModified":"1","quality":"tiny"}"""
 
-        /** Recorded shape (visionOS, Despacito): the track's values; each format has its own loudnessDb too. */
-        const val AUDIO_CONFIG = """"playerConfig":{"audioConfig":{"loudnessDb":5.71,"perceptualLoudnessDb":-8.29,"enablePerFormatLoudness":true}},"""
+        /** Recorded (visionOS 1.04, Despacito): no loudnessDb here; each format has 5.71. */
+        const val VISIONOS_AUDIO_CONFIG = """"playerConfig":{"audioConfig":{"perceptualLoudnessDb":-8.29,"trackAbsoluteLoudnessLkfs":-8.29,"loudnessTargetLkfs":-14,"enablePerFormatLoudness":true}},"""
 
         fun playerResponse(
             id: String,

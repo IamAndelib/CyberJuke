@@ -12,6 +12,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.AssumptionViolatedException
@@ -72,7 +73,9 @@ class YouTubeCanaryTest {
         live("warm up") { YtCompat.extract(id) } // one-off requests (client version, JS player)
         for ((vid, t) in VIDEOS.drop(1).ifEmpty { listOf(id to title) }) {
             val before = DownloaderImpl.requests.get()
-            checkStreams(vid, live("lean resolve $vid ($t)") { YtCompat.extractLean(vid) })
+            val leanEx = live("lean resolve $vid ($t)") { YtCompat.extractLean(vid) }
+            checkStreams(vid, leanEx)
+            assertNotNull("$vid: no loudness in the player response (Normalise volume)", leanEx.loudnessDb)
             val lean = DownloaderImpl.requests.get() - before
             val mid = DownloaderImpl.requests.get()
             checkStreams(vid, live("full resolve $vid ($t)") { YtCompat.extractFull(vid) })
