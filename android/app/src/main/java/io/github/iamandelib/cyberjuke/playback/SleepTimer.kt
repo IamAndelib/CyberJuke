@@ -125,8 +125,8 @@ internal class SleepTimer(private val host: Host) {
         /** Until the fade, a step at most this far apart: a track's end moves when it's paused. */
         private const val WAIT_MAX_MS = 60_000L
 
-        /** The minutes on offer, and 0 = off. */
-        private val CHOICES = setOf(0, 15, 30, 45, 60)
+        /** The wheel's minutes (maintainer, 2026-12-10), and 0 = off. */
+        private val CHOICES = setOf(0, 5, 10, 15, 30, 45, 60, 90, 120)
 
         fun valid(minutes: Int?): Int? = minutes?.takeIf { it in CHOICES }
 

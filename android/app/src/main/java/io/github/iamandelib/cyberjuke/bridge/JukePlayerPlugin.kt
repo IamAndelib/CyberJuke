@@ -578,7 +578,7 @@ class JukePlayerPlugin : Plugin() {
     /** `setSleepTimer({ minutes, endOfTrack })`: the sleep timer (P1), counted in PlaybackService ([SleepTimer]); minutes 0 = off. */
     @PluginMethod
     fun setSleepTimer(call: PluginCall) {
-        val minutes = SleepTimer.valid(call.getInt("minutes")) ?: return call.reject("minutes must be 0, 15, 30, 45 or 60")
+        val minutes = SleepTimer.valid(call.getInt("minutes")) ?: return call.reject("minutes must be 0, 5, 10, 15, 30, 45, 60, 90 or 120")
         val args = Bundle().apply {
             putInt(QueueCommands.ARG_MINUTES, minutes)
             putBoolean(QueueCommands.ARG_END_OF_TRACK, call.getBoolean("endOfTrack") ?: false)
