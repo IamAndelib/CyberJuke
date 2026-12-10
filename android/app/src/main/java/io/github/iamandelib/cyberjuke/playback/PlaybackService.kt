@@ -1268,8 +1268,10 @@ class PlaybackService : MediaSessionService() {
         p.shuffleModeEnabled = shuffle
         // A new list starts the failure count over (the old list's failures say nothing here).
         resetFailures()
-        // An empty list clears everything: no context, no seed, no radio (L4).
+        // An empty list clears everything: no context, no seed, no radio (L4), and no sleep timer
+        // (closing the player; nothing on screen would explain music played later stopping).
         context = if (items.isEmpty()) null else ctx
+        if (items.isEmpty()) sleep?.cancel()
         // R4: repeat carries over, but an endless queue has no repeat all (R1).
         p.repeatMode = ModeButtons.allowedRepeat(p.repeatMode, endless)
         val seed = items.getOrNull(start.coerceIn(0, (items.size - 1).coerceAtLeast(0)))

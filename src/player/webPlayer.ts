@@ -409,6 +409,10 @@ export class WebPlayer implements Player {
     this.q.setList([], 0);
     this.context = null;
     this.seed = null;
+    // The sleep timer goes with the player, as native's (nothing on screen would explain a later stop).
+    if (this.sleepTimer) clearTimeout(this.sleepTimer);
+    this.sleepTimer = null;
+    this.publish({ sleep: null });
     record(['setQueue', { n: 0 }]);
     await this.loadCurrent(false);
   }
