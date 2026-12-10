@@ -72,6 +72,22 @@ test('tapping the tab you are on scrolls to the top, then goes back to its root 
   await expect(page.getByTestId('genre-grid')).toBeVisible();
 });
 
+test('a tap on the tab you are on scrolls to the top even right after the app starts, never taken for a second tap (P5)', async ({ page }) => {
+  // The page's clock reads as if it had only just started, however long the steps below take.
+  await page.addInitScript(() => {
+    const real = performance.now.bind(performance);
+    performance.now = () => real() - 1e6;
+  });
+  await page.goto('/');
+  await page.getByTestId('tab-genres').click();
+  await page.getByTestId('genre-grid').locator('[data-testid="genre-tile"][data-genre="pop"]').click();
+  await waitForTracks(page);
+  await scrollTo(page, 'screen-genre', 600);
+  await page.getByTestId('tab-genres').click();
+  await expect(page.getByTestId('screen-genre')).toBeVisible();
+  await expect.poll(() => scrollTopOf(page, 'screen-genre')).toBe(0);
+});
+
 test('Back closes lyrics, then Now Playing; the app is inert only while the sheet is open (M10, SM5)', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
