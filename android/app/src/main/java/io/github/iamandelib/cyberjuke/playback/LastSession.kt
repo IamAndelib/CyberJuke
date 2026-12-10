@@ -310,16 +310,16 @@ internal data class LastSession(
  * being written), else the base (a `.new` is still being written); one that goes as it's read
  * (the write just finished) leaves the base, complete again. Null with neither.
  */
-internal fun readSettled(base: File, backupOpen: (File) -> ByteArray = File::readBytes): ByteArray? {
+internal fun readSettled(base: File, open: (File) -> ByteArray = File::readBytes): ByteArray? {
     val backup = File(base.path + ".bak")
     if (backup.exists()) {
         try {
-            return backupOpen(backup)
+            return open(backup)
         } catch (_: FileNotFoundException) {
         }
     }
     return try {
-        base.readBytes()
+        open(base)
     } catch (_: FileNotFoundException) {
         null
     }
