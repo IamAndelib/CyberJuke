@@ -496,7 +496,8 @@ internal object AudioCache {
         if (done && !savedFailed) members.removed(gone)
         // Their saved covers too (else they'd wait for the saver's next tidy, on an allowed network).
         ArtStore.files?.let { art -> gone.forEach { art.remove(it) } }
-        appContext?.let { LoudnessStore(it).remove(gone) }
+        // All of it: a members-only track only prefetched may not be among them (learnt again as each plays).
+        appContext?.let { LoudnessStore(it).clear() }
         appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
         if (gone.isNotEmpty()) Log.i(TAG, "Members-only audio removed")
         return done

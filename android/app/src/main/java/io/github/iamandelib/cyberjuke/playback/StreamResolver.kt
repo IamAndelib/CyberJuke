@@ -115,21 +115,28 @@ internal object StreamResolver {
     private val loudnessAsked = ConcurrentHashMap.newKeySet<String>()
 
     /**
-     * Normalise volume: a whole cached copy plays with no extraction, so its loudness may be
-     * unknown (cached before the setting was on). One lean extraction for it, in the background,
-     * as playing it uncached would make; [then] gets the value. Asked again only after a failure.
+     * Normalise volume: a track whose loudness is unknown (a whole cached copy plays with no
+     * extraction; a link cached while the setting was off) gets one extraction in the background,
+     * the request playing it uncached makes; [then] gets the value. Only the loudness is kept:
+     * nothing is served or cached from it, so a seek in the cached copy stays in that file.
+     * Asked again only after a failure.
      */
     fun learnLoudness(ytId: String, then: (Float) -> Unit) {
         val store = loudness ?: return
+        store.get(ytId)?.let { return then(it) }
         if (NetBlock.isQuiet() || !loudnessAsked.add(ytId)) return
         Background.run("loudness") {
-            try {
-                resolve(ytId)
+            val db = try {
+                NetBlock.check()
+                YtGuard.run(Surface.PLAYBACK) { YtCompat.extract(ytId) }.loudnessDb
             } catch (e: Exception) {
                 loudnessAsked.remove(ytId)
                 throw e
             }
-            store.get(ytId)?.let(then)
+            db?.let {
+                store.put(ytId, it)
+                then(it)
+            }
         }
     }
 
