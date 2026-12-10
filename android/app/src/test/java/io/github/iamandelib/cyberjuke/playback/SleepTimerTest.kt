@@ -14,9 +14,9 @@ class SleepTimerTest {
     private class FakeHost : SleepTimer.Host {
         var clock = 0L
         var trackLeft: Long? = 3 * 60_000L
-        var volume = 1f
+        var level = 1f
         var pauses = 0
-        var pauseAtEnd = false
+        var stopsAtEnd = false
         var changes = 0
         val posted = ArrayList<Pair<Long, Runnable>>()
 
@@ -25,7 +25,7 @@ class SleepTimerTest {
         override fun trackLeftMs() = trackLeft
 
         override fun setVolume(v: Float) {
-            volume = v
+            level = v
         }
 
         override fun pause() {
@@ -33,7 +33,7 @@ class SleepTimerTest {
         }
 
         override fun setPauseAtEnd(on: Boolean) {
-            pauseAtEnd = on
+            stopsAtEnd = on
         }
 
         override fun post(delayMs: Long, r: Runnable) {
@@ -86,7 +86,7 @@ class SleepTimerTest {
         assertEquals(0, host.pauses)
         host.pass(1)
         assertEquals(1, host.pauses)
-        assertEquals(1f, host.volume)
+        assertEquals(1f, host.level)
         assertFalse(timer.on)
         assertNull(SleepInfo.leftMs(host.clock))
         assertEquals(2, host.changes)
@@ -97,11 +97,11 @@ class SleepTimerTest {
     fun theLastTenSecondsFadeDown() {
         timer.set(15)
         host.pass(15 * min - 11_000)
-        assertEquals(1f, host.volume)
+        assertEquals(1f, host.level)
         host.pass(6_000)
-        assertEquals(0.5f, host.volume, 0.01f)
+        assertEquals(0.5f, host.level, 0.01f)
         host.pass(4_000)
-        assertEquals(0.1f, host.volume, 0.01f)
+        assertEquals(0.1f, host.level, 0.01f)
     }
 
     @Test
@@ -117,7 +117,7 @@ class SleepTimerTest {
         timer.set(15)
         host.pass(15 * min - 5_000)
         timer.cancel()
-        assertEquals(1f, host.volume)
+        assertEquals(1f, host.level)
         assertTrue(host.posted.isEmpty())
         host.pass(10 * min)
         assertEquals(0, host.pauses)
@@ -128,14 +128,14 @@ class SleepTimerTest {
     fun endOfTrackPausesThereFadingItsLastSeconds() {
         host.trackLeft = 2 * min
         timer.setEndOfTrack()
-        assertTrue(host.pauseAtEnd)
+        assertTrue(host.stopsAtEnd)
         assertTrue(SleepInfo.endOfTrack)
         host.pass(2 * min - 5_000)
-        assertEquals(0.5f, host.volume, 0.01f)
+        assertEquals(0.5f, host.level, 0.01f)
         // ExoPlayer pauses at the track's end (pauseAtEndOfMediaItems), and says so.
         timer.onPausedAtEnd()
-        assertFalse(host.pauseAtEnd)
-        assertEquals(1f, host.volume)
+        assertFalse(host.stopsAtEnd)
+        assertEquals(1f, host.level)
         assertFalse(timer.on)
         assertFalse(SleepInfo.endOfTrack)
         assertTrue(host.posted.isEmpty())
@@ -149,30 +149,30 @@ class SleepTimerTest {
         // Sought to 4 s from the end: the fade is under way at once.
         host.trackLeft = 4_000
         timer.onJump()
-        assertEquals(0.4f, host.volume, 0.01f)
+        assertEquals(0.4f, host.level, 0.01f)
     }
 
     @Test
     fun setAgainReplacesTheOne() {
         timer.setEndOfTrack()
         timer.set(30)
-        assertFalse(host.pauseAtEnd)
+        assertFalse(host.stopsAtEnd)
         assertFalse(SleepInfo.endOfTrack)
         assertEquals(30 * min, SleepInfo.leftMs(host.clock))
         timer.setEndOfTrack()
-        assertTrue(host.pauseAtEnd)
+        assertTrue(host.stopsAtEnd)
         assertNull(SleepInfo.endsAt)
     }
 
     @Test
     fun aNewMainPlayerGetsTheTimersPauseAtEndAndVolume() {
         timer.setEndOfTrack()
-        host.pauseAtEnd = false
-        host.volume = 1f
+        host.stopsAtEnd = false
+        host.level = 1f
         host.trackLeft = 5_000
         timer.reapply()
-        assertTrue(host.pauseAtEnd)
-        assertEquals(0.5f, host.volume, 0.01f)
+        assertTrue(host.stopsAtEnd)
+        assertEquals(0.5f, host.level, 0.01f)
     }
 
     @Test
