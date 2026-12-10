@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Opened offline, a genre on Home no longer shows songs posted since, once you're back online.
+
 ## [1.7.1] - 2026-12-10
 
 ### Changed

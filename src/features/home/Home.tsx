@@ -196,10 +196,11 @@ function MostSaved({ genre }: { genre: string | null }) {
   );
 }
 
-/** The saved Jukebox as it first showed, per genre, and for which account and NSFW setting. */
+/** The saved Jukebox as it first showed (each genre cut from it), and for which account and NSFW setting. */
 interface Saved {
   as: string;
-  lists: Map<string, Track[]>;
+  all: Track[];
+  byGenre: Map<string, Track[]>;
 }
 
 /**
@@ -243,18 +244,19 @@ function LatestOrSaved({
     freshness.release();
   }
   if (!seen && stored.length && !fromStore.current) {
-    fromStore.current = { as: seenAs, lists: new Map() };
+    fromStore.current = { as: seenAs, all: catalog.tracks.value, byGenre: new Map() };
     // What's new is what came after this list: the pill counts from its newest post.
     const newest = catalog.tracks.value[0]?.createdAt;
     if (newest) freshness.hold(newest);
   }
-  const frozen = fromStore.current?.lists;
-  if (frozen && stored.length) {
-    // The list as it was when it first showed: the saved Jukebox taking new posts doesn't move it.
-    let shown = frozen.get(genre ?? '');
-    if (!shown) frozen.set(genre ?? '', (shown = stored));
-    return <Tracks tracks={shown} ctx={ctx} chunkKey={chunkKey} />;
+  const frozen = fromStore.current;
+  // The list as it was when it first showed: the saved Jukebox taking new posts doesn't move it.
+  let shown = frozen?.all;
+  if (frozen && genre != null) {
+    shown = frozen.byGenre.get(genre);
+    if (!shown) frozen.byGenre.set(genre, (shown = frozen.all.filter((t) => t.genre === genre)));
   }
+  if (shown?.length) return <Tracks tracks={shown} ctx={ctx} chunkKey={chunkKey} />;
   return (
     <OfflineGate seen={seen}>
       <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} />
