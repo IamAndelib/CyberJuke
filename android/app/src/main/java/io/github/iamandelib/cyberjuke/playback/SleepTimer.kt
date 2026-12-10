@@ -78,8 +78,13 @@ internal class SleepTimer(private val host: Host) {
         if (endOfTrack) tick.run()
     }
 
-    /** It plays or stopped playing: paused, what's left of the track stands still, so End of track waits. */
+    /**
+     * It plays or stopped playing: paused, what's left of the track stands still, so End of track
+     * waits. Minutes that ran out while paused (its step waits while the phone sleeps) are spent:
+     * the music the user starts then plays on.
+     */
     fun onPlayingChanged() {
+        if (host.playing() && endsAt?.let { it <= host.now() } == true) return cancel()
         if (endOfTrack) tick.run()
     }
 

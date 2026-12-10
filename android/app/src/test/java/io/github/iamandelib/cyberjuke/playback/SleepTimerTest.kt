@@ -102,6 +102,24 @@ class SleepTimerTest {
     }
 
     @Test
+    fun ranOutWhilePausedItIsSpentAndNeverStopsMusicStartedLater() {
+        // Paused with the screen off, the phone sleeps: its step waits (a handler's clock stands
+        // still in deep sleep) while the deadline passes. Play then is the user's: it plays on.
+        timer.set(5)
+        host.pass(1 * min)
+        host.playing = false
+        timer.onPlayingChanged()
+        host.clock += 10 * min
+        host.playing = true
+        timer.onPlayingChanged()
+        host.pass(2 * min)
+        assertEquals(0, host.stops)
+        assertFalse(timer.on)
+        assertEquals(1f, host.level)
+        assertTrue("nothing left to run", host.posted.isEmpty())
+    }
+
+    @Test
     fun theLastTenSecondsFadeDown() {
         timer.set(15)
         host.pass(15 * min - 11_000)
