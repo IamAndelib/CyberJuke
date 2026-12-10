@@ -910,3 +910,24 @@ test('Back from a page opened in Now Playing (its artist) gives focus to the pag
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('screen-home').locator('h1.topbar-title')).toBeFocused();
 });
+
+test('"Playing from" a genre opens its page; a song\'s radio from Home has no page to open', async ({ page }) => {
+  await start(page);
+  // Home's rows play a song's radio: text only.
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await expect(page.getByTestId('np-from')).toContainText('Playing from');
+  await expect(page.getByTestId('np-from-open')).toHaveCount(0);
+  await page.getByTestId('np-close').click();
+
+  await page.getByTestId('tab-genres').click();
+  await page.getByTestId('genre-grid').locator('[data-testid="genre-tile"][data-genre="pop"]').click();
+  const genre = page.getByTestId('screen-genre');
+  await genre.getByTestId('track-play').first().click();
+  await page.getByTestId('tab-home').click();
+  await openNowPlaying(page);
+  await page.getByTestId('np-from-open').click();
+  await expect(page.getByTestId('now-playing')).toBeHidden();
+  await expect(page.locator('[data-testid="screen-genre"]:visible .topbar-title')).toHaveText('pop');
+});
+

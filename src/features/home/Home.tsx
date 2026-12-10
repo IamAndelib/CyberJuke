@@ -56,7 +56,7 @@ async function shuffleJukebox(genre: string | null): Promise<void> {
 }
 
 /** Offline, the liked songs saved on the phone, shuffled: what plays (Liked's own list). */
-const LIKED_CTX = listCtx('Liked');
+const LIKED_CTX = listCtx('Liked', 'liked');
 
 function ShuffleHero() {
   const [busy, setBusy] = useState(false);

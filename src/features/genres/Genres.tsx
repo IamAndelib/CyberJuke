@@ -119,11 +119,12 @@ export function GenreDetail({ genre }: { genre: string }) {
   // P2: the whole genre (every catalog track in it), of which the pages are the start.
   const full = () => withRest(paged.tracks, catalogGenre(genre));
   const count = all.length >= paged.tracks.length ? all.length : null;
-  const ctx = listCtx(genre);
+  const ctx = listCtx(genre, `genre:${genre}`);
   // Here: every catalog track in this genre (what the page pages through), or the
   // pages loaded so far while the catalog is still loading.
   useSearchContext({
     label: genre,
+    key: `genre:${genre}`,
     tracks: () => {
       const cat = catalogGenre(genre);
       return cat.length >= paged.tracks.length ? cat : paged.tracks;

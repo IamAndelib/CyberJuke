@@ -230,6 +230,23 @@
   /* A line even when empty (its line-height, 1.4 × 12px): the header never changes height as its line changes. */
   min-height: 17px;
 }
+/* "Playing from …" that opens its list: the whole title is the button (the header row's height, so the
+   header doesn't change), its line underlined as a link (ui.css .np-link). */
+.np-head-link {
+  align-self: stretch;
+  justify-content: center;
+  border-radius: var(--radius);
+}
+.np-head-link .np-from {
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 3px;
+}
+.np-head-link:is(:active, [data-pressed]),
+.np-head-link:is(:active, [data-pressed]) .np-from {
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
 /* Offline: the offline line (ui/ui.css) as a bar across the top, like the app's own
    (app/shell.css .offline-banner), which the sheet covers. */
 .np-offline {

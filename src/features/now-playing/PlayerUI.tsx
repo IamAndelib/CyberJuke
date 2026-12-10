@@ -22,12 +22,13 @@ import {
 } from '../../player';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { Icon } from '../../ui/icons';
-import { artistChoice, lyricsOpen, nowPlayingOpen, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
+import { artistChoice, contextPage, lyricsOpen, nowPlayingOpen, openContextPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
 import { openPost } from '../../ui/links';
 import { creditedArtists } from '../../data/artists';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
 import { dialNeighbour, stationOfTrackId } from '../../player/radio';
 import { localFolderOf } from '../../stores/local';
+import { playlistShown } from '../../stores/playlists';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { tuneStation } from '../../ui/playAll';
 import { closePlayer, playerShown } from '../../ui/playerShown';
@@ -504,10 +505,7 @@ function NpHead({ track }: { track: Track }) {
       <button class="icon-btn" onClick={() => (nowPlayingOpen.value = false)} aria-label="Close Now Playing" data-testid="np-close">
         <Icon name="down" />
       </button>
-      <div class="np-head-title">
-        <span class="np-kicker">Now Playing</span>
-        <NpFrom track={under ? track : null} />
-      </div>
+      <NpTitle track={under ? track : null} />
       <button
         class="icon-btn"
         onClick={() => openMenu(track, { track, index: currentIndex.peek(), playing: true })}
@@ -522,19 +520,35 @@ function NpHead({ track }: { track: Track }) {
 }
 
 /**
- * The header's line: where the music comes from (P8), "Playing from Home · Latest", or just
+ * The header's title and line: where the music comes from (P8), "Playing from Home · Latest", or just
  * "Autoplay" for a suggestion (U3), with no count of songs (inserts and suggestions make "3 of 50"
  * meaningless); or, with `track` (its title has scrolled under the header), "<Title> · <Artist>".
  * It changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
+ * A list with a page (nav.contextPage: Liked, a playlist, an album, a genre…) or a station playing
+ * makes the title a button that opens it, as YouTube Music's "Playing from" does; else text.
  */
-function NpFrom({ track }: { track: Track | null }) {
+function NpTitle({ track }: { track: Track | null }) {
   const ctx = playContext.value;
   const auto = currentAuto.value;
   const from = track ? `${track.title} · ${track.artist}` : auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
-  return (
-    <span class="np-from" data-testid="np-from">
-      <Marquee text={from} />
-    </span>
+  const page = track || auto ? null : contextPage(ctx);
+  const station = track || auto ? null : onAir.value;
+  const open =
+    page && (page.kind !== 'userPlaylist' || playlistShown(page.id)) ? () => openContextPage(page) : station ? () => openStation(station.id) : null;
+  const body = (
+    <>
+      <span class="np-kicker">Now Playing</span>
+      <span class="np-from" data-testid="np-from">
+        <Marquee text={from} />
+      </span>
+    </>
+  );
+  return open ? (
+    <button class="np-head-title np-head-link" onClick={(e) => afterPress(e.currentTarget, open)} aria-label={`${from}: open it`} data-testid="np-from-open">
+      {body}
+    </button>
+  ) : (
+    <div class="np-head-title">{body}</div>
   );
 }
 

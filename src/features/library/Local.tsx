@@ -19,7 +19,7 @@ import { afterPress } from '../../ui/press';
 import { plural } from '../../core/text';
 import { AZSections, OrderRow, SongsAZ } from './lists';
 
-export const LOCAL_CTX = list('Local');
+export const LOCAL_CTX = list('Local', 'local');
 
 /** Tracks | Albums | Artists: which kind Local lists, on the filter rail Search's Global kinds use. */
 const VIEWS: RailItem<LocalView>[] = [
@@ -177,7 +177,7 @@ export function LocalPage() {
   const tracks = orderedLocal.value;
   const scan = localScan.value;
   const view = settings.value.localView;
-  useSearchContext({ label: 'Local', tracks: () => orderedLocal.value });
+  useSearchContext({ label: 'Local', key: 'local', tracks: () => orderedLocal.value });
   const looking = scan && <p class="local-status" role="status" data-testid="local-status">{`Looking in ${scanningName.value}… ${plural(scan.found, 'track')} so far`}</p>;
   let body;
   if (tracks.length) {
