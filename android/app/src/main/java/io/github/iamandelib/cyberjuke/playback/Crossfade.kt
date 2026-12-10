@@ -336,6 +336,16 @@ internal class Crossfader(private val host: Host, settingMs: Int) {
         arm()
     }
 
+    /**
+     * The sleep timer was set: a fade under way stops if the timer stops the music within it (End of
+     * track: at the end of the track playing, not after the next one), as Metrolist's does.
+     */
+    fun onSleepSet() {
+        if (busy || phase != Phase.CROSSING || !host.facts(settingMs).sleepSoon) return
+        stop()
+        arm()
+    }
+
     /** The main player stopped, ended or failed. */
     fun onHalted() {
         if (busy) return

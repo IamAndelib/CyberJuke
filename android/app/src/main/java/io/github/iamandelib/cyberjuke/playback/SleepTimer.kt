@@ -19,7 +19,14 @@ internal class SleepTimer(private val host: Host) {
 
         fun setVolume(v: Float)
 
-        fun pause()
+        /**
+         * Stops the music as the user's pause does: a resume an outage or a back-off left pending
+         * goes too (the music may already be paused for one), or it would play again later.
+         */
+        fun stop()
+
+        /** The music plays (what's left of the track goes down). */
+        fun playing(): Boolean
 
         fun setPauseAtEnd(on: Boolean)
 
@@ -71,6 +78,11 @@ internal class SleepTimer(private val host: Host) {
         if (endOfTrack) tick.run()
     }
 
+    /** It plays or stopped playing: paused, what's left of the track stands still, so End of track waits. */
+    fun onPlayingChanged() {
+        if (endOfTrack) tick.run()
+    }
+
     /** A new main player (a crossfade's hand-over): it gets the timer's pause at the end and volume. */
     fun reapply() {
         if (!on) return
@@ -88,14 +100,14 @@ internal class SleepTimer(private val host: Host) {
         host.remove(tick)
         val left = leftMs()
         if (endsAt != null && left == 0L) {
-            host.pause()
+            host.stop()
             cancel()
             return@Runnable
         }
         val g = gain(left)
         if (g != applied) host.setVolume(g)
         applied = g
-        host.post(nextTickMs(left), tick)
+        host.post(if (endsAt == null && !host.playing()) WAIT_MAX_MS else nextTickMs(left), tick)
     }
 
     private fun started() {

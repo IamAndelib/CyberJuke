@@ -469,9 +469,7 @@ class PlaybackService : MediaSessionService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY || !NetBlock.resumePending()) return
             Log.i(TAG, "Audio output changed while a resume was pending: cancelled")
-            NetBlock.cancelResume()
-            releaseResumeWakeLock()
-            stopOutageRetry()
+            callOffResume()
         }
     }
     private var noisyRegistered = false
@@ -589,9 +587,12 @@ class PlaybackService : MediaSessionService() {
                     player?.volume = v
                 }
 
-                override fun pause() {
+                override fun stop() {
                     player?.pause()
+                    callOffResume()
                 }
+
+                override fun playing() = player?.isPlaying == true
 
                 // A crossfade under way stops the old track at its end too (startIncoming).
                 override fun setPauseAtEnd(on: Boolean) {
@@ -1044,6 +1045,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            sleep?.onPlayingChanged()
             if (isPlaying) {
                 // Its stream works (also after a gapless move to it, which has no READY).
                 lastReadyId = player?.currentMediaItem?.mediaId
@@ -1088,9 +1090,7 @@ class PlaybackService : MediaSessionService() {
             // a refused play the plugin turned into a pause keeps its resume; an MP3 plays
             // through a back-off, so its pause is the user's.)
             if (!playWhenReady && BackOffHold.pauseIsUsers(NetBlock.isBlocked(), JukeUris.isOwnFile(player?.currentMediaItem))) {
-                NetBlock.cancelResume()
-                releaseResumeWakeLock()
-                stopOutageRetry()
+                callOffResume()
             }
         }
 
@@ -1719,6 +1719,13 @@ class PlaybackService : MediaSessionService() {
         p.prepare()
     }
 
+    /** A pause that's the user's (or the sleep timer's): nothing resumes it later. */
+    private fun callOffResume() {
+        NetBlock.cancelResume()
+        releaseResumeWakeLock()
+        stopOutageRetry()
+    }
+
     /**
      * Pauses for a back-off or an outage; if it was playing, it resumes once the back-off ends
      * or the network is back (within [NetBlock.RESUME_WINDOW_MS]).
@@ -1887,9 +1894,7 @@ class PlaybackService : MediaSessionService() {
             val fromNotification = session.isMediaNotificationController(controllerInfo)
             if (!BackOffHold.keyStopsWait(key.keyCode, NetBlock.waitingForNetwork(), fromNotification)) return false
             Log.i(TAG, "Pause key while a resume was pending: cancelled")
-            NetBlock.cancelResume()
-            releaseResumeWakeLock()
-            stopOutageRetry()
+            callOffResume()
             return key.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || key.keyCode == KeyEvent.KEYCODE_HEADSETHOOK
         }
 
@@ -1998,6 +2003,9 @@ class PlaybackService : MediaSessionService() {
                             minutes == 0 -> timer.cancel()
                             else -> timer.set(minutes)
                         }
+                        // A fade under way that the timer cuts short stops; the timer then sets its volume again.
+                        crossfade?.onSleepSet()
+                        timer.reapply()
                     }
                     QueueCommands.ACTION_SKIP_TO -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
