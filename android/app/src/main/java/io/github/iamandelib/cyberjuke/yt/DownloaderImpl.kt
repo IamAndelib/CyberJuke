@@ -127,17 +127,24 @@ internal object LeanRequests {
     }
 
     /**
-     * YouTube's loudness for the track: playerConfig.audioConfig.loudnessDb (dB above -14 LUFS), as
-     * InnerTune reads it; not a format's own. Only from a player response; null when absent (pure).
+     * YouTube's loudness for the track, in dB above its -14 LUFS target, from a player response
+     * (null when absent; pure). audioConfig.loudnessDb (music clients: InnerTune's source), else
+     * its perceptualLoudnessDb against loudnessTargetLkfs (visionOS, the lean path), else a
+     * format's own loudnessDb (Metrolist's fallback; visionOS gives every format the same).
      */
     fun loudnessOf(url: String, body: String): Float? {
         if (url.toHttpUrlOrNull()?.encodedPath != "/youtubei/v1/player") return null
-        val config = AUDIO_CONFIG.find(body)?.groupValues?.get(1) ?: return null
-        return LOUDNESS_DB.find(config)?.groupValues?.get(1)?.toFloatOrNull()
+        AUDIO_CONFIG.find(body)?.groupValues?.get(1)?.let { c ->
+            number(c, "loudnessDb")?.let { return it }
+            number(c, "perceptualLoudnessDb")?.let { return it - (number(c, "loudnessTargetLkfs") ?: -14f) }
+        }
+        return number(body, "loudnessDb")
     }
 
     private val AUDIO_CONFIG = Regex(""""audioConfig"\s*:\s*\{([^{}]*)\}""")
-    private val LOUDNESS_DB = Regex(""""loudnessDb"\s*:\s*(-?\d+(?:\.\d+)?)""")
+
+    private fun number(json: String, key: String): Float? =
+        Regex(""""$key"\s*:\s*(-?\d+(?:\.\d+)?)""").find(json)?.groupValues?.get(1)?.toFloatOrNull()
 
     /** What to skip, by URL and body (pure; LeanResolverTest). */
     enum class Skip { NONE, REFUSE, EMPTY_JSON }
