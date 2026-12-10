@@ -21,7 +21,7 @@ internal object Loudness {
     /** YouTube's loudnessDb is how far the track is above -14 LUFS. */
     fun fromYouTube(loudnessDb: Float?): Float? = loudnessDb?.let { -it }
 
-    /** A file's own tags (ID3 TXXX, Vorbis comments, MP4 freeform), as key to value. */
+    /** A file's own tags (Vorbis comments, MP4 freeform; MP3s' ID3 tags aren't read), as key to value. */
     fun fromTags(tags: List<Pair<String, String>>): Float? {
         fun tag(name: String) = tags.firstOrNull { it.first.equals(name, ignoreCase = true) }?.second?.trim()
         tag("REPLAYGAIN_TRACK_GAIN")?.let { v ->

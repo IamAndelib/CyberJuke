@@ -45,10 +45,10 @@ Every other streaming app suggests songs based on what you already play. The Juk
 - **"Posted by @user"** opens the original post on Cyberspace.
 
 **Listen**
-- **Now Playing** with synced lyrics, and **Up next** showing exactly what plays: your queue, the list, then **Autoplay** (similar tracks when a list ends).
+- **Now Playing** with synced lyrics, and **Up next** showing exactly what plays: your queue, the list, then **Autoplay** (similar tracks when a list ends); **Start radio** from any song's ⋯.
 - **Background playback** with notification, lock screen, headset and a home-screen **widget**.
 - **Audio cache** so a weak signal doesn't stop the music; **liked tracks play offline**.
-- **Audio quality** (Auto, High, Low), **Crossfade**, **Gapless playback**, a **Sleep timer**, and it reopens where you left off.
+- **Audio quality** (Auto, High, Low), **Crossfade**, **Gapless playback**, **Normalise volume**, a **Sleep timer**, and it reopens where you left off.
 
 **Your library**
 - **Liked**, **Recently played**, your own **playlists**, and **local music** from folders you pick (no storage permission).
