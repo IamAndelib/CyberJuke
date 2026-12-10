@@ -2,19 +2,22 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { player, sleepTimer, type SleepChoice } from '../../player';
 import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
-import { sleepSheetOpen } from '../../ui/nav';
+import { nowPlayingOpen, sleepSheetOpen } from '../../ui/nav';
 import { positionNow, useTickValue } from '../../ui/useTick';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { SLEEP_CHOICES, sleepChoiceText, sleepCountdown } from './sleepText';
 
 /** A wheel row's height (px): three show, the middle one is the choice. */
-const ROW = 44;
+const ROW = 48;
 const FIRST = SLEEP_CHOICES.indexOf(30);
 
-/** The sleep timer's countdown, redrawn each second it changes (the shared ticker); null when off. */
-export function useSleepCountdown(): string | null {
+/**
+ * The sleep timer's countdown, null when off; redrawn each second it changes (the shared ticker) while
+ * [shown] (a closed menu or sheet doesn't tick).
+ */
+export function useSleepCountdown(shown: boolean): string | null {
   const s = sleepTimer.value;
-  return useTickValue(s != null, () => {
+  return useTickValue(s != null && shown, () => {
     const dur = player.state.peek().durationMs;
     return sleepCountdown(s, performance.now(), dur > 0 ? dur - positionNow() : null);
   });
@@ -35,7 +38,7 @@ export function SleepSheet() {
   // Its content stays while it closes, as the other sheets' (then goes: nothing of it to find while closed).
   const shown = useSheetContent(open || null, sheet);
   useModal(open, sheet);
-  const left = useSleepCountdown();
+  const left = useSleepCountdown(open);
   const [at, setAt] = useState(FIRST);
   // Opened: on End of track if that runs, else on 30 min.
   useLayoutEffect(() => {
@@ -100,7 +103,7 @@ export function SleepSheet() {
 
 /** zZ and the countdown, between the seek bar's times while the sleep timer runs; a tap opens its choices. */
 export function SleepChip() {
-  const left = useSleepCountdown();
+  const left = useSleepCountdown(nowPlayingOpen.value);
   if (!left) return null;
   return (
     <button class="np-sleep" onClick={() => (sleepSheetOpen.value = true)} aria-label={spoken(left)} data-testid="np-sleep">

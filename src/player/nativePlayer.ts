@@ -108,6 +108,16 @@ function placeholder(id: string): Track {
   return makeTrack({ id, ytId: '', title: UNTITLED, artist: '' });
 }
 
+/**
+ * The sleep timer as it was, while native only counts it down (its end moved by under a second): the
+ * same object, so nothing that shows it redraws on each state event (once a second while playing).
+ */
+function sameSleep(prev: PlayerState['sleep'], next: PlayerState['sleep']): PlayerState['sleep'] {
+  if (!prev || !next) return next;
+  if (prev.endsAt === null || next.endsAt === null) return prev.endsAt === next.endsAt ? prev : next;
+  return Math.abs(prev.endsAt - next.endsAt) < 1000 ? prev : next;
+}
+
 export class NativePlayer implements Player {
   readonly kind = 'native' as const;
   private readonly s = signal<PlayerState>({ ...EMPTY_STATE, synced: false });
@@ -298,7 +308,7 @@ export class NativePlayer implements Player {
       waitingForNetwork: st.waitingForNetwork,
       bufferedAheadMs: st.bufferedAheadMs,
       synced: true,
-      sleep: st.sleepEndOfTrack ? { endsAt: null } : st.sleepMs != null ? { endsAt: performance.now() + st.sleepMs } : null,
+      sleep: sameSleep(prev.sleep, st.sleepEndOfTrack ? { endsAt: null } : st.sleepMs != null ? { endsAt: performance.now() + st.sleepMs } : null),
     };
   }
 

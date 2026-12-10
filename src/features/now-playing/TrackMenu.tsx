@@ -69,7 +69,7 @@ export function TrackMenu() {
   useModal(open != null, sheet);
   const close = () => (menuTrack.value = null);
   const fav = useLiked(t?.id);
-  const sleepLeft = useSleepCountdown();
+  const sleepLeft = useSleepCountdown(open != null);
   // A track still being looked up (nothing to play yet) can't be queued, shared or liked.
   const known = hasAudio(t);
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.

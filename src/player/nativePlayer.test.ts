@@ -666,3 +666,23 @@ describe('NativePlayer: the sleep timer (P1)', () => {
     ]);
   });
 });
+
+describe('NativePlayer: the sleep timer (P1)', () => {
+  it('keeps one sleep state while native counts down, so the screen redraws only when it changes', () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      const p = new NativePlayer();
+      emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', sleepMs: 60_000, sleepEndOfTrack: false }));
+      const first = p.state.value.sleep;
+      expect(first).not.toBeNull();
+      vi.advanceTimersByTime(1_000);
+      emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', sleepMs: 59_000, sleepEndOfTrack: false, positionMs: 1_000 }));
+      expect(p.state.value.sleep).toBe(first);
+      // Set again (another length): a new one.
+      emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', sleepMs: 15 * 60_000, sleepEndOfTrack: false }));
+      expect(p.state.value.sleep).not.toBe(first);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -164,9 +164,13 @@ export function SeekBar() {
       </div>
       <div class="seek-times">
         {waitingForNetwork.value ? (
-          <span role="status" data-testid="np-waiting">
-            {OFFLINE.waiting}
-          </span>
+          <>
+            <span role="status" data-testid="np-waiting">
+              {OFFLINE.waiting}
+            </span>
+            {/* The timer runs on while it waits: its countdown stays. */}
+            <SleepChip />
+          </>
         ) : (
           <>
             <span data-testid="time-pos">{fmt(pos)}</span>

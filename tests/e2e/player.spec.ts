@@ -1033,3 +1033,22 @@ test('Sleep timer: closing the player turns it off, so music played later doesn\
   await expect(page.getByTestId('mini-player')).toBeVisible();
   await expect(page.getByTestId('mini-sleep')).toHaveCount(0);
 });
+
+test('Sleep timer: its box leaves the seek thumb to the seek bar, shows while waiting for the network; the wheel\'s rows are 48px', async ({ page }) => {
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  for (const b of await page.getByTestId('sleep-choice').all()) expect((await box(b)).height).toBeGreaterThanOrEqual(48);
+  await page.getByTestId('sleep-start').click();
+  const chip = page.getByTestId('np-sleep');
+  await expect(chip).toBeVisible();
+  // The thumb's lower half (26px, centred in the bar's 48px strip) above the box is the seek bar's.
+  const seek = await box(page.getByTestId('seek'));
+  const c = await box(chip);
+  const onSeek = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.seek-hit, [data-testid="seek"]') != null, [c.x + c.width / 2, seek.y + 35]);
+  expect(onSeek).toBe(true);
+  await waitingForNetwork(page, true);
+  await expect(page.getByTestId('np-waiting')).toBeVisible();
+  await expect(chip).toBeVisible();
+});
