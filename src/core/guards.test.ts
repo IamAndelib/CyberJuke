@@ -75,6 +75,9 @@ describe('parseNativeState', () => {
     expect(st?.seedId).toBeNull();
     // D28: a song's radio keeps its mode.
     expect(parseNativeState({ index: -1, context: { label: 'Search', mode: 'song' } })?.context).toEqual({ label: 'Search', mode: 'song' });
+    // Its list's key comes back as sent; a bad one is dropped.
+    expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 'playlist:p1' } })?.context).toEqual({ label: 'Mix', mode: 'list', key: 'playlist:p1' });
+    expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 7 } })?.context).toEqual({ label: 'Mix', mode: 'list' });
   });
 
   it('a q kind is a song queued by you (QB6), as 1.4.0 sent it', () => {

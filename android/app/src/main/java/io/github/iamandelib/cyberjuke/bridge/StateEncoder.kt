@@ -79,8 +79,9 @@ internal object StateEncoder {
         val ctx = QueueInfo.context
         if (ctx != null && count > 0) {
             val o = JSObject()
-            o.put("label", ctx.first)
-            o.put("mode", ctx.second)
+            o.put("label", ctx.label)
+            o.put("mode", ctx.mode)
+            ctx.key?.let { o.put("key", it) }
             state.put("context", o)
         } else {
             state.put("context", JSONObject.NULL)

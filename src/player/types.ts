@@ -26,7 +26,7 @@ export interface UpNextItem {
 export interface PlayContext {
   label: string;
   mode: 'radio' | 'song' | 'list';
-  /** Tells apart lists of the same name (a playlist, an album: its id), for TrackRow. The page's only: never sent to native. */
+  /** Tells apart lists of the same name (a playlist, an album: its id), for TrackRow. Native keeps it with the list, so a recreated page still knows it. */
   key?: string;
 }
 

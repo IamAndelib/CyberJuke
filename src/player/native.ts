@@ -48,7 +48,7 @@ export interface NativeState {
   /** Native is loading more for its own Global radio (RadioFeeder): a page is on its way. */
   filling: boolean;
   /** The context the current list was started with (C2), null before the first. */
-  context: { label: string; mode: 'radio' | 'song' | 'list' } | null;
+  context: { label: string; mode: 'radio' | 'song' | 'list'; key?: string } | null;
   /** The track autoplay follows (the started track, or the autoplay track tapped). */
   seedId: string | null;
   /** The current track was added by autoplay. */
@@ -92,7 +92,7 @@ interface JukePlayerPlugin {
    * still playing (not ended), that item stays loaded and plays on, and the result is kept (no prepare, no refusal during
    * a back-off); else the list starts at it from 0 after an end, or from `positionMs`.
    */
-  setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'song' | 'list' } }): Promise<void>;
+  setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'song' | 'list'; key?: string } }): Promise<void>;
   /**
    * More songs for `seedId` (after queueLow): suggestions on a list, the queue's own songs on an endless one
    * (context mode `radio`, or `song` while Autoplay is on: S2, D28); dropped if the seed changed or the queue no

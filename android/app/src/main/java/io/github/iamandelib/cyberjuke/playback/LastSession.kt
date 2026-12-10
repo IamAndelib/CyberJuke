@@ -33,8 +33,8 @@ internal data class LastSession(
     val original: IntArray?,
     /** Player.REPEAT_MODE_OFF / ONE / ALL. */
     val repeat: Int,
-    /** Where it came from (label, mode), as in SET_LIST. */
-    val context: Pair<String, String>?,
+    /** Where it came from, as in SET_LIST. */
+    val context: PlayContext?,
     val seedId: String?,
     /** When it was saved (wall clock): a position saved later is newer than this list's. */
     val savedAtMs: Long = 0L,
@@ -112,8 +112,9 @@ internal data class LastSession(
             original?.let { put("original", JSONArray(it.toList())) }
             put("repeat", repeat)
             context?.let {
-                put("label", it.first)
-                put("mode", it.second)
+                put("label", it.label)
+                put("mode", it.mode)
+                it.key?.let { k -> put("key", k) }
             }
             seedId?.let { put("seedId", it) }
             put("savedAtMs", savedAtMs)
@@ -189,7 +190,7 @@ internal data class LastSession(
             shuffle: Boolean,
             original: IntArray?,
             repeat: Int,
-            context: Pair<String, String>?,
+            context: PlayContext?,
             seedId: String?,
             savedAtMs: Long = 0L,
         ): LastSession? {
@@ -283,7 +284,7 @@ internal data class LastSession(
                 shuffle = shuffle,
                 original = if (v1) null else order,
                 repeat = o.optInt("repeat", 0).takeIf { it in 0..2 } ?: 0,
-                context = if (label != null && mode != null && Stations.mode(mode) == mode) label to mode else null,
+                context = if (label != null && mode != null && Stations.mode(mode) == mode) PlayContext(label, mode, o.str("key")) else null,
                 seedId = o.str("seedId"),
                 savedAtMs = o.optLong("savedAtMs", 0L),
                 offset = o.optInt("offset", 0).coerceAtLeast(0),

@@ -509,6 +509,7 @@ class JukePlayerPlugin : Plugin() {
         val shuffle = call.getBoolean("shuffle", false) ?: false
         val ctx = call.getObject("context")
         val label = stringArg(call, ctx?.getString("label"), "context.label") ?: return
+        val key = stringArg(call, ctx?.getString("key"), "context.key") ?: return
         Log.i(TAG, "BRIDGE setQueue n=$count")
         withController(call) { c ->
             // An empty list goes through SET_LIST too: it clears the seed, radio and context (L4).
@@ -518,6 +519,7 @@ class JukePlayerPlugin : Plugin() {
                 if (positionMs != null) putLong(QueueCommands.ARG_POSITION, positionMs.coerceAtLeast(0L))
                 putString(QueueCommands.ARG_LABEL, label)
                 putString(QueueCommands.ARG_MODE, ctx?.getString("mode") ?: "list")
+                if (key.isNotEmpty()) putString(QueueCommands.ARG_KEY, key)
                 putBoolean(QueueCommands.ARG_SHUFFLE, shuffle)
             }
             sendCommand(call, c, QueueCommands.SET_LIST, args) { mc, result ->

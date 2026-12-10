@@ -176,6 +176,14 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
     expect(p.state.value.seed).toBe(a);
     expect(p.state.value.upNext.map((u) => u.track.title)).toEqual([b.title, 'Unknown track']);
   });
+  it("keeps the list's key: the playing song tapped in its list opens Now Playing, as before the page was recreated", async () => {
+    const p = new NativePlayer();
+    await p.playList([tr('A')], 0, { label: 'Title A radio', mode: 'song', key: 'radio:Home · Latest' });
+    expect(fake.plugin.setQueue.mock.calls[0][0].context).toEqual({ label: 'Title A radio', mode: 'song', key: 'radio:Home · Latest' });
+    const again = new NativePlayer();
+    emit('state', state({ queueIds: ['A'], upNextIds: [], upNextKinds: '', context: { label: 'Title A radio', mode: 'song', key: 'radio:Home · Latest' } }));
+    expect(again.state.value.context?.key).toBe('radio:Home · Latest');
+  });
 });
 
 describe('NativePlayer: a session native restored after a restart', () => {
