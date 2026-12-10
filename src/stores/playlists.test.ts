@@ -141,8 +141,8 @@ describe('songs in a playlist', () => {
     const id = idOf(pl.createPlaylist('Night drive', [tr('b')]));
     addToPlaylistWithToast(id, [tr('a'), tr('b'), tr('c'), tr('a')]);
     expect(shownTitles(id)).toEqual(['b', 'a', 'c']);
-    // Some were in it already: it says how many went in, and why the rest didn't, as when it's full.
-    expect(lastToast().text).toBe('Added 2 of 3 to Night drive: the rest were already in it');
+    // Some were in it already: it says how many went in.
+    expect(lastToast().text).toBe('Added 2 of 3 to Night drive');
     expect(lastToast().action).toBeUndefined();
     // Up to the limit.
     const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS - 1 }, (_, i) => tr(`s${i}`))));

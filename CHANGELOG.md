@@ -17,7 +17,7 @@
 - Tapping the home-screen widget opens Now Playing.
 - When Global finds nothing, Search offers **Search the Jukebox for …**.
 - Searching the Artists tab shows each artist's track count.
-- Adding to a playlist that has some of the tracks says how many went in: **Added 8 of 12 to Road trip: the rest were already in it**.
+- Adding to a playlist that has some of the tracks says how many went in: **Added 8 of 12 to Road trip**.
 - Installed from F-Droid, **YouTube changed something** says to update in F-Droid.
 - Clearer words for Settings → IPv4 and Gapless playback, Top picks (**past 30 days**) and **Redial**.
 
