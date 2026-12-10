@@ -22,7 +22,8 @@ class CrossfadeTest {
         sameAlbum: Boolean = false,
         fading: Boolean = false,
         nextReady: Boolean = true,
-    ) = CrossfadePlan.Facts(settingMs, playing, repeatOne, hasNext, outage, gapless, sameAlbum, fading, nextReady)
+        sleepSoon: Boolean = false,
+    ) = CrossfadePlan.Facts(settingMs, playing, repeatOne, hasNext, outage, gapless, sameAlbum, fading, nextReady, sleepSoon)
 
     // ---- CrossfadePlan --------------------------------------------------------------------
 
@@ -32,6 +33,13 @@ class CrossfadeTest {
         for (ms in CrossfadePlan.CHOICES_MS) assertEquals(ms, CrossfadePlan.valid(ms))
         for (ms in listOf(-1, 1, 2_999, 5_000, 12_000, Int.MAX_VALUE)) assertNull(CrossfadePlan.valid(ms))
         assertNull(CrossfadePlan.valid(null))
+    }
+
+    @Test
+    fun noFadeWhenTheSleepTimerStopsTheMusicThere() {
+        // Its own fade-out has the volume (SleepTimer): two fades on one volume would fight.
+        assertEquals(Skip.SLEEP, CrossfadePlan.decide(facts(sleepSoon = true)))
+        assertNull(CrossfadePlan.decide(facts(sleepSoon = false)))
     }
 
     @Test
