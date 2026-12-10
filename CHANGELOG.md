@@ -30,6 +30,7 @@
 ### Fixed
 - The playing song found with Search inside its playlist or album opens Now Playing, as a tap on the page does, instead of starting it over.
 - Reopened while music plays, the app still knows the list the song came from: tapping the playing song there opens Now Playing instead of starting it over.
+- The song the widget shows stays out of phone backups, as your history does.
 
 ## [1.6.0] - 2026-12-09
 
