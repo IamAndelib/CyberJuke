@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { androidBack, box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -975,6 +975,12 @@ test('Sleep timer: ☾ opens the choices; End of track, then Turn off', async ({
   const sheet = page.getByTestId('sleep-sheet');
   // Nothing to turn off yet.
   await expect(sheet.getByTestId('sleep-off')).toHaveCount(0);
+  // Back closes the sheet, as every sheet's, and only it: Now Playing stays.
+  await androidBack(page);
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
   await sheet.getByRole('button', { name: 'End of track' }).click();
   await expect(page.getByTestId('toast')).toHaveText('Sleep timer: end of track');
   const chip = page.getByTestId('np-sleep');

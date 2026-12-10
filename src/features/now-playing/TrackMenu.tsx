@@ -5,7 +5,7 @@ import { block } from '../../stores/block';
 import { removeFromPlaylistWithUndo, removeRecentWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { RECENTLY_PLAYED, artistChoice, focusCurrentPage, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openLocalPage, playlistEditing } from '../../ui/nav';
+import { RECENTLY_PLAYED, artistChoice, sleepSheetOpen, focusCurrentPage, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openLocalPage, playlistEditing } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
@@ -23,7 +23,7 @@ import { refocusNextRow, useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
 import { startRadio } from '../../ui/playAll';
-import { sleepSheetOpen, useSleepLeft } from './SleepTimer';
+import { useSleepLeft } from './SleepTimer';
 
 /** A credited artist's page; with their channel known, it opens by that channel, not by a name search. */
 export function openCredited(a: CreditedArtist): void {

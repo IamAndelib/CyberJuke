@@ -164,6 +164,9 @@ export interface AddRequest {
 /** What Add to playlist's sheet is for. */
 export const addToPlaylistFor = signal<AddRequest | null>(null);
 
+/** The sleep timer's choices are open (Now Playing's ⋯ or its countdown; features/now-playing/SleepTimer). */
+export const sleepSheetOpen = signal(false);
+
 /** The playlist whose ⋯ sheet (Add to queue, Add to playlist, Edit tracks, Rename, Delete) is open. */
 export const playlistMenuFor = signal<string | null>(null);
 
@@ -287,6 +290,7 @@ function closeOverlays(): void {
   playlistMenuFor.value = null;
   listMenuFor.value = null;
   addToPlaylistFor.value = null;
+  sleepSheetOpen.value = false;
   nowPlayingOpen.value = false;
 }
 
@@ -675,7 +679,7 @@ export function useSearchContext(ctx: SearchContext | null): void {
  * to the page only while this is true.
  */
 export const canGoBack = computed(
-  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || listMenuFor.value != null || addToPlaylistFor.value != null || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home' || pendingJump.value != null,
+  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || listMenuFor.value != null || addToPlaylistFor.value != null || sleepSheetOpen.value || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home' || pendingJump.value != null,
 );
 
 /**
@@ -701,6 +705,10 @@ export function goBack(switchTab = true): boolean {
   }
   if (addToPlaylistFor.value) {
     addToPlaylistFor.value = null;
+    return true;
+  }
+  if (sleepSheetOpen.value) {
+    sleepSheetOpen.value = false;
     return true;
   }
   if (menuTrack.value) {

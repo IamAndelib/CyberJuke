@@ -1,14 +1,11 @@
-import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { player, sleepTimer, type SleepChoice } from '../../player';
 import { toast } from '../../stores/toast';
 import { SheetCancel } from '../../ui/components/ConfirmSheet';
 import { Icon } from '../../ui/icons';
+import { sleepSheetOpen } from '../../ui/nav';
 import { useModal, useSheetContent } from '../../ui/useModal';
 import { sleepChoiceText, sleepLeftText } from './sleepText';
-
-/** The sleep timer's choices (P1), opened from Now Playing's ⋯ or its ☾. */
-export const sleepSheetOpen = signal(false);
 
 const CHOICES: readonly SleepChoice[] = [15, 30, 45, 60, 'end'];
 const END = 'end of track';
