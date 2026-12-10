@@ -13,10 +13,13 @@ LOG_FILE="${1:-widget-layouts.txt}"
 
 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 2
+# Only this run's lines count (a result left from an earlier run would pass it); the log isn't
+# cleared, since the smoke test dumps all of it at the end.
+since="$(adb shell date +'%m-%d\ %H:%M:%S.000' | tr -d '\r')"
 adb shell am start -W -n "$PKG/.MainActivity" --es ci_widgets all >/dev/null 2>&1 || true
 line=""
 for ((i = 1; i <= 30; i++)); do
-  logs="$(adb logcat -d -v brief -s CyberJukeWidget:V 2>/dev/null)"
+  logs="$(adb logcat -d -T "$since" -v brief -s CyberJukeWidget:V 2>/dev/null)"
   line="$(grep -E 'CI widgets ok=' <<<"$logs" | tail -n 1)"
   [[ -n "$line" ]] && break
   sleep 1

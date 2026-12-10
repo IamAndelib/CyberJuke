@@ -115,7 +115,7 @@ class JukeWidget : AppWidgetProvider() {
          * CI only (debuggable builds, [CI_WIDGETS]): inflates every widget layout in every theme as
          * a launcher does (RemoteViews.apply), so a colour its theme doesn't resolve fails on the
          * emulator rather than as "Can't load widget" on a phone. Logs each failure, then
-         * `CI widgets ok=N failed=M` (scripts/ci-smoke.sh). Main thread.
+         * `CI widgets ok=N failed=M` (scripts/ci-widgets.sh). Main thread.
          */
         @JvmStatic
         fun maybeCheckLayouts(context: Context, intent: Intent?) {
