@@ -12,6 +12,7 @@
 
 ### Fixed
 - Opened offline, a genre on Home no longer shows songs posted since, once you're back online.
+- Android 7: the app no longer stays offline after Wi-Fi comes back.
 
 ## [1.7.1] - 2026-12-10
 
