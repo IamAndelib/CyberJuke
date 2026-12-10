@@ -326,10 +326,10 @@ class JukeWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(android.R.id.background, open)
                 setOnClickPendingIntent(R.id.widget_title, open)
                 setOnClickPendingIntent(R.id.widget_art, open)
-                // With the service gone a command would have to start it from the background:
-                // the app opens instead, ready to play the song.
+                // With the service gone, ▶ starts it (a widget tap may start a foreground service):
+                // it restores the last session and plays it. ◀◀ and ▶▶ open the app instead.
                 setOnClickPendingIntent(R.id.widget_prev, if (s.live) command(context, Player.COMMAND_SEEK_TO_PREVIOUS, false) else open)
-                setOnClickPendingIntent(R.id.widget_play, if (s.live) command(context, Player.COMMAND_PLAY_PAUSE, !s.playing) else open)
+                setOnClickPendingIntent(R.id.widget_play, command(context, Player.COMMAND_PLAY_PAUSE, !s.live || !s.playing))
                 setOnClickPendingIntent(R.id.widget_next, if (s.live) command(context, Player.COMMAND_SEEK_TO_NEXT, false) else open)
             }
         }

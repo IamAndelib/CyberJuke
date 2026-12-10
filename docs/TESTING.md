@@ -18,6 +18,7 @@ Install **CyberJuke Preview** from <https://github.com/IamAndelib/CyberJuke/rele
 - [ ] On a fresh install (Android 13 or newer), the first play asks for no permission, and the notification still shows its controls.
 - [ ] The notification (expanded) and the lock screen show **Shuffle** and **Repeat** beside the usual buttons. Tap Shuffle: it lights up, and Now Playing's shuffle is on too. Tap Repeat: on a track tapped on Home (a radio) it goes one, off, never all; on an album or a genre page three taps go all, one, off. The icon changes each time, and Now Playing follows. Change them in the app: the notification follows.
 - [ ] Unplugging headphones or disconnecting Bluetooth pauses playback.
+- [ ] Pause, swipe the app away, then press Play on Bluetooth or wired headphones (or in a car): the last track goes on where it stopped. The widget's **▶** does the same. With the player closed (nothing to resume), the headphones' Play does nothing.
 - [ ] Switch between Wi-Fi and mobile data **during** a track: playback continues, or resumes by itself within a few seconds. No "YouTube is limiting requests" banner.
 - [ ] Turn on airplane mode during a track until it stops, then off again: it carries on by itself.
 - [ ] With Bluetooth or wired headphones, turn on airplane mode during a track until **Waiting for carrier…** shows, then press the headphones' play/pause button once: the wait stops (the app shows Play), and airplane mode off doesn't start the music. On Android 12 or older, the notification's Play button still tries to play.
