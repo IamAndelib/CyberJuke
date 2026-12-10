@@ -2052,7 +2052,7 @@ class PlaybackService : MediaSessionService() {
                     QueueCommands.ACTION_SET_GAPLESS -> setGapless(args.getBoolean(QueueCommands.ARG_ENABLED, true))
                     QueueCommands.ACTION_SET_NORMALISE -> {
                         val on = args.getBoolean(QueueCommands.ARG_ENABLED, false)
-                        PlayerPrefsStore.setNormalise(this, on)
+                        PlayerPrefsStore.setNormalise(this@PlaybackService, on)
                         gain.enabled = on
                     }
                     QueueCommands.ACTION_SET_SLEEP -> {
