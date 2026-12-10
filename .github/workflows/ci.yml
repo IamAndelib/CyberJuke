@@ -189,6 +189,16 @@ jobs:
         if: failure()
         run: bash scripts/gradle-annotate.sh
 
+      # Info-level lines may name a video or a search (proguard-rules.pro): R8 must strip them
+      # from the shipped build types. An info-only string, kept in debug, must be gone from the
+      # preview (built as release is).
+      - name: Shipped builds have no info logs
+        run: |
+          set -euo pipefail
+          has() { unzip -p "$1" 'classes*.dex' | grep -a -c -F 'BRIDGE getLaunchOptions' || true; }
+          [ "$(has android/app/build/outputs/apk/debug/*.apk)" -gt 0 ] || { echo "::error::The marker isn't in the debug APK: pick another Log.i string"; exit 1; }
+          [ "$(has android/app/build/outputs/apk/preview/*.apk)" -eq 0 ] || { echo "::error::The preview APK keeps Log.i lines: R8's -assumenosideeffects no longer applies"; exit 1; }
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CyberJuke-debug-apk
