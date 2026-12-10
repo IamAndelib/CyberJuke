@@ -4,7 +4,7 @@ What CyberJuke keeps on your phone, what it sends and to whom, and how signing i
 
 ## Stored and sent
 
-CyberJuke has no account of its own, no analytics, no ads and no tracking. It contains no Google Play Services or Firebase SDK, and it opts out of the Android WebView's usage metrics.
+CyberJuke has no account of its own, no analytics, no ads and no tracking. It contains no Google Play Services or Firebase SDK, and it opts out of the Android WebView's usage metrics and Safe Browsing checks (the app loads only its own pages and a short list of allowed sites).
 
 **Stored on the phone** (in the app's private storage):
 
@@ -19,7 +19,7 @@ CyberJuke has no account of its own, no analytics, no ads and no tracking. It co
 | Audio of your saved liked tracks (so they play offline) | Kept apart from the Audio cache, the same way (on the phone only, never backed up, kept by video ID and format or the MP3's file name), with no size limit but 1 GB left free. A track you unlike goes the next time the app starts; members-only ones go on sign-out |
 | Covers of your saved liked tracks (so they show offline) | App files that Android neither backs up nor clears, kept by video ID, or for a Jukebox MP3 by a hash of its cover's address; a track's go once you unlike it, and members-only ones on sign-out |
 | Local music: the folders you chose, the list of their tracks (each file's name and place in its folder, size and date, its tags such as title, artist, album, track and year, and its length) and their covers | App files that Android never backs up. Turning local music off deletes them and gives back the access to every folder; the tracks themselves are never copied or changed. A local track you liked, put in a playlist or played keeps its title and artist there, hidden until its folder is chosen again |
-| Login token, user id and @username (only if you sign in) | Encrypted with an Android Keystore key; excluded from Android cloud and device-transfer backups |
+| Login token, user id and @username, or your email if the username can't be read (only if you sign in) | Encrypted with an Android Keystore key; excluded from Android cloud and device-transfer backups |
 | Stream URLs, YouTube Music results | Memory only |
 
 **Sent over the network**, all over HTTPS:
@@ -45,7 +45,7 @@ Nothing is sent to the developer. Your password is never stored or logged.
 Signing in is optional. Without it, CyberJuke shows the Jukebox's public posts. With your Cyberspace account (Settings → Account → **Sign in to Cyberspace (optional)**, then your email and password) it also shows **members-only shared tracks**, the ones the site shows only when you're logged in. They're marked `[members]` in lists and in Now Playing. Their post links need a login on the site too.
 
 - **Your password** goes only to Cyberspace's own login service (Google's Firebase Auth, the same one the website uses). CyberJuke never stores or logs it.
-- **What is kept:** a login token (the refresh token), your user id and your @username, encrypted on the phone with an Android Keystore key. The short-lived access token stays in memory and is renewed before it expires. If the token can't be saved, you stay signed in until the app closes.
+- **What is kept:** a login token (the refresh token), your user id and your @username (or your email, if the username can't be read), encrypted on the phone with an Android Keystore key. The short-lived access token stays in memory and is renewed before it expires. If the token can't be saved, you stay signed in until the app closes.
 - **Sign out** (Settings → Account) deletes the token and clears the cached Jukebox data, including the members-only shared tracks wherever they were saved (liked tracks, history, lyrics, and their audio and covers on the phone). Signing in or out reloads the whole catalog.
 - New accounts are made on [cyberspace.online](https://cyberspace.online/?signup=1); CyberJuke has no sign-up of its own.
 - Signed in, requests stay as light as before: the same page sizes, cache times and refresh intervals.
