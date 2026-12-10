@@ -223,6 +223,14 @@ test('opened offline, the saved Jukebox holds still once back online: a new post
   await expect(home.getByText(NEW.title)).toHaveCount(0);
 });
 
+test('a genre chip opened after coming back online shows the held saved list too, not the post made meanwhile', async ({ page, backend }) => {
+  await savedThenOnline(page, backend);
+  const home = page.getByTestId('screen-home');
+  await home.locator(`[data-testid="genre-chip"][data-genre="${NEW.genre}"]`).click();
+  await expect(home.getByTestId('track-row').first()).toBeVisible();
+  await expect(home.getByText(NEW.title)).toHaveCount(0);
+});
+
 test('the new-tracks pill on the saved Jukebox brings the live Latest, the new post on top', async ({ page, backend }) => {
   await savedThenOnline(page, backend);
   const home = page.getByTestId('screen-home');
