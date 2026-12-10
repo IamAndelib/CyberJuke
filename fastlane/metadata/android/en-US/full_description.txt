@@ -16,10 +16,10 @@
 
 <p><b>Listen</b></p>
 <ul>
-<li><b>Now Playing</b> with synced lyrics, and <b>Up next</b>: your queue, the list, then Autoplay's similar tracks.</li>
+<li><b>Now Playing</b> with synced lyrics, and <b>Up next</b>: your queue, the list, then Autoplay's similar tracks; <b>Start radio</b> from any song.</li>
 <li><b>Background playback</b> with notification, lock screen, headset and a home-screen widget.</li>
 <li><b>Audio cache</b> so a weak signal doesn't stop the music; liked tracks play offline.</li>
-<li>Audio quality, Crossfade, Gapless playback, a sleep timer; it reopens where you left off.</li>
+<li>Audio quality, Crossfade, Gapless playback, Normalise volume, a sleep timer; it reopens where you left off.</li>
 </ul>
 
 <p><b>Your library</b></p>

@@ -117,8 +117,9 @@ export default tseslint.config(
     },
   },
   // Layers (R1): app → features → ui → player → stores → data → core. Nothing imports
-  // upward, but for two edges: data/index.ts reads one setting from stores, and
-  // stores/block.ts the native plugin's types. A feature doesn't import another feature.
+  // upward, but for three edges: core/guards.ts imports data and player types, data/index.ts
+  // reads one setting from stores, and stores/block.ts imports player types. A feature doesn't
+  // import another feature.
   // Tests are exempt: they wire layers together.
   ...layerRules(),
   {

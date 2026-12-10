@@ -160,7 +160,7 @@ dependencies {
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs_nio:$desugarJdkLibsVersion"
 
     testImplementation "junit:junit:$junitVersion"
-    // Real org.json for JVM unit tests (android.jar only has stubs); ArtistPageTest parses JSON.
+    // Real org.json for JVM unit tests (android.jar only has stubs); several JVM tests parse JSON.
     testImplementation "org.json:json:20240303"
     implementation project(':capacitor-cordova-android-plugins')
 }

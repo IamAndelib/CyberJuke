@@ -20,7 +20,8 @@
         <!-- No WebView usage metrics to Google: the app sends no analytics of any kind. -->
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <!-- No Safe Browsing checks: the page loads only the app's own files and an allowlist of
-             hosts (WebRules), so they would only send Google URL hash prefixes, for nothing. -->
+             hosts (index.html's CSP; a page away from the app opens outside it: WebRules), so
+             they would only send Google URL hash prefixes, for nothing. -->
         <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
 
         <!-- configChanges: these don't recreate the activity (which would reload the page and

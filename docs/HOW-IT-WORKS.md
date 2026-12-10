@@ -28,7 +28,7 @@ Playing audio without the official YouTube player goes against YouTube's Terms o
 
 ## CI and releases
 
-**CI** ([`ci.yml`](../.github/workflows/ci.yml)) runs the web checks, the Kotlin unit tests, the e2e suite in three shards, debug and preview builds, and an emulator smoke test ([`scripts/ci-smoke.sh`](../scripts/ci-smoke.sh)) that checks playback reaches PLAYING, keeps playing in the background and survives the web page's renderer being killed, and that the last session comes back after a force stop. GitHub's runners are often blocked by YouTube's bot check, so the smoke test also plays a test tone bundled only in debug builds.
+**CI** ([`ci.yml`](../.github/workflows/ci.yml)) runs the web checks, the Kotlin unit tests, the e2e suite in three shards, debug and preview builds, and an emulator smoke test ([`scripts/ci-smoke.sh`](../scripts/ci-smoke.sh)) that checks playback reaches PLAYING, keeps playing in the background and survives the web page's renderer being killed, that the last session comes back after a force stop, and that a Play key after a swipe-away starts it again. GitHub's runners are often blocked by YouTube's bot check, so the smoke test also plays a test tone bundled only in debug builds.
 
 **Releases** are made by the manual [`Release`](../.github/workflows/release.yml) workflow: it commits the version bump (`versionCode = major × 1,000,000 + minor × 1,000 + patch`), builds an unsigned APK, signs it in the protected `release` environment and tags the commit. The [`Preview`](../.github/workflows/preview.yml) workflow publishes the preview app. All workflow actions are pinned to commit SHAs, and the Gradle wrapper and its distribution are checksum-verified.
 
