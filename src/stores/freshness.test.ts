@@ -181,6 +181,15 @@ describe('freshness results', () => {
     expect(h.newerThan).toHaveBeenLastCalledWith('2026-10-08T12:00:00Z');
   });
 
+  it('a sign-in change lets go of a held list: the next Latest page is the baseline', async () => {
+    const h = harness();
+    h.f.hold('2026-10-08T11:00:00Z');
+    h.f.reset();
+    h.f.seen('2026-10-08T12:00:00Z');
+    await h.f.check();
+    expect(h.newerThan).toHaveBeenCalledWith('2026-10-08T12:00:00Z');
+  });
+
   it('dismiss hides the pill; a failed check changes nothing', async () => {
     const h = harness();
     h.newerThan.mockResolvedValue({ count: 1, newest: '2026-10-08T12:00:00Z' });
