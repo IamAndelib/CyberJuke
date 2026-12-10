@@ -305,10 +305,7 @@ class PlaybackService : MediaSessionService() {
             posts.post { likedSaver.onNetwork(online, unmetered) }
             // Online again: playback an outage stopped picks up again.
             // (This fires again and again on a network that's up: at most every few seconds.)
-            if (online && NetBlock.resumePending() &&
-                SystemClock.elapsedRealtime() - lastNetResumeAt > NET_RESUME_GAP_MS
-            ) {
-                lastNetResumeAt = SystemClock.elapsedRealtime()
+            if (online && NetBlock.resumePending() && netResume.tryStart(SystemClock.elapsedRealtime())) {
                 posts.post { resumeAfterBlock() }
             }
         }
@@ -433,8 +430,8 @@ class PlaybackService : MediaSessionService() {
     /** When the list last played to its end (elapsedRealtime). */
     private var endedAt = 0L
 
-    /** The last network-triggered resume (elapsedRealtime). */
-    private var lastNetResumeAt = 0L
+    /** The last network-triggered resume (elapsedRealtime), from the network's thread and the main one. */
+    private val netResume = ResumeGap(NET_RESUME_GAP_MS)
 
     private fun scheduleResume(until: Long) {
         handler.removeCallbacks(blockEnded)
@@ -1739,7 +1736,7 @@ class PlaybackService : MediaSessionService() {
         resumeSchedule.attempted(now)
         if (isOnline()) {
             Log.i(TAG, "Outage: trying again")
-            lastNetResumeAt = now
+            netResume.started(now)
             resumeAfterBlock()
             // Refused (another app playing, headphones gone, background): the tries are over.
             if (!NetBlock.waitingForNetwork() && player?.playWhenReady != true) resumeSchedule.stop()
