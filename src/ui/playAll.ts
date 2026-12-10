@@ -34,6 +34,12 @@ export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<
   return player.playList([t], 0, { label: `${t.title} radio`, mode: 'song', key: listKey(ctx) });
 }
 
+/** A song's ⋯ → Start radio: that song, then similar songs without end, in place of what plays (YouTube Music's Start radio). */
+export function startRadio(t: Track): Promise<void> {
+  started++;
+  return player.playList([t], 0, { label: `${t.title} radio`, mode: 'song' });
+}
+
 /**
  * A list's play context as one string, to tell lists apart (TrackRow: is the playing song from this list?): its key, else
  * its mode and name. A song tapped in a feed plays as `song` (D28) keyed by that feed's `radio` rows: the same list.

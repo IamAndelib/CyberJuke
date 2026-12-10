@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Start radio** in a song's ⋯ menu: that song, then similar ones.
+
 ### Fixed
 - Opened offline, a genre on Home no longer shows songs posted since, once you're back online.
 

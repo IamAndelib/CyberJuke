@@ -230,13 +230,15 @@ async function queue(page: Page, i: number, item = 'menu-add-queue') {
   await expect(page.locator('.sheet-wrap.open')).toHaveCount(0);
 }
 
-test('⋯ offers Add to queue first, and no Play next: Add to queue is the one way to queue a song (QB8)', async ({ page }) => {
+test('⋯ offers Add to queue right after Start radio, and no Play next: Add to queue is the one way to queue a song (QB8)', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
   await page.locator('[data-testid="track-more"]:visible').nth(5).click();
   const menu = page.getByTestId('track-menu');
-  await expect(menu.locator('.sheet-item').first()).toHaveAttribute('data-testid', 'menu-add-queue');
+  // YouTube Music's order: Start radio, then the queue.
+  await expect(menu.locator('.sheet-item').nth(0)).toHaveAttribute('data-testid', 'menu-start-radio');
+  await expect(menu.locator('.sheet-item').nth(1)).toHaveAttribute('data-testid', 'menu-add-queue');
   await expect(menu).not.toContainText('Play next');
 });
 
