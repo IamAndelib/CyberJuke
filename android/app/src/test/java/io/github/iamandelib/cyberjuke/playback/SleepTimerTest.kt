@@ -71,9 +71,10 @@ class SleepTimerTest {
     fun off() = timer.cancel()
 
     @Test
-    fun theChoicesAreOffAndFourLengths() {
-        for (m in listOf(0, 15, 30, 45, 60)) assertEquals(m, SleepTimer.valid(m))
-        for (m in listOf(-1, 1, 14, 90, Int.MAX_VALUE)) assertNull(SleepTimer.valid(m))
+    fun theChoicesAreOffAndTheWheelsLengths() {
+        // The wheel (maintainer, 2026-12-10): 5, 10, 15, then quarter hours to an hour, then 1 h 30 and 2 h.
+        for (m in listOf(0, 5, 10, 15, 30, 45, 60, 90, 120)) assertEquals(m, SleepTimer.valid(m))
+        for (m in listOf(-1, 1, 14, 20, 75, 180, Int.MAX_VALUE)) assertNull(SleepTimer.valid(m))
         assertNull(SleepTimer.valid(null))
     }
 
