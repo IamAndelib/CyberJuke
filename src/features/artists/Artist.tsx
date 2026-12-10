@@ -54,7 +54,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
   const jukebox = jukeboxTracksBy(name);
   const catalogReady = catalog.tracks.value.length > 0;
   const catalogFailed = !catalogReady && catalog.status.value === 'error';
-  const ctx = listCtx(name);
+  const ctx = listCtx(name, `artist:${name}`);
   // The newest few, then the rest a tap away ([Show N more]: the list grows in place), so Top songs and the albums aren't buried (Spotify's "Popular").
   const [allJukebox, setAllJukebox] = useState(false);
 
@@ -235,6 +235,7 @@ function useArtistHere(name: string, page: Feed<Track, TopCursor, ArtistPageMeta
   const merged = useRef<{ inputs: Track[][]; out: Track[] } | null>(null);
   useSearchContext({
     label: name,
+    key: `artist:${name}`,
     tracks: () => {
       void rev.value;
       const inputs = [jukeboxTracksBy(name), page.snapshot.items, songs?.snapshot.items ?? []];
@@ -286,8 +287,8 @@ function SearchSections({ name }: { name: string }) {
             <GlobalError error={more.snap.error} onRetry={() => more.feed.retry()} unavailable="Couldn't load more by this artist." offlineBody={loadByArtist('more')} />
           ) : moreTracks.length ? (
             <>
-              <PlayShuffle tracks={moreTracks} ctx={listCtx(name)} testid="artist-more" />
-              <Tracks tracks={moreTracks} ctx={listCtx(name)} />
+              <PlayShuffle tracks={moreTracks} ctx={listCtx(name, `artist:${name}`)} testid="artist-more" />
+              <Tracks tracks={moreTracks} ctx={listCtx(name, `artist:${name}`)} />
               {more.snap.hasMore && <LoadMore busy={more.snap.loadingMore} error={!!more.snap.error} onClick={() => more.feed.loadMore()} />}
             </>
           ) : (

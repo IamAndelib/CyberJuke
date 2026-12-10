@@ -476,6 +476,38 @@ export function openAlbumPage(album: AlbumRef): void {
   pushPage({ kind: 'album', album });
 }
 
+/**
+ * The page a list played from (its play context's key, as each list's page sets it), for Now Playing's
+ * "Playing from …": `liked`, `recent`, `local`, `genre:<name>`, `artist:<name>`, `localAlbum:<key>`,
+ * `localArtist:<key>`, `playlist:<id>` (one of yours), `album:<album|playlist>:<url>` (Global's,
+ * musicFeeds.albumFeedKey). A radio or a song's radio, no key, or another key: null, text only.
+ */
+export function contextPage(ctx: { label: string; mode: string; key?: string } | null): Page | null {
+  const key = ctx?.mode === 'list' ? ctx.key : undefined;
+  if (key === 'liked' || key === 'recent' || key === 'local') return { kind: key };
+  const [, kind, rest] = /^(\w+):(.+)$/.exec(key ?? '') ?? [];
+  switch (kind) {
+    case 'genre':
+    case 'artist':
+      return { kind, name: rest };
+    case 'localAlbum':
+    case 'localArtist':
+      return { kind, key: rest };
+    case 'playlist':
+      return { kind: 'userPlaylist', id: rest };
+    case 'album': {
+      const [, of, url] = /^(album|playlist):(.+)$/.exec(rest) ?? [];
+      return of ? { kind: 'album', album: { url, title: ctx!.label, subtitle: '', kind: of as 'album' | 'playlist' } } : null;
+    }
+  }
+  return null;
+}
+
+/** "Playing from …" tapped: that list's page (contextPage) on the current tab, as Go to album opens one. */
+export function openContextPage(page: Page): void {
+  pushPage(page);
+}
+
 /** The tab Settings was opened from: leaving it goes back there, to the page that was showing. */
 let settingsFrom: Tab = 'home';
 /** What had focus when Settings opened (its button, Local's [Folders]): leaving gives it focus back. */

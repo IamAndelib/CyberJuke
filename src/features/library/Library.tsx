@@ -30,8 +30,8 @@ import { likedCountText } from '../../ui/likedCount';
 
 import { LOCAL_CTX, orderedLocal } from './Local';
 import { OrderRow, SongsAZ } from './lists';
-const LIKED_CTX = list('Liked');
-const RECENT_CTX = list('Recently played');
+const LIKED_CTX = list('Liked', 'liked');
+const RECENT_CTX = list('Recently played', 'recent');
 const RECENT_LIST = listKey(RECENT_CTX);
 
 /** M3: clearing history asks first, and can still be undone from the toast. It counts what the tab counts. */
@@ -220,7 +220,7 @@ const likedOrdered = computed(() => (likedOrder.value === 'az' ? likedAZ.value :
 export function LikedPage() {
   const tracks = likedOrdered.value;
   const az = likedOrder.value === 'az';
-  useSearchContext({ label: 'Liked', tracks: () => likedOrdered.value });
+  useSearchContext({ label: 'Liked', key: 'liked', tracks: () => likedOrdered.value });
   return (
     <Screen
       testid="screen-liked"
@@ -261,7 +261,7 @@ export function LikedPage() {
 /** Recently played, its own page: by day, newest first; [Clear] in its top bar. */
 export function RecentPage() {
   const tracks = recentShown.value;
-  useSearchContext({ label: 'Recently played', tracks: () => recentShown.value });
+  useSearchContext({ label: 'Recently played', key: 'recent', tracks: () => recentShown.value });
   return (
     <Screen
       testid="screen-recent"

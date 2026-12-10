@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
+import { artistChoice, canGoBack, confirmRequest, contextPage, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
 import type { Track } from '../data/model';
 
 describe('openNowPlayingWhen (notification tap)', () => {
@@ -270,3 +270,36 @@ describe('Back after an in-app jump to another tab', () => {
     expect(topEntry.value).toBe(page);
   });
 });
+
+describe('contextPage ("Playing from …" opens that list)', () => {
+  const ctx = (key?: string, mode: 'list' | 'radio' | 'song' = 'list', label = 'X') => (key ? { label, mode, key } : { label, mode });
+
+  it("names each list's page by its key", () => {
+    expect(contextPage(ctx('liked'))).toEqual({ kind: 'liked' });
+    expect(contextPage(ctx('recent'))).toEqual({ kind: 'recent' });
+    expect(contextPage(ctx('local'))).toEqual({ kind: 'local' });
+    expect(contextPage(ctx('genre:dream pop'))).toEqual({ kind: 'genre', name: 'dream pop' });
+    expect(contextPage(ctx('artist:Sly: the Band'))).toEqual({ kind: 'artist', name: 'Sly: the Band' });
+    expect(contextPage(ctx('localAlbum:a|b'))).toEqual({ kind: 'localAlbum', key: 'a|b' });
+    expect(contextPage(ctx('localArtist:ana'))).toEqual({ kind: 'localArtist', key: 'ana' });
+    expect(contextPage(ctx('playlist:p1'))).toEqual({ kind: 'userPlaylist', id: 'p1' });
+  });
+
+  it("a Global album or playlist opens by its url and kind, named as it played", () => {
+    const url = 'https://music.youtube.com/playlist?list=OLAK5uy_x';
+    expect(contextPage(ctx(`album:album:${url}`, 'list', 'Night Moves'))).toEqual({ kind: 'album', album: { url, title: 'Night Moves', subtitle: '', kind: 'album' } });
+    expect(contextPage(ctx(`album:playlist:${url}`, 'list', 'Mix'))).toEqual({ kind: 'album', album: { url, title: 'Mix', subtitle: '', kind: 'playlist' } });
+  });
+
+  it('no key, an unknown or old-style key, or a radio is text only', () => {
+    expect(contextPage(ctx())).toBeNull();
+    expect(contextPage(null)).toBeNull();
+    expect(contextPage(ctx('album:https://music.youtube.com/x'))).toBeNull();
+    expect(contextPage(ctx('genre:'))).toBeNull();
+    expect(contextPage(ctx('somewhere:else'))).toBeNull();
+    // A song's radio keeps its feed's key (TrackRow), but it plays no list to go back to.
+    expect(contextPage(ctx('genre:pop', 'song'))).toBeNull();
+    expect(contextPage(ctx('liked', 'radio'))).toBeNull();
+  });
+});
+
