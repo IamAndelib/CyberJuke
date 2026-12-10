@@ -156,18 +156,22 @@ class JukeWidget : AppWidgetProvider() {
         private fun current(context: Context): WidgetState =
             shown ?: WidgetState.saved(LastSessionStore(context).peek()).also { shown = it }
 
-        /** The theme changed: every widget is drawn again in it, the service running or not. */
-        fun themeChanged(context: Context) {
-            current(context)
-            refresh(context)
-        }
+        /**
+         * The theme changed: every widget is drawn again in it, the service running or not. With
+         * none placed, the saved session isn't read.
+         */
+        fun themeChanged(context: Context) = drawAll(context) { current(context) }
 
         /** Draws [shown] on every widget again. */
         private fun refresh(context: Context) {
             val state = shown ?: return
+            drawAll(context) { state }
+        }
+
+        private inline fun drawAll(context: Context, state: () -> WidgetState) {
             val manager = AppWidgetManager.getInstance(context)
-            for (id in manager.getAppWidgetIds(ComponentName(context, JukeWidget::class.java))) {
-                manager.updateAppWidget(id, render(context, state, manager.getAppWidgetOptions(id)))
+            redraw(manager.getAppWidgetIds(ComponentName(context, JukeWidget::class.java)), state) { id, s ->
+                manager.updateAppWidget(id, render(context, s, manager.getAppWidgetOptions(id)))
             }
         }
 
