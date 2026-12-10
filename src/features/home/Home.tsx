@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { source } from '../../data';
 import type { Track } from '../../data/model';
 import { shuffled } from '../../core/shuffle';
@@ -10,6 +10,7 @@ import { catalogGenre, chipGenres } from '../../stores/genres';
 import { showNsfw } from '../../stores/library';
 import { toast } from '../../stores/toast';
 import { updateAvailable } from '../../stores/updates';
+import { freshness } from '../../stores/newTracks';
 import { Icon } from '../../ui/icons';
 import { CatalogError, EmptyState, PagedTracks, Tracks } from '../../ui/components/TrackList';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
@@ -198,8 +199,10 @@ function MostSaved({ genre }: { genre: string | null }) {
 /**
  * Latest or Top picks. Opened offline, Latest is the Jukebox saved on the phone from before
  * (newest first, the chip's genre): its saved liked songs play and the rest are dimmed, as a
- * list that loses the connection keeps its rows. Back online it stays that list (its rows light
- * up, your place stays) until a pull refreshes it (`fromStore`). With nothing saved, the offline state.
+ * list that loses the connection keeps its rows. Back online it stays that list, as it was (its
+ * rows light up, your place stays, nothing arrives on its own): its newest post counts as seen,
+ * so **N new tracks** says what's new, and the pill or a pull brings the live one (`fromStore`,
+ * a snapshot per genre). With nothing saved, the offline state.
  */
 function LatestOrSaved({
   sort,
@@ -214,7 +217,7 @@ function LatestOrSaved({
   paged: ReturnType<typeof usePaged>;
   queue: () => Track[];
   chunkKey: string;
-  fromStore: { current: boolean };
+  fromStore: { current: Map<string, Track[]> | null };
 }) {
   const seen = useSeenOnline();
   const ctx = radio(genre == null ? 'Home · Latest' : `Home · ${genre}`);
@@ -226,8 +229,19 @@ function LatestOrSaved({
       </OfflineGate>
     );
   const stored = genre == null ? catalog.tracks.value : catalogGenre(genre);
-  if (!seen && stored.length) fromStore.current = true;
-  if (fromStore.current && stored.length) return <Tracks tracks={stored} ctx={ctx} chunkKey={chunkKey} />;
+  if (!seen && stored.length && !fromStore.current) {
+    fromStore.current = new Map();
+    // What's new is what came after this list: the pill counts from its newest post.
+    const newest = catalog.tracks.value[0]?.createdAt;
+    if (newest) freshness.hold(newest);
+  }
+  const frozen = fromStore.current;
+  if (frozen && stored.length) {
+    // The list as it was when it first showed: the saved Jukebox taking new posts doesn't move it.
+    let shown = frozen.get(genre ?? '');
+    if (!shown) frozen.set(genre ?? '', (shown = stored));
+    return <Tracks tracks={shown} ctx={ctx} chunkKey={chunkKey} />;
+  }
   return (
     <OfflineGate seen={seen}>
       <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} />
@@ -250,8 +264,13 @@ export function Home() {
   const paged = usePaged(key, (c) => (g == null ? source.latest(c) : source.byGenre(g, c)));
   // P2: a tap plays from the whole list (the cached catalog), not only the loaded pages.
   const queue = () => withRest(paged.tracks, g == null ? catalog.tracks.value : catalogGenre(g));
-  // Opened offline on the saved Jukebox: kept once back online, until a pull (LatestOrSaved).
-  const fromStore = useRef(false);
+  // Opened offline on the saved Jukebox: kept as it was once back online, until a pull or the pill (LatestOrSaved).
+  const fromStore = useRef<Map<string, Track[]> | null>(null);
+  const toLive = () => {
+    fromStore.current = null;
+    freshness.release();
+  };
+  useEffect(() => () => freshness.release(), []);
   return (
     <Screen
       testid="screen-home"
@@ -263,11 +282,17 @@ export function Home() {
       onRefresh={() => {
         if (sort === 'saved') return refreshCatalog();
         // The saved list gives way to Cyberspace's, at the top where a pull happens.
-        fromStore.current = false;
+        toLive();
         return paged.refresh();
       }}
     >
-      <NewTracksPill toLatest={toLatest} />
+      <NewTracksPill
+        toLatest={() => {
+          // The live Latest, where the new posts are, in place of the saved list.
+          toLive();
+          toLatest();
+        }}
+      />
       <ShuffleHero />
       <GenreChips />
       <SortRail />

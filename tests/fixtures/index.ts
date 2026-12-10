@@ -20,7 +20,7 @@ import { stubLocal, type LocalStubOptions } from './local';
 import { stubYouTube } from './youtube';
 
 export { expect };
-export { ATTACHMENT_ONLY_GENRE, AUTH_USER, AUTH_USER_B, BANNED_POST, MEMBERS_POSTS, MP3_POSTS, coverUrl } from './data';
+export { ATTACHMENT_ONLY_GENRE, AUTH_USER, AUTH_USER_B, BANNED_POST, MEMBERS_POSTS, MP3_POSTS, coverUrl, newPost } from './data';
 export { FAKE_MP3_SECONDS } from './latex';
 export { musicFolder, type FakeLocalFolder } from './local';
 

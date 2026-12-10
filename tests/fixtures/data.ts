@@ -223,6 +223,11 @@ export interface Dataset {
 }
 
 /** Build the dataset for a given "now" (hour-aligned, so parallel workers agree). */
+/** A new public post of one song, as someone just posted it (`Backend.posts`). */
+export function newPost(p: { id: string; title: string; artist: string; genre: string; yt: string; createdAt: string; by?: string }): Doc {
+  return doc({ id: p.id, by: p.by ?? 'newcomer', title: '', createdAt: p.createdAt, genre: p.genre, attachments: [audio(p.title, p.artist, p.genre, p.yt)] });
+}
+
 export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_000, opts: { mp3?: boolean } = {}): Dataset {
   const r = mulberry32(20261008);
   const genres = buildGenres(r);

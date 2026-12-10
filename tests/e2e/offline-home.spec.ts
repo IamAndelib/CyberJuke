@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures';
+import { expect, newPost, test } from '../fixtures';
 import type { Page } from '@playwright/test';
 import { openSearch, playerCalls, saved, seedStorage, setOffline, start, fileKey, pastOpenGuard } from '../helpers';
 
@@ -175,3 +175,62 @@ test('opened offline and scrolled down the saved Jukebox, Home keeps your place 
   await page.waitForTimeout(1500);
   expect(await topRow()).toBe(before);
 });
+
+const NEW = { id: 'newPost0001', title: 'Brand New Signal', artist: 'Fresh Voice', genre: 'ambient', yt: 'NewSig00001' };
+
+/**
+ * Opened offline on the saved Jukebox (fetched over an hour ago, so coming back refreshes it),
+ * then back online with a post made meanwhile, and the saved Jukebox has taken it in. Returns the
+ * first row's id from before.
+ */
+async function savedThenOnline(page: Page, backend: { offline: boolean; posts: unknown[] }): Promise<string | null> {
+  await start(page);
+  const meta = 'CapacitorStorage.catalog.v1.meta';
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, meta)).toBe(true);
+  await page.evaluate((k) => {
+    const m = JSON.parse(localStorage.getItem(k) ?? '{}') as { checkedAt: number };
+    m.checkedAt -= 2 * 3_600_000;
+    localStorage.setItem(k, JSON.stringify(m));
+  }, meta);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __netUp: boolean };
+    w.__netUp = false;
+    Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => w.__netUp });
+  });
+  backend.offline = true;
+  await page.reload();
+  await expect(page.getByTestId('offline-banner')).toBeVisible();
+  const rows = page.getByTestId('screen-home').getByTestId('track-row');
+  await expect(rows.first()).toBeVisible();
+  const first = await rows.first().getAttribute('data-track-id');
+  backend.posts.push(newPost({ ...NEW, createdAt: new Date().toISOString() }));
+  backend.offline = false;
+  await page.evaluate(() => {
+    (window as unknown as { __netUp: boolean }).__netUp = true;
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.getByTestId('offline-banner')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(([k, title]) => localStorage.getItem(k)?.includes(title) ?? false, [fileKey('data/cyberjuke/catalog-public.json'), NEW.title])).toBe(true);
+  return first;
+}
+
+test('opened offline, the saved Jukebox holds still once back online: a new post waits for the pill or a pull', async ({ page, backend }) => {
+  const first = await savedThenOnline(page, backend);
+  const home = page.getByTestId('screen-home');
+  await page.waitForTimeout(500);
+  expect(await home.getByTestId('track-row').first().getAttribute('data-track-id')).toBe(first);
+  await expect(home.getByText(NEW.title)).toHaveCount(0);
+});
+
+test('the new-tracks pill on the saved Jukebox brings the live Latest, the new post on top', async ({ page, backend }) => {
+  await savedThenOnline(page, backend);
+  const home = page.getByTestId('screen-home');
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
+  const pill = page.getByTestId('new-tracks-pill');
+  await expect(pill).toBeVisible();
+  await pill.click();
+  await expect(home.getByTestId('track-title').first()).toHaveText(NEW.title);
+  await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
+});
+
