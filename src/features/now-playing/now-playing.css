@@ -292,7 +292,7 @@
 .seek {
   padding: 6px calc(var(--gutter) + 4px) 0;
 }
-/* Takes the finger for the bar (PlayerUI.tsx SeekBar): sideways it seeks, up or down the
+/* Takes the finger for the bar (SeekBar.tsx): sideways it seeks, up or down the
    browser scrolls Now Playing. The range itself takes no pointer, so it never jumps under a
    finger that turns out to be scrolling; the keyboard and TalkBack still work it. */
 .seek-hit {
@@ -329,7 +329,7 @@
 }
 .seek-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  /* 14px + 2 × 3px border: SEEK_THUMB_PX in PlayerUI.tsx. */
+  /* 14px + 2 × 3px border: SEEK_THUMB_PX in SeekBar.tsx. */
   width: 14px;
   height: 26px;
   margin-top: -8px;

@@ -3,7 +3,7 @@ import type { Release } from '../../data/ytmusic';
 
 const music = vi.hoisted(() => ({ artistPage: vi.fn(), artistReleases: vi.fn() }));
 vi.mock('../../data/ytmusic', async (importOriginal) => ({ ...(await importOriginal<object>()), music }));
-const { releasesLoader } = await import('./Music');
+const { releasesLoader } = await import('../musicFeeds');
 
 const album = (title: string): Release => ({ kind: 'album', title, url: `https://music.youtube.com/browse/${title}` });
 

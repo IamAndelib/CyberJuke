@@ -20,7 +20,8 @@ import {
   type StackEntry,
   type Tab,
 } from '../ui/nav';
-import { ArtistChooser, MiniPlayer, NowPlaying, TrackMenu } from '../features/now-playing/PlayerUI';
+import { MiniPlayer, NowPlaying } from '../features/now-playing/PlayerUI';
+import { ArtistChooser, TrackMenu } from '../features/now-playing/TrackMenu';
 import { Toasts } from '../ui/components/Toasts';
 import { holdInert, releaseInert } from '../ui/inert';
 import { ConfirmSheet } from '../ui/components/ConfirmSheet';
@@ -34,7 +35,8 @@ import { ArtistGrid } from '../features/artists/Artists';
 import { GenreDetail, GenreGrid } from '../features/genres/Genres';
 import { Home } from '../features/home/Home';
 import { Radio } from '../features/radio/Radio';
-import { Library, LikedPage, LocalAlbumPage, LocalArtistAlbumsPage, LocalArtistPage, LocalPage, RecentPage } from '../features/library/Library';
+import { Library, LikedPage, RecentPage } from '../features/library/Library';
+import { LocalAlbumPage, LocalArtistAlbumsPage, LocalArtistPage, LocalPage } from '../features/library/Local';
 import { PlaylistMenu, PlaylistPage } from '../features/library/Playlist';
 import { NameSheet } from '../ui/components/NameSheet';
 import { AddToPlaylistSheet } from '../ui/components/AddToPlaylistSheet';

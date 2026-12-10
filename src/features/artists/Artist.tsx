@@ -16,22 +16,8 @@ import { Screen } from '../../ui/components/Screen';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
 import { refreshCatalog } from '../../ui/refresh';
 import { PageStar } from '../../ui/components/FavTile';
-import {
-  ARTIST_SONGS_MAX,
-  AlbumShelf,
-  GlobalError,
-  LoadMore,
-  MUSIC_ITEM_OPTS,
-  MUSIC_TRACK_OPTS,
-  ReleaseShelf,
-  albumsLoader,
-  artistPageLoader,
-  artistSongsLoader,
-  moreByLoader,
-  releaseRef,
-  type ArtistPageMeta,
-  type TopCursor,
-} from '../../ui/components/Music';
+import { AlbumShelf, GlobalError, LoadMore, ReleaseShelf, releaseRef } from '../../ui/components/Music';
+import { ARTIST_SONGS_MAX, MUSIC_ITEM_OPTS, MUSIC_TRACK_OPTS, albumsLoader, artistPageLoader, artistSongsLoader, moreByLoader, type ArtistPageMeta, type TopCursor } from '../../ui/musicFeeds';
 import { feedKey, feeds, fillFeed, isFilling, type Feed } from '../../stores/feed';
 import { useFeed } from '../../ui/usePaged';
 import { plural } from '../../core/text';
