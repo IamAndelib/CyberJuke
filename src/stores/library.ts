@@ -76,6 +76,8 @@ export interface Settings {
    * player ignores it.
    */
   gapless: boolean;
+  /** Normalise volume: loud tracks turned down to an even level (native only; the browser player ignores it). */
+  normalise: boolean;
   /**
    * Save liked tracks on mobile data: liked songs are saved for offline on any network. Off (the
    * default), only on Wi-Fi; what plays is kept in the listening cache either way. Native only.
@@ -114,6 +116,7 @@ const DEFAULT_SETTINGS: Settings = {
   cacheMb: 256,
   crossfadeMs: 0,
   gapless: true,
+  normalise: false,
   downloadOnMobileData: false,
   localMusic: false,
   localView: 'songs',
@@ -307,6 +310,8 @@ export async function loadSettings(): Promise<void> {
   if (!CROSSFADES.includes(merged.crossfadeMs)) merged.crossfadeMs = DEFAULT_SETTINGS.crossfadeMs;
   // Saved before Gapless playback (or unknown): on.
   merged.gapless = merged.gapless !== false;
+  // Saved before Normalise volume (or unknown): off.
+  merged.normalise = merged.normalise === true;
   // Saved before Save liked tracks on mobile data (or unknown): off.
   merged.downloadOnMobileData = merged.downloadOnMobileData === true;
   // Saved before Local music (or unknown): off, showing its songs.

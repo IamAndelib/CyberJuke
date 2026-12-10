@@ -36,6 +36,8 @@ class LeanResolverTest {
                 url.endsWith("/sw.js_data") -> ")]}'[[null,null,[[[${"null,".repeat(16)}\"2.20260805.01.00\"]]]]]"
                 else -> throw IOException("offline: $url")
             }
+            // What DownloaderImpl does with every answer: the player response's loudness.
+            LeanRequests.heard(url, body)
             return Response(200, "OK", mapOf("Content-Type" to listOf("application/json")), body, url)
         }
     }
@@ -52,6 +54,35 @@ class LeanResolverTest {
     fun tearDown() {
         NewPipe.init(DownloaderImpl.get())
         YtCompat.lean = true
+    }
+
+    @Test
+    fun theTracksLoudnessComesWithTheStreams() {
+        // visionOS (what the lean path gets): audioConfig has the track's LUFS, not loudnessDb.
+        player = { playerResponse(it, audioConfig = VISIONOS_AUDIO_CONFIG) }
+        assertEquals(5.71f, YtCompat.extractLean(VIDEO).loudnessDb!!, 0.01f)
+        player = { playerResponse(it, formats = "[" + format(140, M4A, 130_000, loudnessDb = null) + "]") }
+        assertNull(YtCompat.extractLean(VIDEO).loudnessDb)
+    }
+
+    @Test
+    fun loudnessIsReadOnlyFromThePlayerResponse() {
+        val body = playerResponse(VIDEO, audioConfig = VISIONOS_AUDIO_CONFIG)
+        assertEquals(5.71f, LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false", body)!!, 0.01f)
+        assertNull(LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/next", body))
+    }
+
+    @Test
+    fun loudnessComesFromWhicheverFieldTheResponseHas() {
+        val url = "https://youtubei.googleapis.com/youtubei/v1/player"
+        // WEB_REMIX/ANDROID_MUSIC (InnerTune's source): audioConfig.loudnessDb.
+        val music = """"playerConfig":{"audioConfig":{"loudnessDb":-2.5,"perceptualLoudnessDb":-16.5}},"""
+        assertEquals(-2.5f, LeanRequests.loudnessOf(url, playerResponse(VIDEO, audioConfig = music))!!, 0.01f)
+        // Only the formats' own (Metrolist's fallback).
+        val formatsOnly = "[" + format(140, M4A, 130_000, loudnessDb = "0.99") + "]"
+        assertEquals(0.99f, LeanRequests.loudnessOf(url, playerResponse(VIDEO, formats = formatsOnly))!!, 0.01f)
+        // None at all: no change.
+        assertNull(LeanRequests.loudnessOf(url, playerResponse(VIDEO, formats = "[" + format(140, M4A, 130_000, loudnessDb = null) + "]")))
     }
 
     @Test
@@ -113,6 +144,7 @@ class LeanResolverTest {
 
     companion object {
         const val VIDEO = "dQw4w9WgXcQ"
+        private const val M4A = "audio/mp4; codecs=\\\"mp4a.40.2\\\""
 
         private const val VISITOR =
             """{"responseContext":{"visitorData":"CgtUZXN0VmlzaXRvchIA","serviceTrackingParams":[]}}"""
@@ -121,17 +153,21 @@ class LeanResolverTest {
             """{"responseContext":{},"playabilityStatus":{"status":"LOGIN_REQUIRED",""" +
                 """"reason":"Sign in to confirm you're not a bot","messages":["This helps protect our community."]}}"""
 
-        private fun format(itag: Int, mime: String, bitrate: Int) =
+        private fun format(itag: Int, mime: String, bitrate: Int, loudnessDb: String? = "5.71") =
             """{"itag":$itag,"url":"https://rr1---sn-test.googlevideo.com/videoplayback?expire=1999999999&itag=$itag""" +
                 """&ip=203.0.113.9&mime=audio%2Fx","mimeType":"$mime","bitrate":$bitrate,"averageBitrate":$bitrate,""" +
                 """"contentLength":"3500000","approxDurationMs":"213000","audioQuality":"AUDIO_QUALITY_MEDIUM",""" +
-                """"audioSampleRate":"48000","audioChannels":2,"lastModified":"1","quality":"tiny"}"""
+                """"audioSampleRate":"48000","audioChannels":2,${loudnessDb?.let { "\"loudnessDb\":$it," } ?: ""}"lastModified":"1","quality":"tiny"}"""
+
+        /** Recorded (visionOS 1.04, Despacito): no loudnessDb here; each format has 5.71. */
+        const val VISIONOS_AUDIO_CONFIG = """"playerConfig":{"audioConfig":{"perceptualLoudnessDb":-8.29,"trackAbsoluteLoudnessLkfs":-8.29,"loudnessTargetLkfs":-14,"enablePerFormatLoudness":true}},"""
 
         fun playerResponse(
             id: String,
             formats: String = "[" + format(140, "audio/mp4; codecs=\\\"mp4a.40.2\\\"", 130_000) + "," +
                 format(251, "audio/webm; codecs=\\\"opus\\\"", 135_000) + "]",
-        ) = """{"responseContext":{},"playabilityStatus":{"status":"OK"},""" +
+            audioConfig: String = "",
+        ) = """{"responseContext":{},"playabilityStatus":{"status":"OK"},$audioConfig""" +
             """"streamingData":{"expiresInSeconds":"21540","formats":[],"adaptiveFormats":$formats},""" +
             """"videoDetails":{"videoId":"$id","title":"Test","lengthSeconds":"213","isLive":false,""" +
             """"author":"Test","channelId":"UC0000000000000000000000","thumbnail":{"thumbnails":[]}}}"""

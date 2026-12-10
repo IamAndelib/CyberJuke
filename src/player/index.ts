@@ -281,6 +281,7 @@ export function startPlayerPrefs(): void {
   follow((s) => s.quality, (v) => player.setQuality(v));
   follow((s) => s.crossfadeMs, (v) => player.setCrossfade(v));
   follow((s) => s.gapless, (v) => player.setGapless(v));
+  follow((s) => s.normalise, (v) => player.setNormalise(v));
   follow((s) => s.ipv4, (v) => player.setNetworkPrefs({ ipv4: v }));
   follow((s) => s.autoplay, (v) => player.setAutoplay(v));
 }

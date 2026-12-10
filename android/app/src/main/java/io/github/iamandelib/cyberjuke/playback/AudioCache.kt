@@ -496,6 +496,7 @@ internal object AudioCache {
         if (done && !savedFailed) members.removed(gone)
         // Their saved covers too (else they'd wait for the saver's next tidy, on an allowed network).
         ArtStore.files?.let { art -> gone.forEach { art.remove(it) } }
+        appContext?.let { LoudnessStore(it).remove(gone) }
         appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
         if (gone.isNotEmpty()) Log.i(TAG, "Members-only audio removed")
         return done

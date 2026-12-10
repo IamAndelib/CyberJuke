@@ -843,6 +843,14 @@ class JukePlayerPlugin : Plugin() {
         withController(call) { c -> sendCommand(call, c, QueueCommands.SET_GAPLESS, args) }
     }
 
+    /** `setNormalise({ enabled })`: Normalise volume (the service saves it); every player follows at once. */
+    @PluginMethod
+    fun setNormalise(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: return call.reject("enabled is required")
+        val args = Bundle().apply { putBoolean(QueueCommands.ARG_ENABLED, enabled) }
+        withController(call) { c -> sendCommand(call, c, QueueCommands.SET_NORMALISE, args) }
+    }
+
     // ---- the listening cache ----------------------------------------------------------------
     // Its upkeep runs on the one background thread (Background). A liked save in progress there
     // is stopped first, so the call never waits behind it; the call resolves once the work is

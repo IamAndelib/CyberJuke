@@ -107,6 +107,32 @@ internal object StreamResolver {
     @Volatile
     var autoRung: Int = 0
 
+    /** Where each extraction's loudness goes while Normalise volume is on (PlaybackService sets it). */
+    @Volatile
+    var loudness: LoudnessStore? = null
+
+    /** Videos [learnLoudness] already asked about in this process. */
+    private val loudnessAsked = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Normalise volume: a whole cached copy plays with no extraction, so its loudness may be
+     * unknown (cached before the setting was on). One lean extraction for it, in the background,
+     * as playing it uncached would make; [then] gets the value. Asked again only after a failure.
+     */
+    fun learnLoudness(ytId: String, then: (Float) -> Unit) {
+        val store = loudness ?: return
+        if (NetBlock.isQuiet() || !loudnessAsked.add(ytId)) return
+        Background.run("loudness") {
+            try {
+                resolve(ytId)
+            } catch (e: Exception) {
+                loudnessAsked.remove(ytId)
+                throw e
+            }
+            store.get(ytId)?.let(then)
+        }
+    }
+
     private val cache = StreamUrlCache(MAX_CACHE)
 
     /**
@@ -250,6 +276,7 @@ internal object StreamResolver {
             if (kind == FailureKind.BROKEN) PlayerBus.emitExtractorBroken(reason)
             throw ResolveException(ytId, reason, e, kind)
         }
+        extracted.loudnessDb?.let { loudness?.put(ytId, it) }
         val stream = choose(ytId, extracted, rung, preferItag, gen)
         if (!Hosts.isAllowedMediaUrl(stream.url)) {
             throw ResolveException(ytId, "NO_STREAM: not an https googlevideo URL", null, FailureKind.CONTENT)

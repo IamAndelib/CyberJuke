@@ -56,6 +56,7 @@ internal class DownloaderImpl private constructor(private val client: Call.Facto
             // OkHttp 5: body is non-null (the safe call keeps this compiling on 4.x too).
             @Suppress("UNNECESSARY_SAFE_CALL", "USELESS_ELVIS")
             val responseBody: String = response.body?.stringAtMost(MAX_BODY_BYTES) ?: ""
+            LeanRequests.heard(url, responseBody)
             return Response(
                 response.code,
                 response.message,
@@ -104,14 +105,46 @@ internal object LeanRequests {
     private const val EMPTY_NEXT =
         "{\"responseContext\":{},\"contents\":{},\"cyberjuke\":\"next is not needed for streams\"}"
 
+    /** The track's loudness the player response gave during [during] (Normalise volume). */
+    private val loudness = ThreadLocal<Float?>()
+
     fun <T> during(work: () -> T): T {
         active.set(true)
+        loudness.remove()
         try {
             return work()
         } finally {
             active.remove()
         }
     }
+
+    /** Within [during]: the loudness [heard] recorded, or null. */
+    fun heardLoudness(): Float? = loudness.get()
+
+    /** Every answer passes here ([DownloaderImpl.execute]); within [during], the player's is read. */
+    fun heard(url: String, body: String) {
+        if (active.get() == true) loudnessOf(url, body)?.let { loudness.set(it) }
+    }
+
+    /**
+     * YouTube's loudness for the track, in dB above its -14 LUFS target, from a player response
+     * (null when absent; pure). audioConfig.loudnessDb (music clients: InnerTune's source), else
+     * its perceptualLoudnessDb against loudnessTargetLkfs (visionOS, the lean path), else a
+     * format's own loudnessDb (Metrolist's fallback; visionOS gives every format the same).
+     */
+    fun loudnessOf(url: String, body: String): Float? {
+        if (url.toHttpUrlOrNull()?.encodedPath != "/youtubei/v1/player") return null
+        AUDIO_CONFIG.find(body)?.groupValues?.get(1)?.let { c ->
+            number(c, "loudnessDb")?.let { return it }
+            number(c, "perceptualLoudnessDb")?.let { return it - (number(c, "loudnessTargetLkfs") ?: -14f) }
+        }
+        return number(body, "loudnessDb")
+    }
+
+    private val AUDIO_CONFIG = Regex(""""audioConfig"\s*:\s*\{([^{}]*)\}""")
+
+    private fun number(json: String, key: String): Float? =
+        Regex(""""$key"\s*:\s*(-?\d+(?:\.\d+)?)""").find(json)?.groupValues?.get(1)?.toFloatOrNull()
 
     /** What to skip, by URL and body (pure; LeanResolverTest). */
     enum class Skip { NONE, REFUSE, EMPTY_JSON }
