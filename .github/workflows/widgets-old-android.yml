@@ -9,7 +9,7 @@ on:
 permissions: {}
 
 env:
-  NODE_VERSION: '22.22.0'
+  NODE_VERSION: '24.24.0'
   JAVA_VERSION: '21'
 
 jobs:

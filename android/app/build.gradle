@@ -17,7 +17,7 @@ def hasReleaseSigning = [keystorePath, keystorePassword, releaseKeyAlias, releas
         .every { it != null && !it.isEmpty() } && file(keystorePath).exists()
 
 // Preview signing (the separate "CyberJuke Preview" app): its own key, kept only in the
-// repository secrets. Without all four variables the preview APK is built unsigned (CI checks).
+// preview environment's secrets. Without all four variables the preview APK is built unsigned (CI checks).
 def previewKeystorePath = System.getenv('PREVIEW_KEYSTORE_FILE')
 def previewKeystorePassword = System.getenv('PREVIEW_KEYSTORE_PASSWORD')
 def previewKeyAlias = System.getenv('PREVIEW_KEY_ALIAS')

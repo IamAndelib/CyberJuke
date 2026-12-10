@@ -26,6 +26,13 @@
   },
   "packageRules": [
     {
+      "description": "1.8 is the long-term line (main is hotfix-only): minor, patch and security updates come as usual; a major waits until the maintainer approves it on the Dependency Dashboard.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Capacitor core, CLI and plugins move together (run `npx cap sync` after updating).",
       "matchPackageNames": [
         "@capacitor/**"
@@ -120,7 +127,7 @@
       "groupName": "Android toolchain"
     },
     {
-      "description": "NewPipeExtractor: YouTube breaks old versions, so updates are proposed at any time, on their own, and never wait for a release age.",
+      "description": "NewPipeExtractor: YouTube breaks old versions, so updates are proposed at any time, on their own, and never wait for a release age or an approval.",
       "matchPackageNames": [
         "NewPipeExtractor"
       ],
@@ -132,7 +139,8 @@
         "dependencies",
         "youtube"
       ],
-      "prPriority": 10
+      "prPriority": 10,
+      "dependencyDashboardApproval": false
     },
     {
       "description": "NewPipeExtractor is updated by the custom managers below, not by the Gradle manager (it would look on JitPack by version).",
