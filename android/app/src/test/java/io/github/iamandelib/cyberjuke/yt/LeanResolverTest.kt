@@ -36,6 +36,8 @@ class LeanResolverTest {
                 url.endsWith("/sw.js_data") -> ")]}'[[null,null,[[[${"null,".repeat(16)}\"2.20260805.01.00\"]]]]]"
                 else -> throw IOException("offline: $url")
             }
+            // What DownloaderImpl does with every answer: the player response's loudness.
+            LeanRequests.heard(url, body)
             return Response(200, "OK", mapOf("Content-Type" to listOf("application/json")), body, url)
         }
     }
@@ -52,6 +54,23 @@ class LeanResolverTest {
     fun tearDown() {
         NewPipe.init(DownloaderImpl.get())
         YtCompat.lean = true
+    }
+
+    @Test
+    fun theTracksLoudnessComesWithTheStreams() {
+        // The track's audioConfig value, not a format's own loudnessDb.
+        player = { playerResponse(it, audioConfig = AUDIO_CONFIG) }
+        assertEquals(5.71f, YtCompat.extractLean(VIDEO).loudnessDb!!, 0.001f)
+        player = { playerResponse(it) }
+        assertNull(YtCompat.extractLean(VIDEO).loudnessDb)
+    }
+
+    @Test
+    fun loudnessIsReadOnlyFromThePlayerResponse() {
+        val body = playerResponse(VIDEO, audioConfig = AUDIO_CONFIG)
+        assertEquals(5.71f, LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false", body)!!, 0.001f)
+        assertNull(LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/next", body))
+        assertNull(LeanRequests.loudnessOf("https://youtubei.googleapis.com/youtubei/v1/player", playerResponse(VIDEO)))
     }
 
     @Test
@@ -125,13 +144,17 @@ class LeanResolverTest {
             """{"itag":$itag,"url":"https://rr1---sn-test.googlevideo.com/videoplayback?expire=1999999999&itag=$itag""" +
                 """&ip=203.0.113.9&mime=audio%2Fx","mimeType":"$mime","bitrate":$bitrate,"averageBitrate":$bitrate,""" +
                 """"contentLength":"3500000","approxDurationMs":"213000","audioQuality":"AUDIO_QUALITY_MEDIUM",""" +
-                """"audioSampleRate":"48000","audioChannels":2,"lastModified":"1","quality":"tiny"}"""
+                """"audioSampleRate":"48000","audioChannels":2,"loudnessDb":3.1,"lastModified":"1","quality":"tiny"}"""
+
+        /** Recorded shape (visionOS, Despacito): the track's values; each format has its own loudnessDb too. */
+        const val AUDIO_CONFIG = """"playerConfig":{"audioConfig":{"loudnessDb":5.71,"perceptualLoudnessDb":-8.29,"enablePerFormatLoudness":true}},"""
 
         fun playerResponse(
             id: String,
             formats: String = "[" + format(140, "audio/mp4; codecs=\\\"mp4a.40.2\\\"", 130_000) + "," +
                 format(251, "audio/webm; codecs=\\\"opus\\\"", 135_000) + "]",
-        ) = """{"responseContext":{},"playabilityStatus":{"status":"OK"},""" +
+            audioConfig: String = "",
+        ) = """{"responseContext":{},"playabilityStatus":{"status":"OK"},$audioConfig""" +
             """"streamingData":{"expiresInSeconds":"21540","formats":[],"adaptiveFormats":$formats},""" +
             """"videoDetails":{"videoId":"$id","title":"Test","lengthSeconds":"213","isLive":false,""" +
             """"author":"Test","channelId":"UC0000000000000000000000","thumbnail":{"thumbnails":[]}}}"""
