@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { playWanted, queueView, shuffleOn, type UpItem } from '../../player';
 import { block } from '../../stores/block';
+import { settings } from '../../stores/library';
 import { removeFromPlaylistWithUndo, removeRecentWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
@@ -75,6 +76,8 @@ export function TrackMenu() {
   // A local song has nothing to share or open elsewhere: Add to queue, Add to playlist and Like.
   const local = isLocal(t);
   const place = local && t ? localPlaceOf(t.id) : undefined;
+  // Start radio follows Autoplay as a tapped song does (D28): with it off, it would play one song and stop, so it's hidden.
+  const radio = !local && settings.value.autoplay;
   // Now Playing's own ⋯ for the playing song: it plays already, so neither Add to queue nor a Remove (D29).
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const playing = held?.playing === true;
@@ -141,7 +144,7 @@ export function TrackMenu() {
                 <div class="row-artist">{t.artist}</div>
               </div>
             </div>
-            {!local && (
+            {radio && (
               <button
                 class="sheet-item"
                 onClick={() => {

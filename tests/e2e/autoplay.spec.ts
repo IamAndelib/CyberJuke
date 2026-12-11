@@ -86,6 +86,18 @@ test("Start radio in a song's ⋯ plays that song as its radio: similar songs fo
   await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Similar tracks');
 });
 
+test("With Autoplay off, a song's ⋯ has no Start radio (it would play one song and stop)", async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  await page.getByTestId('autoplay-toggle').click();
+  await expect(page.getByTestId('autoplay-toggle')).toHaveAttribute('aria-checked', 'false');
+  await page.getByTestId('tab-home').click();
+  await visible(page, 'track-more').nth(2).click();
+  const menu = page.getByTestId('track-menu');
+  await expect(menu.getByTestId('menu-add-queue')).toBeVisible();
+  await expect(menu.getByTestId('menu-start-radio')).toHaveCount(0);
+});
+
 test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs under \"Similar tracks\", with no Autoplay row (S2)", async ({ page }) => {
   await start(page);
   // The most used genre, so the catalog has plenty alike (a rare genre widens sooner).
