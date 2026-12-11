@@ -63,11 +63,7 @@ export function GenreGrid() {
         {status === 'error' && !complete && (
           <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load genres" onRetry={() => void catalog.refresh()} />
         )}
-        {list.length ? (
-          <GenreTiles list={list} sort={sort} />
-        ) : status !== 'error' ? (
-          <TileSkeleton testid="genre-skeleton" />
-        ) : null}
+        {list.length ? <GenreTiles list={list} sort={sort} /> : status !== 'error' ? <TileSkeleton testid="genre-skeleton" /> : null}
       </OfflineGate>
     </Screen>
   );
@@ -114,7 +110,9 @@ export function GenreDetail({ genre }: { genre: string }) {
   // (the local catalog): rows at once, not a skeleton, and not an error in their place (Retry
   // goes under them). Cyberspace's page takes over when it comes.
   const seeded = (paged.status === 'loading' || paged.status === 'error') && all.length > 0;
-  const shown: Paged = seeded ? { ...paged, status: 'ready', tracks: all.slice(0, PAGE_SIZE), hasMore: true, loadMore: paged.status === 'error' ? paged.retry : paged.loadMore } : paged;
+  const shown: Paged = seeded
+    ? { ...paged, status: 'ready', tracks: all.slice(0, PAGE_SIZE), hasMore: true, loadMore: paged.status === 'error' ? paged.retry : paged.loadMore }
+    : paged;
   const has = shown.tracks.length > 0;
   // P2: the whole genre (every catalog track in it), of which the pages are the start.
   const full = () => withRest(paged.tracks, catalogGenre(genre));
@@ -143,9 +141,7 @@ export function GenreDetail({ genre }: { genre: string }) {
               : plural(paged.tracks.length, 'track')
             : 'Genre'
       }
-      left={
-        <BackButton testid="genre-back" />
-      }
+      left={<BackButton testid="genre-back" />}
       right={<GenreFavButton genre={genre} />}
       onRefresh={paged.refresh}
       scrollKey={`genre:${genre}`}

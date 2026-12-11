@@ -30,7 +30,8 @@ export const isMp3Url = (x: unknown): x is string => isStr(x) && MP3_URL_RE.test
 export const LOCAL_ID_RE = /^loc:[0-9a-f]{16}$/;
 
 /** A song from a folder on the phone, by its id and origin. */
-export const isLocalTrack = (t: Partial<Pick<Track, 'id' | 'source'>> | null | undefined): boolean => !!t && t.source === 'local' && isStr(t.id) && LOCAL_ID_RE.test(t.id);
+export const isLocalTrack = (t: Partial<Pick<Track, 'id' | 'source'>> | null | undefined): boolean =>
+  !!t && t.source === 'local' && isStr(t.id) && LOCAL_ID_RE.test(t.id);
 
 /** A track the player can load: a YouTube video id, a Jukebox MP3 or a local song (placeholders have none). */
 export function hasAudio(t: (Pick<Track, 'ytId' | 'mp3'> & Partial<Pick<Track, 'id' | 'source'>>) | null | undefined): boolean {

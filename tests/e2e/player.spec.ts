@@ -1,6 +1,24 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, seedStorage, setLyricsMode, SETTINGS_KEY, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import {
+  androidBack,
+  box,
+  clockStart,
+  musicCalls,
+  nextRows,
+  openNowPlaying,
+  playAndOpen,
+  playerCalls,
+  seedStorage,
+  setLyricsMode,
+  SETTINGS_KEY,
+  start,
+  toListEnd,
+  touchDrag,
+  touchSwipe,
+  touchTap,
+  waitingForNetwork,
+} from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -153,7 +171,10 @@ test('Now Playing: a swipe down closes it, a short drag springs back, the seek b
 
 test('in Now Playing, the genre opens its genre page and the artist opens the artist page', async ({ page }) => {
   await start(page);
-  const row = page.getByTestId('track-row').filter({ has: page.locator('.tag') }).first();
+  const row = page
+    .getByTestId('track-row')
+    .filter({ has: page.locator('.tag') })
+    .first();
   const genre = (await row.locator('.tag').textContent())!.trim();
   await row.getByTestId('track-play').click();
   await openNowPlaying(page);
@@ -213,7 +234,7 @@ test.describe('an artist that searching their name does not find', () => {
     await expect(page.getByTestId('artist-chooser')).toBeHidden();
     await expect(page.getByTestId('screen-artist').locator('.topbar-title')).toHaveText('Grover Washington, Jr.');
     await expect(page.getByTestId('artist-top').getByTestId('track-row').first()).toBeVisible();
-    const pages = (await musicCalls(page, 'artistPage'));
+    const pages = await musicCalls(page, 'artistPage');
     expect(pages).toEqual([['artistPage', expect.stringMatching(/^UC/)]]);
   });
 });
@@ -242,7 +263,9 @@ test('⋯ offers Add to queue right after Start radio, and no Play next: Add to 
   await expect(menu).not.toContainText('Play next');
 });
 
-test('⋯ → Add to queue puts songs under "Queued by you", right after the playing one, first in, first out; shuffle leaves them next (QB1, QB3, QB6)', async ({ page }) => {
+test('⋯ → Add to queue puts songs under "Queued by you", right after the playing one, first in, first out; shuffle leaves them next (QB1, QB3, QB6)', async ({
+  page,
+}) => {
   await start(page);
   const titles = (await page.getByTestId('track-title').allTextContents()).map((t) => t.trim());
   // A list of one song, a genre's (the last tile of the Popular grid once it is whole), then its suggestions (A1).
@@ -348,12 +371,14 @@ test('a scroll that starts on the seek bar scrolls Now Playing and seeks nothing
   await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(top0 + 50);
   expect(await page.evaluate(() => window.__ytSeeks ?? 0)).toBe(0);
   await expect(pos).toHaveText(/^1:[12]\d$/);
-  const seen = await page.evaluate(() => window as unknown as { __seekInputs: number; __times: string[] }).then(() =>
-    page.evaluate(() => {
-      const w = window as unknown as { __seekInputs: number; __times: string[] };
-      return { inputs: w.__seekInputs, times: w.__times };
-    }),
-  );
+  const seen = await page
+    .evaluate(() => window as unknown as { __seekInputs: number; __times: string[] })
+    .then(() =>
+      page.evaluate(() => {
+        const w = window as unknown as { __seekInputs: number; __times: string[] };
+        return { inputs: w.__seekInputs, times: w.__times };
+      }),
+    );
   // The thumb never moved: no input from the bar, and only the playing time was shown.
   expect(seen.inputs).toBe(0);
   for (const t of seen.times) expect(t).toMatch(/^1:[12]\d$/);
@@ -393,19 +418,23 @@ test('a swipe down closes Now Playing in one motion: on from the finger, never b
     w.__end = 0;
     w.__start = null;
     const np = document.querySelector<HTMLElement>('[data-testid="now-playing"]')!;
-    window.addEventListener('touchend', () => {
-      w.__end = performance.now();
-      const t0 = w.__end;
-      const sample = () => {
-        // When the closing motion itself began (same clock as performance.now()).
-        const run = np.getAnimations().find((a) => (a as CSSTransition).transitionProperty === 'transform');
-        if (w.__start === null && run?.startTime != null) w.__start = Number(run.startTime) - t0;
-        const m = new DOMMatrix(getComputedStyle(np).transform);
-        w.__frames.push([performance.now() - t0, m.m42]);
-        if (performance.now() - t0 < 900) requestAnimationFrame(sample);
-      };
-      sample();
-    }, { capture: true, once: true });
+    window.addEventListener(
+      'touchend',
+      () => {
+        w.__end = performance.now();
+        const t0 = w.__end;
+        const sample = () => {
+          // When the closing motion itself began (same clock as performance.now()).
+          const run = np.getAnimations().find((a) => (a as CSSTransition).transitionProperty === 'transform');
+          if (w.__start === null && run?.startTime != null) w.__start = Number(run.startTime) - t0;
+          const m = new DOMMatrix(getComputedStyle(np).transform);
+          w.__frames.push([performance.now() - t0, m.m42]);
+          if (performance.now() - t0 < 900) requestAnimationFrame(sample);
+        };
+        sample();
+      },
+      { capture: true, once: true },
+    );
   });
   await touchDrag(page, 200, 150, 150 + h * 0.3, 240);
   await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
@@ -510,7 +539,10 @@ test('lyrics replace the art: synced lines follow the position, a tap seeks, oth
   await setLyricsMode(page, 'arabic');
   await page.getByTestId('np-next').click();
   await expect(panel).toContainText('القمر يضيء فوق البحر');
-  const rtl = await page.getByTestId('lyric-line').first().evaluate((el) => el.matches(':dir(rtl)') && getComputedStyle(el).direction === 'rtl');
+  const rtl = await page
+    .getByTestId('lyric-line')
+    .first()
+    .evaluate((el) => el.matches(':dir(rtl)') && getComputedStyle(el).direction === 'rtl');
   expect(rtl).toBe(true);
 
   await setLyricsMode(page, 'japanese');
@@ -633,12 +665,12 @@ test('Share in the ⋯ menu shares the track title, artist and music.youtube.com
   await expect(page.getByTestId('menu-share')).toBeVisible();
 });
 
-test('the Now Playing genre is a tappable chip, as Home\'s genres are, and takes a tap a little above or below it (44px target)', async ({ page }) => {
+test("the Now Playing genre is a tappable chip, as Home's genres are, and takes a tap a little above or below it (44px target)", async ({ page }) => {
   await start(page);
-  const chip = (await page.getByTestId('chip-all').evaluate((el) => {
+  const chip = await page.getByTestId('chip-all').evaluate((el) => {
     const c = getComputedStyle(el);
     return { radius: c.borderRadius, border: c.borderTopWidth, underline: c.textDecorationLine };
-  }));
+  });
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const tag = page.getByTestId('np-genre');
@@ -655,10 +687,12 @@ test('the Now Playing genre is a tappable chip, as Home\'s genres are, and takes
   const reach = (44 - b.height) / 2 - 1;
   const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y - reach]);
   expect(hit).toBe(true);
-  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + reach])).toBe(true);
+  expect(
+    await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="np-genre"]') != null, [b.x + b.width / 2, b.y + b.height + reach]),
+  ).toBe(true);
 });
 
-test('Now Playing\'s toggles keep one name and say their state with aria-pressed; Repeat, with three states, says its state in its name', async ({ page }) => {
+test("Now Playing's toggles keep one name and say their state with aria-pressed; Repeat, with three states, says its state in its name", async ({ page }) => {
   await start(page);
   const title = (await page.getByTestId('track-title').first().textContent())!.trim();
   await page.getByTestId('track-play').first().click();
@@ -715,7 +749,10 @@ test('Up next from the keyboard: a row focused just under the pinned header is s
     });
   // Shift+Tab from row 7 into row 6's last button (its handle), under the header.
   await underHead(6);
-  await rows.nth(7).locator('.row-main').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
+  await rows
+    .nth(7)
+    .locator('.row-main')
+    .evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
   await underHead(6);
   await page.keyboard.press('Shift+Tab');
   await expect(rows.nth(6).getByTestId('upnext-drag')).toBeFocused();
@@ -723,7 +760,10 @@ test('Up next from the keyboard: a row focused just under the pinned header is s
   // ↑ on row 9's handle moves it to row 8's place, under the header: focus follows it there, and it shows.
   const id = (await rows.nth(9).getAttribute('data-track-id'))!;
   await underHead(8);
-  await rows.nth(9).getByTestId('upnext-drag').evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
+  await rows
+    .nth(9)
+    .getByTestId('upnext-drag')
+    .evaluate((b: HTMLElement) => b.focus({ preventScroll: true }));
   await underHead(8);
   await page.keyboard.press('ArrowUp');
   await expect(rows.nth(8)).toHaveAttribute('data-track-id', id);
@@ -738,10 +778,11 @@ test('Up next from the keyboard: focus follows a moved row, and goes to the next
   // A Home tap: its radio's own songs.
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
   const id = (await rows.nth(1).getAttribute('data-track-id'))!;
-  const focused = () => page.evaluate(() => {
-    const a = document.activeElement as HTMLElement | null;
-    return `${a?.dataset.testid}:${a?.closest('[data-testid="upnext-row"]')?.getAttribute('data-track-id')}`;
-  });
+  const focused = () =>
+    page.evaluate(() => {
+      const a = document.activeElement as HTMLElement | null;
+      return `${a?.dataset.testid}:${a?.closest('[data-testid="upnext-row"]')?.getAttribute('data-track-id')}`;
+    });
   await rows.nth(1).getByTestId('upnext-drag').focus();
   await page.keyboard.press('ArrowDown');
   await expect(rows.nth(2)).toHaveAttribute('data-track-id', id);
@@ -770,10 +811,14 @@ test('Up next from the keyboard: removing the only row of its part moves focus t
   await page.keyboard.press('Enter');
   await expect(queued).toHaveCount(0);
   // Its heading went with it: focus goes on to the next row, not off the page.
-  await expect.poll(() => page.evaluate(() => {
-    const a = document.activeElement as HTMLElement | null;
-    return `${a?.dataset.testid}:${a?.closest('li')?.getAttribute('data-track-id')}`;
-  })).toBe(`upnext-remove:${next}`);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const a = document.activeElement as HTMLElement | null;
+        return `${a?.dataset.testid}:${a?.closest('li')?.getAttribute('data-track-id')}`;
+      }),
+    )
+    .toBe(`upnext-remove:${next}`);
 });
 
 test('in Now Playing an Undo message sits at the bottom, and Up next scrolls clear of it', async ({ page }) => {
@@ -895,7 +940,11 @@ test("Now Playing's ♥ lines up with Repeat below it, as far from the edge as t
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
-  const right = (id: string) => page.getByTestId(id).locator('svg').evaluate((el) => Math.round(el.getBoundingClientRect().right));
+  const right = (id: string) =>
+    page
+      .getByTestId(id)
+      .locator('svg')
+      .evaluate((el) => Math.round(el.getBoundingClientRect().right));
   await expect.poll(() => right('np-like')).toBe(await right('np-repeat'));
 });
 
@@ -931,7 +980,7 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await expect(page.locator('[data-testid="screen-genre"]:visible .topbar-title')).toHaveText('pop');
 });
 
-test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down there and in the mini player (zZ), and pauses at 0:00', async ({ page }) => {
+test("Sleep timer: picked on its wheel in Now Playing's ⋯, it counts down there and in the mini player (zZ), and pauses at 0:00", async ({ page }) => {
   await clockStart(page);
   await start(page);
   // A row's ⋯ is about that song: no Sleep timer.
@@ -981,7 +1030,7 @@ test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down the
   await expect(mini).toHaveCount(0);
 });
 
-test("Sleep timer: its wheel is a radio group; moving focus along it (TalkBack, a keyboard) scrolls it but chooses nothing, a tap does", async ({ page }) => {
+test('Sleep timer: its wheel is a radio group; moving focus along it (TalkBack, a keyboard) scrolls it but chooses nothing, a tap does', async ({ page }) => {
   await start(page);
   await playAndOpen(page, 0);
   await page.getByTestId('np-more').click();
@@ -1061,7 +1110,7 @@ test('Sleep timer: with Crossfade on, it fades out over that length, and the she
   await expect(sheet.locator('.sheet-head .row-artist')).toHaveText(/^Stops in \d+:\d\d, fading out$/);
 });
 
-test('Sleep timer: closing the player turns it off, so music played later doesn\'t stop unexplained', async ({ page }) => {
+test("Sleep timer: closing the player turns it off, so music played later doesn't stop unexplained", async ({ page }) => {
   await clockStart(page);
   await start(page);
   await playAndOpen(page, 0);
@@ -1081,7 +1130,9 @@ test('Sleep timer: closing the player turns it off, so music played later doesn\
   await expect(page.getByTestId('mini-sleep')).toHaveCount(0);
 });
 
-test('Sleep timer: its chip sits right-aligned in the genre row, a 48px target that leaves Like and the seek bar theirs; it shows while waiting for the network; the wheel\'s rows are 48px', async ({ page }) => {
+test("Sleep timer: its chip sits right-aligned in the genre row, a 48px target that leaves Like and the seek bar theirs; it shows while waiting for the network; the wheel's rows are 48px", async ({
+  page,
+}) => {
   await start(page);
   await playAndOpen(page, 0);
   await page.getByTestId('np-more').click();
@@ -1095,7 +1146,8 @@ test('Sleep timer: its chip sits right-aligned in the genre row, a 48px target t
   expect(Math.abs(c.x + c.width - (row.x + row.width))).toBeLessThanOrEqual(1);
   const g = await box(page.getByTestId('np-genre'));
   expect(Math.abs(c.y + c.height / 2 - (g.y + g.height / 2))).toBeLessThanOrEqual(1);
-  const at = (x: number, y: number, sel: string) => page.evaluate(([x, y, sel]) => document.elementFromPoint(x as number, y as number)?.closest(sel as string) != null, [x, y, sel] as const);
+  const at = (x: number, y: number, sel: string) =>
+    page.evaluate(([x, y, sel]) => document.elementFromPoint(x as number, y as number)?.closest(sel as string) != null, [x, y, sel] as const);
   const cx = c.x + c.width / 2;
   const cy = c.y + c.height / 2;
   expect(await at(cx, cy - 23.5, '[data-testid="np-sleep"]')).toBe(true);

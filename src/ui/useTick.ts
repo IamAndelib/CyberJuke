@@ -72,4 +72,3 @@ export function useTickValue<T>(active: boolean, read: () => T): T {
 export function positionNow(): number {
   return livePosition(player.state.peek());
 }
-

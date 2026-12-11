@@ -47,14 +47,14 @@ describe('musicItemToTrack', () => {
   it('skips non-songs and songs without an id, and de-duplicates', () => {
     expect(m.musicItemToTrack({ kind: 'album', title: 'A', subtitle: '', url: 'u' })).toBeNull();
     expect(m.musicItemToTrack({ kind: 'song', title: 'A', subtitle: '', url: 'https://x' })).toBeNull();
-    expect(m.musicTracks([song('abcdefghijk'), song('abcdefghijk'), song('bcdefghijkl')]).map((t) => t.id)).toEqual([
-      'ytm:abcdefghijk',
-      'ytm:bcdefghijkl',
-    ]);
+    expect(m.musicTracks([song('abcdefghijk'), song('abcdefghijk'), song('bcdefghijkl')]).map((t) => t.id)).toEqual(['ytm:abcdefghijk', 'ytm:bcdefghijkl']);
   });
 
   it("keeps a song's linked artists, and none it wasn't given", () => {
-    const artists = [{ name: 'Bill Withers', channelId: 'UCDjpW6k2Sfg_FTr1toLvffQ' }, { name: 'Grover Washington, Jr.', channelId: 'UCsN1HTruhFfXcSMGMsBmX_w' }];
+    const artists = [
+      { name: 'Bill Withers', channelId: 'UCDjpW6k2Sfg_FTr1toLvffQ' },
+      { name: 'Grover Washington, Jr.', channelId: 'UCsN1HTruhFfXcSMGMsBmX_w' },
+    ];
     expect(m.musicItemToTrack(song('abcdefghijk', { subtitle: 'Bill Withers & Grover Washington, Jr.', artists }))!.artists).toEqual(artists);
     expect(m.musicItemToTrack(song('abcdefghijk'))).not.toHaveProperty('artists');
     expect(m.musicItemToTrack(song('abcdefghijk', { artists: [] }))).not.toHaveProperty('artists');
@@ -101,7 +101,10 @@ describe('client', () => {
       lyrics: vi.fn(async () => ({ found: false })),
       artistPage: vi.fn(async () => ({ name: 'A', topSongs: [], releases: [] })),
       artistReleases: vi.fn(async () => ({ releases: [] })),
-      radio: vi.fn(async ({ next }) => ({ items: [song(next ? 'cdefghijklm' : 'bcdefghijkl'), { kind: 'song', title: 'bad' } as never], ...(!next && { next: 'r2' }) })),
+      radio: vi.fn(async ({ next }) => ({
+        items: [song(next ? 'cdefghijklm' : 'bcdefghijkl'), { kind: 'song', title: 'bad' } as never],
+        ...(!next && { next: 'r2' }),
+      })),
     };
     const c = m.createMusicClient({ plugin: () => plugin, now: () => now });
     return { c, plugin, tick: (ms: number) => (now += ms) };
@@ -215,7 +218,13 @@ describe('exact artist identity', () => {
   });
 
   it('caches artist lookups by normalized name', async () => {
-    const plugin = { search: vi.fn(), more: vi.fn(), playlist: vi.fn(), artist: vi.fn(async () => ({ items: [artist('Queen', QUEEN, 'https://music.youtube.com/channel/' + QUEEN), { kind: 'artist', title: 'no url' }] })), lyrics: vi.fn() };
+    const plugin = {
+      search: vi.fn(),
+      more: vi.fn(),
+      playlist: vi.fn(),
+      artist: vi.fn(async () => ({ items: [artist('Queen', QUEEN, 'https://music.youtube.com/channel/' + QUEEN), { kind: 'artist', title: 'no url' }] })),
+      lyrics: vi.fn(),
+    };
     const c = m.createMusicClient({ plugin: () => plugin as unknown as Plugin });
     expect(await c.artist('Queen')).toHaveLength(1); // the item without a URL is dropped at the bridge
     await c.artist(' queen ');
@@ -227,7 +236,12 @@ describe('results are checked at the bridge', () => {
   it('drops junk items, releases and fields from the plugin', async () => {
     const plugin = {
       search: vi.fn(async () => ({ items: [song('abcdefghijk'), null, { kind: 'song' }], next: 7 })),
-      artistPage: vi.fn(async () => ({ name: 'A', topSongs: 'nope', releases: [{ kind: 'weird', title: 'T', url: 'u', thumbnailUrl: 'http://x' }, { title: 'no url' }], more: { albums: 3 } })),
+      artistPage: vi.fn(async () => ({
+        name: 'A',
+        topSongs: 'nope',
+        releases: [{ kind: 'weird', title: 'T', url: 'u', thumbnailUrl: 'http://x' }, { title: 'no url' }],
+        more: { albums: 3 },
+      })),
       artistReleases: vi.fn(async () => null),
     };
     const c = m.createMusicClient({ plugin: () => plugin as unknown as Plugin });

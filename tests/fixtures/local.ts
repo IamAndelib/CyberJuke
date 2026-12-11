@@ -79,13 +79,26 @@ function fakeCover(hexId: string): string {
 const MP3 = silentMp3(4);
 
 export async function stubLocal(page: Page, o: LocalStubOptions): Promise<void> {
-  await page.route(/\/_local\/art\/[0-9a-f]{16}\.jpg$/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: fakeCover(route.request().url().slice(-20, -4)) }));
+  await page.route(/\/_local\/art\/[0-9a-f]{16}\.jpg$/, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: fakeCover(route.request().url().slice(-20, -4)) }),
+  );
   await page.route(/\/_local\/audio\/[0-9a-f]{16}\.mp3$/, (route) =>
     route.fulfill({ status: 200, contentType: 'audio/mpeg', headers: { 'accept-ranges': 'bytes' }, body: MP3 }),
   );
   await page.addInitScript(
     ({ init }) => {
-      type Song = { hex: string; title: string; artist?: string; album?: string; albumArtist?: string; track?: number; disc?: number; year?: number; cover?: boolean; modified?: number };
+      type Song = {
+        hex: string;
+        title: string;
+        artist?: string;
+        album?: string;
+        albumArtist?: string;
+        track?: number;
+        disc?: number;
+        year?: number;
+        cover?: boolean;
+        modified?: number;
+      };
       type Folder = { id: string; name: string; songs: Song[]; gone?: boolean };
       type Pick = Folder | { inside: string } | 'cancel';
       type State = { folders: Folder[]; picks: Pick[]; added: string[]; removed: string[]; disabled: number };

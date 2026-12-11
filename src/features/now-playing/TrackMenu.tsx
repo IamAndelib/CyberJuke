@@ -6,7 +6,20 @@ import { settings } from '../../stores/library';
 import { removeFromPlaylistWithUndo, removeRecentWithUndo, toggleLikeWithUndo } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
-import { RECENTLY_PLAYED, artistChoice, sleepSheetOpen, focusCurrentPage, menuFromGrip, menuPlaylist, menuRow, menuTrack, nowPlayingOpen, openArtistPage, openLocalPage, playlistEditing } from '../../ui/nav';
+import {
+  RECENTLY_PLAYED,
+  artistChoice,
+  sleepSheetOpen,
+  focusCurrentPage,
+  menuFromGrip,
+  menuPlaylist,
+  menuRow,
+  menuTrack,
+  nowPlayingOpen,
+  openArtistPage,
+  openLocalPage,
+  playlistEditing,
+} from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
@@ -264,11 +277,12 @@ export function TrackMenu() {
                 <Icon name="artists" size={20} /> Go to artist
               </button>
             )}
-            {!local && creditedArtists(t).map((a) => (
-              <button key={a.name} class="sheet-item" onClick={() => openCredited(a)} data-testid="menu-more-by">
-                <Icon name="artists" size={20} /> <span class="sheet-text">More by {a.name}</span>
-              </button>
-            ))}
+            {!local &&
+              creditedArtists(t).map((a) => (
+                <button key={a.name} class="sheet-item" onClick={() => openCredited(a)} data-testid="menu-more-by">
+                  <Icon name="artists" size={20} /> <span class="sheet-text">More by {a.name}</span>
+                </button>
+              ))}
             {block.degraded.value && t.ytId && (
               <button
                 class="sheet-item"

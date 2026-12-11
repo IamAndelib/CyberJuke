@@ -1,6 +1,25 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, isFeedQuery, nextFrame, openNowPlaying, playAndOpen, recordToasts, scrollTo, scrollTopOf, setOffline, setVisibility, start, toastsSeen, toListEnd, waitForTracks, queueState, renders, resetRenders } from '../helpers';
+import {
+  box,
+  expectStable,
+  isFeedQuery,
+  nextFrame,
+  openNowPlaying,
+  playAndOpen,
+  recordToasts,
+  scrollTo,
+  scrollTopOf,
+  setOffline,
+  setVisibility,
+  start,
+  toastsSeen,
+  toListEnd,
+  waitForTracks,
+  queueState,
+  renders,
+  resetRenders,
+} from '../helpers';
 
 /**
  * Motion and touch: text selection, the marquee, press feedback, pull-to-refresh,
@@ -33,7 +52,12 @@ test('a long-press or double tap selects no text; inputs still can', async ({ pa
   await page.getByTestId('tab-home').click();
   await waitForTracks(page);
   await expect(page.locator('.art img').first()).toHaveAttribute('draggable', 'false');
-  expect(await page.locator('.art img').first().evaluate((el) => getComputedStyle(el).getPropertyValue('-webkit-user-drag'))).toBe('none');
+  expect(
+    await page
+      .locator('.art img')
+      .first()
+      .evaluate((el) => getComputedStyle(el).getPropertyValue('-webkit-user-drag')),
+  ).toBe('none');
   await page.getByTestId('search-fab').click();
   const input = page.getByTestId('search-input');
   await input.fill('select me');
@@ -43,7 +67,6 @@ test('a long-press or double tap selects no text; inputs still can', async ({ pa
 });
 
 // ---- Pull to refresh -------------------------------------------------------------------
-
 
 /**
  * One finger down at (x, y) through CDP; returns move(dx, dy) and end(). Each move continues
@@ -91,10 +114,13 @@ async function rendersSettle(page: Page, quiet = 400, timeout = 10_000): Promise
 }
 
 const offsetOf = (page: Page, testid: string) =>
-  page.getByTestId(testid).locator('.screen-body').evaluate((el) => {
-    const t = getComputedStyle(el).transform;
-    return t === 'none' ? 0 : new DOMMatrix(t).m42;
-  });
+  page
+    .getByTestId(testid)
+    .locator('.screen-body')
+    .evaluate((el) => {
+      const t = getComputedStyle(el).transform;
+      return t === 'none' ? 0 : new DOMMatrix(t).m42;
+    });
 
 test('pull to refresh: follows the finger on a rubber band with no re-render, then refreshes', async ({ page }) => {
   await start(page);
@@ -124,7 +150,7 @@ test('pull to refresh: follows the finger on a rubber band with no re-render, th
     w.__busy = {};
     new MutationObserver(() => {
       const now = performance.now();
-      if (el.getAttribute('aria-busy') === 'true') w.__busy.on ??= (w.__busy.label = el.textContent ?? '', now);
+      if (el.getAttribute('aria-busy') === 'true') w.__busy.on ??= ((w.__busy.label = el.textContent ?? ''), now);
       else if (w.__busy.on != null) w.__busy.off ??= now;
     }).observe(el, { attributes: true, attributeFilter: ['aria-busy'] });
   });
@@ -137,7 +163,14 @@ test('pull to refresh: follows the finger on a rubber band with no re-render, th
   expect(b.off! - b.on!).toBeGreaterThanOrEqual(395);
   await expect.poll(() => offsetOf(page, 'screen-home')).toBe(0);
   // At rest the content carries no transform at all.
-  await expect.poll(() => page.getByTestId('screen-home').locator('.screen-body').evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+  await expect
+    .poll(() =>
+      page
+        .getByTestId('screen-home')
+        .locator('.screen-body')
+        .evaluate((el) => (el as HTMLElement).style.transform),
+    )
+    .toBe('');
 });
 
 test('pull to refresh offline: it says to connect first, asks for nothing, and the list stays', async ({ page, backend }) => {
@@ -206,7 +239,8 @@ test('a tap that stops back-to-top plays nothing; a tap after it does', async ({
   // All in the page, so the tap surely lands mid-jump: finger down and up on the
   // button, then a tap (finger down, click) on a row while the list moves.
   const run = await screen.evaluate((el) => {
-    const touch = (target: Element, type: string) => target.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
+    const touch = (target: Element, type: string) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
     const btn = el.querySelector('[data-testid="back-to-top"]')!;
     const from = el.scrollTop;
     touch(btn, 'pointerdown');
@@ -234,7 +268,8 @@ test('the scroll to the top from a tap on the tab you are on is stopped by a tap
   await screen.evaluate((el) => el.scrollTo(0, el.clientHeight * 3));
   await expect.poll(() => scrollTopOf(page, 'screen-home')).toBeGreaterThan(0);
   const run = await screen.evaluate((el) => {
-    const touch = (target: Element, type: string) => target.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
+    const touch = (target: Element, type: string) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
     const from = el.scrollTop;
     (document.querySelector('[data-testid="tab-home"]') as HTMLElement).click();
     const play = [...el.querySelectorAll<HTMLElement>('[data-testid="track-play"]')].find((b) => b.getBoundingClientRect().top > 200)!;
@@ -387,7 +422,12 @@ test('a long title scrolls in the mini player and Now Playing; short ones and re
   await expect(page.getByTestId('np-title')).toHaveText(title);
   await expect(page.getByTestId('np-title').locator('.marquee')).toHaveClass(/\brun\b/);
   // TalkBack reads it once: the loop's copy (::after) is drawn, with no text for it.
-  expect(await page.getByTestId('np-title').locator('.marquee-text').evaluate((el) => getComputedStyle(el, '::after').content)).toContain(title);
+  expect(
+    await page
+      .getByTestId('np-title')
+      .locator('.marquee-text')
+      .evaluate((el) => getComputedStyle(el, '::after').content),
+  ).toContain(title);
   expect(await axCopies(page, '[data-testid="np-title"]', title)).toBe(1);
   // Under Now Playing the mini player's title holds still.
   await expect(mini.locator('.marquee')).not.toHaveClass(/\brun\b/);
@@ -448,7 +488,8 @@ test("a long title scrolls in a track menu's header, as in Now Playing; a short 
 });
 
 /** Now Playing scrolled to the bottom of Up next, or back to the top. */
-const scrollNp = (page: Page, to: 'bottom' | 'top') => page.locator('.np-scroll').evaluate((el, end) => el.scrollTo(0, end === 'bottom' ? el.scrollHeight : 0), to);
+const scrollNp = (page: Page, to: 'bottom' | 'top') =>
+  page.locator('.np-scroll').evaluate((el, end) => el.scrollTo(0, end === 'bottom' ? el.scrollHeight : 0), to);
 
 /** Plays the first Home row with a title too long for the players (loading pages until one shows); returns the row. */
 async function playLong(page: Page): Promise<Locator> {
@@ -464,7 +505,9 @@ async function playLong(page: Page): Promise<Locator> {
   return long;
 }
 
-test('Now Playing\u2019s header stays pinned; with the title scrolled under it, it reads "<title> · <artist>", and back up "Playing from …"', async ({ page }) => {
+test('Now Playing\u2019s header stays pinned; with the title scrolled under it, it reads "<title> · <artist>", and back up "Playing from …"', async ({
+  page,
+}) => {
   await start(page);
   const row = page.getByTestId('track-row').first();
   const title = (await row.getByTestId('track-title').textContent())!.trim();
@@ -481,17 +524,21 @@ test('Now Playing\u2019s header stays pinned; with the title scrolled under it, 
   const head = page.locator('.np-head');
   await expect(head).toBeInViewport({ ratio: 1 });
   expect((await head.boundingBox())!.y).toBeLessThan(60);
-  expect(await page.evaluate(() => {
-    const h = document.querySelector('.np-head')!.getBoundingClientRect();
-    return document.elementFromPoint(h.x + h.width / 2, h.y + h.height / 2)?.closest('.np-head') != null;
-  })).toBe(true);
+  expect(
+    await page.evaluate(() => {
+      const h = document.querySelector('.np-head')!.getBoundingClientRect();
+      return document.elementFromPoint(h.x + h.width / 2, h.y + h.height / 2)?.closest('.np-head') != null;
+    }),
+  ).toBe(true);
   await expect(from).toHaveText(`${title} · ${artist}`);
   await expect(page.getByTestId('np-close')).toBeInViewport();
   await scrollNp(page, 'top');
   await expect(from).toHaveText(playingFrom);
 });
 
-test('the pinned header follows its own height: taller, the title counts as under it sooner, and its --np-head-h (the scroll padding) follows', async ({ page }) => {
+test('the pinned header follows its own height: taller, the title counts as under it sooner, and its --np-head-h (the scroll padding) follows', async ({
+  page,
+}) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
@@ -500,7 +547,9 @@ test('the pinned header follows its own height: taller, the title counts as unde
   // The header grows (a larger font, a second line): 60px more.
   const head = page.locator('.np-head');
   await head.evaluate((h: HTMLElement) => (h.style.paddingTop = '68px'));
-  await expect.poll(() => page.locator('.np-scroll').evaluate((el) => getComputedStyle(el).getPropertyValue('--np-head-h').trim())).toBe(`${(await head.boundingBox())!.height}px`);
+  await expect
+    .poll(() => page.locator('.np-scroll').evaluate((el) => getComputedStyle(el).getPropertyValue('--np-head-h').trim()))
+    .toBe(`${(await head.boundingBox())!.height}px`);
   // The title just under the taller header's bottom edge, though well below where the old one ended.
   await page.getByTestId('np-title').evaluate((t) => {
     const scroll = t.closest('.np-scroll')!;
@@ -637,7 +686,6 @@ async function closeMiniPlayer(page: Page): Promise<string> {
   await expect(page.getByTestId('toast')).toContainText('Player closed');
   return title;
 }
-
 
 test('closed, Add to queue first settles the close, then plays the song as with nothing loaded ("Playing")', async ({ page }) => {
   const closed = await closeMiniPlayer(page);
@@ -911,7 +959,11 @@ test("with animations off, a long title in Now Playing wraps to a second line in
   await title.evaluate((el, t) => {
     el.querySelector('.marquee-text')!.textContent = t;
   }, long);
-  const m = await title.evaluate((el) => ({ h: el.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(el).lineHeight), over: el.scrollWidth > el.clientWidth + 1 }));
+  const m = await title.evaluate((el) => ({
+    h: el.getBoundingClientRect().height,
+    lh: parseFloat(getComputedStyle(el).lineHeight),
+    over: el.scrollWidth > el.clientWidth + 1,
+  }));
   expect(m.h).toBeGreaterThan(m.lh * 1.5);
   expect(m.over).toBe(false);
   // The mini player stays one line.

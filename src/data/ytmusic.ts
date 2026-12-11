@@ -316,11 +316,16 @@ export function createMusicClient(deps: MusicClientDeps): MusicClient {
     more: (next) => call(`m|${next}`, (p) => p.more({ next }).then(parseMusicPage)),
     playlist: (url) => call(`p|${url}`, (p) => p.playlist({ url }).then(parseAlbumPage)),
     forget: (url) => void cache.delete(`p|${url}`),
-    artist: (name) => call(`a|${artistKey(name)}`, (p) => p.artist({ name: name.trim() }).then((r) => parseMusicItems((r as { items?: unknown } | null)?.items))),
-    artistPage: (channelId, fresh) =>
-      (fresh && cache.delete(`ap|${channelId}`), call(`ap|${channelId}`, (p) => p.artistPage({ channelId }).then(parseArtistPage))),
-    artistReleases: (token, fresh) =>
-      (fresh && cache.delete(`ar|${token}`), call(`ar|${token}`, (p) => p.artistReleases({ token }).then((r) => parseReleases((r as { releases?: unknown } | null)?.releases)))),
+    artist: (name) =>
+      call(`a|${artistKey(name)}`, (p) => p.artist({ name: name.trim() }).then((r) => parseMusicItems((r as { items?: unknown } | null)?.items))),
+    artistPage: (channelId, fresh) => (
+      fresh && cache.delete(`ap|${channelId}`),
+      call(`ap|${channelId}`, (p) => p.artistPage({ channelId }).then(parseArtistPage))
+    ),
+    artistReleases: (token, fresh) => (
+      fresh && cache.delete(`ar|${token}`),
+      call(`ar|${token}`, (p) => p.artistReleases({ token }).then((r) => parseReleases((r as { releases?: unknown } | null)?.releases)))
+    ),
     radio: (ytId, next) => {
       const p = deps.plugin();
       if (!p) return Promise.reject(noPlugin());

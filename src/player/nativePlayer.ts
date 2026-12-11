@@ -16,7 +16,21 @@ import { trackErrorText } from './errorText';
 import { stationTrack } from './radio';
 import { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING, JukePlayer, STALE_INDEX, type NativeState, type NativeTrack, type RepeatMode } from './native';
 import { autoplayFilling } from './autoplay';
-import { EMPTY_STATE, LIST_CONTEXT, isEmpty, livePosition, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueKind, type QueueLow, type SleepChoice, type UpNextItem } from './types';
+import {
+  EMPTY_STATE,
+  LIST_CONTEXT,
+  isEmpty,
+  livePosition,
+  wantsPlay,
+  type NetStatus,
+  type PlayContext,
+  type Player,
+  type PlayerState,
+  type QueueKind,
+  type QueueLow,
+  type SleepChoice,
+  type UpNextItem,
+} from './types';
 
 /** K6: text native would refuse as too long is cut (a link that long is dropped). */
 const clip = (s: string) => (s.length > BRIDGE_MAX_STRING ? s.slice(0, BRIDGE_MAX_STRING) : s);
@@ -355,7 +369,13 @@ export class NativePlayer implements Player {
     };
     this.expect = { id: tracks[i].id, until: performance.now() + EXPECT_MS };
     try {
-      await JukePlayer.setQueue({ tracks: tracks.map(toNative), startIndex: i, playWhenReady: true, shuffle, context: { label: ctx.label, mode: ctx.mode, ...(ctx.key ? { key: ctx.key } : {}) } });
+      await JukePlayer.setQueue({
+        tracks: tracks.map(toNative),
+        startIndex: i,
+        playWhenReady: true,
+        shuffle,
+        context: { label: ctx.label, mode: ctx.mode, ...(ctx.key ? { key: ctx.key } : {}) },
+      });
     } catch (e) {
       // Native never took the list: show what it actually has again.
       this.expect = null;
@@ -451,7 +471,12 @@ export class NativePlayer implements Player {
     const at = (j: number) => order.indexOf(j);
     const index = at(s.index);
     const upNext = s.upNext.map((u) => ({ ...u, index: at(u.index) })).filter((u) => u.index > index);
-    this.show(order.map((j) => s.queue[j]), order.map((j) => s.queueKinds[j]), index, upNext.sort((a, b) => a.index - b.index));
+    this.show(
+      order.map((j) => s.queue[j]),
+      order.map((j) => s.queueKinds[j]),
+      index,
+      upNext.sort((a, b) => a.index - b.index),
+    );
   }
 
   /** A remove of an Up next row, shown now. */
@@ -461,7 +486,12 @@ export class NativePlayer implements Player {
     if (expectId != null && s.queue[index].id !== expectId) return;
     const queue = s.queue.filter((_, j) => j !== index);
     const map = (j: number) => (j > index ? j - 1 : j);
-    this.show(queue, s.queueKinds.filter((_, j) => j !== index), map(s.index), s.upNext.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) })));
+    this.show(
+      queue,
+      s.queueKinds.filter((_, j) => j !== index),
+      map(s.index),
+      s.upNext.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) })),
+    );
   }
 
   private show(queue: Track[], queueKinds: QueueKind[], index: number, upNext: UpNextItem[]): void {
@@ -471,7 +501,8 @@ export class NativePlayer implements Player {
 
   async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {
     const unique = [...new Set(ids)];
-    for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS) await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS), ...(opts?.autoOnly && { autoOnly: true }) });
+    for (let k = 0; k < unique.length; k += BRIDGE_MAX_ITEMS)
+      await JukePlayer.removeIds({ ids: unique.slice(k, k + BRIDGE_MAX_ITEMS), ...(opts?.autoOnly && { autoOnly: true }) });
   }
 
   /**
@@ -517,7 +548,8 @@ export class NativePlayer implements Player {
   setCrossfade = (ms: CrossfadeMs) => JukePlayer.setCrossfade({ ms });
   setGapless = (enabled: boolean) => JukePlayer.setGapless({ enabled });
   setNormalise = (enabled: boolean) => JukePlayer.setNormalise({ enabled });
-  setSleepTimer = (choice: SleepChoice | null) => JukePlayer.setSleepTimer({ minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' }).then(() => true);
+  setSleepTimer = (choice: SleepChoice | null) =>
+    JukePlayer.setSleepTimer({ minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' }).then(() => true);
   setNetworkPrefs = (prefs: { ipv4: Ipv4Mode }) => JukePlayer.setNetworkPrefs({ ipv4: prefs.ipv4 });
   retryNow = () => JukePlayer.retryNow();
 

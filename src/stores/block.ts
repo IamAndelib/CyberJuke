@@ -73,10 +73,13 @@ export function createBlockStore(deps: BlockDeps = {}): BlockStore {
     if (!b) return;
     const left = b.until - now();
     if (left <= 0) return clear();
-    timer = setTimer(() => {
-      timer = null;
-      arm();
-    }, Math.min(left, MAX_TIMER_MS));
+    timer = setTimer(
+      () => {
+        timer = null;
+        arm();
+      },
+      Math.min(left, MAX_TIMER_MS),
+    );
   };
 
   return {
@@ -150,17 +153,12 @@ function when(at: number, now: number): string {
  * The Settings diagnostics line (for bug reports): "Connection: IPv4 (switched by Auto) ·
  * last limit 14:02, bot check (Global)". Null when there is nothing to show (the web player).
  */
-export function netStatusText(
-  s: Pick<NetStatus, 'family' | 'autoIpv4' | 'lastLimit'> | null,
-  now: number,
-): string | null {
+export function netStatusText(s: Pick<NetStatus, 'family' | 'autoIpv4' | 'lastLimit'> | null, now: number): string | null {
   if (!s) return null;
   // Auto's switch applies from the next request: say IPv4 even if the last one was IPv6.
   const family = s.autoIpv4 ? 'IPv4 (switched by Auto)' : (s.family ?? 'not used yet');
   const l = s.lastLimit;
-  const limit = l
-    ? `last limit ${when(l.at, now)}, ${REASON_TEXT[l.reason] ?? 'limit'}${l.surface === 'music' ? ' (Global)' : ''}`
-    : 'no limits so far';
+  const limit = l ? `last limit ${when(l.at, now)}, ${REASON_TEXT[l.reason] ?? 'limit'}${l.surface === 'music' ? ' (Global)' : ''}` : 'no limits so far';
   return `Connection: ${family} · ${limit}`;
 }
 
@@ -171,7 +169,9 @@ export const BROKEN_TEXT = 'YouTube changed something. Update CyberJuke when a n
  * says), so it's told that and gets no link to GitHub's Releases; others (or not known yet) get the link.
  */
 export function brokenLine(fdroid: boolean | null): { text: string; releases: boolean } {
-  return fdroid ? { text: 'YouTube changed something. Update CyberJuke in F-Droid when a new version is available.', releases: false } : { text: BROKEN_TEXT, releases: true };
+  return fdroid
+    ? { text: 'YouTube changed something. Update CyberJuke in F-Droid when a new version is available.', releases: false }
+    : { text: BROKEN_TEXT, releases: true };
 }
 
 /** The app's block state. */

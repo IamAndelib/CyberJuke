@@ -1,7 +1,27 @@
 import { expect, test } from '../fixtures';
 import { failImagesOnce, setImagesOffline } from '../fixtures/youtube';
 import type { Locator, Page } from '@playwright/test';
-import { bufferedAhead, expectStable, isFeedQuery, opened, openNowPlaying, openSearch, playerCalls, recordOpens, scrollTo, seedStorage, setOffline, setVisibility, start, waitForTracks, windowChrome, openLibrary, type BlockHook, fileKey, pastOpenGuard } from '../helpers';
+import {
+  bufferedAhead,
+  expectStable,
+  isFeedQuery,
+  opened,
+  openNowPlaying,
+  openSearch,
+  playerCalls,
+  recordOpens,
+  scrollTo,
+  seedStorage,
+  setOffline,
+  setVisibility,
+  start,
+  waitForTracks,
+  windowChrome,
+  openLibrary,
+  type BlockHook,
+  fileKey,
+  pastOpenGuard,
+} from '../helpers';
 
 /**
  * When things go wrong: YouTube limiting the network or changing something (Y1),
@@ -23,7 +43,9 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
   await expect(page.getByTestId('block-text')).toHaveText('YouTube is limiting requests from your network. Trying again in 15 min.');
   await expect(page.getByTestId('block-retry')).toHaveText('[Try now]');
   // Above the mini player, and the app stays usable.
-  expect((await banner.boundingBox())!.y + (await banner.boundingBox())!.height).toBeLessThanOrEqual((await page.getByTestId('mini-player').boundingBox())!.y + 1);
+  expect((await banner.boundingBox())!.y + (await banner.boundingBox())!.height).toBeLessThanOrEqual(
+    (await page.getByTestId('mini-player').boundingBox())!.y + 1,
+  );
   await page.getByTestId('tab-genres').click();
   await expect(page.getByTestId('screen-genres')).toBeVisible();
   await page.getByTestId('tab-home').click();
@@ -128,7 +150,10 @@ async function expectCentred(page: Page, screen: string): Promise<void> {
   expect(Math.abs(gaps.above - gaps.below)).toBeLessThanOrEqual(2);
 }
 
-test('offline, lists already shown stay with their rows dimmed; lists opened offline ask to connect; all come back by themselves', async ({ page, backend }) => {
+test('offline, lists already shown stay with their rows dimmed; lists opened offline ask to connect; all come back by themselves', async ({
+  page,
+  backend,
+}) => {
   await start(page);
   // The Jukebox is kept on the phone (it loads in idle time after the first list): Search reads it offline.
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
@@ -142,7 +167,12 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
   await expect(rows.first().getByTestId('track-play')).toHaveAttribute('aria-disabled', 'true');
   await expect(home.locator('.row:not(.off)')).toHaveCount(0);
   await expect(home.getByTestId('offline')).toHaveCount(0);
-  expect(await rows.first().locator('.row-main').evaluate((e) => getComputedStyle(e).transitionDuration)).toBe('0.25s');
+  expect(
+    await rows
+      .first()
+      .locator('.row-main')
+      .evaluate((e) => getComputedStyle(e).transitionDuration),
+  ).toBe('0.25s');
   await rows.first().getByTestId('track-play').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP_TOAST);
   await expect(page.getByTestId('mini-player')).toHaveCount(0);
@@ -350,7 +380,19 @@ test('offline, the paused track resumes; Shuffle says to connect and leaves the 
 });
 
 test('offline, Library stays, its rows dimmed; a tap says to connect', async ({ page, backend }) => {
-  const track = (id: string) => ({ id, ytId: 'abcdefghij' + id.slice(-1), title: 'Track ' + id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' });
+  const track = (id: string) => ({
+    id,
+    ytId: 'abcdefghij' + id.slice(-1),
+    title: 'Track ' + id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+  });
   await seedStorage(page, { 'CapacitorStorage.liked': [track('l1'), track('l2')] });
   await page.goto('/');
   await openLibrary(page, 'liked');
@@ -452,7 +494,19 @@ test('art that failed to load offline loads once the connection is back, and on 
   // 130 liked songs with art: Liked shows 60 rows, and 60 more each time you scroll near its end.
   const track = (n: number) => {
     const ytId = 'art' + String(n).padStart(8, '0');
-    return { id: `a${n}`, ytId, title: `Art ${n}`, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` };
+    return {
+      id: `a${n}`,
+      ytId,
+      title: `Art ${n}`,
+      artist: 'A',
+      genre: '',
+      by: '',
+      postTitle: '',
+      postUrl: '',
+      createdAt: '2026-01-01T00:00:00Z',
+      nsfw: false,
+      artworkUrl: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+    };
   };
   await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 130 }, (_, i) => track(i)) });
   await page.goto('/');
@@ -495,7 +549,19 @@ test('art that failed to load offline loads once the connection is back, and on 
 test('art caught in the network switch as the connection comes back still loads', async ({ page, backend }) => {
   const track = (n: number) => {
     const ytId = 'sw' + String(n).padStart(9, '0');
-    return { id: `s${n}`, ytId, title: `Switch ${n}`, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` };
+    return {
+      id: `s${n}`,
+      ytId,
+      title: `Switch ${n}`,
+      artist: 'A',
+      genre: '',
+      by: '',
+      postTitle: '',
+      postUrl: '',
+      createdAt: '2026-01-01T00:00:00Z',
+      nsfw: false,
+      artworkUrl: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+    };
   };
   await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 8 }, (_, i) => track(i)) });
   // The images' host already gone as the app opens, then the connection with it.
@@ -530,9 +596,25 @@ test.describe('a start that fails', () => {
 
 test('a post link only opens on beta.cyberspace.online', async ({ page }) => {
   await recordOpens(page);
-  const track = (id: string, postUrl: string) => ({ id, ytId: 'abcdefghij' + id.slice(-1), title: 'Track ' + id, artist: 'A', genre: '', by: 'someone', postTitle: '', postUrl, createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' });
+  const track = (id: string, postUrl: string) => ({
+    id,
+    ytId: 'abcdefghij' + id.slice(-1),
+    title: 'Track ' + id,
+    artist: 'A',
+    genre: '',
+    by: 'someone',
+    postTitle: '',
+    postUrl,
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+  });
   await seedStorage(page, {
-    'CapacitorStorage.liked': [track('l1', 'https://beta.cyberspace.online/someone/a-post'), track('l2', 'https://beta.cyberspace.online.evil.example/x'), track('l3', 'javascript:alert(1)')],
+    'CapacitorStorage.liked': [
+      track('l1', 'https://beta.cyberspace.online/someone/a-post'),
+      track('l2', 'https://beta.cyberspace.online.evil.example/x'),
+      track('l3', 'javascript:alert(1)'),
+    ],
   });
   await page.goto('/');
   await openLibrary(page, 'liked');

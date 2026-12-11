@@ -54,9 +54,7 @@ export function TileGrid<T>(props: {
         {takeSections(sections, shown).map((sec) => (
           <section class="az-section" key={sec.letter} data-testid="az-section" data-letter={sec.letter}>
             <AZHead letter={sec.letter} />
-            <div class="genre-grid">
-              {sec.items.map(tile)}
-            </div>
+            <div class="genre-grid">{sec.items.map(tile)}</div>
           </section>
         ))}
       </div>

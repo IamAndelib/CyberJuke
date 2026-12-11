@@ -33,19 +33,31 @@ describe('Cache', () => {
     c.set('b', 2);
     c.get('a');
     c.set('c', 3);
-    expect(c.pairs()).toEqual([['b', 2], ['c', 3]]);
+    expect(c.pairs()).toEqual([
+      ['b', 2],
+      ['c', 3],
+    ]);
     c.touch('b');
     c.set('d', 4);
-    expect(c.pairs()).toEqual([['b', 2], ['d', 4]]);
+    expect(c.pairs()).toEqual([
+      ['b', 2],
+      ['d', 4],
+    ]);
     c.set('b', 5);
-    expect(c.pairs()).toEqual([['d', 4], ['b', 5]]);
+    expect(c.pairs()).toEqual([
+      ['d', 4],
+      ['b', 5],
+    ]);
   });
 
   it('restores saved entries as they were, without evicting', () => {
     const c = new Cache<string, number>({ max: 1, ttlMs: 10, now: () => 5 });
     c.restore('a', 1, 0);
     c.restore('b', 2, 0);
-    expect(c.pairs()).toEqual([['a', 1], ['b', 2]]);
+    expect(c.pairs()).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ]);
     expect(c.get('a')).toBe(1);
     c.touch('a');
     expect(c.pairs()).toEqual([['a', 1]]);
@@ -77,7 +89,9 @@ describe('Cache', () => {
     expect(await c.load('k', start)).toBe(7);
     expect(start).toHaveBeenCalledTimes(1);
 
-    await expect(c.load('bad', () => Promise.reject(new Error('x')), { mapError: (e) => new Error('mapped ' + (e as Error).message) })).rejects.toThrow('mapped x');
+    await expect(c.load('bad', () => Promise.reject(new Error('x')), { mapError: (e) => new Error('mapped ' + (e as Error).message) })).rejects.toThrow(
+      'mapped x',
+    );
     expect(c.get('bad')).toBeUndefined();
   });
 

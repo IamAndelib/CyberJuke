@@ -18,7 +18,9 @@ import { artistsSort, type GridSort } from '../../stores/prefs';
 /** An artist tile ([FavTile]); a star re-renders only this tile. */
 export function ArtistTile({ name, inGrid }: { name: string; inGrid?: boolean }) {
   const fav = useFavArtist(name);
-  return <FavTile kind="artist" name={name} fav={fav} inGrid={inGrid} onOpen={() => openArtistPage(name)} onToggle={() => toggleFavoriteArtistWithUndo(name)} />;
+  return (
+    <FavTile kind="artist" name={name} fav={fav} inGrid={inGrid} onOpen={() => openArtistPage(name)} onToggle={() => toggleFavoriteArtistWithUndo(name)} />
+  );
 }
 
 /** ★ Favourites above the grid, in the order added; follows every star at once. */

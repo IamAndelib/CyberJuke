@@ -1,5 +1,17 @@
 /** Global's feeds: an album's or playlist's tracks, Global search, an artist's page, songs, releases and albums, each a page at a time. */
-import { groupReleases, shelfToken, isByArtist, isEndOfList, music, musicTracks, type MusicFilter, type MusicItem, type MusicPage, type Release, type ReleaseKind } from '../data/ytmusic';
+import {
+  groupReleases,
+  shelfToken,
+  isByArtist,
+  isEndOfList,
+  music,
+  musicTracks,
+  type MusicFilter,
+  type MusicItem,
+  type MusicPage,
+  type Release,
+  type ReleaseKind,
+} from '../data/ytmusic';
 import { artistChannels } from '../stores/artistChannels';
 import type { Track } from '../data/model';
 import { loadAll, type Feed, type FeedLoader, type FeedOptions } from '../stores/feed';

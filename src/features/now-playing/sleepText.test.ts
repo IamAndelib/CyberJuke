@@ -21,7 +21,7 @@ describe('sleep timer text (P1)', () => {
     expect(sleepCountdown(null, 0, 134_000)).toBeNull();
   });
 
-  it('names the wheel\'s choices: 5, 10, 15, then quarter hours to an hour, 1 h 30, 2 hours, End of track', () => {
+  it("names the wheel's choices: 5, 10, 15, then quarter hours to an hour, 1 h 30, 2 hours, End of track", () => {
     expect(SLEEP_CHOICES.map(sleepChoiceText)).toEqual(['5 min', '10 min', '15 min', '30 min', '45 min', '1 hour', '1 h 30', '2 hours', 'End of track']);
   });
 });

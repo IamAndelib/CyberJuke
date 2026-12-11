@@ -121,10 +121,7 @@ export function searchTracks(index: SearchIndex, query: string, limit = MAX_RESU
     if (s > 0) hits.push({ t: item.track, s });
   }
   hits.sort(
-    (a, b) =>
-      b.s - a.s ||
-      Number(isGlobal(a.t)) - Number(isGlobal(b.t)) ||
-      (a.t.createdAt < b.t.createdAt ? 1 : a.t.createdAt > b.t.createdAt ? -1 : 0),
+    (a, b) => b.s - a.s || Number(isGlobal(a.t)) - Number(isGlobal(b.t)) || (a.t.createdAt < b.t.createdAt ? 1 : a.t.createdAt > b.t.createdAt ? -1 : 0),
   );
   return hits.slice(0, limit).map((h) => h.t);
 }

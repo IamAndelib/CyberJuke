@@ -15,8 +15,17 @@ const HISTORY_FILE = 'cyberjuke.file:data/cyberjuke/history.json';
 const LIKED_FILE = 'cyberjuke.file:data/cyberjuke/liked.json';
 
 const track = (id: string): Track => ({
-  id, ytId: `${id}__________`.slice(0, 11), title: id, artist: 'A', genre: 'house', by: 'p',
-  postTitle: '', postUrl: '', createdAt: '2026-09-01T00:00:00Z', nsfw: false, artworkUrl: '',
+  id,
+  ytId: `${id}__________`.slice(0, 11),
+  title: id,
+  artist: 'A',
+  genre: 'house',
+  by: 'p',
+  postTitle: '',
+  postUrl: '',
+  createdAt: '2026-09-01T00:00:00Z',
+  nsfw: false,
+  artworkUrl: '',
 });
 
 describe('history and Liked at startup', () => {

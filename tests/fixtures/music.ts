@@ -302,4 +302,3 @@ export async function stubMusic(page: Page, opts: MusicStubOptions = {}): Promis
   }, opts);
   await page.addInitScript(FAKE_MUSIC);
 }
-

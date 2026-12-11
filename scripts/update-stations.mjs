@@ -164,7 +164,12 @@ function build(md, js) {
       checkText(`${r.callsign}: track ${t.ytId} title`, t.title);
       checkText(`${r.callsign}: track ${t.ytId} artist`, t.artist);
     }
-    for (const [k, v] of [['callsign', r.callsign], ['tagline', r.tagline], ['desc', s.desc]]) checkText(`${r.callsign}: ${k}`, v);
+    for (const [k, v] of [
+      ['callsign', r.callsign],
+      ['tagline', r.tagline],
+      ['desc', s.desc],
+    ])
+      checkText(`${r.callsign}: ${k}`, v);
     return { id: s.id, band: r.band, freq: r.freq, callsign: r.callsign, tagline: r.tagline, desc: s.desc, tracks: r.tracks };
   });
   const tracks = stations.reduce((n, s) => n + s.tracks.length, 0);

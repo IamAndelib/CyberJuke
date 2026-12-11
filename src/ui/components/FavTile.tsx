@@ -98,13 +98,7 @@ export function FavSection({ testid, allTitle, children }: { testid: string; all
 /** The star in a genre or artist page's top bar (it follows a star given anywhere else). */
 export function PageStar({ name, fav, onToggle, testid }: { name: string; fav: boolean; onToggle: () => void; testid: string }) {
   return (
-    <button
-      class={'icon-btn like' + (fav ? ' on' : '')}
-      aria-pressed={fav}
-      aria-label={`Favourite ${name}`}
-      onClick={onToggle}
-      data-testid={testid}
-    >
+    <button class={'icon-btn like' + (fav ? ' on' : '')} aria-pressed={fav} aria-label={`Favourite ${name}`} onClick={onToggle} data-testid={testid}>
       <Icon name={fav ? 'star' : 'starOutline'} size={26} />
     </button>
   );

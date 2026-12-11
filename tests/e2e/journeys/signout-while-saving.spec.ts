@@ -13,10 +13,15 @@ import { openSettings, playerCalls, saved, setOffline, start, toastsGone, waitFo
 const BANNER_LIKED = '[ offline ] no carrier · your liked tracks still play';
 
 const homeRow = (page: Page, title: string) =>
-  page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
+  page
+    .getByTestId('screen-home')
+    .getByTestId('track-row')
+    .filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
 
-
-test('signing out while a members-only like is being saved: Liked is sent first, then signedOut; the track is gone everywhere, quietly', async ({ page, backend }) => {
+test('signing out while a members-only like is being saved: Liked is sent first, then signedOut; the track is gone everywhere, quietly', async ({
+  page,
+  backend,
+}) => {
   await start(page);
   await openSettings(page);
   await page.getByTestId('signin-open').click();
@@ -53,10 +58,7 @@ test('signing out while a members-only like is being saved: Liked is sent first,
 
   // Native hears Liked without the members-only song first, then that the user signed out:
   // the save in progress is dropped with its audio, the public song stays saved.
-  await expect.poll(async () => (await cacheCalls()).slice(before)).toEqual([
-    ['setLikedIds', [publicYt]],
-    ['signedOut'],
-  ]);
+  await expect.poll(async () => (await cacheCalls()).slice(before)).toEqual([['setLikedIds', [publicYt]], ['signedOut']]);
   // The playing track left the queue (K5), Liked and Recently played.
   await expect.poll(async () => (await playerCalls(page)).some((c) => c[0] === 'removeIds' && JSON.stringify(c[1]).includes(members.id))).toBe(true);
   await expect(page.getByTestId('mini-player')).not.toContainText(members.title);

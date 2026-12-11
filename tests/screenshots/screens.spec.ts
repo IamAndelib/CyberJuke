@@ -1,7 +1,19 @@
 import { AUTH_USER, expect, MEMBERS_POSTS, musicFolder, test } from '../fixtures';
 import type { Page } from '@playwright/test';
 import { settle, THEMES } from './shared';
-import { openNowPlaying, openSettings, seedStorage, setLyricsMode, SETTINGS_KEY, shot, toastsGone, openLibrary, isFreshnessQuery, fileKey, pastOpenGuard } from '../helpers';
+import {
+  openNowPlaying,
+  openSettings,
+  seedStorage,
+  setLyricsMode,
+  SETTINGS_KEY,
+  shot,
+  toastsGone,
+  openLibrary,
+  isFreshnessQuery,
+  fileKey,
+  pastOpenGuard,
+} from '../helpers';
 
 /**
  * Phone-size screenshots of every screen, written to test-results/screenshots/ (a CI
@@ -85,7 +97,10 @@ test('every screen (dark)', async ({ page }) => {
   await settle(page);
   await shot(page, '05-now-playing-up-next');
   await setLyricsMode(page, 'greek');
-  await page.getByTestId('now-playing').locator('.np-scroll').evaluate((el) => el.scrollTo(0, 0));
+  await page
+    .getByTestId('now-playing')
+    .locator('.np-scroll')
+    .evaluate((el) => el.scrollTo(0, 0));
   await page.getByTestId('np-lyrics-toggle').click();
   await expect(page.getByTestId('np-lyrics')).not.toHaveAttribute('data-kind', 'loading');
   await settle(page);
@@ -195,7 +210,19 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   };
   await seedStorage(page, {
     'CapacitorStorage.history': titles.map((t, i) => ({
-      track: { id: 'seed' + i, ytId: ('seedvideo' + i).padEnd(11, 'x'), title: t, artist: ['The Midnight', 'Tycho', 'Khruangbin'][i % 3], genre: ['synthwave', 'ambient', 'funk'][i % 3], by: 'cyberpunk', postTitle: '', postUrl: '', createdAt: '2026-10-01T00:00:00Z', nsfw: false, artworkUrl: `https://i.ytimg.com/vi/${('seedvideo' + i).padEnd(11, 'x')}/hqdefault.jpg` },
+      track: {
+        id: 'seed' + i,
+        ytId: ('seedvideo' + i).padEnd(11, 'x'),
+        title: t,
+        artist: ['The Midnight', 'Tycho', 'Khruangbin'][i % 3],
+        genre: ['synthwave', 'ambient', 'funk'][i % 3],
+        by: 'cyberpunk',
+        postTitle: '',
+        postUrl: '',
+        createdAt: '2026-10-01T00:00:00Z',
+        nsfw: false,
+        artworkUrl: `https://i.ytimg.com/vi/${('seedvideo' + i).padEnd(11, 'x')}/hqdefault.jpg`,
+      },
       playedAt: at(i < 3 ? 0 : i < 5 ? 1 : 3, 20 - i),
     })),
   });
@@ -203,7 +230,9 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
     if (isFreshnessQuery(q) && q.select?.fields?.[0]?.fieldPath === 'createdAt') {
-      const rows = [0, 1, 2].map((i) => ({ document: { name: `p/new${i}`, fields: { createdAt: { timestampValue: new Date(future - i * 1000).toISOString() } } } }));
+      const rows = [0, 1, 2].map((i) => ({
+        document: { name: `p/new${i}`, fields: { createdAt: { timestampValue: new Date(future - i * 1000).toISOString() } } },
+      }));
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
     }
     return route.fallback();
@@ -278,7 +307,19 @@ for (const theme of ['dark', 'c64', 'crypt'] as const) {
   });
 
   test(`offline: Liked with saved songs (${theme})`, async ({ page, backend }) => {
-    const track = (n: number) => ({ id: `l${n}`, ytId: `abcdefghij${n}`, title: `Liked track ${n}`, artist: 'An Artist', genre: 'Synthwave', by: 'someone', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' });
+    const track = (n: number) => ({
+      id: `l${n}`,
+      ytId: `abcdefghij${n}`,
+      title: `Liked track ${n}`,
+      artist: 'An Artist',
+      genre: 'Synthwave',
+      by: 'someone',
+      postTitle: '',
+      postUrl: '',
+      createdAt: '2026-01-01T00:00:00Z',
+      nsfw: false,
+      artworkUrl: '',
+    });
     await page.setViewportSize({ width: 412, height: 915 });
     await seedStorage(page, { [SETTINGS_KEY]: { theme, showNsfw: false, quality: 'high' }, 'CapacitorStorage.liked': [1, 2, 3, 4].map(track) });
     await page.goto('/');
@@ -406,7 +447,7 @@ for (const theme of THEMES) {
     test(`messages, offline and Settings (${theme}, ${width}px)`, async ({ page, backend }) => {
       await open(page, theme, width);
       const tag = `${theme}-${width}`;
-      await showToast(page, 'Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you\'re back.');
+      await showToast(page, "Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you're back.");
       await settle(page);
       await shot(page, `msg-long-${tag}`);
       await showToast(page, 'Removed from Liked', true);
@@ -495,7 +536,19 @@ test.describe('local music', () => {
 });
 
 test.describe('playlists', () => {
-  const tr = (n: number) => ({ id: `post${n}`, ytId: `abcdefghij${n}`, title: `Song with a name ${n}`, artist: 'Seeded Artist', genre: 'test', by: 'someone', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: `https://i.ytimg.com/vi/abcdefghij${n}/hqdefault.jpg` });
+  const tr = (n: number) => ({
+    id: `post${n}`,
+    ytId: `abcdefghij${n}`,
+    title: `Song with a name ${n}`,
+    artist: 'Seeded Artist',
+    genre: 'test',
+    by: 'someone',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: `https://i.ytimg.com/vi/abcdefghij${n}/hqdefault.jpg`,
+  });
   const lists = [
     { id: 'p1', name: 'Night drive', created: 3, updated: 3, tracks: [1, 2, 3, 4, 5, 6].map(tr) },
     { id: 'p2', name: 'Sunday morning', created: 2, updated: 2, tracks: [tr(7)] },
@@ -564,7 +617,10 @@ test.describe('playlists', () => {
         await expect(page.getByTestId('add-to-playlist')).toBeVisible();
         await settle(page);
         await shot(page, `playlist-add-${tag}`);
-        await page.getByTestId('add-to-playlist').getByRole('button', { name: /cancel/i }).click();
+        await page
+          .getByTestId('add-to-playlist')
+          .getByRole('button', { name: /cancel/i })
+          .click();
         // Repeat all: Up next ends with "↻ Then from the top", in each theme's font.
         const repeat = page.getByTestId('np-repeat');
         while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();

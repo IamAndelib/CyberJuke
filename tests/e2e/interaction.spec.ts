@@ -1,6 +1,28 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, box, clockStart, expectStable, openNowPlaying, openSearch, openSettings, playAndOpen, playerCalls, scrollTo, scrollTopOf, seedStorage, start, toastsGone, touchDrag, touchSwipe, touchTap, waitForTracks, openLibrary, isCatalogQuery } from '../helpers';
+import {
+  androidBack,
+  backCalls,
+  box,
+  clockStart,
+  expectStable,
+  openNowPlaying,
+  openSearch,
+  openSettings,
+  playAndOpen,
+  playerCalls,
+  scrollTo,
+  scrollTopOf,
+  seedStorage,
+  start,
+  toastsGone,
+  touchDrag,
+  touchSwipe,
+  touchTap,
+  waitForTracks,
+  openLibrary,
+  isCatalogQuery,
+} from '../helpers';
 
 /**
  * Wave 1c interaction: navigation in place (P4, P5, SM7, M10), undo toasts and confirm
@@ -8,8 +30,7 @@ import { androidBack, backCalls, box, clockStart, expectStable, openNowPlaying, 
  * (M9, P10), Search (P9, P7), play contexts and full lists (P2, P3, P8), Settings (C3, U2).
  */
 
-const queues = async (page: Page) =>
-  (await playerCalls(page, 'setQueue')).map((c) => c[1] as { n: number; context: { label: string; mode: string } });
+const queues = async (page: Page) => (await playerCalls(page, 'setQueue')).map((c) => c[1] as { n: number; context: { label: string; mode: string } });
 
 /** Wall time in the page has moved on by `ms` (a condition, not a sleep). */
 async function elapsed(page: Page, ms: number): Promise<void> {
@@ -22,7 +43,10 @@ test('an artist opens in place on Home; Back returns to the same scroll position
   await scrollTo(page, 'screen-home', 900);
   // Mark Home's DOM: it must survive the round trip (kept mounted, not rebuilt).
   await page.getByTestId('screen-home').evaluate((el) => ((el as unknown as { __mark: number }).__mark = 1));
-  const row = page.locator('[data-testid="track-row"]:visible').filter({ has: page.locator('.row-artist', { hasText: /^[^,]+$/ }) }).nth(12);
+  const row = page
+    .locator('[data-testid="track-row"]:visible')
+    .filter({ has: page.locator('.row-artist', { hasText: /^[^,]+$/ }) })
+    .nth(12);
   await row.getByTestId('track-more').click();
   // (the click may scroll its row into view: this is where we leave from)
   const y = await scrollTopOf(page, 'screen-home');
@@ -540,7 +564,12 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   const settings = page.getByTestId('screen-settings');
   await expect(page.locator('#autoplay-desc')).toHaveText('When a list or a track ends, similar tracks keep playing.');
-  for (const line of ['Off: tracks marked NSFW stay hidden.', 'Adapts to your connection.', 'Shows a button on Home when new tracks are posted.', 'Switches to IPv4 by itself when tracks fail to play.']) {
+  for (const line of [
+    'Off: tracks marked NSFW stay hidden.',
+    'Adapts to your connection.',
+    'Shows a button on Home when new tracks are posted.',
+    'Switches to IPv4 by itself when tracks fail to play.',
+  ]) {
     await expect(settings).toContainText(line);
   }
   // Every description is one short line (STYLE.md §10), the sign-in form's too; the connection line is a readout.
@@ -668,10 +697,13 @@ test('starring from the keyboard keeps focus on the star, which moves with its t
   await genresLoaded(page);
   const grid = page.getByTestId('genre-grid');
   const genre = (await grid.getByTestId('genre-cell').nth(2).getAttribute('data-genre'))!;
-  const focused = () => page.evaluate(() => {
-    const a = document.activeElement as HTMLElement | null;
-    return a ? `${a.dataset.testid}:${a.closest('[data-genre]')?.getAttribute('data-genre')}:${a.closest('[data-testid="fav-genres"]') ? 'favs' : 'grid'}` : null;
-  });
+  const focused = () =>
+    page.evaluate(() => {
+      const a = document.activeElement as HTMLElement | null;
+      return a
+        ? `${a.dataset.testid}:${a.closest('[data-genre]')?.getAttribute('data-genre')}:${a.closest('[data-testid="fav-genres"]') ? 'favs' : 'grid'}`
+        : null;
+    });
   await grid.locator(`[data-testid="genre-cell"][data-genre="${genre}"]`).getByTestId('genre-fav').focus();
   await page.keyboard.press('Enter');
   await expect.poll(focused).toBe(`genre-fav:${genre}:favs`);
@@ -708,7 +740,6 @@ test('a message showing when the block banner appears moves above it', async ({ 
   await expect.poll(async () => (await box(toast)).y + (await box(toast)).height <= (await box(banner)).y).toBe(true);
 });
 
-
 test('a message that wraps hugs its longest line, with Undo too and after the phone turns', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await start(page);
@@ -728,7 +759,7 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
         spare: t.getBoundingClientRect().width - extra - Math.max(...rects.map((r) => r.width)),
       };
     });
-  const long = 'Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you\'re back.';
+  const long = "Signal lost. “A Rather Long Track Title (Extended Club Mix)” picks up when you're back.";
 
   await page.evaluate((text) => window.__cyberjukeToast(text, 10_000), long);
   await expect(toast).toHaveText(long);
@@ -843,7 +874,10 @@ for (const { name, open, sheet, word } of [
 
 test('a row names its song and describes its meta line, and the current one says so', async ({ page }) => {
   await start(page);
-  const row = page.locator('[data-testid="track-row"]:visible').filter({ has: page.locator('.row-meta .by') }).first();
+  const row = page
+    .locator('[data-testid="track-row"]:visible')
+    .filter({ has: page.locator('.row-meta .by') })
+    .first();
   const play = row.getByTestId('track-play');
   const title = (await row.getByTestId('track-title').textContent())!;
   await expect(play).toHaveAccessibleName(new RegExp(`^Play ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} by `));

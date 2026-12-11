@@ -15,7 +15,19 @@ import {
   type HistoryEntry,
 } from './history';
 
-const tr = (id: string): Track => ({ id, ytId: ('y' + id).padEnd(11, '0').slice(0, 11), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '' });
+const tr = (id: string): Track => ({
+  id,
+  ytId: ('y' + id).padEnd(11, '0').slice(0, 11),
+  title: id,
+  artist: 'A',
+  genre: '',
+  by: '',
+  postTitle: '',
+  postUrl: '',
+  createdAt: '',
+  nsfw: false,
+  artworkUrl: '',
+});
 const H = 3600_000;
 const D = 24 * H;
 const NOW = new Date(2026, 9, 8, 15, 0).getTime(); // Thu 8 Oct 2026, 15:00 local
@@ -78,7 +90,10 @@ describe('migration', () => {
   });
 
   it('reads the new shape as is and ignores non-arrays', () => {
-    const es = [{ track: tr('a'), playedAt: NOW - D }, { track: tr('b'), playedAt: NOW }];
+    const es = [
+      { track: tr('a'), playedAt: NOW - D },
+      { track: tr('b'), playedAt: NOW },
+    ];
     expect(ids(migrateHistory(es, NOW))).toEqual(['b', 'a']);
     expect(migrateHistory({ nope: 1 }, NOW)).toEqual([]);
   });
@@ -129,7 +144,11 @@ describe('stored shape (v2)', () => {
 
   it('reads older shapes and drops plays whose track is missing or broken', () => {
     expect(ids(decodeHistory([tr('a'), tr('b')], NOW))).toEqual(['a', 'b']);
-    const raw = { v: 2, plays: [{ id: 'a', playedAt: NOW }, { id: 'zz', playedAt: NOW - 1 }, { id: 'b', playedAt: 'x' }, null], tracks: { a: tr('a'), b: tr('b'), zz: { id: 'zz' } } };
+    const raw = {
+      v: 2,
+      plays: [{ id: 'a', playedAt: NOW }, { id: 'zz', playedAt: NOW - 1 }, { id: 'b', playedAt: 'x' }, null],
+      tracks: { a: tr('a'), b: tr('b'), zz: { id: 'zz' } },
+    };
     expect(ids(decodeHistory(raw, NOW))).toEqual(['a']);
     expect(decodeHistory({ v: 3 }, NOW)).toEqual([]);
     expect(decodeHistory(null, NOW)).toEqual([]);

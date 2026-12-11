@@ -65,17 +65,7 @@ function layerRules() {
 
 export default tseslint.config(
   {
-    ignores: [
-      'dist/**',
-      'android/**',
-      'node_modules/**',
-      'coverage/**',
-      'playwright-report/**',
-      'test-results/**',
-      'media/**',
-      'docs/**',
-      'fastlane/**',
-    ],
+    ignores: ['dist/**', 'android/**', 'node_modules/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'media/**', 'docs/**', 'fastlane/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

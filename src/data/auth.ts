@@ -355,7 +355,13 @@ export function createAuth(deps: AuthDeps): Auth {
       try {
         const s = value ? (JSON.parse(value) as Partial<Saved>) : null;
         if (s && s.v === 1 && typeof s.uid === 'string' && typeof s.refreshToken === 'string' && s.refreshToken) {
-          session = { uid: s.uid, name: typeof s.name === 'string' && s.name ? s.name : 'your account', refreshToken: s.refreshToken, idToken: null, expiresAt: 0 };
+          session = {
+            uid: s.uid,
+            name: typeof s.name === 'string' && s.name ? s.name : 'your account',
+            refreshToken: s.refreshToken,
+            idToken: null,
+            expiresAt: 0,
+          };
         }
       } catch {
         session = null;

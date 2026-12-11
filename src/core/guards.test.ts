@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { asTrack, audioIdOf, hasAudio, asTracks, isAudioId, isTrackFull, parseMusicItem, parseMusicPage, parseNativeState, parseRunQueryRows, parseLocalFolders, parseLocalSongs, parseTrackArtists } from './guards';
+import {
+  asTrack,
+  audioIdOf,
+  hasAudio,
+  asTracks,
+  isAudioId,
+  isTrackFull,
+  parseMusicItem,
+  parseMusicPage,
+  parseNativeState,
+  parseRunQueryRows,
+  parseLocalFolders,
+  parseLocalSongs,
+  parseTrackArtists,
+} from './guards';
 
 const track = {
   id: 'p1',
@@ -71,14 +85,26 @@ describe('parseNativeState', () => {
   });
 
   it('pads the up-next kinds to the ids and repairs the context', () => {
-    const st = parseNativeState({ index: 0, queueIds: ['a', 'b', 'c'], upNextIds: ['b', 'c'], upNextKinds: 'z', queueKinds: 'lll', context: { label: 3, mode: 'x' }, seedId: '' });
+    const st = parseNativeState({
+      index: 0,
+      queueIds: ['a', 'b', 'c'],
+      upNextIds: ['b', 'c'],
+      upNextKinds: 'z',
+      queueKinds: 'lll',
+      context: { label: 3, mode: 'x' },
+      seedId: '',
+    });
     expect(st?.upNextKinds).toBe('ll');
     expect(st?.context).toEqual({ label: '', mode: 'list' });
     expect(st?.seedId).toBeNull();
     // D28: a song's radio keeps its mode.
     expect(parseNativeState({ index: -1, context: { label: 'Search', mode: 'song' } })?.context).toEqual({ label: 'Search', mode: 'song' });
     // Its list's key comes back as sent; a bad one is dropped.
-    expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 'playlist:p1' } })?.context).toEqual({ label: 'Mix', mode: 'list', key: 'playlist:p1' });
+    expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 'playlist:p1' } })?.context).toEqual({
+      label: 'Mix',
+      mode: 'list',
+      key: 'playlist:p1',
+    });
     expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 7 } })?.context).toEqual({ label: 'Mix', mode: 'list' });
   });
 
@@ -96,7 +122,9 @@ describe('parseNativeState', () => {
   });
 
   it('a q kind is a song queued by you (QB6), as 1.4.0 sent it', () => {
-    expect(parseNativeState({ index: 0, queueIds: ['a', 'b', 'c', 'd'], upNextIds: ['b', 'c', 'd'], upNextKinds: 'qal', queueKinds: 'lqal' })?.upNextKinds).toBe('qal');
+    expect(
+      parseNativeState({ index: 0, queueIds: ['a', 'b', 'c', 'd'], upNextIds: ['b', 'c', 'd'], upNextKinds: 'qal', queueKinds: 'lqal' })?.upNextKinds,
+    ).toBe('qal');
   });
 
   it('keeps each up-next index only when it is in range and holds that id', () => {
@@ -114,7 +142,18 @@ describe('parseNativeState', () => {
   });
 
   it('repairs junk instead of throwing', () => {
-    const st = parseNativeState({ isPlaying: 'yes', index: 7, positionMs: -5, durationMs: NaN, repeat: 'sometimes', queueIds: ['a', 3, null], queueKinds: 'l', upNextIds: 'x', sleepMs: 'soon', sleepEndOfTrack: 1 });
+    const st = parseNativeState({
+      isPlaying: 'yes',
+      index: 7,
+      positionMs: -5,
+      durationMs: NaN,
+      repeat: 'sometimes',
+      queueIds: ['a', 3, null],
+      queueKinds: 'l',
+      upNextIds: 'x',
+      sleepMs: 'soon',
+      sleepEndOfTrack: 1,
+    });
     expect(st).toEqual({
       isPlaying: false,
       isBuffering: false,
@@ -147,7 +186,15 @@ describe('parseMusicPage', () => {
   it('drops unusable items and bad optional fields', () => {
     const page = parseMusicPage({
       items: [
-        { kind: 'song', title: 'S', subtitle: 'A', url: 'https://music.youtube.com/watch?v=abcdefghijk', ytId: 'abcdefghijk', durationSec: 200, thumbnailUrl: 'https://lh3.googleusercontent.com/x' },
+        {
+          kind: 'song',
+          title: 'S',
+          subtitle: 'A',
+          url: 'https://music.youtube.com/watch?v=abcdefghijk',
+          ytId: 'abcdefghijk',
+          durationSec: 200,
+          thumbnailUrl: 'https://lh3.googleusercontent.com/x',
+        },
         { kind: 'video', title: 'V', url: 'u' },
         { kind: 'album', title: 5, url: 'https://music.youtube.com/browse/x', thumbnailUrl: 'javascript:alert(1)', ytId: 'short' },
         'junk',
@@ -167,14 +214,16 @@ describe('parseTrackArtists', () => {
 
   it('keeps each artist with a name and a UC… channel, at most 10', () => {
     expect(parseMusicItem({ kind: 'song', title: 'S', subtitle: 'Grover Washington, Jr.', url: 'u', artists: [GW] })!.artists).toEqual([GW]);
-    expect(parseTrackArtists([GW, { name: '', channelId: GW.channelId }, { name: 'X', channelId: 'PL123' }, { name: 7, channelId: GW.channelId }, 'x', null])).toEqual([GW]);
+    expect(
+      parseTrackArtists([GW, { name: '', channelId: GW.channelId }, { name: 'X', channelId: 'PL123' }, { name: 7, channelId: GW.channelId }, 'x', null]),
+    ).toEqual([GW]);
     expect(parseTrackArtists([{ name: ' Padded ', channelId: GW.channelId }])).toEqual([{ name: 'Padded', channelId: GW.channelId }]);
     expect(parseTrackArtists(Array.from({ length: 15 }, () => GW))).toHaveLength(10);
     expect(parseTrackArtists('nope')).toEqual([]);
     expect(parseMusicItem({ kind: 'song', title: 'S', subtitle: 'A', url: 'u', artists: [{ name: 'A' }] })).not.toHaveProperty('artists');
   });
 
-  it('keeps a stored Global track\'s artists', () => {
+  it("keeps a stored Global track's artists", () => {
     expect(asTrack({ ...track, artists: [GW, { name: 'bad' }] })!.artists).toEqual([GW]);
     expect(asTrack(track)).not.toHaveProperty('artists');
   });
@@ -182,7 +231,12 @@ describe('parseTrackArtists', () => {
 
 describe('parseRunQueryRows', () => {
   it('keeps rows, dropping documents without a name', () => {
-    const rows = parseRunQueryRows([{ document: { name: 'n', fields: { a: { stringValue: 'x' } } }, readTime: 't' }, { document: { fields: {} } }, 4, { done: true }]);
+    const rows = parseRunQueryRows([
+      { document: { name: 'n', fields: { a: { stringValue: 'x' } } }, readTime: 't' },
+      { document: { fields: {} } },
+      4,
+      { done: true },
+    ]);
     expect(rows).toEqual([{ document: { name: 'n', fields: { a: { stringValue: 'x' } } } }, {}, {}]);
     expect(parseRunQueryRows({ error: 1 })).toBeNull();
   });
@@ -200,7 +254,19 @@ describe('stored tracks', () => {
   });
 
   it('asTrack repairs what older versions saved, and drops what it cannot', () => {
-    expect(asTrack({ id: 'x', ytId: 'abcdefghijk', title: 'T' })).toEqual({ id: 'x', ytId: 'abcdefghijk', title: 'T', artist: '', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '' });
+    expect(asTrack({ id: 'x', ytId: 'abcdefghijk', title: 'T' })).toEqual({
+      id: 'x',
+      ytId: 'abcdefghijk',
+      title: 'T',
+      artist: '',
+      genre: '',
+      by: '',
+      postTitle: '',
+      postUrl: '',
+      createdAt: '',
+      nsfw: false,
+      artworkUrl: '',
+    });
     expect(isTrackFull(asTrack({ ...track, saves: 'x', membersOnly: 'yes' }))).toBe(true);
     expect(asTrack({ ...track, ytId: '<script>' })).toBeNull();
     expect(asTracks([track, null, { id: '' }, track])).toHaveLength(2);
@@ -234,7 +300,19 @@ describe('stored tracks', () => {
     expect(audioIdOf({ ytId: '', mp3: 'https://evil.example/share/x.mp3' })).toBe('');
     expect(audioIdOf(null)).toBe('');
     for (const ok of ['abcdefghijk', 'mp3:IZq8cMcx.mp3', 'mp3:a-b_C.MP3']) expect(isAudioId(ok), ok).toBe(true);
-    for (const bad of ['', 'mp3:', 'mp3:x.ogg', 'mp3:../x.mp3', 'mp3:a/b.mp3', 'MP3:IZq8cMcx.mp3', 'IZq8cMcx.mp3', 'https://latex.gg/share/IZq8cMcx.mp3', 'short', 42, null]) {
+    for (const bad of [
+      '',
+      'mp3:',
+      'mp3:x.ogg',
+      'mp3:../x.mp3',
+      'mp3:a/b.mp3',
+      'MP3:IZq8cMcx.mp3',
+      'IZq8cMcx.mp3',
+      'https://latex.gg/share/IZq8cMcx.mp3',
+      'short',
+      42,
+      null,
+    ]) {
       expect(isAudioId(bad), String(bad)).toBe(false);
     }
   });
@@ -277,21 +355,73 @@ describe('local music answers', () => {
     expect(
       parseLocalSongs({
         tracks: [
-          { id: 'loc:0123456789abcdef', title: 'Night Shift', artist: 'The Low Hum', album: 'Basement Weather', albumArtist: 'Various', track: 4, disc: 2, year: 1990, durationMs: 201000, modified: 1700000000000, folder: 'f', cover: true },
+          {
+            id: 'loc:0123456789abcdef',
+            title: 'Night Shift',
+            artist: 'The Low Hum',
+            album: 'Basement Weather',
+            albumArtist: 'Various',
+            track: 4,
+            disc: 2,
+            year: 1990,
+            durationMs: 201000,
+            modified: 1700000000000,
+            folder: 'f',
+            cover: true,
+          },
           { id: 'loc:fedcba9876543210', title: ' ', folder: 'f', track: -1, disc: 2.5, year: '1990', modified: -1 },
           { id: 'loc:XYZ', title: 'bad id', folder: 'f' },
           { id: 'loc:0000000000000000', title: 'no folder' },
         ],
       }),
     ).toEqual([
-      { id: 'loc:0123456789abcdef', title: 'Night Shift', artist: 'The Low Hum', album: 'Basement Weather', albumArtist: 'Various', track: 4, disc: 2, year: 1990, durationMs: 201000, modified: 1700000000000, folder: 'f', cover: true },
-      { id: 'loc:fedcba9876543210', title: 'Unknown track', artist: 'Unknown artist', album: '', albumArtist: '', track: 0, disc: 0, year: 0, durationMs: 0, modified: 0, folder: 'f', cover: false },
+      {
+        id: 'loc:0123456789abcdef',
+        title: 'Night Shift',
+        artist: 'The Low Hum',
+        album: 'Basement Weather',
+        albumArtist: 'Various',
+        track: 4,
+        disc: 2,
+        year: 1990,
+        durationMs: 201000,
+        modified: 1700000000000,
+        folder: 'f',
+        cover: true,
+      },
+      {
+        id: 'loc:fedcba9876543210',
+        title: 'Unknown track',
+        artist: 'Unknown artist',
+        album: '',
+        albumArtist: '',
+        track: 0,
+        disc: 0,
+        year: 0,
+        durationMs: 0,
+        modified: 0,
+        folder: 'f',
+        cover: false,
+      },
     ]);
   });
 });
 
 describe('local songs as stored tracks', () => {
-  const local = { id: 'loc:0123456789abcdef', ytId: '', title: 'Night Shift', artist: 'The Low Hum', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '', source: 'local' as const };
+  const local = {
+    id: 'loc:0123456789abcdef',
+    ytId: '',
+    title: 'Night Shift',
+    artist: 'The Low Hum',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+    source: 'local' as const,
+  };
 
   it('tidies the text of a stored track and a local song as it is read', () => {
     expect(asTrack({ ...local, title: 'Night' + ' '.repeat(50_000) + 'Shift' })!.title).toBe('Night Shift');

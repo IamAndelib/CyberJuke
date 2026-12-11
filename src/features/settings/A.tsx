@@ -14,4 +14,3 @@ export function A({ href, children }: { href: string; children: string }) {
     </a>
   );
 }
-

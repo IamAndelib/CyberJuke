@@ -22,7 +22,10 @@ async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.
 const KEPT = fileKey('data/cyberjuke/members-kept.json');
 
 const homeRow = (page: Page, title: string) =>
-  page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
+  page
+    .getByTestId('screen-home')
+    .getByTestId('track-row')
+    .filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
 
 test('Sign in to Cyberspace opens and closes in place, [+] and [-] as How it works', async ({ page }) => {
   await start(page);
@@ -178,11 +181,16 @@ test('signing in shows [members] posts in Latest, search and Now Playing; signin
   await expect(page.getByTestId('search-results').or(page.getByTestId('search-empty'))).toBeVisible();
   await expect(page.getByTestId('search').getByTestId('track-title').getByText(MEMBERS_POSTS[1].title)).toHaveCount(0);
   await expect
-    .poll(() => page.evaluate(([keptKey, ids]) => {
-      const { [keptKey]: kept, ...rest } = { ...localStorage };
-      const all = JSON.stringify(rest);
-      return ids.some((id) => all.includes(id)) || all.includes('cyberjuke/catalog-members.json') || !kept?.includes(ids[0]);
-    }, [KEPT, MEMBERS_POSTS.map((p) => p.id)] as const))
+    .poll(() =>
+      page.evaluate(
+        ([keptKey, ids]) => {
+          const { [keptKey]: kept, ...rest } = { ...localStorage };
+          const all = JSON.stringify(rest);
+          return ids.some((id) => all.includes(id)) || all.includes('cyberjuke/catalog-members.json') || !kept?.includes(ids[0]);
+        },
+        [KEPT, MEMBERS_POSTS.map((p) => p.id)] as const,
+      ),
+    )
     .toBe(false);
   expect(backend.calls.members).toBe(before);
   await toastsGone(page);
@@ -227,7 +235,7 @@ test("signing in or out keeps Home's genre chips while the other catalog loads, 
   await expect.poll(chips).toEqual(signedIn);
 });
 
-test("signed in, a genre feed opened while the members catalog loads has the members-only posts", async ({ page }) => {
+test('signed in, a genre feed opened while the members catalog loads has the members-only posts', async ({ page }) => {
   let held: Promise<void> | null = null;
   let release = () => {};
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {

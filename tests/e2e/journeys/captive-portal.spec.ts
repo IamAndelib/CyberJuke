@@ -7,7 +7,10 @@ import { fakeYt, setVisibility, start, trackError, waitForTracks, waitingForNetw
  * browser stays online, as the OS would report it.
  */
 
-test('behind a Wi-Fi login page the lists say no carrier, the music waits; once through, both come back on the next sign of a connection', async ({ page, backend }) => {
+test('behind a Wi-Fi login page the lists say no carrier, the music waits; once through, both come back on the next sign of a connection', async ({
+  page,
+  backend,
+}) => {
   await start(page);
   const title = (await page.getByTestId('track-title').first().textContent())!.trim();
   await page.getByTestId('track-play').first().click();

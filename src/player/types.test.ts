@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { dropOnAutoplayOff, endless, moreCanCome, nextRepeat, queueViewOf, wantsMore, wrapsToOf, type PlayContext, type PlayerState, type QueueView } from './types';
+import {
+  dropOnAutoplayOff,
+  endless,
+  moreCanCome,
+  nextRepeat,
+  queueViewOf,
+  wantsMore,
+  wrapsToOf,
+  type PlayContext,
+  type PlayerState,
+  type QueueView,
+} from './types';
 
 const STATION: PlayContext = { label: 'Signal Radio · CIPHER', mode: 'radio' };
 const SONG: PlayContext = { label: 'Home · Latest', mode: 'song' };
@@ -27,7 +38,7 @@ describe('wantsMore', () => {
     expect(endless(SONG)).toBe(true);
   });
 
-  it('A3, D28: Autoplay off drops a list\'s suggestions, a song\'s radio its similar songs, and nothing of a station or Home\'s Shuffle', () => {
+  it("A3, D28: Autoplay off drops a list's suggestions, a song's radio its similar songs, and nothing of a station or Home's Shuffle", () => {
     expect(dropOnAutoplayOff(LIST)).toBe('auto');
     expect(dropOnAutoplayOff(null)).toBe('auto');
     expect(dropOnAutoplayOff(SONG)).toBe('list');
@@ -41,7 +52,7 @@ describe('moreCanCome (an empty Up next says "Loading…" only then)', () => {
   const local = { source: 'local' } as Track;
   const ok = { seed: jukebox, repeat: 'off', ctx: LIST, autoplay: true, online: true, blocked: false } as const;
 
-  it('while Autoplay is on, or on a station or Home\'s Shuffle whatever the setting', () => {
+  it("while Autoplay is on, or on a station or Home's Shuffle whatever the setting", () => {
     expect(moreCanCome(ok)).toBe(true);
     expect(moreCanCome({ ...ok, ctx: SONG })).toBe(true);
     expect(moreCanCome({ ...ok, seed: global })).toBe(true);
@@ -130,4 +141,3 @@ describe('wrapsToOf (Repeat all\'s "Then from the top")', () => {
     expect(wrapsToOf(state('qbc', 'oll', 'all'))?.id).toBe('b');
   });
 });
-

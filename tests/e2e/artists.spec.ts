@@ -1,6 +1,19 @@
 import { expect, test } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
-import { expectStable, hold, musicCalls, openSearch, playerCalls, queueState, scrollTo, scrollTopOf, setOffline, start, touchDrag, pastOpenGuard } from '../helpers';
+import {
+  expectStable,
+  hold,
+  musicCalls,
+  openSearch,
+  playerCalls,
+  queueState,
+  scrollTo,
+  scrollTopOf,
+  setOffline,
+  start,
+  touchDrag,
+  pastOpenGuard,
+} from '../helpers';
 
 /** The Artists tab and artist pages: Jukebox tracks, the artist's own page, fallbacks, Here search. */
 
@@ -95,7 +108,14 @@ test('artist page: Jukebox, Top tracks, Albums, Live albums, EPs, Singles in ord
   await showAll.click();
   const grid = page.getByTestId('screen-releases');
   await expect(grid.locator('.topbar-title')).toHaveText('Albums');
-  await expect(grid.getByTestId('release-title')).toHaveText(['A Night in Neon', 'Analog Dreams', 'Alive', 'Blue Room Sessions', 'Early Tapes', 'Glass Garden']);
+  await expect(grid.getByTestId('release-title')).toHaveText([
+    'A Night in Neon',
+    'Analog Dreams',
+    'Alive',
+    'Blue Room Sessions',
+    'Early Tapes',
+    'Glass Garden',
+  ]);
   const [a, b] = [await grid.getByTestId('release-card').nth(0).boundingBox(), await grid.getByTestId('release-card').nth(1).boundingBox()];
   expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
   await grid.getByTestId('release-card').first().click();
@@ -167,14 +187,14 @@ test('an album page is a page, not a dialog, and says what failed in its own wor
   await expect(album.getByTestId('offline')).toContainText('Connect to the internet to load this album.');
 });
 
-test.describe('an album that can\'t be read', () => {
+test.describe("an album that can't be read", () => {
   test.use({ musicOptions: { noAlbum: true } });
   test('says so, not that Global search is down', async ({ page }) => {
     await openFirstArtist(page);
     await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
     await expect(page.getByTestId('screen-album').getByTestId('global-error')).toContainText("Couldn't load this album.");
   });
-  test('held on its cover, its menu says it couldn\'t load it, and adds nothing', async ({ page }) => {
+  test("held on its cover, its menu says it couldn't load it, and adds nothing", async ({ page }) => {
     await openFirstArtist(page);
     const card = page.getByTestId('artist-albums').getByTestId('release-card').first();
     const title = (await card.getByTestId('release-title').textContent())!.trim();
@@ -197,7 +217,9 @@ test.describe('without the artist page', () => {
     await expect.poll(asked).toBeGreaterThan(before);
   });
 
-  test('the page falls back to the Jukebox, More by and Albums; an album opens and plays; Back keeps the scroll, a new open starts at the top', async ({ page }) => {
+  test('the page falls back to the Jukebox, More by and Albums; an album opens and plays; Back keeps the scroll, a new open starts at the top', async ({
+    page,
+  }) => {
     const artist = await openFirstArtist(page);
     await expect(page.getByTestId('screen-artist').locator('.topbar-title')).toHaveText(artist);
     const jukebox = page.getByTestId('artist-jukebox');
@@ -283,7 +305,7 @@ test.describe('without the artist page', () => {
 
 test.describe('without the artist page, and search failing', () => {
   test.use({ musicOptions: { noArtistPage: true, noSearch: true } });
-  test('More by and Albums say they couldn\'t load, not that Global search is down', async ({ page }) => {
+  test("More by and Albums say they couldn't load, not that Global search is down", async ({ page }) => {
     await openFirstArtist(page);
     await expect(page.getByTestId('artist-more').getByTestId('global-error')).toContainText("Couldn't load more by this artist.");
     await expect(page.getByTestId('albums-error')).toContainText("Couldn't load albums by this artist.");
@@ -485,7 +507,10 @@ test('pull to refresh on a Global album asks for the album again, as on an artis
   await expect(album.getByTestId('track-row')).toHaveCount(8);
 });
 
-test("a cover held before its tracks load names what it is (Single, EP); offline its menu says it needs the connection, and adds nothing", async ({ page, backend }) => {
+test('a cover held before its tracks load names what it is (Single, EP); offline its menu says it needs the connection, and adds nothing', async ({
+  page,
+  backend,
+}) => {
   await openFirstArtist(page);
   const menu = page.getByTestId('list-menu');
   await hold(page.getByTestId('artist-singles').getByTestId('release-card').first(), menu);

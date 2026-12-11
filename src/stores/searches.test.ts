@@ -2,7 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
 
-const { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearch, restoreRecentSearches, setSearchesStorage } = await import('./searches');
+const {
+  addRecentSearch,
+  clearRecentSearches,
+  loadRecentSearches,
+  recentSearches,
+  removeRecentSearch,
+  restoreRecentSearch,
+  restoreRecentSearches,
+  setSearchesStorage,
+} = await import('./searches');
 
 function memKV(init: Record<string, string> = {}) {
   const data = new Map(Object.entries(init));

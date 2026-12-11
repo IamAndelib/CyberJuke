@@ -167,7 +167,19 @@ describe('offlineGuard', () => {
     await p.setCrossfade(6000);
     await p.setGapless(false);
     await p.setNormalise(true);
-    for (const c of [inner.toggle, inner.pause, inner.seek, inner.move, inner.remove, inner.setShuffle, inner.setRepeat, inner.setQuality, inner.setCrossfade, inner.setGapless, inner.setNormalise]) {
+    for (const c of [
+      inner.toggle,
+      inner.pause,
+      inner.seek,
+      inner.move,
+      inner.remove,
+      inner.setShuffle,
+      inner.setRepeat,
+      inner.setQuality,
+      inner.setCrossfade,
+      inner.setGapless,
+      inner.setNormalise,
+    ]) {
       expect(c).toHaveBeenCalledTimes(1);
     }
     expect(refused).not.toHaveBeenCalled();
@@ -219,7 +231,7 @@ describe('offlineGuard', () => {
     expect(inner.restore).toHaveBeenCalledWith(3);
   });
 
-  it("before the player has its first state (native, reopened on a restored session), Add to queue goes to it, online or offline (a saved song)", async () => {
+  it('before the player has its first state (native, reopened on a restored session), Add to queue goes to it, online or offline (a saved song)', async () => {
     const [a, b] = ['a', 'b'].map(t);
     const { inner, p, refused, offline } = setup({ synced: false }, [a.ytId]);
     await p.addToQueue([b]);
@@ -250,7 +262,15 @@ describe('offlineGuard', () => {
 
   it('offline, Next, Previous and Up next go only onto a saved song', async () => {
     const [a, b, c] = ['a', 'b', 'c'].map(t);
-    const state: Partial<PlayerState> = { queue: [a, b, c], index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }] };
+    const state: Partial<PlayerState> = {
+      queue: [a, b, c],
+      index: 0,
+      current: a,
+      upNext: [
+        { track: b, index: 1 },
+        { track: c, index: 2 },
+      ],
+    };
     const { inner, p, refused, offline } = setup(state, [a.ytId, c.ytId]);
     offline();
     await p.prev();
@@ -265,7 +285,18 @@ describe('offlineGuard', () => {
 
   it('offline, Next goes on when a saved song is anywhere ahead: native skips the unsaved ones', async () => {
     const [a, b, c] = ['a', 'b', 'c'].map(t);
-    const { inner, p, refused, offline } = setup({ queue: [a, b, c], index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }] }, [c.ytId]);
+    const { inner, p, refused, offline } = setup(
+      {
+        queue: [a, b, c],
+        index: 0,
+        current: a,
+        upNext: [
+          { track: b, index: 1 },
+          { track: c, index: 2 },
+        ],
+      },
+      [c.ytId],
+    );
     offline();
     await p.next();
     expect(inner.next).toHaveBeenCalledTimes(1);
@@ -312,7 +343,15 @@ describe('offlineGuard', () => {
 
   it('offline with no saved song ahead, Next is refused: "unsaved" when the next one is liked', async () => {
     const [a, b, c] = ['a', 'b', 'c'].map(t);
-    const state: Partial<PlayerState> = { queue: [a, b, c], index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }] };
+    const state: Partial<PlayerState> = {
+      queue: [a, b, c],
+      index: 0,
+      current: a,
+      upNext: [
+        { track: b, index: 1 },
+        { track: c, index: 2 },
+      ],
+    };
     const { inner, p, refused, offline } = setup(state, [a.ytId], [b.id]);
     offline();
     await p.next();
@@ -377,7 +416,16 @@ describe('offlineGuard', () => {
     expect(none.inner.prev).not.toHaveBeenCalled();
     expect(none.refused).toHaveBeenCalledWith('offline');
     // Repeat all at the first song: Previous goes round to the last one if it is saved, else restarts this one.
-    const first = { ...state, index: 0, current: a, upNext: [{ track: b, index: 1 }, { track: c, index: 2 }], repeat: 'all' as const };
+    const first = {
+      ...state,
+      index: 0,
+      current: a,
+      upNext: [
+        { track: b, index: 1 },
+        { track: c, index: 2 },
+      ],
+      repeat: 'all' as const,
+    };
     const round = setup(first, [a.ytId]);
     round.offline();
     await round.p.prev();
@@ -392,7 +440,14 @@ describe('offlineGuard', () => {
     expect(roundSaved.inner.prev).toHaveBeenCalledTimes(1);
     // A long list: the last song is the list's, past the 50 Up next shows.
     const long = Array.from({ length: 60 }, (_, k) => t(`x${k}`));
-    const longFirst = { queue: long, index: 0, current: long[0], upNext: long.slice(1, 51).map((track, k) => ({ track, index: k + 1 })), positionMs: 500, repeat: 'all' as const };
+    const longFirst = {
+      queue: long,
+      index: 0,
+      current: long[0],
+      upNext: long.slice(1, 51).map((track, k) => ({ track, index: k + 1 })),
+      positionMs: 500,
+      repeat: 'all' as const,
+    };
     const fifty = setup(longFirst, [long[50].ytId]);
     fifty.offline();
     await fifty.p.prev();

@@ -72,7 +72,19 @@ const tr = (id: string, extra: Partial<Track> = {}): Track => ({
 /** A state event; every queue entry a list song unless `queueKinds` says otherwise. */
 function state(p: Record<string, unknown> = {}) {
   const ids = p.queueIds;
-  return { isPlaying: true, index: 0, trackId: 'A', positionMs: 0, durationMs: 1000, shuffle: false, repeat: 'off', context: null, seedId: 'A', queueKinds: 'l'.repeat(Array.isArray(ids) ? ids.length : 0), ...p };
+  return {
+    isPlaying: true,
+    index: 0,
+    trackId: 'A',
+    positionMs: 0,
+    durationMs: 1000,
+    shuffle: false,
+    repeat: 'off',
+    context: null,
+    seedId: 'A',
+    queueKinds: 'l'.repeat(Array.isArray(ids) ? ids.length : 0),
+    ...p,
+  };
 }
 
 const emit = (ev: string, e: unknown) => fake.listeners.get(ev)!(e);
@@ -154,7 +166,8 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
 
   it('names tracks from the catalog, and again once Liked or the catalog loads', () => {
     const p = new NativePlayer();
-    const st = (pos: number, more: Record<string, unknown> = {}) => state({ positionMs: pos, queueIds: ['A', 'B', 'C'], upNextIds: ['B', 'C'], upNextKinds: 'll', upNextIndex: [1, 2], ...more });
+    const st = (pos: number, more: Record<string, unknown> = {}) =>
+      state({ positionMs: pos, queueIds: ['A', 'B', 'C'], upNextIds: ['B', 'C'], upNextKinds: 'll', upNextIndex: [1, 2], ...more });
     emit('state', st(0));
     expect(p.state.value.current?.title).toBe('Unknown track');
     lib.liked.value = [tr('A')];
@@ -171,7 +184,17 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
     const { STATIONS, stationTracks } = await import('./radio');
     const [a, b] = stationTracks(STATIONS[0]);
     const p = new NativePlayer();
-    emit('state', state({ trackId: a.id, seedId: a.id, queueIds: [a.id, b.id, 'sig:nowhere:abcdefghijk'], upNextIds: [b.id, 'sig:nowhere:abcdefghijk'], upNextKinds: 'la', upNextIndex: [1, 2] }));
+    emit(
+      'state',
+      state({
+        trackId: a.id,
+        seedId: a.id,
+        queueIds: [a.id, b.id, 'sig:nowhere:abcdefghijk'],
+        upNextIds: [b.id, 'sig:nowhere:abcdefghijk'],
+        upNextKinds: 'la',
+        upNextIndex: [1, 2],
+      }),
+    );
     expect(p.state.value.current).toBe(a);
     expect(p.state.value.current?.source).toBe('signal');
     expect(p.state.value.seed).toBe(a);
@@ -192,7 +215,16 @@ describe('NativePlayer: a session native restored after a restart', () => {
     const p = new NativePlayer();
     emit('tracks', {
       tracks: [
-        { id: 'M', ytId: tr('M').ytId, title: 'Members', artist: 'Y', artworkUrl: '', by: 'poster', postUrl: 'https://cyberspace.online/post/1', membersOnly: true },
+        {
+          id: 'M',
+          ytId: tr('M').ytId,
+          title: 'Members',
+          artist: 'Y',
+          artworkUrl: '',
+          by: 'poster',
+          postUrl: 'https://cyberspace.online/post/1',
+          membersOnly: true,
+        },
         { id: 'B', ytId: tr('B').ytId, title: 'Old title', artist: 'Y', artworkUrl: '' },
       ],
     });
@@ -220,17 +252,36 @@ describe('NativePlayer: a session native restored after a restart', () => {
   });
 
   it("sends a Global song's artists to native, and keeps the ones native describes", () => {
-    const artists = [{ name: 'Bill Withers', channelId: 'UCDjpW6k2Sfg_FTr1toLvffQ' }, { name: 'Grover Washington, Jr.', channelId: 'UCsN1HTruhFfXcSMGMsBmX_w' }];
+    const artists = [
+      { name: 'Bill Withers', channelId: 'UCDjpW6k2Sfg_FTr1toLvffQ' },
+      { name: 'Grover Washington, Jr.', channelId: 'UCsN1HTruhFfXcSMGMsBmX_w' },
+    ];
     expect(toNative(tr('G', { artists })).artists).toEqual(artists);
     expect('artists' in toNative(tr('A'))).toBe(false);
     const p = new NativePlayer();
     emit('tracks', {
       tracks: [
-        { id: 'ytm:' + tr('G').ytId, ytId: tr('G').ytId, title: 'Just the Two of Us', artist: 'Bill Withers & Grover Washington, Jr.', artworkUrl: '', artists: [...artists, { name: 'No channel' }] },
+        {
+          id: 'ytm:' + tr('G').ytId,
+          ytId: tr('G').ytId,
+          title: 'Just the Two of Us',
+          artist: 'Bill Withers & Grover Washington, Jr.',
+          artworkUrl: '',
+          artists: [...artists, { name: 'No channel' }],
+        },
         { id: 'ytm:' + tr('H').ytId, ytId: tr('H').ytId, title: 'Other', artist: 'Y', artworkUrl: '' },
       ],
     });
-    emit('state', state({ trackId: 'ytm:' + tr('G').ytId, queueIds: ['ytm:' + tr('G').ytId, 'ytm:' + tr('H').ytId], upNextIds: ['ytm:' + tr('H').ytId], upNextKinds: 'a', upNextIndex: [1] }));
+    emit(
+      'state',
+      state({
+        trackId: 'ytm:' + tr('G').ytId,
+        queueIds: ['ytm:' + tr('G').ytId, 'ytm:' + tr('H').ytId],
+        upNextIds: ['ytm:' + tr('H').ytId],
+        upNextKinds: 'a',
+        upNextIndex: [1],
+      }),
+    );
     expect(p.state.value.current?.artists).toEqual(artists);
     expect(p.state.value.upNext[0].track).not.toHaveProperty('artists');
   });
@@ -254,12 +305,23 @@ describe('NativePlayer: a session native restored after a restart', () => {
     const p = new NativePlayer();
     emit('tracks', {
       tracks: [
-        { id: LOC, ytId: '', local: true, title: 'Night Shift', artist: 'The Low Hum', artworkUrl: '/_local/art/0123456789abcdef.jpg', album: 'Basement Weather' },
+        {
+          id: LOC,
+          ytId: '',
+          local: true,
+          title: 'Night Shift',
+          artist: 'The Low Hum',
+          artworkUrl: '/_local/art/0123456789abcdef.jpg',
+          album: 'Basement Weather',
+        },
         { id: 'loc:fedcba9876543210', ytId: '', local: true, title: 'Other', artist: 'X', artworkUrl: 'https://evil.example/x.jpg' },
         { id: 'loc:bad', ytId: '', local: true, title: 'Bad', artist: 'X', artworkUrl: '' },
       ],
     });
-    emit('state', state({ trackId: LOC, queueIds: [LOC, 'loc:fedcba9876543210', 'loc:bad'], upNextIds: ['loc:fedcba9876543210'], upNextKinds: 'l', upNextIndex: [1] }));
+    emit(
+      'state',
+      state({ trackId: LOC, queueIds: [LOC, 'loc:fedcba9876543210', 'loc:bad'], upNextIds: ['loc:fedcba9876543210'], upNextKinds: 'l', upNextIndex: [1] }),
+    );
     const cur = p.state.value.current!;
     expect([cur.source, cur.title, cur.album, cur.artworkUrl]).toEqual(['local', 'Night Shift', 'Basement Weather', '/_local/art/0123456789abcdef.jpg']);
     expect(p.state.value.upNext[0].track.artworkUrl).toBe('');
@@ -418,14 +480,35 @@ describe('NativePlayer: edits (K2)', () => {
 
   it('a move past the playing song shows the queued songs right after it, where native puts them (QB3)', async () => {
     const p = new NativePlayer();
-    emit('state', state({ queueIds: ['A', 'B', 'Q', 'C', 'D'], queueKinds: 'llqll', index: 1, trackId: 'B', upNextIds: ['Q', 'C', 'D'], upNextKinds: 'qll', upNextIndex: [2, 3, 4] }));
+    emit(
+      'state',
+      state({
+        queueIds: ['A', 'B', 'Q', 'C', 'D'],
+        queueKinds: 'llqll',
+        index: 1,
+        trackId: 'B',
+        upNextIds: ['Q', 'C', 'D'],
+        upNextKinds: 'qll',
+        upNextIndex: [2, 3, 4],
+      }),
+    );
     let answer: () => void = () => {};
     fake.plugin.moveItem.mockImplementationOnce(() => new Promise<void>((r) => (answer = r)));
     const done = p.move(1, 3, 'B');
     expect(p.state.value.queue.map((t) => t.id)).toEqual(['A', 'C', 'B', 'Q', 'D']);
     expect(p.state.value.queueKinds).toEqual(['l', 'l', 'l', 'q', 'l']);
     expect(p.state.value.index).toBe(2);
-    fake.plugin.getState.mockResolvedValueOnce(state({ queueIds: ['A', 'C', 'B', 'Q', 'D'], queueKinds: 'lllql', index: 2, trackId: 'B', upNextIds: ['Q', 'D'], upNextKinds: 'ql', upNextIndex: [3, 4] }));
+    fake.plugin.getState.mockResolvedValueOnce(
+      state({
+        queueIds: ['A', 'C', 'B', 'Q', 'D'],
+        queueKinds: 'lllql',
+        index: 2,
+        trackId: 'B',
+        upNextIds: ['Q', 'D'],
+        upNextKinds: 'ql',
+        upNextIndex: [3, 4],
+      }),
+    );
     answer();
     await done;
   });
@@ -537,7 +620,17 @@ describe('NativePlayer: starting a list', () => {
     await p.playList(all, 1000, { label: '', mode: 'list' });
     expect(fake.plugin.setQueue.mock.calls[0][0].tracks.length).toBeLessThanOrEqual(BRIDGE_MAX_ITEMS);
     const ids = all.map((t) => t.id);
-    emit('state', state({ index: 1000, trackId: 't1000', queueIds: ids, upNextIds: ids.slice(1001), upNextKinds: 'l'.repeat(499), upNextIndex: ids.slice(1001).map((_, k) => 1001 + k) }));
+    emit(
+      'state',
+      state({
+        index: 1000,
+        trackId: 't1000',
+        queueIds: ids,
+        upNextIds: ids.slice(1001),
+        upNextKinds: 'l'.repeat(499),
+        upNextIndex: ids.slice(1001).map((_, k) => 1001 + k),
+      }),
+    );
     expect(p.state.value.upNext).toHaveLength(50);
   });
 
@@ -558,12 +651,12 @@ describe('NativePlayer: starting a list', () => {
       emit('trackError', { trackId: 'A', message: 'IO_NETWORK_CONNECTION_FAILED', ...e });
       return toasts.value.at(-1)?.text;
     };
-    expect(said({ skipped: false, kind: 'network', resumes: true })).toBe('Signal lost. “Title A” picks up when you\'re back.');
+    expect(said({ skipped: false, kind: 'network', resumes: true })).toBe("Signal lost. “Title A” picks up when you're back.");
     expect(said({ skipped: false, kind: 'network', resumes: false })).toBe("Signal lost. Press play once you're back online.");
-    expect(said({ skipped: false, kind: 'track', resumes: false })).toBe('Can\'t play “Title A”');
+    expect(said({ skipped: false, kind: 'track', resumes: false })).toBe("Can't play “Title A”");
     expect(said({ skipped: true, kind: 'track', resumes: false })).toBe('Skipped “Title A”: unavailable');
     // An older native without the fields: about the track, as before.
-    expect(said({ skipped: false })).toBe('Can\'t play “Title A”');
+    expect(said({ skipped: false })).toBe("Can't play “Title A”");
     expect(said({ skipped: true })).toBe('Skipped “Title A”: unavailable');
   });
 
@@ -610,7 +703,10 @@ describe('NativePlayer: running low', () => {
 describe('NativePlayer: the whole queue', () => {
   it("says each entry's kind, the playing played queued one too, as native sends them", () => {
     const p = new NativePlayer();
-    emit('state', state({ index: 1, trackId: 'B', queueIds: ['A', 'B', 'C', 'D'], queueKinds: 'loqa', upNextIds: ['C', 'D'], upNextKinds: 'qa', upNextIndex: [2, 3] }));
+    emit(
+      'state',
+      state({ index: 1, trackId: 'B', queueIds: ['A', 'B', 'C', 'D'], queueKinds: 'loqa', upNextIds: ['C', 'D'], upNextKinds: 'qa', upNextIndex: [2, 3] }),
+    );
     expect(p.state.value.queueKinds).toEqual(['l', 'o', 'q', 'a']);
   });
 

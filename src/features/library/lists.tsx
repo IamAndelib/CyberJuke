@@ -13,9 +13,25 @@ import { useRowPlayer } from '../../ui/components/TrackList';
 import { listKey } from '../../ui/playAll';
 
 /** [items] under A–Z letter heads, as on Genres and Artists (the fast scroller reads them); an Unknown one under "?" at the end. */
-export function AZSections<T>({ items, name, unknown = () => false, children }: { items: readonly T[]; name: (x: T) => string; unknown?: (x: T) => boolean; children: (xs: T[]) => ComponentChildren }) {
+export function AZSections<T>({
+  items,
+  name,
+  unknown = () => false,
+  children,
+}: {
+  items: readonly T[];
+  name: (x: T) => string;
+  unknown?: (x: T) => boolean;
+  children: (xs: T[]) => ComponentChildren;
+}) {
   const rest = items.filter(unknown);
-  const sections = [...groupAZ(items.filter((x) => !unknown(x)), name), ...(rest.length ? [{ letter: '?', items: rest }] : [])];
+  const sections = [
+    ...groupAZ(
+      items.filter((x) => !unknown(x)),
+      name,
+    ),
+    ...(rest.length ? [{ letter: '?', items: rest }] : []),
+  ];
   return (
     <>
       {sections.map((sec) => (
@@ -29,7 +45,21 @@ export function AZSections<T>({ items, name, unknown = () => false, children }: 
 }
 
 /** Songs A–Z under letters; a tap plays them all in this order. Rendered in chunks, the rest in idle time (the scroller reaches all of them). */
-export function SongsAZ({ tracks, ctx, testid, inLocal, dimUnsaved, glow }: { tracks: Track[]; ctx: PlayContext; testid: string; inLocal?: boolean; dimUnsaved?: boolean; glow?: string }) {
+export function SongsAZ({
+  tracks,
+  ctx,
+  testid,
+  inLocal,
+  dimUnsaved,
+  glow,
+}: {
+  tracks: Track[];
+  ctx: PlayContext;
+  testid: string;
+  inLocal?: boolean;
+  dimUnsaved?: boolean;
+  glow?: string;
+}) {
   const { shown, sentinel, more } = useChunks(tracks.length, `${testid}:az`, undefined, { fill: true });
   const play = useRowPlayer(tracks, ctx);
   // Grouped once per list (the tracks come sorted A–Z, so the rows keep their index), then cut
@@ -76,4 +106,3 @@ export function OrderRow<T extends string>({ count, prefix, first, order }: { co
     </div>
   );
 }
-

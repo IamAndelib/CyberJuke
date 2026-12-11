@@ -292,9 +292,7 @@ export function mostSaved(tracks: Track[], opts: { genre?: string | null; range:
 export function genreCounts(tracks: Track[]): GenreCount[] {
   const counts = new Map<string, number>();
   for (const t of tracks) if (t.genre) counts.set(t.genre, (counts.get(t.genre) ?? 0) + 1);
-  return [...counts]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 // ---- App instance --------------------------------------------------------------------

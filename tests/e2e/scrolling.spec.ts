@@ -143,7 +143,15 @@ test('back-to-top: finger down stops a fling, finger up jumps to the top, with n
     w.__press = (type, dy = 0) => {
       const btn = document.querySelector('[data-testid="search"] [data-testid="back-to-top"]') as HTMLElement;
       const r = btn.getBoundingClientRect();
-      const e = new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, cancelable: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 + dy });
+      const e = new PointerEvent(type, {
+        pointerType: 'touch',
+        pointerId: 7,
+        isPrimary: true,
+        bubbles: true,
+        cancelable: true,
+        clientX: r.x + r.width / 2,
+        clientY: r.y + r.height / 2 + dy,
+      });
       btn.dispatchEvent(e);
       return e.defaultPrevented;
     };
@@ -408,7 +416,9 @@ test('Now Playing: a button back to the player shows once its buttons scroll off
   await expect(btn).toBeHidden();
 });
 
-test('Now Playing: from the keyboard, the button back to the player leaves focus on the song\'s title, not on the hidden button nor Play/Pause', async ({ page }) => {
+test("Now Playing: from the keyboard, the button back to the player leaves focus on the song's title, not on the hidden button nor Play/Pause", async ({
+  page,
+}) => {
   const { toBottom, scrollTop, btn } = await longQueue(page);
   await toBottom();
   await expect(btn).toBeVisible();
@@ -426,7 +436,8 @@ test('Now Playing: the button back to the player is stopped by a touch on the li
   // A finger on the list during the jump stops it where it is.
   await np.evaluate((el) => {
     const b = document.querySelector<HTMLElement>('[data-testid="np-to-playing"]')!;
-    const touch = (target: Element, type: string) => target.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
+    const touch = (target: Element, type: string) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true }));
     touch(b, 'pointerdown');
     touch(b, 'pointerup');
     touch(el, 'pointerdown');
@@ -448,7 +459,7 @@ test('Now Playing: with reduced motion the button back to the player jumps at on
   expect(top).toBe(0);
 });
 
-test('Now Playing: under a status bar, the player\'s buttons scrolled under it count as out of view', async ({ page }) => {
+test("Now Playing: under a status bar, the player's buttons scrolled under it count as out of view", async ({ page }) => {
   const { np, btn } = await longQueue(page, 40);
   await expect(btn).toBeHidden();
   // The buttons' bottom edge under the status bar (above the padding's end): out of view.

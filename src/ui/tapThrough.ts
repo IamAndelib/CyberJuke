@@ -103,10 +103,7 @@ if (typeof window !== 'undefined') {
       // supplied click already removed or moved the control (Back, Undo): then the late click
       // lands where the finger was, on whatever is there now.
       const s = supplied;
-      const same =
-        s != null &&
-        e.target instanceof Node &&
-        (s.el.contains(e.target) || Math.hypot(e.clientX - s.x, e.clientY - s.y) < TAP_SLOP_PX);
+      const same = s != null && e.target instanceof Node && (s.el.contains(e.target) || Math.hypot(e.clientX - s.x, e.clientY - s.y) < TAP_SLOP_PX);
       if (s && same && e.detail > 0 && performance.now() - s.at < LATE_CLICK_MS) {
         supplied = null;
         e.preventDefault();

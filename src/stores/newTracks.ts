@@ -24,7 +24,6 @@ export const freshness = createFreshness({
 
 source.onLatest = (newest) => freshness.seen(newest);
 
-
 /**
  * The pill was tapped: drop the source cache, reload the Jukebox lists on screen (Home's, a
  * genre's) and drop the others' pages, which reload when shown, and hide the pill.

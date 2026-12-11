@@ -117,7 +117,11 @@ describe('tuneStation', () => {
     const [tracks, i, c] = vi.mocked(player.playList).mock.calls[0];
     expect(i).toBe(0);
     expect(c).toEqual({ label: stationLabel(s), mode: 'radio' });
-    expect(tracks.map((t) => t.id).sort()).toEqual(stationTracks(s).map((t) => t.id).sort());
+    expect(tracks.map((t) => t.id).sort()).toEqual(
+      stationTracks(s)
+        .map((t) => t.id)
+        .sort(),
+    );
   });
 
   it('does nothing when playback cannot start', async () => {
@@ -145,6 +149,10 @@ describe('startRadio', () => {
     const [tracks, i, c] = vi.mocked(player.playList).mock.calls[0];
     expect(c).toEqual({ label: stationLabel(s), mode: 'radio' });
     expect(tracks[i]!.id).toBe(song.id);
-    expect(tracks.map((t) => t.id).sort()).toEqual(stationTracks(s).map((t) => t.id).sort());
+    expect(tracks.map((t) => t.id).sort()).toEqual(
+      stationTracks(s)
+        .map((t) => t.id)
+        .sort(),
+    );
   });
 });

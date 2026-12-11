@@ -51,11 +51,7 @@ const TRACK_OPTS: FeedOptions<Track> = { onPage: recordTracks, id: (t) => t.id }
  * remount (tab switch, back from a genre) shows everything already loaded at once.
  */
 export function usePaged(key: string, loader: (cursor: Cursor | null) => Promise<Page>): Paged {
-  const { feed, snap } = useFeed<Track, Cursor>(
-    key,
-    (c) => loader(c).then((p) => ({ items: p.tracks, cursor: p.cursor })),
-    TRACK_OPTS,
-  );
+  const { feed, snap } = useFeed<Track, Cursor>(key, (c) => loader(c).then((p) => ({ items: p.tracks, cursor: p.cursor })), TRACK_OPTS);
   // One set of actions per feed, so effects that depend on them don't re-run on every render.
   const actions = useMemo(
     () => ({

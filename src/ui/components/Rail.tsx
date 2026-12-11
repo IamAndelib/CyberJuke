@@ -51,12 +51,7 @@ export function Rail<T extends string>({
     el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   };
   return (
-    <div
-      class={`rail rail-${variant}` + (cls ? ' ' + cls : '')}
-      role={tabs ? 'tablist' : 'radiogroup'}
-      aria-label={label}
-      data-testid={testid}
-    >
+    <div class={`rail rail-${variant}` + (cls ? ' ' + cls : '')} role={tabs ? 'tablist' : 'radiogroup'} aria-label={label} data-testid={testid}>
       {items.map((it, i) => {
         const on = it.id === value;
         return (
@@ -119,12 +114,7 @@ export function RailRow({ children, ruled, class: cls, testid }: { children: Com
     };
   }, []);
   return (
-    <div
-      ref={el}
-      class={'rail-row' + (ruled ? ' ruled' : '') + (more ? ' more' : '') + (cls ? ' ' + cls : '')}
-      onScroll={update}
-      data-testid={testid}
-    >
+    <div ref={el} class={'rail-row' + (ruled ? ' ruled' : '') + (more ? ' more' : '') + (cls ? ' ' + cls : '')} onScroll={update} data-testid={testid}>
       {children}
     </div>
   );

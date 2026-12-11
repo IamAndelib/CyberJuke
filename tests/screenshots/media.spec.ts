@@ -49,7 +49,10 @@ test.describe('README highlights', () => {
     await shot(page, 'media-03-up-next');
 
     await setLyricsMode(page, 'english');
-    await page.getByTestId('now-playing').locator('.np-scroll').evaluate((el) => el.scrollTo(0, 0));
+    await page
+      .getByTestId('now-playing')
+      .locator('.np-scroll')
+      .evaluate((el) => el.scrollTo(0, 0));
     await page.getByTestId('np-lyrics-toggle').click();
     await expect(page.getByTestId('np-lyrics')).not.toHaveAttribute('data-kind', 'loading');
     await settle(page);

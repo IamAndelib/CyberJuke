@@ -1,6 +1,20 @@
 import { expect, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { lineCount, musicCalls, nextRows, openNowPlaying, openSearch, openSettings, saved, scrollTo, seedStorage, setOffline, start, waitForTracks, openLibrary } from '../helpers';
+import {
+  lineCount,
+  musicCalls,
+  nextRows,
+  openNowPlaying,
+  openSearch,
+  openSettings,
+  saved,
+  scrollTo,
+  seedStorage,
+  setOffline,
+  start,
+  waitForTracks,
+  openLibrary,
+} from '../helpers';
 
 /** Search: Jukebox (the local catalog), Global (the music plugin) and Here (the screen it was opened from). */
 
@@ -28,7 +42,10 @@ test('search opens straight to the latest tracks, in chunks, with no hint text',
 
 test('search finds an artist from the first page and plays it; Escape closes', async ({ page }) => {
   await start(page);
-  const row = page.getByTestId('track-row').filter({ has: page.locator('.row-artist', { hasText: /^[^,]{4,}$/ }) }).first();
+  const row = page
+    .getByTestId('track-row')
+    .filter({ has: page.locator('.row-artist', { hasText: /^[^,]{4,}$/ }) })
+    .first();
   const artist = (await row.locator('.row-artist').textContent())!.trim();
   const title = (await row.getByTestId('track-title').textContent())!.trim();
   await openSearch(page);
@@ -200,7 +217,9 @@ const RETIRED = [
 /** Everything on the page a person reads or a screen reader says: its text, and its labels, placeholders and titles. */
 const wordsOn = (page: Page) =>
   page.evaluate(() => {
-    const said = [...document.body.querySelectorAll('*')].flatMap((el) => ['aria-label', 'placeholder', 'title', 'aria-valuetext'].map((a) => el.getAttribute(a) ?? ''));
+    const said = [...document.body.querySelectorAll('*')].flatMap((el) =>
+      ['aria-label', 'placeholder', 'title', 'aria-valuetext'].map((a) => el.getAttribute(a) ?? ''),
+    );
     return [document.body.innerText, ...said.filter(Boolean)].join('\n');
   });
 
@@ -227,7 +246,11 @@ test('a Global track shows "From Global"; no visible text names YouTube or says 
   await expect(page.getByTestId('np-global')).toHaveText('From Global');
   // Nowhere to go: a plain caption, not a card or a button.
   await expect(page.getByRole('button', { name: /From Global/ })).toHaveCount(0);
-  expect(await page.getByTestId('np-global').evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual(['P', 'none', true]);
+  expect(await page.getByTestId('np-global').evaluate((el) => [el.tagName, getComputedStyle(el).borderStyle, el.querySelector('svg') == null])).toEqual([
+    'P',
+    'none',
+    true,
+  ]);
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
   await expect(page.getByTestId('np-artist')).toBeVisible();
@@ -257,7 +280,19 @@ test('a Global track shows "From Global"; no visible text names YouTube or says 
 });
 
 test('no screen shows or speaks a retired term: Top picks, Shuffle the Jukebox, Created, Audio cache, Nothing up next', async ({ page, backend }) => {
-  const liked = { id: 'l1', ytId: 'abcdefghij1', title: 'Track l1', artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' };
+  const liked = {
+    id: 'l1',
+    ytId: 'abcdefghij1',
+    title: 'Track l1',
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+  };
   await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
   const seen: string[] = [];
   const grab = async () => seen.push(await wordsOn(page));
@@ -374,7 +409,7 @@ test.describe('while the Jukebox is still indexing', () => {
   });
 });
 
-test('when the Jukebox couldn\'t load, a typed query still offers Search Global under the error', async ({ page, backend }) => {
+test("when the Jukebox couldn't load, a typed query still offers Search Global under the error", async ({ page, backend }) => {
   backend.offline = true;
   await page.goto('/');
   await openSearch(page);
@@ -606,7 +641,13 @@ test("Global's filters all fit on a 360 px phone, on a row of their own", async 
 test('Jukebox search offers the artists whose name matches, and one opens their page', async ({ page }) => {
   await start(page);
   // An artist with a name of two words or more, typed in part.
-  const artist = (await page.locator('[data-testid="track-row"]:visible .row-artist').filter({ hasText: /^\S+ \S+/ }).first().textContent())!.split(',')[0].trim();
+  const artist = (await page
+    .locator('[data-testid="track-row"]:visible .row-artist')
+    .filter({ hasText: /^\S+ \S+/ })
+    .first()
+    .textContent())!
+    .split(',')[0]
+    .trim();
   const word = artist.split(' ').find((w) => w.length > 3) ?? artist;
   await openSearch(page);
   await page.getByTestId('search-input').fill(word.toLowerCase());

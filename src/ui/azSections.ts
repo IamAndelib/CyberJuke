@@ -19,7 +19,13 @@ const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: tr
 
 /** Section letter for a name: an unaccented uppercase letter, or '#'. */
 export function azLetter(name: string): string {
-  const first = [...name.trim().normalize('NFKD').replace(/\p{M}+/gu, '')][0] ?? '';
+  const first =
+    [
+      ...name
+        .trim()
+        .normalize('NFKD')
+        .replace(/\p{M}+/gu, ''),
+    ][0] ?? '';
   if (!/\p{L}/u.test(first)) return '#';
   const special: Record<string, string> = { ß: 'S', Æ: 'A', æ: 'A', Œ: 'O', œ: 'O', Ø: 'O', ø: 'O', Ł: 'L', ł: 'L', Đ: 'D', đ: 'D', Þ: 'T', þ: 'T' };
   return (special[first] ?? first).toLocaleUpperCase();

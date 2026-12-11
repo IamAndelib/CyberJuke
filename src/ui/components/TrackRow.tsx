@@ -202,7 +202,11 @@ export const TrackRow = memo(function TrackRow({
   const album = local && !hideAlbum && track.album;
   const hasMeta = (local && !inLocal) || album || showSaves || track.membersOnly || (track.genre && !hideGenre) || track.by;
   return (
-    <li class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off || unsaved ? ' off' : '') + (lit ? ' moved' : '')} data-testid="track-row" data-track-id={track.id}>
+    <li
+      class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off || unsaved ? ' off' : '') + (lit ? ' moved' : '')}
+      data-testid="track-row"
+      data-track-id={track.id}
+    >
       <button
         class="row-main"
         aria-disabled={off || undefined}
@@ -230,7 +234,11 @@ export const TrackRow = memo(function TrackRow({
                 {track.saves ?? 0}
               </span>
             )}
-            {local && !inLocal && <span class="tag" data-testid="local-tag">On this phone</span>}
+            {local && !inLocal && (
+              <span class="tag" data-testid="local-tag">
+                On this phone
+              </span>
+            )}
             {album && <span class="by">{album}</span>}
             {track.membersOnly && <MembersTag />}
             {track.genre && !hideGenre && <span class="tag genre">{track.genre}</span>}

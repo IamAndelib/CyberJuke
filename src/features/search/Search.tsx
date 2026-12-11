@@ -6,7 +6,15 @@ import { musicTracks, type MusicFilter, type MusicItem } from '../../data/ytmusi
 import { catalog } from '../../stores/catalog';
 import { genres } from '../../stores/genres';
 import { artistIndex } from '../../stores/artists';
-import { addRecentSearch, clearRecentSearches, loadRecentSearches, recentSearches, removeRecentSearch, restoreRecentSearch, restoreRecentSearches } from '../../stores/searches';
+import {
+  addRecentSearch,
+  clearRecentSearches,
+  loadRecentSearches,
+  recentSearches,
+  removeRecentSearch,
+  restoreRecentSearch,
+  restoreRecentSearches,
+} from '../../stores/searches';
 import { toast } from '../../stores/toast';
 import { useFavArtist, useFavGenre } from '../../ui/useFavs';
 import { useChunks } from '../../ui/useChunks';
@@ -98,7 +106,9 @@ function Bridge({ q, to = 'global' }: { q: string; to?: 'jukebox' | 'global' }) 
 /** Whether the Jukebox has anything for `q` (tracks, artists or genres): Global's empty state offers it only then. */
 function jukeboxHas(q: string): boolean {
   if (!q.trim()) return false;
-  return searchTracks(index.value, q).length > 0 || searchTitles(artistIndex.value.artists, (a) => a.name, q).length > 0 || searchGenres(genres.value, q).length > 0;
+  return (
+    searchTracks(index.value, q).length > 0 || searchTitles(artistIndex.value.artists, (a) => a.name, q).length > 0 || searchGenres(genres.value, q).length > 0
+  );
 }
 
 /** Shown while a Here list is still growing (an artist's full song list). */
@@ -139,11 +149,7 @@ function PlaceRow({ place }: { place: Place }) {
           )}
           {place.name}
         </span>
-        {place.count != null && (
-          <span class="dim small">
-            {plural(place.count, 'track')}
-          </span>
-        )}
+        {place.count != null && <span class="dim small">{plural(place.count, 'track')}</span>}
         <Icon name="chevron" size={16} class="place-go" />
       </button>
     </li>
@@ -334,7 +340,13 @@ function JukeboxResults({ q }: { q: string }) {
           </div>
           <div class="chips wrap" data-testid="search-genres">
             {gHits.map((name) => (
-              <button key={name} class="chip" onClick={(e) => afterPress(e.currentTarget, () => openGenrePage(name))} data-testid="search-genre" data-genre={name}>
+              <button
+                key={name}
+                class="chip"
+                onClick={(e) => afterPress(e.currentTarget, () => openGenrePage(name))}
+                data-testid="search-genre"
+                data-genre={name}
+              >
                 {name}
               </button>
             ))}
@@ -580,14 +592,7 @@ export function Search() {
         </label>
       </div>
       <RailRow class="search-rail" testid="search-rail">
-        <Rail
-          items={modes}
-          value={mode}
-          onChange={(m) => (searchMode.value = m)}
-          label="Search in"
-          testid="search-modes"
-          keepFocus
-        />
+        <Rail items={modes} value={mode} onChange={(m) => (searchMode.value = m)} label="Search in" testid="search-modes" keepFocus />
       </RailRow>
     </header>
   );

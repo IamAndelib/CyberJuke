@@ -25,7 +25,8 @@ export function useSleepCountdown(shown: boolean): string | null {
 }
 
 /** What a screen reader says for the countdown. */
-const spoken = (text: string) => (sleepTimer.peek()?.endsAt === null ? `Sleep timer: stops at the end of this track, ${text} left` : `Sleep timer: ${text} left`);
+const spoken = (text: string) =>
+  sleepTimer.peek()?.endsAt === null ? `Sleep timer: stops at the end of this track, ${text} left` : `Sleep timer: ${text} left`;
 
 /**
  * The sleep timer's choices on a wheel (maintainer, 2026-12-10): it snaps a choice to the middle,
@@ -52,7 +53,9 @@ export function SleepSheet() {
   // Said once the player has it (a failure says so instead).
   const choose = (c: SleepChoice | null) => {
     close();
-    void player.setSleepTimer(c).then((set) => set && toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? 'end of track' : sleepChoiceText(c)}`));
+    void player
+      .setSleepTimer(c)
+      .then((set) => set && toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? 'end of track' : sleepChoiceText(c)}`));
   };
   // Only a swipe (touch, a mouse wheel) chooses by scrolling: not the scroll that focus moving along the rows makes
   // (TalkBack, a keyboard), so [Start] never sets a time no one chose.
@@ -73,7 +76,8 @@ export function SleepSheet() {
                 {/* It fades over the Crossfade setting's length; Off, it just stops (native SleepTimer). */}
                 {left && (
                   <div class="row-artist">
-                    {(sleepTimer.value?.endsAt === null ? 'Stops at the end of this track' : `Stops in ${left}`) + (settings.value.crossfadeMs > 0 ? ', fading out' : '')}
+                    {(sleepTimer.value?.endsAt === null ? 'Stops at the end of this track' : `Stops in ${left}`) +
+                      (settings.value.crossfadeMs > 0 ? ', fading out' : '')}
                   </div>
                 )}
               </div>
@@ -90,7 +94,14 @@ export function SleepSheet() {
               data-testid="sleep-wheel"
             >
               {SLEEP_CHOICES.map((c, i) => (
-                <button key={c} class={'sleep-choice' + (i === at ? ' on' : '')} role="radio" aria-checked={i === at} onClick={() => pick(i)} data-testid="sleep-choice">
+                <button
+                  key={c}
+                  class={'sleep-choice' + (i === at ? ' on' : '')}
+                  role="radio"
+                  aria-checked={i === at}
+                  onClick={() => pick(i)}
+                  data-testid="sleep-choice"
+                >
                   {sleepChoiceText(c)}
                 </button>
               ))}

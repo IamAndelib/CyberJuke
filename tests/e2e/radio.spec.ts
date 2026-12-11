@@ -2,10 +2,28 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { OFFLINE } from '../../src/core/offlineText';
-import { clockStart, expectStable, FAKE_TRACK_MS, lineCount, nextRows, openLibrary, openNowPlaying, openSearch, openSettings, playerCalls, playOn, queueState, saved, seedStorage, setOffline, SETTINGS_KEY, start, toastsGone } from '../helpers';
+import {
+  clockStart,
+  expectStable,
+  FAKE_TRACK_MS,
+  lineCount,
+  nextRows,
+  openLibrary,
+  openNowPlaying,
+  openSearch,
+  openSettings,
+  playerCalls,
+  playOn,
+  queueState,
+  saved,
+  seedStorage,
+  setOffline,
+  SETTINGS_KEY,
+  start,
+  toastsGone,
+} from '../helpers';
 
 /** Signal Radio: the Radio tab, tuning in, a station that plays on, and its tracks kept. */
-
 
 interface StationData {
   id: string;
@@ -60,7 +78,20 @@ test('Now Playing\u2019s "On Signal Radio" opens the Radio tab at its station, f
 });
 
 test('a station song whose station is gone (liked before it went) says "On Signal Radio" as a plain line, not a box with nowhere to go', async ({ page }) => {
-  const gone = { id: 'sig:gone:abcdefghijk', ytId: 'abcdefghijk', title: 'Gone Station Song', artist: 'Lost Artist', genre: 'GONE FM', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  const gone = {
+    id: 'sig:gone:abcdefghijk',
+    ytId: 'abcdefghijk',
+    title: 'Gone Station Song',
+    artist: 'Lost Artist',
+    genre: 'GONE FM',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+    source: 'signal',
+  };
   await seedStorage(page, { 'CapacitorStorage.liked': [gone] });
   await start(page);
   await openLibrary(page, 'liked');
@@ -347,7 +378,10 @@ test('offline a station dims, and a tap is refused, even with its songs saved: a
   await openRadio(page);
   const cipher = page.locator('[data-testid="station"][data-station="cipher"]');
   // Every song, so the round's random first song is saved whichever it is.
-  await saved(page, station('cipher').tracks.map((t) => t.ytId));
+  await saved(
+    page,
+    station('cipher').tracks.map((t) => t.ytId),
+  );
   await setOffline(page, backend, true);
   await expect(cipher).toHaveClass(/\boff\b/);
   await expect(cipher.getByTestId('station-tune')).toHaveAttribute('aria-disabled', 'true');
@@ -424,7 +458,9 @@ test('with nothing on air the card says "Feeling lucky? / Scan the dial / Tunes 
   await expect(card.locator('.hero-title')).toHaveText('Scan the dial');
   await expect(card.locator('.hero-sub')).toHaveText('Tunes to a random station');
   // Above the bands.
-  expect(await card.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('[data-testid="band-ym"]')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  expect(
+    await card.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('[data-testid="band-ym"]')!) & Node.DOCUMENT_POSITION_FOLLOWING)),
+  ).toBe(true);
   // Nothing on air: the whole card is Scan, its one button, as Home's is Shuffle.
   const scan = page.getByRole('button', { name: 'Scan: tune to a random station' });
   await expect(scan).toHaveAttribute('data-testid', 'radio-scan');
@@ -528,7 +564,20 @@ test('offline, Scan and the card change nothing and say No carrier', async ({ pa
 test('a station track played from Liked leaves the card at "Feeling lucky?"', async ({ page }) => {
   const s = station('cold-wave');
   const t = s.tracks[0];
-  const liked = { id: `sig:cold-wave:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  const liked = {
+    id: `sig:cold-wave:${t.ytId}`,
+    ytId: t.ytId,
+    title: t.title,
+    artist: t.artist,
+    genre: s.callsign,
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+    source: 'signal',
+  };
   await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
   await start(page);
   await openLibrary(page, 'liked');
@@ -569,7 +618,20 @@ test('while a station plays, ‹ › hop across the dial, YM and ZM together, wr
 test('the ‹ › hop shows only while a station itself plays, paused too, not for its track played from Liked', async ({ page }) => {
   const s = station('cold-wave');
   const t = s.tracks[0];
-  const liked = { id: `sig:cold-wave:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '', source: 'signal' };
+  const liked = {
+    id: `sig:cold-wave:${t.ytId}`,
+    ytId: t.ytId,
+    title: t.title,
+    artist: t.artist,
+    genre: s.callsign,
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+    source: 'signal',
+  };
   await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
   await start(page);
   await openLibrary(page, 'liked');
@@ -609,7 +671,13 @@ test('offline, ‹ › change nothing and say No carrier', async ({ page, backen
   expect(await playing(page)).toEqual(station('cipher'));
 });
 
-for (const [width, theme] of [[320, 'dark'], [360, 'dark'], [320, 'c64'], [320, 'brutalist'], [320, 'vt320']] as const) {
+for (const [width, theme] of [
+  [320, 'dark'],
+  [360, 'dark'],
+  [320, 'c64'],
+  [320, 'brutalist'],
+  [320, 'vt320'],
+] as const) {
   test(`five tabs fit at ${width} px in ${theme}, every label whole and apart`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
     await seedStorage(page, { [SETTINGS_KEY]: { theme } });

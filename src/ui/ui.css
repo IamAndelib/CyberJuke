@@ -433,8 +433,7 @@
   pointer-events: none;
   background-color: var(--art-tint);
   background-image:
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
-    repeating-conic-gradient(rgb(0 0 0 / 0.28) 0 25%, transparent 0 50%);
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px), repeating-conic-gradient(rgb(0 0 0 / 0.28) 0 25%, transparent 0 50%);
   background-size:
     100% 3px,
     2px 2px;
@@ -451,8 +450,7 @@
   z-index: 2;
   pointer-events: none;
   background-image:
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px),
-    repeating-conic-gradient(rgb(0 0 0 / 0.28) 0 25%, transparent 0 50%);
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px), repeating-conic-gradient(rgb(0 0 0 / 0.28) 0 25%, transparent 0 50%);
   background-size:
     100% 3px,
     2px 2px;

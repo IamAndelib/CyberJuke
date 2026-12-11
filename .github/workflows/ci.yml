@@ -38,6 +38,8 @@ jobs:
       # No dependency install scripts run in CI (only fsevents has one, and it is macOS-only).
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
+      # Code laid out by Prettier (npm run format).
+      - run: npm run format:check
       # Fails on any error or warning (--max-warnings=0).
       - run: npm run lint
       - run: npm test

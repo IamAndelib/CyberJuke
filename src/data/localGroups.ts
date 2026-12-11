@@ -108,7 +108,15 @@ export function groupLocal(songs: readonly LocalSong[]): { albums: LocalAlbum[];
   if (noAlbum.length) {
     const ordered = [...noAlbum].sort((a, b) => byName(a.title, b.title));
     const withCover = ordered.find((s) => s.cover);
-    albums.push({ key: UNKNOWN_ALBUM_KEY, title: UNKNOWN_ALBUM, artist: '', artistKey: '', year: 0, cover: withCover ? localArtUrl(withCover.id) : '', songs: ordered });
+    albums.push({
+      key: UNKNOWN_ALBUM_KEY,
+      title: UNKNOWN_ALBUM,
+      artist: '',
+      artistKey: '',
+      year: 0,
+      cover: withCover ? localArtUrl(withCover.id) : '',
+      songs: ordered,
+    });
   }
   const unknown = looseKey(UNKNOWN_ARTIST);
   const albumsOf = new Map<string, LocalAlbum[]>();

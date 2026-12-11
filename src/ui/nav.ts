@@ -685,7 +685,19 @@ export function useSearchContext(ctx: SearchContext | null): void {
  * to the page only while this is true.
  */
 export const canGoBack = computed(
-  () => confirmRequest.value != null || nameRequest.value != null || playlistMenuFor.value != null || listMenuFor.value != null || addToPlaylistFor.value != null || sleepSheetOpen.value || menuTrack.value != null || artistChoice.value != null || nowPlayingOpen.value || stack.value.length > 0 || tab.value !== 'home' || pendingJump.value != null,
+  () =>
+    confirmRequest.value != null ||
+    nameRequest.value != null ||
+    playlistMenuFor.value != null ||
+    listMenuFor.value != null ||
+    addToPlaylistFor.value != null ||
+    sleepSheetOpen.value ||
+    menuTrack.value != null ||
+    artistChoice.value != null ||
+    nowPlayingOpen.value ||
+    stack.value.length > 0 ||
+    tab.value !== 'home' ||
+    pendingJump.value != null,
 );
 
 /**

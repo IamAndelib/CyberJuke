@@ -11,7 +11,9 @@ import { clockStart, fakeYt, nextRows, openNowPlaying, openSearch, playerCalls, 
 /** One track of the fake player, from its start (71 s in) to its end (247 s), plus its start-up. */
 const TRACK_MS = 177_000;
 
-test('an album plays through by itself, one track skipped: Up next\'s mark moves down, Recently played fills, the list and the settings are sent once', async ({ page }) => {
+test("an album plays through by itself, one track skipped: Up next's mark moves down, Recently played fills, the list and the settings are sent once", async ({
+  page,
+}) => {
   await clockStart(page);
   await page.goto('/');
   await recordToasts(page);

@@ -16,7 +16,6 @@ import { online } from '../../core/network';
 import { savedOffline, savedTracks } from '../../stores/savedOffline';
 import { OFFLINE } from '../../core/offlineText';
 
-
 /** What a row tap plays, besides the rows themselves (useRowPlayer). */
 interface RowPlay {
   /** P2: a feed's whole list, of which the shown rows are the start, so row i is item i. */
@@ -89,7 +88,20 @@ export function Tracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} hideAlbum={hideAlbum} showSaves={showSaves} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} playlist={playlist} list={rowList} onPlay={play} />
+          <TrackRow
+            key={t.id}
+            track={t}
+            index={i}
+            hideGenre={hideGenre}
+            hideAlbum={hideAlbum}
+            showSaves={showSaves}
+            inLocal={inLocal}
+            dimUnsaved={dimUnsaved}
+            glow={glow}
+            playlist={playlist}
+            list={rowList}
+            onPlay={play}
+          />
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}
@@ -102,7 +114,21 @@ export function Tracks({
  * a row plays the whole list from there, or its own way (`play`, as in Tracks). `chunkKey` remembers how many
  * rows were shown (scroll memory).
  */
-export function ChunkedTracks({ tracks, ctx, chunkKey, testid, first, play: playTrack }: { tracks: Track[]; ctx: PlayContext; chunkKey: string; testid?: string; first?: number; play?: (track: Track) => void }) {
+export function ChunkedTracks({
+  tracks,
+  ctx,
+  chunkKey,
+  testid,
+  first,
+  play: playTrack,
+}: {
+  tracks: Track[];
+  ctx: PlayContext;
+  chunkKey: string;
+  testid?: string;
+  first?: number;
+  play?: (track: Track) => void;
+}) {
   const { shown, sentinel, more } = useChunks(tracks.length, chunkKey, undefined, { first });
   const play = useRowPlayer(tracks, ctx, { play: playTrack });
   const rowList = playTrack ? undefined : listKey(ctx);
@@ -265,10 +291,24 @@ export function PlayShuffle({
   };
   return (
     <div class="actions">
-      <button class={'btn primary' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(false)} data-testid={playTestid}>
+      <button
+        class={'btn primary' + (off ? ' off' : '')}
+        disabled={none}
+        aria-disabled={off || undefined}
+        aria-describedby={off ? OFFLINE_REASON_ID : undefined}
+        onClick={() => play(false)}
+        data-testid={playTestid}
+      >
         <Icon name="play" size={18} /> Play
       </button>
-      <button class={'btn' + (off ? ' off' : '')} disabled={none} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined} onClick={() => play(true)} data-testid={`${testid}-shuffle`}>
+      <button
+        class={'btn' + (off ? ' off' : '')}
+        disabled={none}
+        aria-disabled={off || undefined}
+        aria-describedby={off ? OFFLINE_REASON_ID : undefined}
+        onClick={() => play(true)}
+        data-testid={`${testid}-shuffle`}
+      >
         <Icon name="shuffle" size={18} /> Shuffle
       </button>
     </div>

@@ -269,9 +269,7 @@ export async function loadSettings(): Promise<void> {
     readJson<unknown>(store, K_FAV_GENRES, []),
     readJson<unknown>(store, K_FAV_ARTISTS, []),
   ]);
-  favoriteGenres.value = Array.isArray(g)
-    ? [...new Set(g.filter((x): x is string => typeof x === 'string' && x.trim() !== ''))]
-    : [];
+  favoriteGenres.value = Array.isArray(g) ? [...new Set(g.filter((x): x is string => typeof x === 'string' && x.trim() !== ''))] : [];
   const artists: string[] = [];
   const seenArtists = new Set<string>();
   for (const x of Array.isArray(a) ? a : []) {

@@ -1,5 +1,20 @@
 import { expect, test } from '../fixtures';
-import { box, isFeedQuery, openNowPlaying, openSettings, playerCalls, seedStorage, setOffline, SETTINGS_KEY, start, toastsGone, touchDrag, waitForTracks, queueState, isFreshnessQuery } from '../helpers';
+import {
+  box,
+  isFeedQuery,
+  openNowPlaying,
+  openSettings,
+  playerCalls,
+  seedStorage,
+  setOffline,
+  SETTINGS_KEY,
+  start,
+  toastsGone,
+  touchDrag,
+  waitForTracks,
+  queueState,
+  isFreshnessQuery,
+} from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
 /** Home: the Latest feed, genre chips, Top picks, the new-tracks pill and the CI autoplay hook. */
@@ -201,7 +216,15 @@ test('the new-tracks pill on Top picks or a genre chip shows Latest from every g
     if (route.request().method() === 'OPTIONS') return route.fallback();
     const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
     if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && isFreshnessQuery(q)) {
-      const rows = [{ document: { name: 'projects/p/databases/(default)/documents/posts/new0', fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } } }, readTime: new Date().toISOString() }];
+      const rows = [
+        {
+          document: {
+            name: 'projects/p/databases/(default)/documents/posts/new0',
+            fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } },
+          },
+          readTime: new Date().toISOString(),
+        },
+      ];
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
     }
     return route.fallback();
@@ -224,13 +247,23 @@ test('the new-tracks pill on Top picks or a genre chip shows Latest from every g
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
 });
 
-test('pulling to refresh refreshes what you see, a genre or Top picks, also while new posts are waiting; the pill still takes you to them', async ({ page }) => {
+test('pulling to refresh refreshes what you see, a genre or Top picks, also while new posts are waiting; the pill still takes you to them', async ({
+  page,
+}) => {
   const future = Date.now() + 3600_000;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fallback();
     const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
     if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && isFreshnessQuery(q)) {
-      const rows = [{ document: { name: 'projects/p/databases/(default)/documents/posts/new0', fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } } }, readTime: new Date().toISOString() }];
+      const rows = [
+        {
+          document: {
+            name: 'projects/p/databases/(default)/documents/posts/new0',
+            fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } },
+          },
+          readTime: new Date().toISOString(),
+        },
+      ];
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
     }
     return route.fallback();
@@ -274,15 +307,18 @@ test('a song picture still on its way leaves a dark box, not a bright square (da
   await start(page);
   const png = await page.getByTestId('track-row').first().locator('.art').screenshot();
   // Mean luminance of the box (0 black, 1 white), decoded in the page (no network, so no CSP).
-  const lum = await page.evaluate(async (bytes) => {
-    const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
-    const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!;
-    ctx.drawImage(bmp, 0, 0);
-    const d = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
-    let sum = 0;
-    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-    return sum / (d.length / 4) / 255;
-  }, [...png]);
+  const lum = await page.evaluate(
+    async (bytes) => {
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
+      const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!;
+      ctx.drawImage(bmp, 0, 0);
+      const d = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      return sum / (d.length / 4) / 255;
+    },
+    [...png],
+  );
   expect(lum).toBeLessThan(0.3);
 });
 
@@ -309,7 +345,10 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   // Near the end of the list: more of the genre after it, the queue's own songs (an endless queue, S2, A2).
   await openNowPlaying(page);
   const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
-  await rows.nth(Math.max(0, (await rows.count()) - 5)).locator('.row-main').click();
+  await rows
+    .nth(Math.max(0, (await rows.count()) - 5))
+    .locator('.row-main')
+    .click();
   await expect.poll(async () => (await queueState(page)).list.length, { message: 'more of the genre after the list' }).toBeGreaterThan(4);
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
   const q = await queueState(page);
@@ -339,9 +378,9 @@ for (const width of [320, 360, 412]) {
     const meta = page.getByTestId('screen-home').locator('.row-meta');
     expect(await meta.locator('.genre').count()).toBeGreaterThan(5);
     // Squeezed by [members] and a long name, the genre showed one letter ("e"): it keeps about 5 now.
-    const squeezed = await meta.locator('.genre').evaluateAll((els) =>
-      els.filter((el) => el.clientWidth < Math.min(el.scrollWidth, 50)).map((el) => el.textContent),
-    );
+    const squeezed = await meta
+      .locator('.genre')
+      .evaluateAll((els) => els.filter((el) => el.clientWidth < Math.min(el.scrollWidth, 50)).map((el) => el.textContent));
     expect(squeezed).toEqual([]);
     // The credit is the @name; "posted by" is there for screen readers only.
     const poster = meta.locator('.poster').first();
@@ -369,4 +408,3 @@ for (const theme of ['dark', 'c64']) {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(8);
   });
 }
-

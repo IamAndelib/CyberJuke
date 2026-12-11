@@ -29,7 +29,7 @@ const KNOWN_SPAN = Math.max(1, ...KNOWN_NAMES.map((n) => n.split(SEPARATOR).leng
 /** The pieces of a split credit as names: the longest run of pieces that is a known name, else one. */
 function rejoinKnown(pieces: string[]): string[] {
   const out: string[] = [];
-  for (let i = 0; i < pieces.length; ) {
+  for (let i = 0; i < pieces.length;) {
     let j = Math.min(pieces.length, i + KNOWN_SPAN);
     while (j > i + 1 && !KNOWN.has(knownKey(pieces.slice(i, j).join('')))) j -= 2;
     out.push(pieces.slice(i, j).join(''));

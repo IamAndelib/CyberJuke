@@ -301,9 +301,7 @@ export function Settings() {
       subtitle={`CyberJuke v${__APP_VERSION__}`}
       scrollKey="settings"
       backToTop={false}
-      left={
-        <BackButton testid="settings-back" onBack={closeSettings} />
-      }
+      left={<BackButton testid="settings-back" onBack={closeSettings} />}
     >
       <UpdateBanner />
       <Account />
@@ -322,7 +320,13 @@ export function Settings() {
               Changes when you leave the app with nothing playing.
             </div>
           </div>
-          <Toggle on={s.matchIcon} onChange={(v) => updateSettings({ matchIcon: v })} label="Match app icon to theme" describedBy="icon-desc" testid="icon-toggle" />
+          <Toggle
+            on={s.matchIcon}
+            onChange={(v) => updateSettings({ matchIcon: v })}
+            label="Match app icon to theme"
+            describedBy="icon-desc"
+            testid="icon-toggle"
+          />
         </div>
       </section>
 
@@ -377,7 +381,13 @@ export function Settings() {
               Tracks play at an even volume.
             </div>
           </div>
-          <Toggle on={s.normalise} onChange={(v) => updateSettings({ normalise: v })} label="Normalise volume" describedBy="normalise-desc" testid="normalise-toggle" />
+          <Toggle
+            on={s.normalise}
+            onChange={(v) => updateSettings({ normalise: v })}
+            label="Normalise volume"
+            describedBy="normalise-desc"
+            testid="normalise-toggle"
+          />
         </div>
       </section>
 
@@ -407,7 +417,13 @@ export function Settings() {
               Liked tracks save to play offline. Off: on Wi-Fi only.
             </div>
           </div>
-          <Toggle on={s.downloadOnMobileData} onChange={(v) => updateSettings({ downloadOnMobileData: v })} label="Save liked tracks on mobile data" describedBy="mobile-data-desc" testid="mobile-data-toggle" />
+          <Toggle
+            on={s.downloadOnMobileData}
+            onChange={(v) => updateSettings({ downloadOnMobileData: v })}
+            label="Save liked tracks on mobile data"
+            describedBy="mobile-data-desc"
+            testid="mobile-data-toggle"
+          />
         </div>
       </section>
 
@@ -436,15 +452,14 @@ export function Settings() {
       <section class="card prose" data-testid="about">
         <h2 class="card-title">About</h2>
         <p>
-          <b>CyberJuke</b> v{__APP_VERSION__} is an <b>unofficial</b> player for the{' '}
-          <A href="https://beta.cyberspace.online/jukebox">Cyberspace Jukebox</A>, not made or endorsed by Cyberspace.
+          <b>CyberJuke</b> v{__APP_VERSION__} is an <b>unofficial</b> player for the <A href="https://beta.cyberspace.online/jukebox">Cyberspace Jukebox</A>,
+          not made or endorsed by Cyberspace.
         </p>
         {/* The rest folds away, as Licenses does: what it reads and plays, then who made it possible. */}
         <details data-testid="about-how">
           <summary>How it works</summary>
           <p>
-            <b>Data:</b> public posts with music, read as the site shows them. Nothing is posted. Signing in adds
-            members-only tracks.
+            <b>Data:</b> public posts with music, read as the site shows them. Nothing is posted. Signing in adds members-only tracks.
           </p>
           <p>
             <b>Audio:</b> streamed from where each poster linked it, so some tracks may be skipped.
@@ -456,24 +471,21 @@ export function Settings() {
         <details data-testid="about-credits">
           <summary>Credits</summary>
           <p>
-            Cyberspace and <A href="https://beta.cyberspace.online/genghis_khan">@genghis_khan</A> for the Jukebox and
-            its look, and everyone who shares music.
+            Cyberspace and <A href="https://beta.cyberspace.online/genghis_khan">@genghis_khan</A> for the Jukebox and its look, and everyone who shares music.
           </p>
           <p>
-            <A href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</A> (GPL-3.0) for playback and
-            Global search.
+            <A href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</A> (GPL-3.0) for playback and Global search.
           </p>
           <p data-testid="about-signal">
-            <A href="https://github.com/hyphen8d/signal">SIGNAL by hyphen8d (MIT)</A>: the stations Cyberspace's Jukebox
-            plays as Signal Radio, bundled with the app.
+            <A href="https://github.com/hyphen8d/signal">SIGNAL by hyphen8d (MIT)</A>: the stations Cyberspace's Jukebox plays as Signal Radio, bundled with the
+            app.
           </p>
           <p data-testid="about-metrolist">
-            <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A> (GPL-3.0): the player's queue model, with its
-            shuffle and Undo.
+            <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A> (GPL-3.0): the player's queue model, with its shuffle and Undo.
           </p>
           <p data-testid="about-musicbrainz">
-            <A href="https://musicbrainz.org">MusicBrainz</A> and <A href="https://listenbrainz.org">ListenBrainz</A> (CC0): artist
-            names that contain a comma, bundled with the app.
+            <A href="https://musicbrainz.org">MusicBrainz</A> and <A href="https://listenbrainz.org">ListenBrainz</A> (CC0): artist names that contain a comma,
+            bundled with the app.
           </p>
         </details>
       </section>
@@ -491,9 +503,9 @@ export function Settings() {
         <details>
           <summary>CyberJuke: GPL-3.0</summary>
           <p>
-            Copyright © 2026 IamAndelib. This program is free software: you can redistribute it and/or modify it under
-            the terms of the GNU General Public License, version 3, as published by the Free Software Foundation. It
-            is distributed WITHOUT ANY WARRANTY. See <A href="https://www.gnu.org/licenses/gpl-3.0.html">gnu.org/licenses/gpl-3.0</A>.
+            Copyright © 2026 IamAndelib. This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+            License, version 3, as published by the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY. See{' '}
+            <A href="https://www.gnu.org/licenses/gpl-3.0.html">gnu.org/licenses/gpl-3.0</A>.
           </p>
         </details>
         <details>
@@ -510,10 +522,10 @@ export function Settings() {
         <details>
           <summary>Libraries</summary>
           <p data-testid="libraries">
-            NewPipeExtractor (GPL-3.0); AndroidX Media3 and other AndroidX libraries, OkHttp, Okio, Kotlin,
-            kotlinx.coroutines, Guava, nanojson and Apache Cordova (Apache-2.0); Preact, @preact/signals, Capacitor, the
-            Ionic filesystem library, jsoup and the Signal Radio stations by hyphen8d (MIT); Rhino (MPL-2.0); Protocol Buffers and JSR 305 (BSD-3-Clause);
-            desugar_jdk_libs (GPL-2.0 with the Classpath Exception); MusicBrainz and ListenBrainz data (CC0).
+            NewPipeExtractor (GPL-3.0); AndroidX Media3 and other AndroidX libraries, OkHttp, Okio, Kotlin, kotlinx.coroutines, Guava, nanojson and Apache
+            Cordova (Apache-2.0); Preact, @preact/signals, Capacitor, the Ionic filesystem library, jsoup and the Signal Radio stations by hyphen8d (MIT); Rhino
+            (MPL-2.0); Protocol Buffers and JSR 305 (BSD-3-Clause); desugar_jdk_libs (GPL-2.0 with the Classpath Exception); MusicBrainz and ListenBrainz data
+            (CC0).
           </p>
         </details>
         <LicenseTexts />

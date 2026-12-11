@@ -53,8 +53,14 @@ describe('theme art', () => {
     for (const file of [`drawable/ic_splash_${t}.xml`, `drawable/ic_launcher_foreground_${t}.xml`]) {
       expect(existsSync(new URL(file, RES)), file).toBe(true);
       const got = layers(res(file));
-      expect(got.map((l) => l.fill), file).toEqual(want);
-      expect(got.map((l) => l.data), file).toEqual(splash.map((l) => l.data));
+      expect(
+        got.map((l) => l.fill),
+        file,
+      ).toEqual(want);
+      expect(
+        got.map((l) => l.data),
+        file,
+      ).toEqual(splash.map((l) => l.data));
     }
   });
 

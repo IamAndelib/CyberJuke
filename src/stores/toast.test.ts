@@ -102,4 +102,3 @@ describe('how long a toast stays', () => {
     }
   });
 });
-

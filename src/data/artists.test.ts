@@ -84,7 +84,10 @@ describe('splitArtists', () => {
 
 describe('creditedArtists', () => {
   it("takes a Global song's linked artists as they are, else splits the credit", () => {
-    const artists = [{ name: 'Bill Withers', channelId: 'UCDjpW6k2Sfg_FTr1toLvffQ' }, { name: 'Grover Washington, Jr.', channelId: 'UCsN1HTruhFfXcSMGMsBmX_w' }];
+    const artists = [
+      { name: 'Bill Withers', channelId: 'UCDjpW6k2Sfg_FTr1toLvffQ' },
+      { name: 'Grover Washington, Jr.', channelId: 'UCsN1HTruhFfXcSMGMsBmX_w' },
+    ];
     expect(creditedArtists({ artist: 'Bill Withers & Grover Washington, Jr.', artists })).toEqual(artists);
     expect(creditedArtists({ artist: 'Farhot, Samon Kawamura' })).toEqual([{ name: 'Farhot' }, { name: 'Samon Kawamura' }]);
     expect(creditedArtists({ artist: 'Tycho', artists: [] })).toEqual([{ name: 'Tycho' }]);
@@ -127,4 +130,3 @@ describe('buildArtistIndex', () => {
     expect(idx.tracks.get('thom yorke')!.map((x) => x.id)).toEqual(['2', '5']);
   });
 });
-
