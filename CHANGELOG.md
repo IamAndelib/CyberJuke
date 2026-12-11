@@ -5,7 +5,7 @@
 ## [1.8.0] - 2026-12-11
 
 ### Added
-- **Start radio** in a song's ⋯ menu: that song, then similar ones.
+- **Start radio** in a song's ⋯ menu, with Autoplay on: that song, then similar ones.
 - **Sleep timer** in Now Playing's ⋯: 5 minutes to 2 hours, or the end of the track. The music fades out, then pauses.
 - After you swipe the app away, **Play** on headphones, Bluetooth, a car or the widget picks up where you left off.
 - **Normalise volume** in Settings → Playback: tracks play at an even volume (loud ones are turned down).
