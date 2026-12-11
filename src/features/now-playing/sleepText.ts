@@ -13,8 +13,8 @@ export function sleepChoiceText(c: SleepChoice): string {
 }
 
 /**
- * The sleep timer's countdown at [now] (performance.now): mm:ss, h:mm:ss past an hour, rounded up so
- * 00:00 shows only at its end; for End of track, what's left of the song ([trackLeftMs], null unknown).
+ * The sleep timer's countdown at [now] (performance.now): m:ss, h:mm:ss past an hour, rounded up so
+ * 0:00 shows only at its end; for End of track, what's left of the song ([trackLeftMs], null unknown).
  */
 export function sleepCountdown(sleep: PlayerState['sleep'], now: number, trackLeftMs: number | null): string | null {
   if (!sleep) return null;
@@ -24,6 +24,5 @@ export function sleepCountdown(sleep: PlayerState['sleep'], now: number, trackLe
   const two = (n: number) => String(n).padStart(2, '0');
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  // Minutes in two digits, as the widget's countdown (Android's Chronometer) writes them.
-  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${two(m)}:${two(s % 60)}`;
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
