@@ -665,9 +665,7 @@ describe('NativePlayer: the sleep timer (P1)', () => {
       { minutes: 0, endOfTrack: false },
     ]);
   });
-});
 
-describe('NativePlayer: the sleep timer (P1)', () => {
   it('keeps one sleep state while native counts down, so the screen redraws only when it changes', () => {
     vi.useFakeTimers({ toFake: ['performance'] });
     try {
