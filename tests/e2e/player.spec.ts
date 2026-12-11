@@ -1009,6 +1009,8 @@ test("Sleep timer: picked on its wheel in Now Playing's ⋯, it counts down ther
   const box = page.getByTestId('np-sleep');
   await expect(box).toHaveText('15:00');
   await expect(box).toHaveAccessibleName('Sleep timer: 15:00 left');
+  // It opens the timer's sheet, and says so, as Add to playlist and ⋯ beside it do.
+  await expect(box).toHaveAttribute('aria-haspopup', 'dialog');
   await page.getByTestId('np-more').click();
   await expect(page.getByTestId('menu-sleep')).toHaveText('Sleep timer · 15:00');
   await page.keyboard.press('Escape');

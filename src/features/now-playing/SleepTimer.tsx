@@ -131,7 +131,7 @@ export function SleepChip() {
   const left = useSleepCountdown(nowPlayingOpen.value);
   if (!left) return null;
   return (
-    <button class="np-sleep" onClick={() => (sleepSheetOpen.value = true)} aria-label={spoken(left)} data-testid="np-sleep">
+    <button class="np-sleep" onClick={() => (sleepSheetOpen.value = true)} aria-label={spoken(left)} aria-haspopup="dialog" data-testid="np-sleep">
       <Icon name="sleep" size={12} />
       {left}
     </button>
