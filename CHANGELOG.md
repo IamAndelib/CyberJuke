@@ -7,6 +7,7 @@
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
+- "Sleep timer" is said only once the player has it.
 
 ## [1.8.0] - 2026-12-11
 

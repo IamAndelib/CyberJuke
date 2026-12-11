@@ -76,6 +76,17 @@ describe('safePlayer', () => {
     for (const c of commands) expect(typeof p[c]).toBe('function');
   });
 
+  it('setSleepTimer says whether the player has it: true once set; false when it failed (that failure toasted)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const toasts: string[] = [];
+    const raw = fake();
+    const p = safePlayer(raw, (t) => toasts.push(t));
+    await expect(p.setSleepTimer(15)).resolves.toBe(false);
+    expect(toasts).toEqual([COMMAND_ERRORS.setSleepTimer]);
+    raw.setSleepTimer = vi.fn(async () => true);
+    await expect(safePlayer(raw, (t) => toasts.push(t)).setSleepTimer(15)).resolves.toBe(true);
+  });
+
   it('a failed status query is just no status: no toast', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const toasts: string[] = [];

@@ -48,10 +48,10 @@ export function SleepSheet() {
     if (wheel.current) wheel.current.scrollTop = i * ROW;
   }, [open]);
   const close = () => (sleepSheetOpen.value = false);
+  // Said once the player has it (a failure says so instead).
   const choose = (c: SleepChoice | null) => {
     close();
-    void player.setSleepTimer(c);
-    toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? 'end of track' : sleepChoiceText(c)}`);
+    void player.setSleepTimer(c).then((set) => set && toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? 'end of track' : sleepChoiceText(c)}`));
   };
   const pick = (i: number) => {
     setAt(i);
