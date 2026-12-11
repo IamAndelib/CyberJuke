@@ -80,6 +80,21 @@ class WidgetStateTest {
 
     // A theme change redraws the widgets: with none placed, the saved session isn't even read.
     @Test
+    fun theSleepTimerShowsWithThePlayingSong() {
+        val sleep = WidgetSleep(1_900_000, null)
+        assertEquals(
+            WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, sleep = sleep),
+            WidgetState.of("t1", "Title", "Artist", playing = true, sleep = sleep),
+        )
+    }
+
+    @Test
+    fun whenTheServiceGoesItsSleepTimerGoesToo() {
+        val song = WidgetState.Song("t1", "Title", "Artist", playing = true, live = true, sleep = WidgetSleep(1_900_000, null))
+        assertEquals(null, (song.stopped() as WidgetState.Song).sleep)
+    }
+
+    @Test
     fun noWidgetReadsNoSession() {
         redraw(intArrayOf(), { throw AssertionError("session read") }) { _, _ -> fail("drawn") }
     }

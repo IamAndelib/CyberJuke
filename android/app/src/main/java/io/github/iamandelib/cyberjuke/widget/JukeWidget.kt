@@ -319,6 +319,7 @@ class JukeWidget : AppWidgetProvider() {
                 setTextViewText(R.id.widget_bar_close, mono(context.getString(R.string.widget_bar_close)))
                 setTextViewText(R.id.widget_time, mono(WidgetBar.time(s.positionMs)))
                 artFor(context, s.id)?.let { setImageViewBitmap(R.id.widget_art, it) }
+                sleep(s.sleep, WidgetLayout.sleepShowsTime(layout, widthDp))
                 setTextViewText(R.id.widget_prev, mono(context.getString(R.string.widget_glyph_previous)))
                 setTextViewText(R.id.widget_next, mono(context.getString(R.string.widget_glyph_next)))
                 setTextViewText(R.id.widget_play, mono(context.getString(if (s.playing) R.string.widget_glyph_pause else R.string.widget_glyph_play)))
@@ -332,6 +333,24 @@ class JukeWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_play, command(context, Player.COMMAND_PLAY_PAUSE, !s.live || !s.playing))
                 setOnClickPendingIntent(R.id.widget_next, if (s.live) command(context, Player.COMMAND_SEEK_TO_NEXT, false) else open)
             }
+        }
+
+        /**
+         * The sleep timer's chip ([WidgetSleep]): hidden with none; else zZ, and the time unless
+         * [withTime] is false (the smallest strip). A count that runs is the Chronometer's, ticked by
+         * the launcher; one that stands still is text.
+         */
+        private fun RemoteViews.sleep(sleep: WidgetSleep?, withTime: Boolean) {
+            setViewVisibility(R.id.widget_sleep, if (sleep == null) View.GONE else View.VISIBLE)
+            val endsAt = sleep?.endsAt?.takeIf { withTime }
+            val left = sleep?.leftMs?.takeIf { withTime && endsAt == null }
+            setViewVisibility(R.id.widget_sleep_count, if (endsAt != null) View.VISIBLE else View.GONE)
+            if (endsAt != null) {
+                setChronometerCountDown(R.id.widget_sleep_count, true)
+                setChronometer(R.id.widget_sleep_count, endsAt, null, true)
+            }
+            setViewVisibility(R.id.widget_sleep_left, if (left != null) View.VISIBLE else View.GONE)
+            if (left != null) setTextViewText(R.id.widget_sleep_left, mono(WidgetSleep.text(left)))
         }
 
         /**

@@ -50,6 +50,9 @@ internal enum class WidgetLayout {
         /** Whether one row is wide enough for the art; narrower, the title has the room. */
         fun stripShowsArt(widthDp: Float): Boolean = widthDp >= STRIP_ART_MIN_DP
 
+        /** The sleep timer's time beside its zZ: everywhere but the smallest strip, where zZ shows alone (maintainer, 2026-12-11). */
+        fun sleepShowsTime(layout: WidgetLayout, widthDp: Float): Boolean = layout != STRIP || stripShowsArt(widthDp)
+
         fun of(widthDp: Float, heightDp: Float): WidgetLayout = when {
             heightDp < ROW_MAX_DP -> STRIP
             widthDp < WIDE_MIN_DP || heightDp >= SQUARE_RATIO * widthDp -> SQUARE

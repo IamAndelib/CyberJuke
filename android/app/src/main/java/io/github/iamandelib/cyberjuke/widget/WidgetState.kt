@@ -11,7 +11,7 @@ internal sealed interface WidgetState {
      * A song ([id]: whose cover the art is). [playing] shows ❚❚ (else ▶). [live]: the playback
      * service runs, so the buttons command it; otherwise ▶ starts it and plays the song, and every
      * other tap opens the app.
-     * [positionMs] and [durationMs] draw the bar (0: unknown).
+     * [positionMs] and [durationMs] draw the bar (0: unknown). [sleep]: the sleep timer, while one is set.
      */
     data class Song(
         val id: String,
@@ -21,6 +21,7 @@ internal sealed interface WidgetState {
         val live: Boolean,
         val positionMs: Long = 0,
         val durationMs: Long = 0,
+        val sleep: WidgetSleep? = null,
     ) : WidgetState
 
     companion object {
@@ -35,11 +36,12 @@ internal sealed interface WidgetState {
             playing: Boolean,
             positionMs: Long = 0,
             durationMs: Long = 0,
+            sleep: WidgetSleep? = null,
         ): WidgetState =
             if (id == null) NothingPlaying
             else Song(
                 id, title?.toString().orEmpty(), artist?.toString().orEmpty(), playing = playing, live = true,
-                positionMs = positionMs.coerceAtLeast(0), durationMs = durationMs.coerceAtLeast(0),
+                positionMs = positionMs.coerceAtLeast(0), durationMs = durationMs.coerceAtLeast(0), sleep = sleep,
             )
 
         /** From the saved session, the player being gone: its current song, paused, where it stopped. */
@@ -53,9 +55,9 @@ internal sealed interface WidgetState {
     }
 }
 
-/** What the service leaves behind as it goes: the same song, paused, and no longer live. */
+/** What the service leaves behind as it goes: the same song, paused, and no longer live (its sleep timer goes with it). */
 internal fun WidgetState.stopped(): WidgetState = when (this) {
-    is WidgetState.Song -> copy(playing = false, live = false)
+    is WidgetState.Song -> copy(playing = false, live = false, sleep = null)
     WidgetState.NothingPlaying -> this
 }
 
