@@ -32,8 +32,8 @@ android {
         applicationId "io.github.iamandelib.cyberjuke"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1008001
-        versionName "1.8.1"
+        versionCode 1008002
+        versionName "1.8.2"
         // App and launcher names live here (not in res/values/strings.xml) so the preview
         // build type can rename itself.
         resValue "string", "app_name", "CyberJuke"
