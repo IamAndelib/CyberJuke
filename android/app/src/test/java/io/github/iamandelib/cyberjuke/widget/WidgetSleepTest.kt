@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The sleep timer on the widget: zZ, and the time left as the app's chip counts it. */
+/** The sleep timer on the widget: zZ, and the time left in the Chronometer's format. */
 class WidgetSleepTest {
 
     private val now = 100_000L

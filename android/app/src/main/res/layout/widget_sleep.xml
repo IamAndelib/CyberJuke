@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The sleep timer (maintainer, 2026-12-11): zZ and the time left, as the app's chip; display only.
-     Shown only while a timer is set (JukeWidget.song). A running count is the Chronometer (the
+     Shown only while a timer is set (JukeWidget's RemoteViews.sleep). A running count is the Chronometer (the
      launcher ticks it); one that stands still (End of track, paused) is the text beside it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_sleep"
@@ -16,7 +16,6 @@
     android:visibility="gone">
 
     <ImageView
-        android:id="@+id/widget_sleep_icon"
         android:layout_width="10dp"
         android:layout_height="10dp"
         android:contentDescription="@string/widget_sleep_timer"
