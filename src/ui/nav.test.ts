@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, contextPage, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
+import { artistChoice, canGoBack, confirmRequest, contextPage, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openAlbumPage, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
+import { albumRefs, loadAlbumRefs } from './albumRefs';
 import type { Track } from '../data/model';
 
 describe('openNowPlayingWhen (notification tap)', () => {
@@ -289,6 +290,19 @@ describe('contextPage ("Playing from …" opens that list)', () => {
     const url = 'https://music.youtube.com/playlist?list=OLAK5uy_x';
     expect(contextPage(ctx(`album:album:${url}`, 'list', 'Night Moves'))).toEqual({ kind: 'album', album: { url, title: 'Night Moves', subtitle: '', kind: 'album' } });
     expect(contextPage(ctx(`album:playlist:${url}`, 'list', 'Mix'))).toEqual({ kind: 'album', album: { url, title: 'Mix', subtitle: '', kind: 'playlist' } });
+  });
+
+  it('an album opened before reopens as it was opened: its Single or EP label, year and artist (after a restart too)', async () => {
+    const url = 'https://music.youtube.com/playlist?list=OLAK5uy_single';
+    const single = { url, title: 'Night Moves', subtitle: 'Ana', kind: 'album' as const, label: 'Single', year: '2021' };
+    openAlbumPage(single);
+    expect(contextPage(ctx(`album:album:${url}`, 'list', 'Night Moves'))).toEqual({ kind: 'album', album: single });
+    // Read back after a restart; an entry that isn't an album ref is dropped.
+    albumRefs.value = {};
+    const disk = JSON.stringify({ [`album:album:${url}`]: single, 'album:album:bad': { url: 1 } });
+    await loadAlbumRefs({ get: async () => disk, set: async () => {}, remove: async () => {} });
+    expect(Object.keys(albumRefs.value)).toEqual([`album:album:${url}`]);
+    expect(contextPage(ctx(`album:album:${url}`, 'list', 'Night Moves'))).toEqual({ kind: 'album', album: single });
   });
 
   it('no key, an unknown or old-style key, or a radio is text only', () => {
