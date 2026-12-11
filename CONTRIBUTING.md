@@ -18,7 +18,8 @@ npx playwright install chromium   # once, for the e2e tests
 
 ```bash
 npm run dev          # the web UI in a browser (playback needs the app: the CSP blocks embeds)
-npm run check        # typecheck + ESLint + unit tests: run before every commit
+npm run check        # typecheck + Prettier + ESLint + unit tests: run before every commit
+npm run format       # lays out the code with Prettier (TS, TSX, JS, CSS)
 npm run lint -- --fix   # fixes what ESLint can fix by itself
 npm run e2e          # Playwright e2e tests on a phone-sized Chromium
 npm run e2e:live     # only the @live e2e tests, against the real Cyberspace backend
@@ -31,6 +32,7 @@ cd android && ./gradlew testDebugUnitTest   # Kotlin unit tests
 cd android && ./gradlew assembleDebug       # debug APK in android/app/build/outputs/apk/debug/
 ```
 
+- **Prettier** lays out the code (`.prettierrc.json`: 160 characters, single quotes), pinned to one version because each release can change its output. Data, docs, workflows and the Android project are left as they are (`.prettierignore`). The commit that first applied it is listed in `.git-blame-ignore-revs`: GitHub's blame skips it, and `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes local `git blame` skip it too.
 - **ESLint** allows no warnings (`--max-warnings=0`). Where a rule has to be switched off for a line, the `eslint-disable` comment says why after `--`.
 - **e2e tests** run against the production build plus its test hooks (`vite build --mode test`) with Firestore, the native player and sign-in stubbed by a shared fixture, so they work offline and give the same results every run. Tests tagged `@live` talk to the real Cyberspace backend; CI leaves them out.
 - **Journeys** (`tests/e2e/journeys/`) are e2e tests shaped like a day with the app: a commute through a tunnel, an album left playing, a night of Liked, an hour with the screen locked. They run hours of listening on Playwright's faked clock (`clockStart`, `runFor`, `playOn` in `tests/helpers.ts`) and play the network through the stub backend (`delay`, `failNext`, `offline`), so they take seconds and always tell the same story.
