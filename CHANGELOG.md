@@ -7,6 +7,7 @@
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
+- If the phone couldn't read your saved login at start, members-only songs in Liked and their saved copies stay; before, they were removed.
 
 ## [1.8.0] - 2026-12-11
 
