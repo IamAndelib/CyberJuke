@@ -372,23 +372,26 @@
   color: var(--color-fg-dim);
   font-variant-numeric: tabular-nums;
 }
-/* The sleep timer (P1), between the times: zZ and its countdown, a tap to its choices. As small as
-   the times, so the row keeps its height; its tap area reaches past it (::before). */
+/* The sleep timer (P1), right-aligned in the genre row: zZ and its countdown, a tap to its choices.
+   At the genre chip's height, so the row keeps its height; its tap area reaches 48px (::before). */
 .np-sleep {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  height: 20px;
+  margin-left: auto;
   padding: 0 7px;
   border: 1px solid var(--color-border);
   border-radius: 9px;
+  font-size: 12px;
   color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
 }
 .np-sleep::before {
   content: '';
   position: absolute;
-  /* Up only to just below the seek thumb (26px in the bar's 48px strip): grabbing its lower half seeks. */
-  inset: -4px -8px -13px;
+  inset: -15px -8px;
 }
 .np-sleep:is(:active, [data-pressed]) {
   background: var(--color-fg);
