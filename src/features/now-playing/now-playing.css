@@ -373,7 +373,9 @@
   font-variant-numeric: tabular-nums;
 }
 /* The sleep timer (P1), right-aligned in the genre row: zZ and its countdown, a tap to its choices.
-   At the genre chip's height, so the row keeps its height; its tap area reaches 48px (::before). */
+   At the genre chip's height, so the row keeps its height; its tap area reaches 48px (::before).
+   It ends where the seek bar and its time do (maintainer, 2026-12-11): the row's padding suits
+   the icons' glyphs (gutter - 2px), the seek bar's is gutter + 4px. */
 .np-sleep {
   position: relative;
   display: inline-flex;
@@ -381,6 +383,7 @@
   gap: 5px;
   height: 20px;
   margin-left: auto;
+  margin-right: 6px;
   padding: 0 7px;
   border: 1px solid var(--color-border);
   border-radius: 9px;
