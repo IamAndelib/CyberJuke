@@ -4,6 +4,7 @@
 
 ### Changed
 - The sleep timer's countdown in Now Playing sits next to the genre, where it's easier to tap.
+- The sleep timer fades out only while **Crossfade** is on, over the same length; with it off, the music just pauses.
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.

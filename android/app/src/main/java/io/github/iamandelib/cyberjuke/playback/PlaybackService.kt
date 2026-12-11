@@ -1398,6 +1398,8 @@ class PlaybackService : MediaSessionService() {
         PlayerPrefsStore.setCrossfadeMs(this, ms)
         crossfadeMs = ms
         crossfade?.setSetting(ms)
+        // The sleep timer fades over the same length: a step it waits on now may come too late.
+        sleep?.reapply()
         // Crossfade readies the next track early too (LoadAhead.wanted): with Gapless off, the setting decides the load-ahead.
         updateLoadAhead()
     }

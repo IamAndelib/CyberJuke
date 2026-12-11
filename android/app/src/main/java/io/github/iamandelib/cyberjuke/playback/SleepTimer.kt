@@ -6,7 +6,8 @@ import java.util.concurrent.CopyOnWriteArraySet
  * The sleep timer (P1), counted here so it stops the music with the screen off and the page gone,
  * as Gramophone's and Metrolist's are: minutes against elapsedRealtime, then a pause; or the end of
  * the playing track, where ExoPlayer pauses (`pauseAtEndOfMediaItems`, as Gramophone). Either way
- * the last [FADE_MS] fade down (Metrolist's linear gain) and the volume is back at full after.
+ * its last seconds fade down (Metrolist's linear gain) over the Crossfade setting's length, one
+ * setting for every fade (maintainer, 2026-12-11); Off, it stops without one. The volume is back at full after.
  * Set again, the new one replaces the old. Main thread only.
  */
 internal class SleepTimer(private val host: Host) {
@@ -112,10 +113,11 @@ internal class SleepTimer(private val host: Host) {
             cancel()
             return@Runnable
         }
-        val g = gain(left)
+        val fade = host.fadeMs()
+        val g = gain(left, fade)
         if (g != applied) host.setVolume(g)
         applied = g
-        host.post(if (endsAt == null && !host.playing()) WAIT_MAX_MS else nextTickMs(left), tick)
+        host.post(if (endsAt == null && !host.playing()) WAIT_MAX_MS else nextTickMs(left, fade), tick)
     }
 
     private fun started() {
@@ -139,9 +141,6 @@ internal class SleepTimer(private val host: Host) {
     }
 
     companion object {
-        /** The fade before it stops: the last few seconds (maintainer, 2026-12-10). */
-        const val FADE_MS = 10_000L
-
         /** Until the fade, a step at most this far apart: a track's end moves when it's paused. */
         private const val WAIT_MAX_MS = 60_000L
 
@@ -150,12 +149,14 @@ internal class SleepTimer(private val host: Host) {
 
         fun valid(minutes: Int?): Int? = minutes?.takeIf { it in CHOICES }
 
-        /** The volume with [leftMs] to go: full until the fade, then down in a line to silence. */
-        fun gain(leftMs: Long?): Float = if (leftMs == null) 1f else (leftMs.toFloat() / FADE_MS).coerceIn(0f, 1f)
+        /** The volume with [leftMs] to go: full until the last [fadeMs], then down in a line to silence; no fade, full. */
+        fun gain(leftMs: Long?, fadeMs: Long): Float = if (leftMs == null || fadeMs <= 0L) 1f else (leftMs.toFloat() / fadeMs).coerceIn(0f, 1f)
 
-        private fun nextTickMs(leftMs: Long?): Long = when {
+        private fun nextTickMs(leftMs: Long?, fadeMs: Long): Long = when {
             leftMs == null -> WAIT_MAX_MS
-            leftMs > FADE_MS -> (leftMs - FADE_MS).coerceAtMost(WAIT_MAX_MS)
+            leftMs > fadeMs -> (leftMs - fadeMs).coerceAtMost(WAIT_MAX_MS)
+            // No fade: at the end, minutes stop on this step and a track's end pauses by itself.
+            fadeMs <= 0L -> WAIT_MAX_MS
             else -> CrossfadePlan.STEP_MS.coerceAtMost(leftMs.coerceAtLeast(1L))
         }
     }

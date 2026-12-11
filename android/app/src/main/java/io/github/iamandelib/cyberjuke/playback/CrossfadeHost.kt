@@ -91,7 +91,8 @@ internal class ExoCrossfadeHost(
             sameAlbum = album != null && album.toString() == targetAlbum?.toString(),
             // Prepared by the main player (Crossfade loads the next track ahead): its length is known.
             nextReady = nextDurationMs() > 0L,
-            sleepSoon = sleep()?.stopsWithin(settingMs + SleepTimer.FADE_MS) == true,
+            // The sleep timer's fade is the setting's length too: a crossfade can't end before it starts.
+            sleepSoon = sleep()?.stopsWithin(2 * settingMs) == true,
         )
     }
 
