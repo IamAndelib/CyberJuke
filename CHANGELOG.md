@@ -5,6 +5,9 @@
 ### Added
 - The home-screen widget shows the sleep timer: zZ and the time left, or zZ alone at the smallest size.
 
+### Changed
+- Now Playing's sleep timer lines up with the end of the seek bar.
+
 ## [1.8.1] - 2026-12-11
 
 ### Changed

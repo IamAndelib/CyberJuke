@@ -1132,7 +1132,7 @@ test("Sleep timer: closing the player turns it off, so music played later doesn'
   await expect(page.getByTestId('mini-sleep')).toHaveCount(0);
 });
 
-test("Sleep timer: its chip sits right-aligned in the genre row, a 48px target that leaves Like and the seek bar theirs; it shows while waiting for the network; the wheel's rows are 48px", async ({
+test("Sleep timer: its chip sits right-aligned in the genre row, ending where the seek bar does, a 48px target that leaves Like and the seek bar theirs; it shows while waiting for the network; the wheel's rows are 48px", async ({
   page,
 }) => {
   await start(page);
@@ -1143,9 +1143,10 @@ test("Sleep timer: its chip sits right-aligned in the genre row, a 48px target t
   await page.getByTestId('sleep-start').click();
   const chip = page.getByTestId('np-sleep');
   await expect(chip).toBeVisible();
-  const row = await box(page.locator('.np-tags'));
   const c = await box(chip);
-  expect(Math.abs(c.x + c.width - (row.x + row.width))).toBeLessThanOrEqual(1);
+  // Its right edge lines up with the seek bar's end (and the time under it), not the icons' column.
+  const seek = await box(page.getByTestId('seek'));
+  expect(Math.abs(c.x + c.width - (seek.x + seek.width))).toBeLessThanOrEqual(1);
   const g = await box(page.getByTestId('np-genre'));
   expect(Math.abs(c.y + c.height / 2 - (g.y + g.height / 2))).toBeLessThanOrEqual(1);
   const at = (x: number, y: number, sel: string) =>
@@ -1159,7 +1160,6 @@ test("Sleep timer: its chip sits right-aligned in the genre row, a 48px target t
     expect(await at(b.x + b.width / 2, b.y + b.height / 2, `[data-testid="${id}"]`)).toBe(true);
   }
   // The seek thumb's upper half (26px, centred in the bar's 48px strip) stays the seek bar's.
-  const seek = await box(page.getByTestId('seek'));
   expect(await at(cx, seek.y + 12, '.seek-hit, [data-testid="seek"]')).toBe(true);
   await waitingForNetwork(page, true);
   await expect(page.getByTestId('np-waiting')).toBeVisible();
