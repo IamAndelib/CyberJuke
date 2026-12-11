@@ -147,6 +147,26 @@ test.describe('folders', () => {
     await page.getByTestId('tab-library').click();
     await expect(page.getByTestId('lib-local')).toContainText('0 tracks');
   });
+
+  test('"Playing from" a local album is text once its folder is gone, as a deleted playlist\u2019s is', async ({ page }) => {
+    await localOn(page);
+    await page.goto('/');
+    await openLibrary(page, 'local');
+    await page.getByTestId('local-view-albums').click();
+    await page.getByTestId('local-album').first().click();
+    await pastOpenGuard(page);
+    await page.getByTestId('album-play').click();
+    await expect(page.getByTestId('mini-title')).toHaveText('Music song M');
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-from-open')).toHaveAccessibleName('Playing from Attic: open it');
+    await page.getByTestId('np-close').click();
+    await openSettings(page);
+    await page.getByTestId('local-card').getByTestId('local-remove').click();
+    await expect(page.getByTestId('toast')).toHaveCount(0, { timeout: 8000 });
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-from')).toHaveText('Playing from Attic');
+    await expect(page.getByTestId('np-from-open')).toHaveCount(0);
+  });
 });
 
 test.describe('a folder with no music', () => {

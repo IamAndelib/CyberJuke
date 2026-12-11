@@ -11,6 +11,7 @@
 - An album opened from **Playing from** keeps its Single or EP label and its year.
 - The sleep timer's wheel works with TalkBack: moving through the times reads each one and changes nothing until you tap.
 - "Sleep timer" is said only once the player has it.
+- **Playing from** a local album opens it again; once its songs are gone from your folders, it's plain text.
 
 ## [1.8.0] - 2026-12-11
 
