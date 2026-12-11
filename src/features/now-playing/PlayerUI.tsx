@@ -555,14 +555,6 @@ function NpHead({ track }: { track: Track }) {
   );
 }
 
-/**
- * The header's title and line: where the music comes from (P8), "Playing from Home · Latest", or just
- * "Autoplay" for a suggestion (U3), with no count of songs (inserts and suggestions make "3 of 50"
- * meaningless); or, with `track` (its title has scrolled under the header), "<Title> · <Artist>".
- * It changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
- * A list with a page (nav.contextPage: Liked, a playlist, an album, a genre…) or a station playing
- * makes the title a button that opens it, as YouTube Music's "Playing from" does; else (or once that page is gone) text.
- */
 /** A list's page is still there: a deleted playlist, or a local album or artist whose songs are gone, has none. */
 function pageShown(page: Page): boolean {
   if (page.kind === 'userPlaylist') return !!playlistShown(page.id);
@@ -571,6 +563,14 @@ function pageShown(page: Page): boolean {
   return true;
 }
 
+/**
+ * The header's title and line: where the music comes from (P8), "Playing from Home · Latest", or just
+ * "Autoplay" for a suggestion (U3), with no count of songs (inserts and suggestions make "3 of 50"
+ * meaningless); or, with `track` (its title has scrolled under the header), "<Title> · <Artist>".
+ * It changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
+ * A list with a page (nav.contextPage: Liked, a playlist, an album, a genre…) or a station playing
+ * makes the title a button that opens it, as YouTube Music's "Playing from" does; else (or once that page is gone) text.
+ */
 function NpTitle({ track }: { track: Track | null }) {
   const ctx = playContext.value;
   const auto = currentAuto.value;

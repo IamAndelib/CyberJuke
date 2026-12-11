@@ -33,6 +33,13 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Prettier on its own: a new version may lay out the code differently, so its PR needs `npm run format` and the reformat commit in .git-blame-ignore-revs.",
+      "matchPackageNames": [
+        "prettier"
+      ],
+      "groupName": "Prettier"
+    },
+    {
       "description": "Capacitor core, CLI and plugins move together (run `npx cap sync` after updating).",
       "matchPackageNames": [
         "@capacitor/**"

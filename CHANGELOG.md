@@ -5,6 +5,9 @@
 ### Added
 - The home-screen widget shows the sleep timer: zZ and the time left, or zZ alone at the smallest size.
 
+### Changed
+- Now Playing's sleep timer lines up with the end of the seek bar.
+
 ### Fixed
 - After a long pause with the screen off, the sleep timer stops on time again, with its fade; before, the music could play up to a minute too long.
 
