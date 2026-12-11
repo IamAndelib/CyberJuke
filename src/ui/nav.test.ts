@@ -283,6 +283,8 @@ describe('contextPage ("Playing from …" opens that list)', () => {
     expect(contextPage(ctx('artist:Sly: the Band'))).toEqual({ kind: 'artist', name: 'Sly: the Band' });
     expect(contextPage(ctx('localAlbum:a|b'))).toEqual({ kind: 'localAlbum', key: 'a|b' });
     expect(contextPage(ctx('localArtist:ana'))).toEqual({ kind: 'localArtist', key: 'ana' });
+    // A local album's key is its title and artist on two lines (data/localGroups).
+    expect(contextPage(ctx('localAlbum:attic\nana tape'))).toEqual({ kind: 'localAlbum', key: 'attic\nana tape' });
     expect(contextPage(ctx('playlist:p1'))).toEqual({ kind: 'userPlaylist', id: 'p1' });
   });
 

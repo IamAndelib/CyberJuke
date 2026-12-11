@@ -10,7 +10,7 @@
  */
 import type { Track } from '../data/model';
 import { canStartPlayback, isPlaying, playableNow, player, type PlayContext } from '../player';
-import { stationLabel, stationQueue, type Station } from '../player/radio';
+import { stationLabel, stationOfTrackId, stationQueue, type Station } from '../player/radio';
 import { nowPlayingOpen } from './nav';
 
 export const radio = (label: string): PlayContext => ({ label, mode: 'radio' });
@@ -34,8 +34,13 @@ export function playFrom(tracks: Track[], i: number, ctx: PlayContext): Promise<
   return player.playList([t], 0, { label: `${t.title} radio`, mode: 'song', key: listKey(ctx) });
 }
 
-/** A song's ⋯ → Start radio: that song, then similar songs without end, in place of what plays (YouTube Music's Start radio). */
+/**
+ * A song's ⋯ → Start radio: that song, then similar songs without end, in place of what plays (YouTube Music's Start radio).
+ * A station's song (in Liked, say) tunes in to its station from that song: the station is its radio.
+ */
 export function startRadio(t: Track): Promise<void> {
+  const station = stationOfTrackId(t.id);
+  if (station) return tuneStation(station, t);
   started++;
   return player.playList([t], 0, { label: `${t.title} radio`, mode: 'song' });
 }

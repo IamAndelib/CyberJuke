@@ -5,6 +5,7 @@
 ### Changed
 - The sleep timer's countdown in Now Playing sits next to the genre, where it's easier to tap.
 - The sleep timer fades out only while **Crossfade** is on, over the same length; with it off, the music just pauses.
+- **Start radio** on a Signal Radio song tunes in to its station from that song, with Autoplay off too.
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
@@ -12,6 +13,7 @@
 - An album opened from **Playing from** keeps its Single or EP label and its year.
 - The sleep timer's wheel works with TalkBack: moving through the times reads each one and changes nothing until you tap.
 - "Sleep timer" is said only once the player has it.
+- **Playing from** a local album opens it again; once its songs are gone from your folders, it's plain text.
 
 ## [1.8.0] - 2026-12-11
 

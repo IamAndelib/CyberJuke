@@ -491,7 +491,7 @@ export function openAlbumPage(album: AlbumRef): void {
 export function contextPage(ctx: { label: string; mode: string; key?: string } | null): Page | null {
   const key = ctx?.mode === 'list' ? ctx.key : undefined;
   if (key === 'liked' || key === 'recent' || key === 'local') return { kind: key };
-  const [, kind, rest] = /^(\w+):(.+)$/.exec(key ?? '') ?? [];
+  const [, kind, rest] = /^(\w+):(.+)$/s.exec(key ?? '') ?? [];
   switch (kind) {
     case 'genre':
     case 'artist':
