@@ -76,7 +76,7 @@ export function safePlayer(p: Player, notify: Notify): Player {
     setCrossfade: wrap('setCrossfade'),
     setGapless: wrap('setGapless'),
     setNormalise: wrap('setNormalise'),
-    setSleepTimer: wrap('setSleepTimer'),
+    setSleepTimer: (choice) => wrap('setSleepTimer')(choice).then((set) => set === true),
     setNetworkPrefs: wrap('setNetworkPrefs'),
     retryNow: wrap('retryNow'),
   };
