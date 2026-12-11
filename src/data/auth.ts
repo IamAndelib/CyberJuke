@@ -162,6 +162,11 @@ export interface Auth {
   state: ReadonlySignal<AuthState>;
   signedIn(): boolean;
   /**
+   * Signed out because the saved login couldn't be read at startup (the secure store failed): it is still on the
+   * phone, so nothing that a sign-out drops goes. False again after a sign-in.
+   */
+  loginUnread(): boolean;
+  /**
    * Read a saved session at startup. Never rejects. With one, a new ID token is asked
    * for right away, in the background: the first signed-in request (token()) waits for
    * that refresh instead of starting its own after it.
@@ -200,6 +205,7 @@ export function createAuth(deps: AuthDeps): Auth {
   const state = signal<AuthState>({ status: 'restoring', user: null });
   const listeners = new Set<(signedIn: boolean, reason: AuthChangeReason) => void>();
   let session: Session | null = null;
+  let unread = false;
   let refreshing: Promise<string | null> | null = null;
   let timer: unknown = null;
   /** Bumped on every sign-in/out, so a refresh that started before can't revive a session. */
@@ -337,10 +343,16 @@ export function createAuth(deps: AuthDeps): Auth {
   return {
     state,
     signedIn: () => !!session,
+    loginUnread: () => unread,
 
     async restore() {
+      let value: string | null = null;
       try {
-        const { value } = await deps.store.get({ key: SESSION_KEY });
+        ({ value } = await deps.store.get({ key: SESSION_KEY }));
+      } catch {
+        unread = true;
+      }
+      try {
         const s = value ? (JSON.parse(value) as Partial<Saved>) : null;
         if (s && s.v === 1 && typeof s.uid === 'string' && typeof s.refreshToken === 'string' && s.refreshToken) {
           session = { uid: s.uid, name: typeof s.name === 'string' && s.name ? s.name : 'your account', refreshToken: s.refreshToken, idToken: null, expiresAt: 0 };
@@ -371,6 +383,7 @@ export function createAuth(deps: AuthDeps): Auth {
       const name = (await username(j.localId, j.idToken)) ?? j.email ?? e;
       epoch++;
       refreshing = null;
+      unread = false;
       session = {
         uid: j.localId,
         name,

@@ -23,6 +23,7 @@ interface Opts {
   signIn?: (body: { email: string; password: string }) => Response;
   refresh?: (n: number, form: URLSearchParams) => Response | Promise<Response>;
   storeSetFails?: boolean;
+  storeGetFails?: boolean;
 }
 
 function setup(o: Opts = {}) {
@@ -53,7 +54,7 @@ function setup(o: Opts = {}) {
     throw new Error('unexpected ' + u);
   });
   const auth = createAuth({
-    store: { get: store.get, set, remove: (o) => store.remove(o) },
+    store: { get: o.storeGetFails ? () => Promise.reject(new Error('UNAVAILABLE')) : store.get, set, remove: (o) => store.remove(o) },
     fetch: fetch as unknown as typeof globalThis.fetch,
     now: () => clock,
     setTimer: (fn, ms) => {
@@ -301,6 +302,23 @@ describe('auth: restore and sign out', () => {
     await s.store.set({ key: SESSION_KEY, value: 'garbage' });
     await s.auth.restore();
     expect(s.auth.state.value.status).toBe('signedOut');
+  });
+
+  it("a saved login that can't be read starts signed out, known as unread (it's still on the phone); one that is missing or garbage is not", async () => {
+    const s = setup({ storeGetFails: true });
+    await s.auth.restore();
+    expect(s.auth.state.value.status).toBe('signedOut');
+    expect(s.auth.loginUnread()).toBe(true);
+    // Signing in after: read, as any sign-in is.
+    await s.auth.signIn('a@b.c', 'pw');
+    expect(s.auth.loginUnread()).toBe(false);
+    const none = setup();
+    await none.auth.restore();
+    expect(none.auth.loginUnread()).toBe(false);
+    const garbage = setup();
+    await garbage.store.set({ key: SESSION_KEY, value: 'garbage' });
+    await garbage.auth.restore();
+    expect(garbage.auth.loginUnread()).toBe(false);
   });
 
   it('sign out forgets the token and tells listeners', async () => {
