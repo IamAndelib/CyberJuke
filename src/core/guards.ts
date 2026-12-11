@@ -66,6 +66,24 @@ const QUEUE_KINDS_RE = /^[lqoa]*$/;
 
 // ---- Native bridge ---------------------------------------------------------------------
 
+/** Library's lists by the name a session saved before 1.8 kept (with no key): what they're keyed by now. */
+const OLD_KEYS = new Map([
+  ['Liked', 'liked'],
+  ['Recently played', 'recent'],
+  ['Local', 'local'],
+]);
+
+/**
+ * A play context as native sent it. A list from before 1.8 has its name only: Liked, Recently played and Local get the
+ * key they have now, so "Playing from" opens them at once; a genre's or an artist's name alone doesn't say which, so
+ * theirs stays text until a new list plays.
+ */
+function parseContext(ctx: Record<string, unknown>): NonNullable<NativeState['context']> {
+  const label = isStr(ctx.label) ? ctx.label : '';
+  const mode = ctx.mode === 'radio' || ctx.mode === 'song' ? ctx.mode : 'list';
+  const key = isStr(ctx.key) && ctx.key ? ctx.key : mode === 'list' ? OLD_KEYS.get(label) : undefined;
+  return { label, mode, ...(key ? { key } : {}) };
+}
 /**
  * A `state` event (or getState() result) from the JukePlayer plugin. `prevQueueIds` is
  * used when the event says the list didn't change (`queueIdsUnchanged`, no
@@ -106,9 +124,7 @@ export function parseNativeState(x: unknown, prevQueueIds: readonly string[] = [
     upNextIndex,
     queueKinds,
     filling: x.filling === true,
-    context: ctx
-      ? { label: isStr(ctx.label) ? ctx.label : '', mode: ctx.mode === 'radio' || ctx.mode === 'song' ? ctx.mode : 'list', ...(isStr(ctx.key) && ctx.key ? { key: ctx.key } : {}) }
-      : null,
+    context: ctx ? parseContext(ctx) : null,
     seedId: isStr(x.seedId) && x.seedId ? x.seedId : null,
     currentAuto: x.currentAuto === true,
     waitingForNetwork: x.waitingForNetwork === true,

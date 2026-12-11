@@ -32,7 +32,7 @@ describe('parseNativeState', () => {
       upNextIndex: [0, 2],
       queueKinds: 'loa',
       filling: true,
-      context: { label: 'Liked', mode: 'list' },
+      context: { label: 'Liked', mode: 'list', key: 'liked' },
       seedId: 'b',
       currentAuto: true,
       waitingForNetwork: true,
@@ -80,6 +80,19 @@ describe('parseNativeState', () => {
     // Its list's key comes back as sent; a bad one is dropped.
     expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 'playlist:p1' } })?.context).toEqual({ label: 'Mix', mode: 'list', key: 'playlist:p1' });
     expect(parseNativeState({ index: -1, context: { label: 'Mix', mode: 'list', key: 7 } })?.context).toEqual({ label: 'Mix', mode: 'list' });
+  });
+
+  it('a session saved before 1.8 gets the key its Library list has now, so "Playing from" opens it at once', () => {
+    // Up to 1.7, Liked, Recently played and Local saved their name only.
+    const old = (label: string, mode = 'list') => parseNativeState({ index: -1, context: { label, mode } })?.context;
+    expect(old('Liked')).toEqual({ label: 'Liked', mode: 'list', key: 'liked' });
+    expect(old('Recently played')).toEqual({ label: 'Recently played', mode: 'list', key: 'recent' });
+    expect(old('Local')).toEqual({ label: 'Local', mode: 'list', key: 'local' });
+    // A genre or an artist saved its name only too, and a name alone doesn't say which: text until a new list plays.
+    expect(old('electronic')).toEqual({ label: 'electronic', mode: 'list' });
+    expect(old('constructor')).toEqual({ label: 'constructor', mode: 'list' });
+    // Only a list: a radio named so is no Library list.
+    expect(old('Liked', 'radio')).toEqual({ label: 'Liked', mode: 'radio' });
   });
 
   it('a q kind is a song queued by you (QB6), as 1.4.0 sent it', () => {
