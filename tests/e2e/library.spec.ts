@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, nextFrame, scrollTo, scrollTopOf } from '../helpers';
+import { androidBack, openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, nextFrame, scrollTo, scrollTopOf } from '../helpers';
 
 /** Library: Liked, Recently played by day, and the one-time move of history into a file. */
 
@@ -245,6 +245,22 @@ test("Recently played: at the top, the day's first play shows the new Today on t
   await expect(page.getByTestId('history-day-label').first()).toHaveText(/today/i);
   await nextFrame(page);
   expect(await scrollTopOf(page, 'screen-recent')).toBe(0);
+});
+
+test('"Playing from Liked", from another tab, opens Liked in Library, and Back returns to that tab', async ({ page }) => {
+  await seedStorage(page, { 'CapacitorStorage.liked': [tr('s1', 'Seed Liked')] });
+  await page.goto('/');
+  await openLibrary(page, 'liked');
+  await page.getByTestId('liked-list').getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText('Seed Liked');
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('mini-open').click();
+  await page.getByTestId('np-from-open').click();
+  await expect(page.getByTestId('now-playing')).toBeHidden();
+  await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[data-testid="screen-liked"]:visible')).toHaveCount(1);
+  await androidBack(page);
+  await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
 });
 
 test('Library is a list of its lists: Liked and Recently played open on their own pages, and Back returns', async ({ page }) => {

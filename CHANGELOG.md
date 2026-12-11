@@ -5,6 +5,9 @@
 ### Changed
 - The sleep timer's countdown in Now Playing sits next to the genre, where it's easier to tap.
 
+### Fixed
+- **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
+
 ## [1.8.0] - 2026-12-11
 
 ### Added

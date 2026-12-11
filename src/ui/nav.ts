@@ -507,9 +507,13 @@ export function contextPage(ctx: { label: string; mode: string; key?: string } |
   return null;
 }
 
-/** "Playing from …" tapped: that list's page (contextPage) on the current tab, as Go to album opens one. */
+/**
+ * "Playing from …" tapped: that list's page (contextPage). Library's own lists (Liked, Recently played, Local, your
+ * playlists) open in Library, as "On this phone" and "Created"'s [Open] do; the rest on the current tab, as Go to album.
+ */
 export function openContextPage(page: Page): void {
-  pushPage(page);
+  if (page.kind === 'liked' || page.kind === 'recent' || page.kind === 'local' || page.kind === 'userPlaylist') openInLibrary(page);
+  else pushPage(page);
 }
 
 /** The tab Settings was opened from: leaving it goes back there, to the page that was showing. */

@@ -99,7 +99,7 @@ test.describe('a playlist', () => {
     expect(q.list.map((t) => t.title)).toEqual(['Song 3']);
   });
 
-  test('"Playing from Night drive" opens the playlist, from another tab too; once it is deleted, it is text', async ({ page }) => {
+  test('"Playing from Night drive" opens the playlist in Library, from another tab too, as "Created"\'s [Open] does: Back returns there; once it is deleted, it is text', async ({ page }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-list').getByTestId('track-play').first().click();
     await page.getByTestId('tab-home').click();
@@ -108,10 +108,14 @@ test.describe('a playlist', () => {
     await expect(open).toHaveAccessibleName('Playing from Night drive: open it');
     await open.click();
     await expect(page.getByTestId('now-playing')).toBeHidden();
-    // On Home's tab, over Home (Library's has its own).
+    // On Library's tab, where your playlists live; Back goes back to Home.
     const shown = page.locator('[data-testid="screen-playlist"]:visible');
     await expect(shown.getByTestId('pl-count')).toHaveText('Playlist · 3 tracks');
+    await expect(page.getByTestId('tab-library')).toHaveAttribute('aria-current', 'page');
+    await androidBack(page);
     await expect(page.getByTestId('tab-home')).toHaveAttribute('aria-current', 'page');
+    await openNowPlaying(page);
+    await page.getByTestId('np-from-open').click();
     // Deleted, it has no page: the line stays, as text.
     await shown.getByTestId('pl-more').click();
     await page.getByTestId('pl-delete').click();
