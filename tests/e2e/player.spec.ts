@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, setLyricsMode, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
+import { androidBack, box, clockStart, musicCalls, nextRows, openNowPlaying, playAndOpen, playerCalls, seedStorage, setLyricsMode, SETTINGS_KEY, start, toListEnd, touchDrag, touchSwipe, touchTap, waitingForNetwork } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
 
@@ -1036,7 +1036,8 @@ test('Sleep timer: scrolled to End of track, it counts down the song; Back close
   const box = page.getByTestId('np-sleep');
   await expect(box).toHaveText(/^\d+:\d\d$/);
   await box.click();
-  await expect(sheet).toContainText('Stops at the end of this track, fading out');
+  // Crossfade is Off (its default): no fade, so the sheet doesn't promise one.
+  await expect(sheet.locator('.sheet-head .row-artist')).toHaveText('Stops at the end of this track');
   await expect(sheet.locator('.sheet-cancel button')).toHaveText(['[Cancel]', '[Turn off]', '[Start]']);
   await sheet.getByTestId('sleep-off').click();
   await expect(page.getByTestId('toast').filter({ hasText: 'Sleep timer off' })).toBeVisible();
@@ -1045,6 +1046,19 @@ test('Sleep timer: scrolled to End of track, it counts down the song; Back close
     { minutes: 0, endOfTrack: true },
     { minutes: 0, endOfTrack: false },
   ]);
+});
+
+test('Sleep timer: with Crossfade on, it fades out over that length, and the sheet says so', async ({ page }) => {
+  await seedStorage(page, { [SETTINGS_KEY]: { crossfadeMs: 6000, version: 3 } });
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  const sheet = page.getByTestId('sleep-sheet');
+  await sheet.getByTestId('sleep-start').click();
+  await expect(sheet).toBeHidden();
+  await page.getByTestId('np-sleep').click();
+  await expect(sheet.locator('.sheet-head .row-artist')).toHaveText(/^Stops in \d+:\d\d, fading out$/);
 });
 
 test('Sleep timer: closing the player turns it off, so music played later doesn\'t stop unexplained', async ({ page }) => {

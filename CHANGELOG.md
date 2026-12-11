@@ -4,6 +4,7 @@
 
 ### Changed
 - The sleep timer's countdown in Now Playing sits next to the genre, where it's easier to tap.
+- The sleep timer fades out only while **Crossfade** is on, over the same length; with it off, the music just pauses.
 - **Start radio** on a Signal Radio song tunes in to its station from that song, with Autoplay off too.
 
 ### Fixed

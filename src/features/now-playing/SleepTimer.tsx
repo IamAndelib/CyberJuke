@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { player, sleepTimer, type SleepChoice } from '../../player';
+import { settings } from '../../stores/library';
 import { toast } from '../../stores/toast';
 import { Icon } from '../../ui/icons';
 import { nowPlayingOpen, sleepSheetOpen } from '../../ui/nav';
@@ -69,7 +70,12 @@ export function SleepSheet() {
             <div class="sheet-head confirm-head">
               <div class="row-text">
                 <div class="row-title">Sleep timer</div>
-                {left && <div class="row-artist">{sleepTimer.value?.endsAt === null ? 'Stops at the end of this track, fading out' : `Stops in ${left}, fading out`}</div>}
+                {/* It fades over the Crossfade setting's length; Off, it just stops (native SleepTimer). */}
+                {left && (
+                  <div class="row-artist">
+                    {(sleepTimer.value?.endsAt === null ? 'Stops at the end of this track' : `Stops in ${left}`) + (settings.value.crossfadeMs > 0 ? ', fading out' : '')}
+                  </div>
+                )}
               </div>
             </div>
             <div
