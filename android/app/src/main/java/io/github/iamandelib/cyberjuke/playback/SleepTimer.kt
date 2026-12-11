@@ -14,6 +14,9 @@ internal class SleepTimer(private val host: Host) {
         /** elapsedRealtime. */
         fun now(): Long
 
+        /** The Crossfade setting (0 = Off): how long the fade before it stops is. */
+        fun fadeMs(): Long
+
         /** What's left of the playing track, or null while its length is unknown. */
         fun trackLeftMs(): Long?
 

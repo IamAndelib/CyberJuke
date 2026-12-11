@@ -20,13 +20,20 @@ class SleepTimerTest {
         var posts = 0
         var stopsAtEnd = false
         var changes = 0
+        var volumeSets = 0
+
+        /** The Crossfade setting: 10 s unless a test turns it off or shortens it. */
+        var fade = 10_000L
         val posted = ArrayList<Pair<Long, Runnable>>()
 
         override fun now() = clock
 
+        override fun fadeMs() = fade
+
         override fun trackLeftMs() = trackLeft
 
         override fun setVolume(v: Float) {
+            volumeSets++
             level = v
         }
 
@@ -128,6 +135,43 @@ class SleepTimerTest {
         assertEquals(0.5f, host.level, 0.01f)
         host.pass(4_000)
         assertEquals(0.1f, host.level, 0.01f)
+    }
+
+    @Test
+    fun itFadesAsLongAsTheCrossfadeSetting() {
+        // One setting for every fade (maintainer, 2026-12-11): Crossfade at 3 s fades the timer out over 3 s.
+        host.fade = 3_000L
+        timer.set(15)
+        host.pass(15 * min - 3_000)
+        assertEquals(1f, host.level, 0.01f)
+        host.pass(1_500)
+        assertEquals(0.5f, host.level, 0.01f)
+        host.pass(1_500)
+        assertEquals(1, host.stops)
+    }
+
+    @Test
+    fun withCrossfadeOffItStopsWithoutFading() {
+        // Off is off: the music plays at full volume to the deadline, then pauses.
+        host.fade = 0L
+        timer.set(15)
+        host.pass(15 * min - 1)
+        assertEquals(0, host.stops)
+        host.pass(1)
+        assertEquals(1, host.stops)
+        assertEquals(0, host.volumeSets)
+        assertTrue("nothing left to run", host.posted.isEmpty())
+    }
+
+    @Test
+    fun withCrossfadeOffEndOfTrackPausesThereAtFullVolume() {
+        host.fade = 0L
+        host.trackLeft = 2 * min
+        timer.setEndOfTrack()
+        host.pass(2 * min - 1)
+        assertEquals(0, host.volumeSets)
+        timer.onPausedAtEnd()
+        assertFalse(timer.on)
     }
 
     @Test

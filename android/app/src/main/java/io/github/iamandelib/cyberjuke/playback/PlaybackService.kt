@@ -596,6 +596,8 @@ class PlaybackService : MediaSessionService() {
             object : SleepTimer.Host {
                 override fun now() = SystemClock.elapsedRealtime()
 
+                override fun fadeMs() = crossfadeMs.toLong()
+
                 override fun trackLeftMs(): Long? {
                     val p = player ?: return null
                     return p.duration.takeIf { it != C.TIME_UNSET && it > 0L }?.let { (it - p.currentPosition).coerceAtLeast(0L) }
