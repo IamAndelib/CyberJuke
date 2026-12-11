@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -17,12 +18,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import com.google.common.util.concurrent.FutureCallback
 import com.google.common.util.concurrent.Futures
+import io.github.iamandelib.cyberjuke.playback.SleepInfo
 
 /**
  * Keeps the home-screen widgets up to date from the playback service: what plays and its cover
  * as they change, and the bar about every 10 s only while playing with the screen on (Metrolist's
  * rule: never a tick while paused or with the screen off). The cover comes from the session's own
  * bitmap loader, so the notification's fetch (or a saved cover) is reused: no new request.
+ * The sleep timer shows as it's set, runs out or is turned off (it counts down by itself, [WidgetSleep]).
  * Main thread only.
  */
 @OptIn(UnstableApi::class)
@@ -39,6 +42,9 @@ internal class WidgetUpdater(
     private var artAskedFor: String? = null
 
     private val tick = Runnable { push(); schedule() }
+
+    /** The sleep timer changed (on the main thread, as the timer runs there). */
+    private val sleepChanged = Runnable { push() }
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
@@ -66,11 +72,13 @@ internal class WidgetUpdater(
         } catch (e: Exception) {
             Log.w(TAG, "No screen receiver: ${e.javaClass.simpleName}")
         }
+        SleepInfo.add(sleepChanged)
     }
 
     /** The service is going: the widget keeps the song, paused; its taps open the app from now on. */
     fun stop() {
         handler.removeCallbacks(tick)
+        SleepInfo.remove(sleepChanged)
         if (registered) {
             runCatching { context.unregisterReceiver(screen) }
             registered = false
@@ -111,7 +119,9 @@ internal class WidgetUpdater(
         val m = p.mediaMetadata
         val position = if (p.playbackState == Player.STATE_ENDED) 0L else p.currentPosition
         val duration = p.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: m.durationMs ?: 0L
-        val state = WidgetState.of(p.currentMediaItem?.mediaId, m.title, m.artist, !Util.shouldShowPlayButton(p), position, duration)
+        val now = SystemClock.elapsedRealtime()
+        val sleep = WidgetSleep.of(SleepInfo.endsAt, SleepInfo.endOfTrack, now, if (duration > 0L) (duration - position).coerceAtLeast(0L) else null, p.isPlaying)
+        val state = WidgetState.of(p.currentMediaItem?.mediaId, m.title, m.artist, !Util.shouldShowPlayButton(p), position, duration, sleep)
         // Nothing left (its cover deleted): the same song played again asks for its cover anew.
         if (state == WidgetState.NothingPlaying) artAskedFor = null
         JukeWidget.push(context, state)

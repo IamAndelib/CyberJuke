@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- The home-screen widget shows the sleep timer: zZ and the time left, or zZ alone at the smallest size.
+
+### Changed
+- The sleep timer counts down with two-digit minutes (04:51), as on the widget.
+
 ## [1.8.1] - 2026-12-11
 
 ### Changed

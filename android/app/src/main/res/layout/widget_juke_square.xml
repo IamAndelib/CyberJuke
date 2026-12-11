@@ -12,20 +12,33 @@
     android:padding="12dp">
 
     <!-- Square like a cover: as tall as the room left, its width from the picture (adjustViewBounds),
-         centred. -->
-    <ImageView
-        android:id="@+id/widget_art"
+         centred. The sleep timer sits on its top-right corner while one is set (the text under it is
+         narrow), where the app's mini player puts its zZ. -->
+    <FrameLayout
         android:layout_width="wrap_content"
         android:layout_height="0dp"
         android:layout_gravity="center_horizontal"
-        android:layout_weight="1"
-        android:adjustViewBounds="true"
-        android:background="@drawable/widget_art_frame"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter"
-        android:tint="?attr/widgetArtTint"
-        android:tintMode="?attr/widgetArtBlend"
-        android:src="@drawable/widget_art_empty" />
+        android:layout_weight="1">
+
+        <ImageView
+            android:id="@+id/widget_art"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:adjustViewBounds="true"
+            android:background="@drawable/widget_art_frame"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:tint="?attr/widgetArtTint"
+            android:tintMode="?attr/widgetArtBlend"
+            android:src="@drawable/widget_art_empty" />
+
+        <include
+            layout="@layout/widget_sleep"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="6dp" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/widget_title"
