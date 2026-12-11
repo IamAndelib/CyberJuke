@@ -37,6 +37,7 @@ import { JukePlayer } from '../player/native';
 import { hasCurrent, setOpenLibrary, startPlayerPrefs, startQueuePurge } from '../player';
 import { startLocal } from '../stores/local';
 import { loadPlaylists } from '../stores/playlists';
+import { loadAlbumRefs } from '../ui/albumRefs';
 import { startListeningCache } from '../player/listeningCache';
 import { startUpdates } from '../stores/updates';
 import { playFrom, radio } from '../ui/playAll';
@@ -163,6 +164,7 @@ async function boot(): Promise<void> {
   const settingsRead = loadSettings().catch((e) => logError('loadSettings', e));
   const listsRead = loadLists().catch((e) => logError('loadLists', e));
   void loadPlaylists().catch((e) => logError('loadPlaylists', e));
+  void loadAlbumRefs().catch((e) => logError('loadAlbumRefs', e));
   const stored = Promise.all([settingsRead, listsRead]).then(() => undefined);
   await auth.restore();
   // The listening cache hears Liked and its size once they're read (not an empty list or the
