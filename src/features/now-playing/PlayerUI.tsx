@@ -47,7 +47,7 @@ import { useLiked } from '../../ui/useFavs';
 import { afterPress } from '../../ui/press';
 
 import { SeekBar } from './SeekBar';
-import { MiniSleep } from './SleepTimer';
+import { MiniSleep, SleepChip } from './SleepTimer';
 import { useSwipeToClose } from './swipeToClose';
 import { openCredited } from './TrackMenu';
 /** Play/pause glyph (a spinner while loading, Pause while waiting for the network); reads only the play state. */
@@ -337,7 +337,7 @@ function NowPlayingContent() {
               </button>
               <NpLike track={t} />
             </div>
-            {(t.membersOnly || (t.genre && !isSignal(t))) && (
+            {(t.membersOnly || (t.genre && !isSignal(t)) || sleepTimer.value) && (
               <div class="np-tags">
                 {t.membersOnly && <MembersTag class="np-members" />}
                 {/* A station track's "genre" is its station's callsign, shown below instead. */}
@@ -346,6 +346,7 @@ function NowPlayingContent() {
                     <span class="np-genre-text">{t.genre}</span>
                   </button>
                 )}
+                <SleepChip />
               </div>
             )}
           </div>

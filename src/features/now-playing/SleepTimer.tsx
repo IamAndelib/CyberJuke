@@ -101,7 +101,7 @@ export function SleepSheet() {
   );
 }
 
-/** zZ and the countdown, between the seek bar's times while the sleep timer runs; a tap opens its choices. */
+/** zZ and the countdown, right-aligned in the genre row while the sleep timer runs; a tap opens its choices. */
 export function SleepChip() {
   const left = useSleepCountdown(nowPlayingOpen.value);
   if (!left) return null;

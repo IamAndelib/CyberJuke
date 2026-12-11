@@ -1034,7 +1034,7 @@ test('Sleep timer: closing the player turns it off, so music played later doesn\
   await expect(page.getByTestId('mini-sleep')).toHaveCount(0);
 });
 
-test('Sleep timer: its box leaves the seek thumb to the seek bar, shows while waiting for the network; the wheel\'s rows are 48px', async ({ page }) => {
+test('Sleep timer: its chip sits right-aligned in the genre row, a 48px target that leaves Like and the seek bar theirs; it shows while waiting for the network; the wheel\'s rows are 48px', async ({ page }) => {
   await start(page);
   await playAndOpen(page, 0);
   await page.getByTestId('np-more').click();
@@ -1043,11 +1043,23 @@ test('Sleep timer: its box leaves the seek thumb to the seek bar, shows while wa
   await page.getByTestId('sleep-start').click();
   const chip = page.getByTestId('np-sleep');
   await expect(chip).toBeVisible();
-  // The thumb's lower half (26px, centred in the bar's 48px strip) above the box is the seek bar's.
-  const seek = await box(page.getByTestId('seek'));
+  const row = await box(page.locator('.np-tags'));
   const c = await box(chip);
-  const onSeek = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.seek-hit, [data-testid="seek"]') != null, [c.x + c.width / 2, seek.y + 35]);
-  expect(onSeek).toBe(true);
+  expect(Math.abs(c.x + c.width - (row.x + row.width))).toBeLessThanOrEqual(1);
+  const g = await box(page.getByTestId('np-genre'));
+  expect(Math.abs(c.y + c.height / 2 - (g.y + g.height / 2))).toBeLessThanOrEqual(1);
+  const at = (x: number, y: number, sel: string) => page.evaluate(([x, y, sel]) => document.elementFromPoint(x as number, y as number)?.closest(sel as string) != null, [x, y, sel] as const);
+  const cx = c.x + c.width / 2;
+  const cy = c.y + c.height / 2;
+  expect(await at(cx, cy - 23.5, '[data-testid="np-sleep"]')).toBe(true);
+  expect(await at(cx, cy + 23.5, '[data-testid="np-sleep"]')).toBe(true);
+  for (const id of ['np-like', 'np-add-playlist']) {
+    const b = await box(page.getByTestId(id));
+    expect(await at(b.x + b.width / 2, b.y + b.height / 2, `[data-testid="${id}"]`)).toBe(true);
+  }
+  // The seek thumb's upper half (26px, centred in the bar's 48px strip) stays the seek bar's.
+  const seek = await box(page.getByTestId('seek'));
+  expect(await at(cx, seek.y + 12, '.seek-hit, [data-testid="seek"]')).toBe(true);
   await waitingForNetwork(page, true);
   await expect(page.getByTestId('np-waiting')).toBeVisible();
   await expect(chip).toBeVisible();
