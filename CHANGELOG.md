@@ -2,14 +2,16 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-11
+
 ### Added
-- **Start radio** in a song's ⋯ menu: that song, then similar ones.
-- **Sleep timer** in Now Playing's ⋯: 5 minutes to 2 hours, or the end of the track. The music fades out, then pauses; zZ counts down in Now Playing and shows on the mini player's cover.
+- **Start radio** in a song's ⋯ menu, with Autoplay on: that song, then similar ones.
+- **Sleep timer** in Now Playing's ⋯: 5 minutes to 2 hours, or the end of the track. The music fades out, then pauses.
 - After you swipe the app away, **Play** on headphones, Bluetooth, a car or the widget picks up where you left off.
 - **Normalise volume** in Settings → Playback: tracks play at an even volume (loud ones are turned down).
 
 ### Changed
-- Tap **Playing from …** in Now Playing to open that list: Liked, a playlist, an album, a genre, an artist or a station.
+- Tap **Playing from …** in Now Playing to open that list.
 - No Google Safe Browsing checks: the app only loads its own pages and a few allowed sites.
 
 ### Fixed
