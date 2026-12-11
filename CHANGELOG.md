@@ -7,6 +7,7 @@
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
+- An album opened from **Playing from** keeps its Single or EP label and its year.
 - The sleep timer's wheel works with TalkBack: moving through the times reads each one and changes nothing until you tap.
 - "Sleep timer" is said only once the player has it.
 

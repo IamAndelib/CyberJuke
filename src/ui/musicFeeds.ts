@@ -15,7 +15,7 @@ interface AlbumMeta {
 }
 
 /** The feed of an album's or playlist's tracks: its page reads it, and so does its menu held on a cover. */
-export const albumFeedKey = (album: AlbumRef) => `album:${album.kind}:${album.url}`;
+export { albumFeedKey } from './albumRefs';
 
 /** An album's or playlist's tracks, a page at a time, and its own name, artist and cover. */
 export function albumLoader(album: AlbumRef): FeedLoader<Track, string, AlbumMeta> {

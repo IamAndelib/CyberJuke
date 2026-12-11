@@ -23,6 +23,7 @@ import type { CreditedArtist } from '../data/artists';
 import type { UpItem } from '../player';
 import type { ReleaseKind } from '../data/ytmusic';
 import { sheetOpener } from './useModal';
+import { albumRefs, rememberAlbum } from './albumRefs';
 
 export type Tab = 'home' | 'radio' | 'genres' | 'artists' | 'library' | 'settings';
 const TABS: readonly Tab[] = ['home', 'genres', 'artists', 'library', 'radio', 'settings'];
@@ -475,8 +476,9 @@ export function openLocalPage(kind: 'localAlbum' | 'localArtist' | 'localAlbums'
   pushPage({ kind, key });
 }
 
-/** Album or playlist page on the current tab. */
+/** Album or playlist page on the current tab, remembered as it was opened (albumRefs: "Playing from" reopens it so). */
 export function openAlbumPage(album: AlbumRef): void {
+  rememberAlbum(album);
   pushPage({ kind: 'album', album });
 }
 
@@ -484,7 +486,7 @@ export function openAlbumPage(album: AlbumRef): void {
  * The page a list played from (its play context's key, as each list's page sets it), for Now Playing's
  * "Playing from …": `liked`, `recent`, `local`, `genre:<name>`, `artist:<name>`, `localAlbum:<key>`,
  * `localArtist:<key>`, `playlist:<id>` (one of yours), `album:<album|playlist>:<url>` (Global's,
- * musicFeeds.albumFeedKey). A radio or a song's radio, no key, or another key: null, text only.
+ * albumRefs.albumFeedKey; reopened as it was opened). A radio or a song's radio, no key, or another key: null, text only.
  */
 export function contextPage(ctx: { label: string; mode: string; key?: string } | null): Page | null {
   const key = ctx?.mode === 'list' ? ctx.key : undefined;
@@ -501,7 +503,7 @@ export function contextPage(ctx: { label: string; mode: string; key?: string } |
       return { kind: 'userPlaylist', id: rest };
     case 'album': {
       const [, of, url] = /^(album|playlist):(.+)$/.exec(rest) ?? [];
-      return of ? { kind: 'album', album: { url, title: ctx!.label, subtitle: '', kind: of as 'album' | 'playlist' } } : null;
+      return of ? { kind: 'album', album: albumRefs.value[key!] ?? { url, title: ctx!.label, subtitle: '', kind: of as 'album' | 'playlist' } } : null;
     }
   }
   return null;
