@@ -8,6 +8,9 @@
 ### Changed
 - Now Playing's sleep timer lines up with the end of the seek bar.
 
+### Fixed
+- After a long pause with the screen off, the sleep timer stops on time again, with its fade; before, the music could play up to a minute too long.
+
 ## [1.8.1] - 2026-12-11
 
 ### Changed

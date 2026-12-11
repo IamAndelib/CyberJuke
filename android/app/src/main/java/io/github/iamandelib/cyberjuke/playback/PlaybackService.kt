@@ -127,7 +127,7 @@ class PlaybackService : MediaSessionService() {
     private val listener = PlayerListener()
 
     /** The home-screen widgets' updates: started with the session, stopped first in onDestroy. */
-    private val widgets = WidgetUpdater(this, handler, { player }, { mediaSession?.bitmapLoader })
+    private val widgets = WidgetUpdater(this, handler, { player }, { mediaSession?.bitmapLoader }, woke = { sleep?.wake() })
 
     // A load finished (a track all buffered; isLoading may stay true for a gated one): the
     // liked saver looks again, as playback may not need the network any more.
