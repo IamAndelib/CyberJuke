@@ -23,12 +23,12 @@ import {
 } from '../../player';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { Icon } from '../../ui/icons';
-import { artistChoice, contextPage, lyricsOpen, nowPlayingOpen, openContextPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
+import { artistChoice, contextPage, type Page, lyricsOpen, nowPlayingOpen, openContextPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
 import { openPost } from '../../ui/links';
 import { creditedArtists } from '../../data/artists';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
 import { dialNeighbour, stationOfTrackId } from '../../player/radio';
-import { localFolderOf } from '../../stores/local';
+import { localFolderOf, localGroups } from '../../stores/local';
 import { playlistShown } from '../../stores/playlists';
 import { addToPlaylist } from '../../ui/components/AddToPlaylistSheet';
 import { tuneStation } from '../../ui/playAll';
@@ -531,8 +531,16 @@ function NpHead({ track }: { track: Track }) {
  * meaningless); or, with `track` (its title has scrolled under the header), "<Title> · <Artist>".
  * It changes at once (no transition); a line too long for it scrolls as a ticker (Marquee).
  * A list with a page (nav.contextPage: Liked, a playlist, an album, a genre…) or a station playing
- * makes the title a button that opens it, as YouTube Music's "Playing from" does; else text.
+ * makes the title a button that opens it, as YouTube Music's "Playing from" does; else (or once that page is gone) text.
  */
+/** A list's page is still there: a deleted playlist, or a local album or artist whose songs are gone, has none. */
+function pageShown(page: Page): boolean {
+  if (page.kind === 'userPlaylist') return !!playlistShown(page.id);
+  if (page.kind === 'localAlbum') return localGroups.value.albums.some((a) => a.key === page.key);
+  if (page.kind === 'localArtist') return localGroups.value.artists.some((a) => a.key === page.key);
+  return true;
+}
+
 function NpTitle({ track }: { track: Track | null }) {
   const ctx = playContext.value;
   const auto = currentAuto.value;
@@ -540,7 +548,7 @@ function NpTitle({ track }: { track: Track | null }) {
   const page = track || auto ? null : contextPage(ctx);
   const station = track || auto ? null : onAir.value;
   const open =
-    page && (page.kind !== 'userPlaylist' || playlistShown(page.id)) ? () => openContextPage(page) : station ? () => openStation(station.id) : null;
+    page && pageShown(page) ? () => openContextPage(page) : station ? () => openStation(station.id) : null;
   const body = (
     <>
       <span class="np-kicker">Now Playing</span>
