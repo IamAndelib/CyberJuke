@@ -6,7 +6,7 @@ The store listing (title, descriptions, icon, feature graphic, screenshots, per-
 
 ## Status
 
-Submitted: [fdroiddata merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856), waiting for review. Reproducible build checks passed for v1.0.1, v1.0.2, v1.1.0, v1.1.1, v1.1.2, v1.2.0, v1.3.0, v1.3.4, v1.5.0, v1.5.1, v1.5.2, v1.5.3, v1.6.0, v1.7.0, v1.7.1 and v1.8.0 (Actions → Reproducible build check); 1.0.0's signing re-aligned two files, so F-Droid's build can't match it (see the CHANGELOG). The recipe holds only the newest release, as fdroiddata asks until an app is included; it is exactly as `fdroid rewritemeta` writes it and passes `fdroid lint`.
+Submitted: [fdroiddata merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856), waiting for review. Reproducible build checks passed for v1.0.1, v1.0.2, v1.1.0, v1.1.1, v1.1.2, v1.2.0, v1.3.0, v1.3.4, v1.5.0, v1.5.1, v1.5.2, v1.5.3, v1.6.0, v1.7.0, v1.7.1, v1.8.0 and v1.8.1 (Actions → Reproducible build check); 1.0.0's signing re-aligned two files, so F-Droid's build can't match it (see the CHANGELOG). The recipe holds only the newest release, as fdroiddata asks until an app is included; it is exactly as `fdroid rewritemeta` writes it and passes `fdroid lint`.
 
 The merge request says: it is a Capacitor app, and `scandelete: node_modules` removes the prebuilt binaries the scanner flags there after the web build; builds are reproducible with the developer's signature (`Binaries` + `AllowedAPKSigningKeys`); it is `NonFreeNet` (YouTube through NewPipeExtractor, Jukebox MP3s from latex.gg, Cyberspace's Firestore); NewPipeExtractor comes from JitPack, as in NewPipe's own recipe.
 
