@@ -3,8 +3,8 @@ package io.github.iamandelib.cyberjuke.widget
 import java.util.Locale
 
 /**
- * The sleep timer on the widget, as the app's chip (maintainer, 2026-12-11): zZ and the time left,
- * display only. A count that runs is Android's Chronometer counting down to [endsAt]
+ * The sleep timer on the widget, like the app's chip (maintainer, 2026-12-11): zZ and the time left,
+ * display only, in the Chronometer's format (04:51; the app keeps its 4:51). A count that runs is Android's Chronometer counting down to [endsAt]
  * (elapsedRealtime), so the launcher ticks it with no update from us; one that stands still is
  * [leftMs] as text. Neither: zZ alone (End of track with the track's length unknown). Pure (WidgetSleepTest).
  */

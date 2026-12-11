@@ -78,7 +78,6 @@ class WidgetStateTest {
         assertEquals(WidgetState.NothingPlaying, WidgetState.NothingPlaying.stopped())
     }
 
-    // A theme change redraws the widgets: with none placed, the saved session isn't even read.
     @Test
     fun theSleepTimerShowsWithThePlayingSong() {
         val sleep = WidgetSleep(1_900_000, null)
@@ -94,6 +93,7 @@ class WidgetStateTest {
         assertEquals(null, (song.stopped() as WidgetState.Song).sleep)
     }
 
+    // A theme change redraws the widgets: with none placed, the saved session isn't even read.
     @Test
     fun noWidgetReadsNoSession() {
         redraw(intArrayOf(), { throw AssertionError("session read") }) { _, _ -> fail("drawn") }
