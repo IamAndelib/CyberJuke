@@ -35,7 +35,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     setCrossfade: cmd(),
     setGapless: cmd(),
     setNormalise: cmd(),
-    setSleepTimer: cmd(),
+    setSleepTimer: vi.fn(async () => true),
     setNetworkPrefs: cmd(),
     retryNow: cmd(),
   } satisfies Player;

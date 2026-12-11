@@ -314,6 +314,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/apk-compare.sh
+            scripts/apksigcopier-requirements.txt
             scripts/apk-signer-check.sh
             docs/fdroid/io.github.iamandelib.cyberjuke.yml
           sparse-checkout-cone-mode: false

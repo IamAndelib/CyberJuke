@@ -8,6 +8,8 @@
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
 - If the phone couldn't read your saved login at start, members-only songs in Liked and their saved copies stay; before, they were removed.
+- The sleep timer's wheel works with TalkBack: moving through the times reads each one and changes nothing until you tap.
+- "Sleep timer" is said only once the player has it.
 
 ## [1.8.0] - 2026-12-11
 

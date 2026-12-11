@@ -280,8 +280,8 @@ export interface Player {
   setGapless(enabled: boolean): Promise<void>;
   /** Normalise volume: loud tracks turned down to an even level (native only; the web player ignores it). */
   setNormalise(enabled: boolean): Promise<void>;
-  /** The sleep timer (P1), counted by native; null turns it off. */
-  setSleepTimer(choice: SleepChoice | null): Promise<void>;
+  /** The sleep timer (P1), counted by native; null turns it off. True once the player has it (safePlayer: false when it failed, already said). */
+  setSleepTimer(choice: SleepChoice | null): Promise<boolean>;
   /** Y6: the IPv4 setting for YouTube requests (native only; the web player ignores it). */
   setNetworkPrefs(prefs: { ipv4: Ipv4Mode }): Promise<void>;
   /** The block banner's "Try now": lift YouTube's back-off now (playback it stopped resumes). */

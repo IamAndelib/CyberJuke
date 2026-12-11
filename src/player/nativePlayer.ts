@@ -517,7 +517,7 @@ export class NativePlayer implements Player {
   setCrossfade = (ms: CrossfadeMs) => JukePlayer.setCrossfade({ ms });
   setGapless = (enabled: boolean) => JukePlayer.setGapless({ enabled });
   setNormalise = (enabled: boolean) => JukePlayer.setNormalise({ enabled });
-  setSleepTimer = (choice: SleepChoice | null) => JukePlayer.setSleepTimer({ minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' });
+  setSleepTimer = (choice: SleepChoice | null) => JukePlayer.setSleepTimer({ minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' }).then(() => true);
   setNetworkPrefs = (prefs: { ipv4: Ipv4Mode }) => JukePlayer.setNetworkPrefs({ ipv4: prefs.ipv4 });
   retryNow = () => JukePlayer.retryNow();
 
