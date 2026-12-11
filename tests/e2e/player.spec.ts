@@ -980,7 +980,7 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await expect(page.locator('[data-testid="screen-genre"]:visible .topbar-title')).toHaveText('pop');
 });
 
-test("Sleep timer: picked on its wheel in Now Playing's ⋯, it counts down there and in the mini player (zZ), and pauses at 0:00", async ({ page }) => {
+test("Sleep timer: picked on its wheel in Now Playing's ⋯, it counts down there and in the mini player (zZ), and pauses at 00:00", async ({ page }) => {
   await clockStart(page);
   await start(page);
   // A row's ⋯ is about that song: no Sleep timer.
