@@ -1,0 +1,6 @@
+- The sleep timer's countdown sits next to the genre, easier to tap. It fades out only while Crossfade is on.
+- Start radio on a Signal Radio song plays its station.
+- Playing from opens Library's lists in Library and local albums again, and keeps an album's Single or EP label and year.
+- Members-only likes stay if your login can't be read at start.
+- The sleep timer works with TalkBack.
+- Plus smaller fixes.
