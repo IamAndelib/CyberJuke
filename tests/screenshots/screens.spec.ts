@@ -313,6 +313,28 @@ for (const theme of THEMES) {
   });
 }
 
+for (const theme of THEMES) {
+  test(`"Playing from" a list, the sleep timer's wheel, its chip and the mini player's zZ (${theme})`, async ({ page }) => {
+    await open(page, theme);
+    // A genre's list: "Playing from" is a link to it.
+    await page.getByTestId('tab-genres').click();
+    await page.getByTestId('genre-tile').first().click();
+    await page.getByTestId('screen-genre').getByTestId('track-play').first().click();
+    await openNowPlaying(page);
+    await expect(page.getByTestId('np-from-open')).toBeVisible();
+    await page.getByTestId('np-more').click();
+    await page.getByTestId('menu-sleep').click();
+    await settle(page);
+    await shot(page, `sleep-wheel-${theme}`);
+    await page.getByTestId('sleep-sheet').getByTestId('sleep-start').click();
+    await settle(page, true);
+    await shot(page, `now-playing-sleep-${theme}`);
+    await page.getByTestId('np-close').click();
+    await settle(page);
+    await shot(page, `mini-sleep-${theme}`);
+  });
+}
+
 test('narrow phone (360px): search, artist page, Now Playing, settings', async ({ page }) => {
   await open(page, 'dark', 360);
   await page.getByTestId('track-play').first().click();
