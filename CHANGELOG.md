@@ -4,6 +4,7 @@
 
 ### Changed
 - The sleep timer's countdown in Now Playing sits next to the genre, where it's easier to tap.
+- **Start radio** on a Signal Radio song tunes in to its station from that song, with Autoplay off too.
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.

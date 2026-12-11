@@ -24,6 +24,7 @@ import { refocusNextRow, useModal, useSheetContent } from '../../ui/useModal';
 import { useLiked } from '../../ui/useFavs';
 import { shareTrack } from '../../ui/share';
 import { startRadio } from '../../ui/playAll';
+import { stationOfTrackId } from '../../player/radio';
 import { useSleepCountdown } from './SleepTimer';
 
 /** A credited artist's page; with their channel known, it opens by that channel, not by a name search. */
@@ -77,7 +78,8 @@ export function TrackMenu() {
   const local = isLocal(t);
   const place = local && t ? localPlaceOf(t.id) : undefined;
   // Start radio follows Autoplay as a tapped song does (D28): with it off, it would play one song and stop, so it's hidden.
-  const radio = !local && settings.value.autoplay;
+  // A station's song keeps it: it tunes in to its station (playAll.startRadio), which plays on with Autoplay off too.
+  const radio = !local && (settings.value.autoplay || stationOfTrackId(t?.id) != null);
   // Now Playing's own ⋯ for the playing song: it plays already, so neither Add to queue nor a Remove (D29).
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const playing = held?.playing === true;

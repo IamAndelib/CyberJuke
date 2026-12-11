@@ -296,6 +296,25 @@ test("a station's track played from another list is just a track there: with Aut
   await expect(page.getByTestId('upnext-autoplay-label')).toHaveCount(0);
 });
 
+test("a station's song's Start radio tunes in to its station from that song, with Autoplay off too (the station is its radio)", async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  await page.getByTestId('autoplay-toggle').click();
+  await expect(page.getByTestId('autoplay-toggle')).toHaveAttribute('aria-checked', 'false');
+  await openRadio(page);
+  await tune(page, 'slow-orbit');
+  const first = (await page.getByTestId('mini-title').textContent())!.trim();
+  await page.getByTestId('mini-next').click();
+  await expect(page.getByTestId('mini-title')).not.toHaveText(first);
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  await page.getByTestId('recent-list').getByTestId('track-row').filter({ hasText: first }).getByTestId('track-more').click();
+  await page.getByTestId('track-menu').getByTestId('menu-start-radio').click();
+  await expect(page.getByTestId('mini-title')).toHaveText(first);
+  expect((await playing(page))?.id).toBe('slow-orbit');
+  expect((await queueState(page)).queue.length).toBe(station('slow-orbit').tracks.length);
+});
+
 test('offline the stations dim like any track that cannot play, and a tap says why; the one on air stays bright', async ({ page, backend }) => {
   await start(page);
   await openRadio(page);

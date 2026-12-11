@@ -22,7 +22,7 @@ vi.mock('../player', async () => ({
   },
 }));
 
-const { playAll, playFrom, playWithin, tuneStation } = await import('./playAll');
+const { playAll, playFrom, playWithin, startRadio, tuneStation } = await import('./playAll');
 const { player, canStartPlayback } = await import('../player');
 const { STATIONS, stationLabel, stationTracks } = await import('../player/radio');
 
@@ -124,5 +124,27 @@ describe('tuneStation', () => {
     vi.mocked(canStartPlayback).mockReturnValue(false);
     await tuneStation(s);
     expect(player.playList).not.toHaveBeenCalled();
+  });
+});
+
+describe('startRadio', () => {
+  beforeEach(() => {
+    vi.mocked(player.playList).mockClear();
+    vi.mocked(canStartPlayback).mockReturnValue(true);
+  });
+
+  it("a song's radio: that song, then similar songs", async () => {
+    await startRadio(tr('a'));
+    expect(vi.mocked(player.playList).mock.calls[0]).toEqual([[tr('a')], 0, { label: 'a radio', mode: 'song' }]);
+  });
+
+  it("a station's song (from Liked, say) tunes in to its station from that song: the station is its radio", async () => {
+    const s = STATIONS[0];
+    const song = stationTracks(s)[1]!;
+    await startRadio(song);
+    const [tracks, i, c] = vi.mocked(player.playList).mock.calls[0];
+    expect(c).toEqual({ label: stationLabel(s), mode: 'radio' });
+    expect(tracks[i]!.id).toBe(song.id);
+    expect(tracks.map((t) => t.id).sort()).toEqual(stationTracks(s).map((t) => t.id).sort());
   });
 });
