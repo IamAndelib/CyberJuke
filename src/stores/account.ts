@@ -83,7 +83,9 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
   const afterRead = (fn: () => unknown) => void libraryRead.then(fn, fn);
   /** Who is signed in: at a sign-out, whose members-only likes are kept for later. */
   let uid = auth.state.value.user?.uid ?? null;
-  if (!auth.signedIn()) {
+  // Signed out because the saved login couldn't be read: it is still there (the next start reads it), so its
+  // members-only likes, plays and saved audio stay.
+  if (!auth.signedIn() && !auth.loginUnread()) {
     afterRead(() => dropMembersOnly());
     // It reads the whole lyrics cache: not while the app starts (a sign-out dropped them already).
     whenIdle(() => void lyrics.dropMembersOnly(), 1500, 300);

@@ -5,15 +5,18 @@ const fakeAuth = vi.hoisted(() => {
   const listeners = new Set<(signedIn: boolean, reason: string) => void>();
   const a = {
     uid: 'u1' as string | null,
+    unread: false,
     state: {
       get value() {
         return { status: a.uid ? 'signedIn' : 'signedOut', user: a.uid ? { uid: a.uid, name: '@u1' } : null };
       },
     },
     signedIn: () => !!a.uid,
+    loginUnread: () => a.unread,
     onChange: (fn: (signedIn: boolean, reason: string) => void) => (listeners.add(fn), () => listeners.delete(fn)),
     reset() {
       a.uid = 'u1';
+      a.unread = false;
       listeners.clear();
     },
     emit(signedIn: boolean, reason: string) {
@@ -115,6 +118,25 @@ describe('startAccount', () => {
       fakeAuth.emit(true, 'signIn');
       fakeAuth.emit(false, 'signOut');
       expect(lyrics.dropMembersOnly).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("signed out at startup because the saved login couldn't be read: nothing members-only is dropped (the login is still there); a sign-out later drops as ever", async () => {
+    vi.useFakeTimers();
+    try {
+      fakeAuth.uid = null;
+      fakeAuth.unread = true;
+      const { startAccount } = await import('./account');
+      const { lyrics } = await import('../data/lyrics');
+      startAccount(Promise.resolve());
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(calls).toEqual([]);
+      expect(lyrics.dropMembersOnly).not.toHaveBeenCalled();
+      fakeAuth.emit(true, 'signIn');
+      fakeAuth.emit(false, 'signOut');
+      await vi.waitFor(() => expect(calls).toEqual(['return:u1', 'drop:u1']));
     } finally {
       vi.useRealTimers();
     }
