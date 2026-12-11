@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-11
+
 ### Changed
 - The sleep timer's countdown in Now Playing sits next to the genre, where it's easier to tap.
 - The sleep timer fades out only while **Crossfade** is on, over the same length; with it off, the music just pauses.
