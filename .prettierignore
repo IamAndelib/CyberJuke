@@ -1,0 +1,10 @@
+# Prettier lays out code only (TS, TSX, JS, CSS). Data, docs, workflows and the Android project keep their own layout.
+*.json
+*.md
+*.yml
+*.yaml
+*.html
+*.xml
+android/
+docs/
+fastlane/
