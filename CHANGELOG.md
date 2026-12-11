@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-11
+
 ### Added
 - The home-screen widget shows the sleep timer: zZ and the time left, or zZ alone at the smallest size.
 
