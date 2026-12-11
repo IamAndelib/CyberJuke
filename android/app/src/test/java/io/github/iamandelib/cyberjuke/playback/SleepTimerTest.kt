@@ -73,6 +73,12 @@ class SleepTimerTest {
             if (playing) trackLeft = trackLeft?.let { (it - (end - clock)).coerceAtLeast(0L) }
             clock = end
         }
+
+        /** Deep sleep for [ms]: the clock moves on, but a handler's steps wait (its clock stands still). */
+        fun sleep(ms: Long) {
+            clock += ms
+            posted.replaceAll { (it.first + ms) to it.second }
+        }
     }
 
     private val host = FakeHost()
@@ -124,6 +130,45 @@ class SleepTimerTest {
         assertFalse(timer.on)
         assertEquals(1f, host.level)
         assertTrue("nothing left to run", host.posted.isEmpty())
+    }
+
+    @Test
+    fun playedAgainAfterADeepSleepItStillStopsOnTimeWithItsFade() {
+        // Paused at 1 min with the screen off, the phone sleeps until 29:30; then Play. Its step
+        // waited through the sleep: it must run again from now, or the music plays past 0:00.
+        timer.set(30)
+        host.pass(1 * min)
+        host.playing = false
+        timer.onPlayingChanged()
+        host.sleep(28 * min + 30_000)
+        host.playing = true
+        timer.onPlayingChanged()
+        host.pass(25_000)
+        assertTrue("fading in its last seconds", host.level < 1f)
+        host.pass(5_000)
+        assertEquals(1, host.stops)
+        assertFalse(timer.on)
+    }
+
+    @Test
+    fun aDeadlinePassedInDeepSleepIsSpentAsThePhoneWakes() {
+        // Paused, the phone sleeps past the deadline; the screen comes on: it's over then, not up
+        // to a minute later (the widget's count would go below zero meanwhile).
+        timer.set(5)
+        host.pass(1 * min)
+        host.playing = false
+        timer.onPlayingChanged()
+        host.sleep(10 * min)
+        timer.wake()
+        assertFalse(timer.on)
+        assertTrue("nothing left to run", host.posted.isEmpty())
+    }
+
+    @Test
+    fun wakingWithNoTimerDoesNothing() {
+        timer.wake()
+        assertEquals(0, host.posts)
+        assertEquals(0, host.changes)
     }
 
     @Test
