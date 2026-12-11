@@ -34,6 +34,8 @@ internal class WidgetUpdater(
     private val handler: Handler,
     private val player: () -> Player?,
     private val bitmapLoader: () -> BitmapLoader?,
+    /** The screen came on: the sleep timer's step may have waited through deep sleep. */
+    private val woke: () -> Unit = {},
 ) {
     private var screenOn = true
     private var registered = false
@@ -49,8 +51,11 @@ internal class WidgetUpdater(
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             screenOn = intent.action == Intent.ACTION_SCREEN_ON
-            // On again: where it is now, at once.
-            if (screenOn) push()
+            // On again: where it is now, at once (a sleep timer that ran out meanwhile is over first).
+            if (screenOn) {
+                woke()
+                push()
+            }
             schedule()
         }
     }

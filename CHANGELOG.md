@@ -5,6 +5,9 @@
 ### Added
 - The home-screen widget shows the sleep timer: zZ and the time left, or zZ alone at the smallest size.
 
+### Fixed
+- After a long pause with the screen off, the sleep timer stops on time again, with its fade; before, the music could play up to a minute too long.
+
 ## [1.8.1] - 2026-12-11
 
 ### Changed

@@ -85,11 +85,20 @@ internal class SleepTimer(private val host: Host) {
     /**
      * It plays or stopped playing: paused, what's left of the track stands still, so End of track
      * waits. Minutes that ran out while paused (its step waits while the phone sleeps) are spent:
-     * the music the user starts then plays on.
+     * the music the user starts then plays on. Still ahead, they count again from now ([wake]).
      */
     fun onPlayingChanged() {
         if (host.playing() && endsAt?.let { it <= host.now() } == true) return cancel()
-        if (endOfTrack) tick.run()
+        wake()
+    }
+
+    /**
+     * The phone woke (the screen came on, or the music plays again). A handler's clock stands still
+     * in deep sleep, so the step it waits on may be up to a minute late: it runs from now instead,
+     * and a deadline that passed meanwhile is spent at once.
+     */
+    fun wake() {
+        if (on) tick.run()
     }
 
     /** A new main player (a crossfade's hand-over): it gets the timer's pause at the end and volume. */
@@ -162,7 +171,7 @@ internal class SleepTimer(private val host: Host) {
     }
 }
 
-/** The sleep timer as the page shows it (StateEncoder), and its changes, as [QueueInfo.filling]. */
+/** The sleep timer as the page (StateEncoder) and the widget (WidgetUpdater) show it, and its changes, as [QueueInfo.filling]. */
 internal object SleepInfo {
     /** When it stops (elapsedRealtime), for minutes. */
     @Volatile
