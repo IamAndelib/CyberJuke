@@ -8,7 +8,6 @@ import { openSearch, openSettings, playerCalls, saved, seedStorage, setOffline, 
  * Search finds the saved Jukebox. Nothing points to a connection it can't use.
  */
 
-
 /** Reopens the app with the device offline from the start (navigator.onLine, as core/network.ts reads it on the web). */
 async function relaunchOffline(page: Page, backend: { offline: boolean }) {
   // The Jukebox is kept on the phone first (it loads in idle time after the first list).
@@ -57,7 +56,19 @@ test('opened offline, Home shuffles the saved liked songs and lists the Jukebox 
 });
 
 test('opened offline with no Jukebox saved before, Home says no carrier, and with liked songs saved it offers Liked', async ({ page, backend }) => {
-  const liked = { id: 'l1', ytId: 'abcdefghij1', title: 'Track l1', artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' };
+  const liked = {
+    id: 'l1',
+    ytId: 'abcdefghij1',
+    title: 'Track l1',
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '2026-01-01T00:00:00Z',
+    nsfw: false,
+    artworkUrl: '',
+  };
   await seedStorage(page, { 'CapacitorStorage.liked': [liked] });
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false });
@@ -115,7 +126,14 @@ test('offline, Play and Shuffle with nothing under them that plays look off (ari
     });
     expect(Number(dim.own)).toBeLessThan(1);
     expect(dim.disabled).toBe(dim.own);
-    await expect.poll(() => screen.locator('.row.off .row-main').first().evaluate((el) => getComputedStyle(el).opacity)).toBe(dim.own);
+    await expect
+      .poll(() =>
+        screen
+          .locator('.row.off .row-main')
+          .first()
+          .evaluate((el) => getComputedStyle(el).opacity),
+      )
+      .toBe(dim.own);
   }
   // Tapped anyway (Playwright clicks what's aria-disabled only with force): it says why.
   await play.click({ force: true });
@@ -211,7 +229,9 @@ async function savedThenOnline(page: Page, backend: { offline: boolean; posts: u
     window.dispatchEvent(new Event('online'));
   });
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(([k, title]) => localStorage.getItem(k)?.includes(title) ?? false, [fileKey('data/cyberjuke/catalog-public.json'), NEW.title])).toBe(true);
+  await expect
+    .poll(() => page.evaluate(([k, title]) => localStorage.getItem(k)?.includes(title) ?? false, [fileKey('data/cyberjuke/catalog-public.json'), NEW.title]))
+    .toBe(true);
   return first;
 }
 
@@ -257,4 +277,3 @@ test('the held saved Jukebox gives way when you sign in: Home shows the live Lat
   await expect(titles.nth(0)).toHaveText(NEW.title);
   await expect(titles.nth(1)).toHaveText(MEMBERS_POSTS[0].title);
 });
-

@@ -29,7 +29,14 @@ describe('artistNames.json (scripts/update-artist-names.mjs)', () => {
   });
 
   it('includes the names everyone knows', () => {
-    for (const n of ['Earth, Wind & Fire', 'Tyler, The Creator', 'Crosby, Stills, Nash & Young', 'Peter, Paul and Mary', 'Black Country, New Road', '10,000 Maniacs']) {
+    for (const n of [
+      'Earth, Wind & Fire',
+      'Tyler, The Creator',
+      'Crosby, Stills, Nash & Young',
+      'Peter, Paul and Mary',
+      'Black Country, New Road',
+      '10,000 Maniacs',
+    ]) {
       expect(names).toContain(n);
     }
   });

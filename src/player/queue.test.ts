@@ -91,7 +91,7 @@ describe('MusicQueue', () => {
     expect(q.originalIds()).toEqual(['a', 's0', 'x']);
   });
 
-  it("D28: dropList while shuffled keeps the songs played before (list order) as history, and drops only those not yet played", () => {
+  it('D28: dropList while shuffled keeps the songs played before (list order) as history, and drops only those not yet played', () => {
     const q = new MusicQueue<{ id: string }>(() => 0.5);
     q.setList(range(5, 'l'), 2); // l0 l1 [l2] l3 l4
     q.setShuffle(true); // l2, then l0 l1 l3 l4 mixed
@@ -188,7 +188,7 @@ describe('MusicQueue', () => {
     expect(ids(q)).toEqual(['l0', 'l1', 'q0', 'q1', 'q2']);
   });
 
-  it("a move the queued songs put back changes nothing: ↑ on the first list song after them, ↓ on the last of them (QB5)", () => {
+  it('a move the queued songs put back changes nothing: ↑ on the first list song after them, ↓ on the last of them (QB5)', () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(3, 'l'), 0);
     q.addToQueue([t('x'), t('y')]); // l0 x y l1 l2

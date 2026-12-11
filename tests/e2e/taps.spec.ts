@@ -15,7 +15,9 @@ async function pressWithoutClick(loc: Locator, dy = 0): Promise<void> {
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
     const send = (type: string, py: number) =>
-      el.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 9, isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: py }));
+      el.dispatchEvent(
+        new PointerEvent(type, { pointerType: 'touch', pointerId: 9, isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: py }),
+      );
     send('pointerdown', y);
     send('pointerup', y + d);
   }, dy);

@@ -203,14 +203,17 @@ export function Screen({
       pull.d = d;
       paint(true);
       clearTimeout(pull.timer);
-      pull.timer = setTimeout(() => {
-        if (!pull.d && body.current) {
-          // At rest: no transform left on the content (no stacking context, sticky as usual).
-          body.current.style.transform = body.current.style.transition = '';
-          body.current.style.willChange = '';
-        }
-        then?.();
-      }, reducedMotion() ? 0 : PULL_SPRING_MS);
+      pull.timer = setTimeout(
+        () => {
+          if (!pull.d && body.current) {
+            // At rest: no transform left on the content (no stacking context, sticky as usual).
+            body.current.style.transform = body.current.style.transition = '';
+            body.current.style.willChange = '';
+          }
+          then?.();
+        },
+        reducedMotion() ? 0 : PULL_SPRING_MS,
+      );
     };
     const release = async () => {
       const go = pull.d >= PULL_REFRESH_AT && !!refresh.current;

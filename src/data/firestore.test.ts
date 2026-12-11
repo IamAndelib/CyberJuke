@@ -74,10 +74,7 @@ describe('buildQuery', () => {
       cursor: { createdAt: '2026-10-01T00:00:00Z', name: 'projects/p/databases/(default)/documents/posts/abc' },
     }).structuredQuery as any;
     expect(q.startAt).toEqual({
-      values: [
-        { timestampValue: '2026-10-01T00:00:00Z' },
-        { referenceValue: 'projects/p/databases/(default)/documents/posts/abc' },
-      ],
+      values: [{ timestampValue: '2026-10-01T00:00:00Z' }, { referenceValue: 'projects/p/databases/(default)/documents/posts/abc' }],
       before: false,
     });
   });
@@ -308,7 +305,7 @@ describe('freshness check (newerThan)', () => {
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
-  it('with NSFW hidden, asks for isNSFW too and doesn\'t count NSFW posts', async () => {
+  it("with NSFW hidden, asks for isNSFW too and doesn't count NSFW posts", async () => {
     const bodies: any[] = [];
     const fetchFn = vi.fn(async (_u: unknown, init?: { body?: unknown }) => {
       bodies.push(JSON.parse(String(init?.body)));
@@ -327,10 +324,12 @@ describe('freshness check (newerThan)', () => {
     expect(bodies[1].structuredQuery.select.fields.map((x: any) => x.fieldPath)).toEqual(['createdAt']);
   });
 
-  it('rejects a response that isn\'t a list of rows', async () => {
+  it("rejects a response that isn't a list of rows", async () => {
     const src = new FirestoreSource({ fetch: (async () => new Response('{"x":1}', { status: 200 })) as unknown as typeof fetch });
     await expect(src.latest()).rejects.toMatchObject({ name: 'FirestoreError' });
-    const junk = new FirestoreSource({ fetch: (async () => new Response(JSON.stringify([1, { document: 'nope' }, { document: { name: 5 } }]), { status: 200 })) as unknown as typeof fetch });
+    const junk = new FirestoreSource({
+      fetch: (async () => new Response(JSON.stringify([1, { document: 'nope' }, { document: { name: 5 } }]), { status: 200 })) as unknown as typeof fetch,
+    });
     expect((await junk.latest()).tracks).toEqual([]);
   });
 
@@ -377,7 +376,7 @@ function fakeAuth(tokens = ['tok-1', 'tok-2', 'tok-3']) {
 }
 
 describe('buildQuery (members)', () => {
-  it('is the site\'s logged-in query: deleted==false, hasAudioAttachment==true, newest first', () => {
+  it("is the site's logged-in query: deleted==false, hasAudioAttachment==true, newest first", () => {
     const q = buildQuery({ members: true }).structuredQuery as any;
     expect(q.where.compositeFilter.filters).toEqual(MEMBERS_FILTERS);
     const s = JSON.stringify(q);
@@ -509,7 +508,9 @@ describe('FirestoreSource (members)', () => {
 describe('field mask of Latest and genre pages', () => {
   /** A row with only the fields of `mask`, as Firestore answers a masked query. */
   const masked = (r: FsRunQueryRow, mask: readonly string[]): FsRunQueryRow =>
-    r.document ? { ...r, document: { ...r.document, fields: Object.fromEntries(Object.entries(r.document.fields ?? {}).filter(([k]) => mask.includes(k))) } } : r;
+    r.document
+      ? { ...r, document: { ...r.document, fields: Object.fromEntries(Object.entries(r.document.fields ?? {}).filter(([k]) => mask.includes(k))) } }
+      : r;
 
   it('keeps every field a track is made of', () => {
     // The fixture's posts are whole documents, with fields the app never reads.
@@ -556,7 +557,9 @@ describe('request timeout', () => {
   const hanging = () =>
     vi.fn(
       (_u: string, init: RequestInit) =>
-        new Promise<Response>((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')))),
+        new Promise<Response>((_, reject) =>
+          init.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError'))),
+        ),
     );
   /** Whether `p` has settled, and its error, without waiting for it. */
   const watch = (p: Promise<unknown>) => {

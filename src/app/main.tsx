@@ -157,7 +157,27 @@ async function boot(): Promise<void> {
   // e2e: the boot-failure screen.
   if (TEST_HOOKS && localStorage.getItem('__cyberjukeFailBoot')) throw new Error('Simulated boot failure');
   installPress();
-  installRenderCounter({ App, Overlays, Home, Library, Screen, TrackRow, MiniPlayer, NowPlaying, SignalSource, UpNext, UpRow, ArtistGrid, ArtistTiles, ArtistTile, ArtistPage, GenreGrid, GenreTiles, GenreTile, GenreDetail });
+  installRenderCounter({
+    App,
+    Overlays,
+    Home,
+    Library,
+    Screen,
+    TrackRow,
+    MiniPlayer,
+    NowPlaying,
+    SignalSource,
+    UpNext,
+    UpRow,
+    ArtistGrid,
+    ArtistTiles,
+    ArtistTile,
+    ArtistPage,
+    GenreGrid,
+    GenreTiles,
+    GenreTile,
+    GenreDetail,
+  });
   // Read before the first render: the settings and favourites (small keys) and a saved
   // Cyberspace login. Liked and history, files that can be large, are read alongside
   // and may arrive just after it.
@@ -213,8 +233,9 @@ async function boot(): Promise<void> {
   mark('render');
   firstScreenShown();
   startCatalog(firstPage);
-  afterFirstPage(firstPage, () =>
-    void startUpdates(native ? { appInfo: () => JukePlayer.getAppInfo(), latestTag: async () => (await JukePlayer.latestRelease()).tag } : undefined),
+  afterFirstPage(
+    firstPage,
+    () => void startUpdates(native ? { appInfo: () => JukePlayer.getAppInfo(), latestTag: async () => (await JukePlayer.latestRelease()).tag } : undefined),
   );
   startFreshness();
   startLocal();

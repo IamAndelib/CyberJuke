@@ -228,7 +228,10 @@ function g(p: Partial<Track>): Track {
 describe('mergeTracks (artist page "Here")', () => {
   const shared = t({ id: 'post1', ytId: 'SaveTears01', title: 'Save Your Tears', artist: 'The Weeknd', by: 'nightowl' });
   const shared2 = t({ id: 'post2', ytId: 'SaveTears01', title: 'Save Your Tears', artist: 'The Weeknd', by: 'moth' });
-  const top = [g({ ytId: 'SaveTears01', title: 'Save Your Tears', artist: 'The Weeknd' }), g({ ytId: 'BlindLight1', title: 'Blinding Lights', artist: 'The Weeknd' })];
+  const top = [
+    g({ ytId: 'SaveTears01', title: 'Save Your Tears', artist: 'The Weeknd' }),
+    g({ ytId: 'BlindLight1', title: 'Blinding Lights', artist: 'The Weeknd' }),
+  ];
   const all = [
     g({ ytId: 'BlindLight1', title: 'Blinding Lights', artist: 'The Weeknd' }),
     g({ ytId: 'BlindLight2', title: 'Blinding  Lights!', artist: 'The Weeknd' }), // same song, another upload

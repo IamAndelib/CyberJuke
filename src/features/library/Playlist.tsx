@@ -33,7 +33,12 @@ function EditRow({ id, name, track, at, cancelDrag }: { id: string; name: string
     moveInPlaylist(id, track.id, e.key === 'ArrowUp' ? -1 : 1);
   };
   return (
-    <li class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.id === track.id ? ' moved' : '')} data-testid="pl-edit-row" data-track-id={track.id} data-section="playlist">
+    <li
+      class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.id === track.id ? ' moved' : '')}
+      data-testid="pl-edit-row"
+      data-track-id={track.id}
+      data-section="playlist"
+    >
       <div class="row-main">
         <div class="row-art">
           <Art track={track} size="sm" />
@@ -46,7 +51,12 @@ function EditRow({ id, name, track, at, cancelDrag }: { id: string; name: string
         </div>
       </div>
       <div class="pl-edit-actions">
-        <button class="icon-btn" onClick={() => removeFromPlaylistWithUndo(id, track.id)} aria-label={`Remove ${track.title} from ${name}`} data-testid="pl-remove">
+        <button
+          class="icon-btn"
+          onClick={() => removeFromPlaylistWithUndo(id, track.id)}
+          aria-label={`Remove ${track.title} from ${name}`}
+          data-testid="pl-remove"
+        >
           <Icon name="close" size={20} />
         </button>
         <button
@@ -106,7 +116,14 @@ export function PlaylistPage({ id }: { id: string }) {
             [Done]
           </button>
         ) : (
-          <button ref={more} class="icon-btn" onClick={() => (playlistMenuFor.value = id)} aria-label={`More options for ${p.name}`} aria-haspopup="dialog" data-testid="pl-more">
+          <button
+            ref={more}
+            class="icon-btn"
+            onClick={() => (playlistMenuFor.value = id)}
+            aria-label={`More options for ${p.name}`}
+            aria-haspopup="dialog"
+            data-testid="pl-more"
+          >
             <Icon name="more" />
           </button>
         )

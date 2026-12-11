@@ -32,7 +32,13 @@ const calls = vi.hoisted(() => [] as string[]);
 vi.mock('../data/auth', () => ({ auth: fakeAuth }));
 vi.mock('../data', () => ({ source: { invalidateAll: vi.fn() } }));
 vi.mock('../data/lyrics', () => ({ lyrics: { dropMembersOnly: vi.fn(async () => {}) } }));
-const fakeCatalog = vi.hoisted(() => ({ reset: vi.fn(async () => {}), refresh: vi.fn(async () => {}), settled: vi.fn(async () => {}), all: { value: [] as { genre: string }[] }, error: { value: null } }));
+const fakeCatalog = vi.hoisted(() => ({
+  reset: vi.fn(async () => {}),
+  refresh: vi.fn(async () => {}),
+  settled: vi.fn(async () => {}),
+  all: { value: [] as { genre: string }[] },
+  error: { value: null },
+}));
 vi.mock('./catalog', () => ({ catalog: fakeCatalog }));
 vi.mock('./feed', () => ({ feeds: { deletePrefix: vi.fn() }, JUKEBOX_FEED_PREFIXES: [] }));
 vi.mock('./newTracks', () => ({ freshness: { reset: vi.fn() } }));

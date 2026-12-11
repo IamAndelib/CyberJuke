@@ -72,7 +72,15 @@ export function stationTracks(s: Station): readonly Track[] {
   let out = built.get(s.id);
   if (!out) {
     out = s.tracks.map((t) =>
-      makeTrack({ id: `${PREFIX}${s.id}:${t.ytId}`, ytId: t.ytId, title: t.title, artist: t.artist, genre: s.callsign, artworkUrl: artworkUrl(t.ytId), source: 'signal' }),
+      makeTrack({
+        id: `${PREFIX}${s.id}:${t.ytId}`,
+        ytId: t.ytId,
+        title: t.title,
+        artist: t.artist,
+        genre: s.callsign,
+        artworkUrl: artworkUrl(t.ytId),
+        source: 'signal',
+      }),
     );
     built.set(s.id, out);
   }
@@ -106,5 +114,4 @@ export const scanPick = (band: RadioBand, on: Station | null, rng: () => number 
   pickOther(band === 'all' ? STATIONS : STATIONS.filter((s) => s.band === band), on, rng);
 
 /** The next station up (1) or down (-1) the dial, YM then ZM, wrapping round. */
-export const dialNeighbour = (s: Station, step: 1 | -1): Station =>
-  STATIONS[(STATIONS.indexOf(s) + step + STATIONS.length) % STATIONS.length];
+export const dialNeighbour = (s: Station, step: 1 | -1): Station => STATIONS[(STATIONS.indexOf(s) + step + STATIONS.length) % STATIONS.length];

@@ -6,32 +6,39 @@ import { openNowPlaying, openSearch, openSettings, start, openLibrary } from '..
 
 /** Now Playing on a track with a genre tag, credited to one artist. */
 async function openNowPlayingOnTagged(page: Page): Promise<void> {
-  const row = page.getByTestId('track-row').filter({ has: page.locator('.tag') }).filter({ hasNotText: ',' }).first();
+  const row = page
+    .getByTestId('track-row')
+    .filter({ has: page.locator('.tag') })
+    .filter({ hasNotText: ',' })
+    .first();
   await row.getByTestId('track-play').click();
   await openNowPlaying(page);
 }
 
 /** A quick touch tap (down, up, click in one task) on `el`; frames until `next` shows. */
 function quickTapFrames(page: Page, testid: string, next: string) {
-  return page.getByTestId(testid).first().evaluate(async (el, nextId) => {
-    const shows = () => !!document.querySelector<HTMLElement>(`[data-testid="${nextId}"]`)?.checkVisibility();
-    const t0 = performance.now();
-    const ev = { pointerType: 'touch', isPrimary: true, bubbles: true } as const;
-    el.dispatchEvent(new PointerEvent('pointerdown', ev));
-    el.dispatchEvent(new PointerEvent('pointerup', ev));
-    (el as HTMLElement).click();
-    const frames: { t: number; pressed: boolean; next: boolean }[] = [];
-    await new Promise<void>((r) => {
-      const f = () => {
-        const n = shows();
-        frames.push({ t: performance.now() - t0, pressed: el.hasAttribute('data-pressed'), next: n });
-        if (n || performance.now() - t0 > 3000) r();
-        else requestAnimationFrame(f);
-      };
-      requestAnimationFrame(f);
-    });
-    return frames;
-  }, next);
+  return page
+    .getByTestId(testid)
+    .first()
+    .evaluate(async (el, nextId) => {
+      const shows = () => !!document.querySelector<HTMLElement>(`[data-testid="${nextId}"]`)?.checkVisibility();
+      const t0 = performance.now();
+      const ev = { pointerType: 'touch', isPrimary: true, bubbles: true } as const;
+      el.dispatchEvent(new PointerEvent('pointerdown', ev));
+      el.dispatchEvent(new PointerEvent('pointerup', ev));
+      (el as HTMLElement).click();
+      const frames: { t: number; pressed: boolean; next: boolean }[] = [];
+      await new Promise<void>((r) => {
+        const f = () => {
+          const n = shows();
+          frames.push({ t: performance.now() - t0, pressed: el.hasAttribute('data-pressed'), next: n });
+          if (n || performance.now() - t0 > 3000) r();
+          else requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+      return frames;
+    }, next);
 }
 
 /**
@@ -180,7 +187,7 @@ const tagged = async (p: Page) => {
 
 // These restyle themselves when tapped (on, liked, chosen): the press survives that re-render.
 for (const { name, open, target } of [
-  { name: "a Home genre chip", open: start, target: (p: Page) => p.getByTestId('genre-chip').first() },
+  { name: 'a Home genre chip', open: start, target: (p: Page) => p.getByTestId('genre-chip').first() },
   {
     name: "Search's Global mode",
     open: async (p: Page) => {
@@ -285,28 +292,31 @@ test('reduced motion keeps the press: it is a change of colour, not motion', asy
 
 /** Touch down and up on `testid` (no click); the press (`data-pressed`) timeline in ms. */
 function pressTimeline(page: Page, testid: string, holdMs: number, scroll = false) {
-  return page.getByTestId(testid).first().evaluate(
-    async (el, [hold, scrollIt]) => {
-      const ev = { pointerType: 'touch', isPrimary: true, bubbles: true } as const;
-      const seen: { t: number; on: boolean }[] = [];
-      const t0 = performance.now();
-      const watch = () => seen.push({ t: performance.now() - t0, on: el.hasAttribute('data-pressed') });
-      el.dispatchEvent(new PointerEvent('pointerdown', ev));
-      watch();
-      if (scrollIt) el.closest('.screen')!.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => setTimeout(r, hold as number));
-      watch();
-      el.dispatchEvent(new PointerEvent('pointerup', ev));
-      watch();
-      const until = performance.now() + 400;
-      while (performance.now() < until) {
-        await new Promise((r) => requestAnimationFrame(r));
+  return page
+    .getByTestId(testid)
+    .first()
+    .evaluate(
+      async (el, [hold, scrollIt]) => {
+        const ev = { pointerType: 'touch', isPrimary: true, bubbles: true } as const;
+        const seen: { t: number; on: boolean }[] = [];
+        const t0 = performance.now();
+        const watch = () => seen.push({ t: performance.now() - t0, on: el.hasAttribute('data-pressed') });
+        el.dispatchEvent(new PointerEvent('pointerdown', ev));
         watch();
-      }
-      return seen;
-    },
-    [holdMs, scroll] as const,
-  );
+        if (scrollIt) el.closest('.screen')!.dispatchEvent(new Event('scroll'));
+        await new Promise((r) => setTimeout(r, hold as number));
+        watch();
+        el.dispatchEvent(new PointerEvent('pointerup', ev));
+        watch();
+        const until = performance.now() + 400;
+        while (performance.now() < until) {
+          await new Promise((r) => requestAnimationFrame(r));
+          watch();
+        }
+        return seen;
+      },
+      [holdMs, scroll] as const,
+    );
 }
 
 test('a control outside a list shows its press at once, and keeps it about 100 ms after a quick tap', async ({ page }) => {
@@ -391,9 +401,7 @@ test('the tab bar shows no press, the current tab included: it stays as it alway
 
 test("a pressed Undo shows its press inside the toast's frame, not to its edge", async ({ page }) => {
   await start(page);
-  await page.evaluate(() =>
-    window.__cyberjukeToast('Removed', 10_000, { label: 'Undo', run: () => {} }),
-  );
+  await page.evaluate(() => window.__cyberjukeToast('Removed', 10_000, { label: 'Undo', run: () => {} }));
   const undo = page.getByTestId('toast-action');
   await expect(undo).toBeVisible();
   const r = await undo.evaluate((el) => {
@@ -403,7 +411,13 @@ test("a pressed Undo shows its press inside the toast's frame, not to its edge",
     const t = el.closest('.toast')!.getBoundingClientRect();
     // The area the press colour paints: the button, less its border where the background stops there.
     const inset = cs.backgroundClip === 'border-box' ? 0 : parseFloat(cs.borderTopWidth);
-    return { top: b.top + inset - t.top, right: t.right - (b.right - inset), bottom: t.bottom - (b.bottom - inset), height: b.height, round: parseFloat(cs.borderTopRightRadius) - inset };
+    return {
+      top: b.top + inset - t.top,
+      right: t.right - (b.right - inset),
+      bottom: t.bottom - (b.bottom - inset),
+      height: b.height,
+      round: parseFloat(cs.borderTopRightRadius) - inset,
+    };
   });
   expect(r.top).toBeGreaterThanOrEqual(3);
   expect(r.right).toBeGreaterThanOrEqual(3);

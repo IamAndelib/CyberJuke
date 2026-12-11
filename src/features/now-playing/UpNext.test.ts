@@ -13,7 +13,12 @@ vi.mock('../../player', async () => {
   const { signal: s } = await import('@preact/signals');
   const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
   // a playing, b from the list, then c, a suggestion.
-  return { player: { ...fake, state: s({ queue, queueKinds: ['l', 'l', 'a'], index: 0, current: queue[0] }) }, playContext: s(null), currentId: s('a'), repeatMode: s('off') };
+  return {
+    player: { ...fake, state: s({ queue, queueKinds: ['l', 'l', 'a'], index: 0, current: queue[0] }) },
+    playContext: s(null),
+    currentId: s('a'),
+    repeatMode: s('off'),
+  };
 });
 
 const { movesOf, removeWithUndo } = await import('./UpNext');
@@ -72,10 +77,16 @@ describe('removeWithUndo', () => {
   });
 });
 
-describe('movesOf: a row moves among its run\'s rows, past the playing one, which moves too', () => {
+describe("movesOf: a row moves among its run's rows, past the playing one, which moves too", () => {
   const row = (id: string, index: number, kind: QueueRow['kind'] = 'l', playing = false) => ({ track: { id }, index, kind, playing }) as unknown as QueueRow;
   const [q, l0, l1, l2, l3, l4] = [row('q', 3, 'q'), row('l0', 0), row('l1', 1), row('l2', 2, 'l', true), row('l3', 4), row('l4', 5)];
-  const view: QueueView = { runs: [{ heading: 'queued', rows: [q] }, { heading: 'list', rows: [l0, l1, l2, l3, l4] }], loading: false };
+  const view: QueueView = {
+    runs: [
+      { heading: 'queued', rows: [q] },
+      { heading: 'list', rows: [l0, l1, l2, l3, l4] },
+    ],
+    loading: false,
+  };
   const ids = (m: ReturnType<typeof movesOf>) => m && [m.items.map((r) => r.track.id), m.at];
 
   it('the rows on either side of the playing one, and the playing one, move among the whole list', () => {

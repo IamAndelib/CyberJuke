@@ -41,11 +41,7 @@ function SignInForm() {
       const user = await auth.signIn(email, password);
       setPassword('');
       signInOpen.value = false;
-      toast(
-        user.saved
-          ? `Signed in as ${user.name}`
-          : `Signed in as ${user.name} until you close the app: couldn't save the login`,
-      );
+      toast(user.saved ? `Signed in as ${user.name}` : `Signed in as ${user.name} until you close the app: couldn't save the login`);
     } catch (err) {
       signInError.value = err instanceof AuthError ? err.message : authErrorText('UNKNOWN');
     } finally {
@@ -216,4 +212,3 @@ export function Account() {
     </section>
   );
 }
-

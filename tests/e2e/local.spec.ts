@@ -1,5 +1,18 @@
 import { expect, musicFolder, test, type FakeLocalFolder } from '../fixtures';
-import { androidBack, hold, nextFrame, openLibrary, openNowPlaying, openSearch, openSettings, queueState, saved, seedStorage, setOffline, pastOpenGuard } from '../helpers';
+import {
+  androidBack,
+  hold,
+  nextFrame,
+  openLibrary,
+  openNowPlaying,
+  openSearch,
+  openSettings,
+  queueState,
+  saved,
+  seedStorage,
+  setOffline,
+  pastOpenGuard,
+} from '../helpers';
 
 /**
  * Local music (Settings → Local music, Library → Local) on the fake JukeLocal: the folder
@@ -8,15 +21,21 @@ import { androidBack, hold, nextFrame, openLibrary, openNowPlaying, openSearch, 
  */
 
 const MUSIC = musicFolder();
-const ALBUMS: FakeLocalFolder = { id: 'tree:albums', name: 'SD card › Albums', songs: [{ hex: '00000000000000a1', title: 'Card one', artist: 'Ana Tape', album: 'Cellar' }, { hex: '00000000000000a2', title: 'Card two', artist: 'Ana Tape', album: 'Cellar' }] };
+const ALBUMS: FakeLocalFolder = {
+  id: 'tree:albums',
+  name: 'SD card › Albums',
+  songs: [
+    { hex: '00000000000000a1', title: 'Card one', artist: 'Ana Tape', album: 'Cellar' },
+    { hex: '00000000000000a2', title: 'Card two', artist: 'Ana Tape', album: 'Cellar' },
+  ],
+};
 /** Local's titles in the default order: by title, the untagged song last. */
 const BY_TITLE = ['Music song A', 'Music song D', 'Music song G', 'Music song J', 'Music song M', 'voice memo 6'];
 
 const localOn = (page: Parameters<typeof seedStorage>[0], more: Record<string, unknown> = {}) =>
   seedStorage(page, { 'CapacitorStorage.settings': { localMusic: true, version: 3 }, ...more });
 const titles = (page: Parameters<typeof seedStorage>[0]) => page.getByTestId('local-list').getByTestId('track-title');
-const fake = (page: Parameters<typeof seedStorage>[0]) =>
-  page.evaluate(() => window.__localFake);
+const fake = (page: Parameters<typeof seedStorage>[0]) => page.evaluate(() => window.__localFake);
 
 test.describe('turning it on', () => {
   test.use({ localOptions: { picks: [MUSIC], scanMs: 400 } });
@@ -49,7 +68,11 @@ test.describe('turning it on', () => {
     await expect(page.locator('.segmented')).toHaveCount(0);
     // Albums: a grid of covers, A–Z; an album plays in track order; its artist opens the artist.
     await page.getByTestId('local-view-albums').click();
-    await expect(page.getByTestId('local-albums').getByTestId('local-album')).toHaveText(['AtticAna Tape · 2001', 'BasementZed Loop · 2009', 'Unknown album1 track']);
+    await expect(page.getByTestId('local-albums').getByTestId('local-album')).toHaveText([
+      'AtticAna Tape · 2001',
+      'BasementZed Loop · 2009',
+      'Unknown album1 track',
+    ]);
     // Read aloud whole: an album's artist, and none for the Unknown album.
     await expect(page.getByTestId('local-album').first()).toHaveAttribute('aria-label', 'Open album Attic by Ana Tape');
     await expect(page.getByTestId('local-album').last()).toHaveAttribute('aria-label', 'Open album Unknown album');
@@ -203,7 +226,7 @@ test.describe('a folder out of reach', () => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
-    await expect(page.getByTestId('local-gone')).toContainText('Can\'t reach “SD card › Albums”: 2 tracks hidden.');
+    await expect(page.getByTestId('local-gone')).toContainText("Can't reach “SD card › Albums”: 2 tracks hidden.");
     await expect(titles(page)).toHaveText(BY_TITLE);
     await openSettings(page);
     await expect(page.getByTestId('local-folder').nth(1)).toContainText("Can't reach this folder");
@@ -217,7 +240,11 @@ test.describe('a folder out of reach', () => {
 
 test.describe('order', () => {
   // Zoo's 4 songs make it the biggest album, and Zed Loop the artist with the most songs.
-  const ZOO: FakeLocalFolder = { id: 'tree:zoo', name: 'Zoo', songs: [1, 2, 3, 4].map((n) => ({ hex: `00000000000000c${n}`, title: `Zoo ${n}`, artist: 'Zed Loop', album: 'Zoo', track: n })) };
+  const ZOO: FakeLocalFolder = {
+    id: 'tree:zoo',
+    name: 'Zoo',
+    songs: [1, 2, 3, 4].map((n) => ({ hex: `00000000000000c${n}`, title: `Zoo ${n}`, artist: 'Zed Loop', album: 'Zoo', track: n })),
+  };
   test.use({ localOptions: { folders: [MUSIC, ZOO] } });
   const heads = (page: Parameters<typeof seedStorage>[0], id: string) => page.getByTestId(id).getByTestId('az-head');
 
@@ -229,7 +256,18 @@ test.describe('order', () => {
     await expect(heads(page, 'local-list')).toHaveText(['M', 'V', 'Z']);
     await page.getByTestId('local-order-newest').click();
     await expect(heads(page, 'local-list')).toHaveCount(0);
-    await expect(titles(page)).toHaveText(['Zoo 4', 'Zoo 3', 'Zoo 2', 'Zoo 1', 'voice memo 6', 'Music song M', 'Music song J', 'Music song G', 'Music song D', 'Music song A']);
+    await expect(titles(page)).toHaveText([
+      'Zoo 4',
+      'Zoo 3',
+      'Zoo 2',
+      'Zoo 1',
+      'voice memo 6',
+      'Music song M',
+      'Music song J',
+      'Music song G',
+      'Music song D',
+      'Music song A',
+    ]);
     await page.getByTestId('local-play').click();
     await expect(page.getByTestId('mini-title')).toHaveText('Zoo 4');
     await page.reload();
@@ -263,7 +301,13 @@ test.describe("an artist's albums", () => {
   const PRO: FakeLocalFolder = {
     id: 'tree:pro',
     name: 'Pro',
-    songs: Array.from({ length: 12 }, (_, i) => ({ hex: `00000000000000d${i.toString(16)}`, title: `Pro song ${i + 1}`, artist: 'Pro Lific', album: `Record ${i + 1}`, year: 2001 + i })),
+    songs: Array.from({ length: 12 }, (_, i) => ({
+      hex: `00000000000000d${i.toString(16)}`,
+      title: `Pro song ${i + 1}`,
+      artist: 'Pro Lific',
+      album: `Record ${i + 1}`,
+      year: 2001 + i,
+    })),
   };
   test.use({ localOptions: { folders: [MUSIC, PRO] } });
   const newestFirst = Array.from({ length: 12 }, (_, i) => `Record ${12 - i}`);
@@ -299,7 +343,15 @@ test.describe("an artist's albums", () => {
 });
 
 test.describe('the A–Z scroller', () => {
-  const MANY: FakeLocalFolder = { id: 'tree:many', name: 'Many', songs: Array.from({ length: 90 }, (_, i) => ({ hex: (0x200 + i).toString(16).padStart(16, '0'), title: `${String.fromCharCode(65 + (i % 26))} track ${i}`, artist: 'Ana Tape' })) };
+  const MANY: FakeLocalFolder = {
+    id: 'tree:many',
+    name: 'Many',
+    songs: Array.from({ length: 90 }, (_, i) => ({
+      hex: (0x200 + i).toString(16).padStart(16, '0'),
+      title: `${String.fromCharCode(65 + (i % 26))} track ${i}`,
+      artist: 'Ana Tape',
+    })),
+  };
   test.use({ localOptions: { folders: [MANY] } });
 
   test('a drag of the thumb shows a small letter beside it, clear of the songs, not the big one in the middle', async ({ page }) => {
@@ -326,10 +378,20 @@ test.describe('the A–Z scroller', () => {
     // It names the songs it sits next to: the section whose heading is the last above it.
     const level = pb.y + pb.height / 2;
     const beside = await screen.locator('.az-section').evaluateAll(
-      (els, y) => els.filter((e) => e.getBoundingClientRect().top <= y).at(-1)?.getAttribute('data-letter') ?? '',
+      (els, y) =>
+        els
+          .filter((e) => e.getBoundingClientRect().top <= y)
+          .at(-1)
+          ?.getAttribute('data-letter') ?? '',
       level,
     );
-    const top = await screen.locator('.az-section').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().top <= 140).at(-1)?.getAttribute('data-letter') ?? '');
+    const top = await screen.locator('.az-section').evaluateAll(
+      (els) =>
+        els
+          .filter((e) => e.getBoundingClientRect().top <= 140)
+          .at(-1)
+          ?.getAttribute('data-letter') ?? '',
+    );
     expect(beside).not.toBe(top);
     await expect(popup).toHaveText(beside);
     await page.mouse.up();
@@ -365,7 +427,9 @@ test.describe('an artist found nowhere', () => {
 test.describe('playing', () => {
   test.use({ localOptions: { folders: [MUSIC] } });
 
-  test('Local plays its list; Now Playing reads "On this phone · Music", the menu has only what applies, and the artist opens their artist page', async ({ page }) => {
+  test('Local plays its list; Now Playing reads "On this phone · Music", the menu has only what applies, and the artist opens their artist page', async ({
+    page,
+  }) => {
     await localOn(page);
     await page.goto('/');
     await openLibrary(page, 'local');
@@ -512,7 +576,19 @@ test.describe('playing', () => {
   });
 
   test('offline, the line and a refused tap name what still plays, local songs or both, and lead to Library', async ({ page, backend }) => {
-    const liked = { id: 'l1', ytId: 'abcdefghij1', title: 'Track l1', artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' };
+    const liked = {
+      id: 'l1',
+      ytId: 'abcdefghij1',
+      title: 'Track l1',
+      artist: 'A',
+      genre: '',
+      by: '',
+      postTitle: '',
+      postUrl: '',
+      createdAt: '2026-01-01T00:00:00Z',
+      nsfw: false,
+      artworkUrl: '',
+    };
     await localOn(page, { 'CapacitorStorage.liked': [liked] });
     await page.goto('/');
     await expect(page.getByTestId('track-row').first()).toBeVisible();

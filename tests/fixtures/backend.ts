@@ -97,8 +97,7 @@ export async function stubBackend(page: Page, opts: BackendOptions = {}): Promis
     b.calls.refresh++;
     const form = new URLSearchParams(route.request().postData() ?? '');
     const user = authUser((u) => u.refreshToken === form.get('refresh_token'));
-    if (form.get('grant_type') !== 'refresh_token' || !user)
-      return route.fulfill(json(400, { error: { code: 400, message: 'INVALID_REFRESH_TOKEN' } }));
+    if (form.get('grant_type') !== 'refresh_token' || !user) return route.fulfill(json(400, { error: { code: 400, message: 'INVALID_REFRESH_TOKEN' } }));
     const idToken = `fake-id-${++issued}`;
     valid.add(idToken);
     return route.fulfill(json(200, { id_token: idToken, refresh_token: user.refreshToken, expires_in: '3600', user_id: user.uid }));
@@ -140,7 +139,8 @@ export async function stubBackend(page: Page, opts: BackendOptions = {}): Promis
     } else {
       b.calls.public++;
       // The members query needs a login, as on the real server.
-      if (!isPublicQuery(q)) return route.fulfill(json(403, [{ error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } }]));
+      if (!isPublicQuery(q))
+        return route.fulfill(json(403, [{ error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } }]));
     }
     return route.fulfill(json(200, runQuery(b.posts.length ? [...data.docs, ...b.posts] : data.docs, q)));
   });

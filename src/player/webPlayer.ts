@@ -16,7 +16,22 @@ import { autoplayFilling } from './autoplay';
 import { MusicQueue } from './queue';
 import type { RepeatMode } from './native';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
-import { allowedRepeat, dropOnAutoplayOff, EMPTY_STATE, endless, LIST_CONTEXT, livePosition, wantsMore, wantsPlay, type NetStatus, type PlayContext, type Player, type PlayerState, type QueueLow, type SleepChoice } from './types';
+import {
+  allowedRepeat,
+  dropOnAutoplayOff,
+  EMPTY_STATE,
+  endless,
+  LIST_CONTEXT,
+  livePosition,
+  wantsMore,
+  wantsPlay,
+  type NetStatus,
+  type PlayContext,
+  type Player,
+  type PlayerState,
+  type QueueLow,
+  type SleepChoice,
+} from './types';
 
 /** A track played by the audio element: a Jukebox MP3 by its link, a local song by the fake's route (tests). */
 const fileUrl = (t: Track | null | undefined): string | undefined => t?.mp3 ?? (isLocalTrack(t) ? localAudioUrl(t!.id) : undefined);
@@ -293,7 +308,13 @@ export class WebPlayer implements Player {
       this.startPoll();
     } else if (code === YT_PAUSED) {
       this.stopPoll();
-      this.publish({ isPlaying: false, isBuffering: false, positionMs: Math.round(yt.getCurrentTime() * 1000), sampledAt: now, bufferedAheadMs: this.loadedAhead(yt) });
+      this.publish({
+        isPlaying: false,
+        isBuffering: false,
+        positionMs: Math.round(yt.getCurrentTime() * 1000),
+        sampledAt: now,
+        bufferedAheadMs: this.loadedAhead(yt),
+      });
     } else if (code === YT_BUFFERING) {
       this.publish({ isBuffering: true, positionMs: Math.round(yt.getCurrentTime() * 1000), sampledAt: now, bufferedAheadMs: this.loadedAhead(yt) });
     } else if (code === YT_ENDED) {
@@ -316,7 +337,13 @@ export class WebPlayer implements Player {
       // Positions are interpolated between samples; no need to sample a hidden page.
       if (document.hidden) return;
       if (this.onMp3()) this.s.value = { ...this.s.value, ...this.audioSample(this.audio!) };
-      else if (this.yt) this.s.value = { ...this.s.value, positionMs: Math.round(this.yt.getCurrentTime() * 1000), sampledAt: performance.now(), bufferedAheadMs: this.loadedAhead(this.yt) };
+      else if (this.yt)
+        this.s.value = {
+          ...this.s.value,
+          positionMs: Math.round(this.yt.getCurrentTime() * 1000),
+          sampledAt: performance.now(),
+          bufferedAheadMs: this.loadedAhead(this.yt),
+        };
     }, 1000);
   }
 

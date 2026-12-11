@@ -79,22 +79,19 @@ test('dragging the A–Z scroller ticks once each time the letter changes', asyn
   const x = tb.x + tb.width / 2;
   const y0 = tb.y + 10;
   // Where the finger goes for the list's top line to be in the middle of the 2nd, 3rd and 4th letters.
-  const stops = await screen.evaluate(
-    (el, grab) => {
-      const head = el.querySelector<HTMLElement>(':scope > .topbar')!.offsetHeight;
-      const base = el.getBoundingClientRect().top - el.scrollTop;
-      const secs = [...el.querySelectorAll<HTMLElement>('.az-section')].filter((s) => s.offsetParent);
-      const tops = secs.map((s) => s.getBoundingClientRect().top - base);
-      const track = el.querySelector('.sb-track')!.getBoundingClientRect();
-      const span = track.height - el.querySelector<HTMLElement>('.sb-thumb')!.offsetHeight;
-      const max = el.scrollHeight - el.clientHeight;
-      return [1, 2, 3].map((k) => ({
-        letter: secs[k].dataset.letter!,
-        y: track.top + grab + (((tops[k] + tops[k + 1]) / 2 - head - 8) / max) * span,
-      }));
-    },
-    y0 - tb.y,
-  );
+  const stops = await screen.evaluate((el, grab) => {
+    const head = el.querySelector<HTMLElement>(':scope > .topbar')!.offsetHeight;
+    const base = el.getBoundingClientRect().top - el.scrollTop;
+    const secs = [...el.querySelectorAll<HTMLElement>('.az-section')].filter((s) => s.offsetParent);
+    const tops = secs.map((s) => s.getBoundingClientRect().top - base);
+    const track = el.querySelector('.sb-track')!.getBoundingClientRect();
+    const span = track.height - el.querySelector<HTMLElement>('.sb-thumb')!.offsetHeight;
+    const max = el.scrollHeight - el.clientHeight;
+    return [1, 2, 3].map((k) => ({
+      letter: secs[k].dataset.letter!,
+      y: track.top + grab + (((tops[k] + tops[k + 1]) / 2 - head - 8) / max) * span,
+    }));
+  }, y0 - tb.y);
   expect(await haptics(page)).toEqual([]);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0, id: 1 }] });

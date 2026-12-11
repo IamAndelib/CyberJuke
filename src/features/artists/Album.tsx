@@ -48,9 +48,7 @@ export function AlbumPage({ album }: { album: AlbumRef }) {
       title={meta.title}
       subtitle={kindLabel}
       scrollKey={key}
-      left={
-        <BackButton testid="album-back" />
-      }
+      left={<BackButton testid="album-back" />}
       onRefresh={async () => {
         music.forget(album.url);
         sayRefreshFailed(await feed.refresh());

@@ -23,7 +23,18 @@ import {
 } from '../../player';
 import { toggleLikeWithUndo } from '../../stores/undo';
 import { Icon } from '../../ui/icons';
-import { artistChoice, contextPage, type Page, lyricsOpen, nowPlayingOpen, openContextPage, openGenrePage, openLocalList, openMenu, openStation } from '../../ui/nav';
+import {
+  artistChoice,
+  contextPage,
+  type Page,
+  lyricsOpen,
+  nowPlayingOpen,
+  openContextPage,
+  openGenrePage,
+  openLocalList,
+  openMenu,
+  openStation,
+} from '../../ui/nav';
 import { openPost } from '../../ui/links';
 import { creditedArtists } from '../../data/artists';
 import { isGlobal, isLocal, isSignal, type Track } from '../../data/model';
@@ -206,7 +217,12 @@ function MiniBar({ track: t }: { track: Track }) {
   return (
     <div class="mini" ref={bar} data-testid="mini-player">
       <MiniProgress />
-      <button class="mini-open" onClick={() => (nowPlayingOpen.value = true)} aria-label={`Now playing: ${t.title} by ${t.artist}.${sleepTimer.value ? ' Sleep timer on.' : ''} Open Now Playing`} data-testid="mini-open">
+      <button
+        class="mini-open"
+        onClick={() => (nowPlayingOpen.value = true)}
+        aria-label={`Now playing: ${t.title} by ${t.artist}.${sleepTimer.value ? ' Sleep timer on.' : ''} Open Now Playing`}
+        data-testid="mini-open"
+      >
         <span class="mini-art">
           <Art track={t} size="sm" />
           <MiniSleep />
@@ -228,13 +244,7 @@ function MiniBar({ track: t }: { track: Track }) {
 function NpLike({ track }: { track: Track }) {
   const fav = useLiked(track.id);
   return (
-    <button
-      class={'icon-btn like' + (fav ? ' on' : '')}
-      aria-pressed={fav}
-      aria-label="Like"
-      onClick={() => toggleLikeWithUndo(track)}
-      data-testid="np-like"
-    >
+    <button class={'icon-btn like' + (fav ? ' on' : '')} aria-pressed={fav} aria-label="Like" onClick={() => toggleLikeWithUndo(track)} data-testid="np-like">
       <Icon name={fav ? 'heart' : 'heartOutline'} size={28} />
     </button>
   );
@@ -304,7 +314,12 @@ function NowPlayingContent() {
               {showLyrics ? (
                 <LyricsPanel track={t} />
               ) : (
-                <button class="np-art-btn" onClick={(e) => afterPress(e.currentTarget, () => (lyricsOpen.value = true))} aria-label="Show lyrics" data-testid="np-art">
+                <button
+                  class="np-art-btn"
+                  onClick={(e) => afterPress(e.currentTarget, () => (lyricsOpen.value = true))}
+                  aria-label="Show lyrics"
+                  data-testid="np-art"
+                >
                   <Art track={t} size="fill" />
                 </button>
               )}
@@ -332,7 +347,14 @@ function NowPlayingContent() {
                 </h2>
                 <NpArtist track={t} />
               </div>
-              <button class="icon-btn" aria-label="Add to playlist" aria-haspopup="dialog" onClick={() => addToPlaylist(t)} disabled={!hasAudio(t)} data-testid="np-add-playlist">
+              <button
+                class="icon-btn"
+                aria-label="Add to playlist"
+                aria-haspopup="dialog"
+                onClick={() => addToPlaylist(t)}
+                disabled={!hasAudio(t)}
+                data-testid="np-add-playlist"
+              >
                 <Icon name="playlistAdd" size={28} />
               </button>
               <NpLike track={t} />
@@ -356,21 +378,29 @@ function NowPlayingContent() {
 
           {/* Where the song comes from: a card that goes there (the post, Library → Local, its station), or where there is no place to open (Global, a station that has gone), a caption. */}
           {isLocal(t) ? (
-            <SourceCard text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`} to="open Local in Library" icon="folder" onOpen={openLocalList} testid="np-local" />
+            <SourceCard
+              text={`On this phone${localFolderOf(t.id) ? ` · ${localFolderOf(t.id)}` : ''}`}
+              to="open Local in Library"
+              icon="folder"
+              onOpen={openLocalList}
+              testid="np-local"
+            />
           ) : isGlobal(t) ? (
             <p class="np-source" data-testid="np-global">
               From Global
             </p>
           ) : isSignal(t) ? (
             <SignalSource track={t} />
-          ) : t.by && (
-            <button class="np-post" onClick={() => openPost(t.postUrl)} data-testid="np-post">
-              <span>
-                Posted by <b>@{t.by}</b>
-                {t.postTitle && <span class="np-post-title">“{t.postTitle}”</span>}
-              </span>
-              <Icon name="external" size={18} />
-            </button>
+          ) : (
+            t.by && (
+              <button class="np-post" onClick={() => openPost(t.postUrl)} data-testid="np-post">
+                <span>
+                  Posted by <b>@{t.by}</b>
+                  {t.postTitle && <span class="np-post-title">“{t.postTitle}”</span>}
+                </span>
+                <Icon name="external" size={18} />
+              </button>
+            )
           )}
 
           <UpNext />
@@ -547,8 +577,7 @@ function NpTitle({ track }: { track: Track | null }) {
   const from = track ? `${track.title} · ${track.artist}` : auto ? 'Autoplay' : ctx?.label ? `Playing from ${ctx.label}` : '';
   const page = track || auto ? null : contextPage(ctx);
   const station = track || auto ? null : onAir.value;
-  const open =
-    page && pageShown(page) ? () => openContextPage(page) : station ? () => openStation(station.id) : null;
+  const open = page && pageShown(page) ? () => openContextPage(page) : station ? () => openStation(station.id) : null;
   const body = (
     <>
       <span class="np-kicker">Now Playing</span>

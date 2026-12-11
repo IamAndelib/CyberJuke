@@ -65,7 +65,23 @@ const ListTile = ({ icon }: { icon: IconName }) => (
  * One of Library's lists or playlists, a tap opens its page: a row (its picture, name and count,
  * a chevron) or, in the grid, a tile (the picture over the name and count). A playlist held opens its ⋯ (`onHold`).
  */
-function LibItem({ art, title, sub, onOpen, onHold, testid, nameTestid }: { art: ComponentChildren; title: string; sub: ComponentChildren; onOpen: () => void; onHold?: () => void; testid: string; nameTestid?: string }) {
+function LibItem({
+  art,
+  title,
+  sub,
+  onOpen,
+  onHold,
+  testid,
+  nameTestid,
+}: {
+  art: ComponentChildren;
+  title: string;
+  sub: ComponentChildren;
+  onOpen: () => void;
+  onHold?: () => void;
+  testid: string;
+  nameTestid?: string;
+}) {
   const open = (e: MouseEvent) => afterPress(e.currentTarget as HTMLElement, onOpen);
   const held = onHold && longPressTo(onHold);
   if (libraryLayout.value === 'grid')
@@ -117,14 +133,23 @@ function playFromItsList(t: Track): void {
     [recentShown.value, RECENT_CTX],
   ];
   const [tracks, ctx] = lists.find(([l]) => has(l)) ?? [[t], list('Library')];
-  void playFrom(tracks, tracks.findIndex((x) => x.id === t.id), ctx);
+  void playFrom(
+    tracks,
+    tracks.findIndex((x) => x.id === t.id),
+    ctx,
+  );
 }
 
 /** Top right: switches Library between rows and a grid of tiles (remembered). */
 function LayoutButton() {
   const grid = libraryLayout.value === 'grid';
   return (
-    <button class="icon-btn" onClick={() => (libraryLayout.value = grid ? 'list' : 'grid')} aria-label={grid ? 'Show as a list' : 'Show as a grid'} data-testid="lib-layout">
+    <button
+      class="icon-btn"
+      onClick={() => (libraryLayout.value = grid ? 'list' : 'grid')}
+      aria-label={grid ? 'Show as a list' : 'Show as a grid'}
+      data-testid="lib-layout"
+    >
       <Icon name={grid ? 'list' : 'grid'} />
     </button>
   );
@@ -137,9 +162,17 @@ export function Library() {
     <Screen testid="screen-library" title="Library" subtitle="Your music" scrollKey="library" right={<LayoutButton />}>
       <ul class={libListClass()} aria-label="Library">
         <LibItem art={<ListTile icon="heart" />} title="Liked" sub={<Count of={likedShown} />} onOpen={() => openLibraryPage('liked')} testid="lib-liked" />
-        <LibItem art={<ListTile icon="clock" />} title="Recently played" sub={<Count of={recentShown} />} onOpen={() => openLibraryPage('recent')} testid="lib-recent" />
+        <LibItem
+          art={<ListTile icon="clock" />}
+          title="Recently played"
+          sub={<Count of={recentShown} />}
+          onOpen={() => openLibraryPage('recent')}
+          testid="lib-recent"
+        />
         {/* Always there on Android (Local offers Add folder while it's off), not only once turned on. */}
-        {localAvailable() && <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} />} onOpen={() => openLibraryPage('local')} testid="lib-local" />}
+        {localAvailable() && (
+          <LibItem art={<ListTile icon="folder" />} title="Local" sub={<Count of={localTracks} />} onOpen={() => openLibraryPage('local')} testid="lib-local" />
+        )}
       </ul>
       <Playlists />
     </Screen>
@@ -240,19 +273,19 @@ export function LikedPage() {
       {tracks.length > 0 && az ? (
         <SongsAZ tracks={tracks} ctx={LIKED_CTX} testid="liked-list" dimUnsaved glow="liked" />
       ) : (
-      <div data-testid="liked-list">
-        {tracks.length ? (
-          <>
-            <Tracks tracks={tracks} ctx={LIKED_CTX} dimUnsaved glow="liked" />
-            <div class="list-foot end">— end of tape —</div>
-          </>
-        ) : (
-          <EmptyState title="No liked tracks yet">
-            Tap <Icon name="heartOutline" size={16} /> on Now Playing, or Like in a track's ⋯ menu.
-            <BrowseJukebox />
-          </EmptyState>
-        )}
-      </div>
+        <div data-testid="liked-list">
+          {tracks.length ? (
+            <>
+              <Tracks tracks={tracks} ctx={LIKED_CTX} dimUnsaved glow="liked" />
+              <div class="list-foot end">— end of tape —</div>
+            </>
+          ) : (
+            <EmptyState title="No liked tracks yet">
+              Tap <Icon name="heartOutline" size={16} /> on Now Playing, or Like in a track's ⋯ menu.
+              <BrowseJukebox />
+            </EmptyState>
+          )}
+        </div>
       )}
     </Screen>
   );
@@ -325,7 +358,14 @@ function HistoryDays() {
   const onPlay = useCallback((fromEnd: number) => {
     const list = recentShown.peek();
     const id = rows.current[rows.current.length - 1 - fromEnd]?.id;
-    void playFrom(list, Math.max(0, list.findIndex((t) => t.id === id)), RECENT_CTX);
+    void playFrom(
+      list,
+      Math.max(
+        0,
+        list.findIndex((t) => t.id === id),
+      ),
+      RECENT_CTX,
+    );
   }, []);
   let offset = 0;
   return (

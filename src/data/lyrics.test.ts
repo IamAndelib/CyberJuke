@@ -6,7 +6,17 @@ const l = await import('./lyrics');
 import type { Track } from './model';
 
 const track = (id: string, title = 'Song', artist = 'Artist'): Track => ({
-  id, ytId: 'abcdefghijk', title, artist, genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '',
+  id,
+  ytId: 'abcdefghijk',
+  title,
+  artist,
+  genre: '',
+  by: '',
+  postTitle: '',
+  postUrl: '',
+  createdAt: '',
+  nsfw: false,
+  artworkUrl: '',
 });
 
 describe('cleanTitle', () => {
@@ -21,7 +31,7 @@ describe('cleanTitle', () => {
     ['David Bowie - Under Pressure', 'Queen, David Bowie', 'Under Pressure'],
     ['Plastic Love | Official Music Video', 'Mariya Takeuchi', 'Plastic Love'],
     ['【MV】夜に駆ける', 'YOASOBI', '夜に駆ける'],
-    ['Σ\'αγαπώ (Official Lyric Video)', 'Άννα Βίσση', 'Σ\'αγαπώ'],
+    ["Σ'αγαπώ (Official Lyric Video)", 'Άννα Βίσση', "Σ'αγαπώ"],
     ['Despacito ft. Daddy Yankee', 'Luis Fonsi', 'Despacito'],
     ['Dance with Me', 'Artist', 'Dance with Me'],
     ['Song - Part 2', 'Artist', 'Song - Part 2'],
@@ -84,7 +94,11 @@ describe('parseLrc', () => {
 });
 
 describe('activeLine', () => {
-  const lines = [{ t: 1000, text: 'a' }, { t: 2000, text: 'b' }, { t: 3000, text: 'c' }];
+  const lines = [
+    { t: 1000, text: 'a' },
+    { t: 2000, text: 'b' },
+    { t: 3000, text: 'c' },
+  ];
   it('finds the line being sung', () => {
     expect(l.activeLine(lines, 0)).toBe(-1);
     expect(l.activeLine(lines, 1000)).toBe(0);
@@ -96,10 +110,23 @@ describe('activeLine', () => {
 
 describe('normalizeLyrics', () => {
   it('keeps synced, plain, instrumental and the source', () => {
-    expect(l.normalizeLyrics({ found: true, source: 'LRCLIB', synced: [{ t: 2000, text: ' b ' }, { t: 1000, text: 'a' }], plain: 'a\nb' })).toEqual({
+    expect(
+      l.normalizeLyrics({
+        found: true,
+        source: 'LRCLIB',
+        synced: [
+          { t: 2000, text: ' b ' },
+          { t: 1000, text: 'a' },
+        ],
+        plain: 'a\nb',
+      }),
+    ).toEqual({
       found: true,
       source: 'LRCLIB',
-      synced: [{ t: 1000, text: 'a' }, { t: 2000, text: 'b' }],
+      synced: [
+        { t: 1000, text: 'a' },
+        { t: 2000, text: 'b' },
+      ],
       plain: 'a\nb',
     });
     expect(l.normalizeLyrics({ found: true, instrumental: true })).toEqual({ found: true, instrumental: true });
@@ -117,7 +144,9 @@ describe('lyrics client cache', () => {
   function setup(max = 300) {
     let now = 0;
     const store = new Map<string, string>();
-    const plugin = { lyrics: vi.fn(async ({ title }: { title: string }) => (title === 'Nope' ? { found: false } : { found: true, source: 'LRCLIB', plain: 'la la' })) };
+    const plugin = {
+      lyrics: vi.fn(async ({ title }: { title: string }) => (title === 'Nope' ? { found: false } : { found: true, source: 'LRCLIB', plain: 'la la' })),
+    };
     const c = l.createLyricsClient({
       plugin: () => plugin,
       storage: { get: async (k) => store.get(k) ?? null, set: async (k, v) => void store.set(k, v) },
@@ -308,7 +337,7 @@ describe('kept lyrics of saved liked songs', () => {
     expect(c.peek('m')).toBeUndefined();
   });
 
-  it("a saved song's lookups stay out of the recent-lyrics cache, and \"not found\" isn't asked again", async () => {
+  it('a saved song\'s lookups stay out of the recent-lyrics cache, and "not found" isn\'t asked again', async () => {
     const { c, plugin, store } = setup(1);
     await c.get(track('recent'), 200_000);
     await c.keepSaved([track('a', 'Nope'), track('b')], new Set(['a', 'b', 'recent']));

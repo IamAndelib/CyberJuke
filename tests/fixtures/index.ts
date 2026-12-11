@@ -55,7 +55,9 @@ export const test = base.extend<Options & Fixtures>({
       await page.exposeFunction('__cspReport', (v: string) => seen.push(v));
       await page.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (e) => {
-          (window as unknown as { __cspReport?: (v: string) => void }).__cspReport?.(`${e.effectiveDirective} blocked ${e.blockedURI || e.sample || '(inline)'}`);
+          (window as unknown as { __cspReport?: (v: string) => void }).__cspReport?.(
+            `${e.effectiveDirective} blocked ${e.blockedURI || e.sample || '(inline)'}`,
+          );
         });
       });
       page.on('console', (m) => {

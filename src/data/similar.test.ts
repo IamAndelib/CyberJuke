@@ -9,7 +9,7 @@ function track(p: Partial<Track> & { artist: string }): Track {
   const id = p.id ?? `t${n}`;
   return {
     id,
-    ytId: p.ytId ?? (`yt${String(n).padStart(9, '0')}`).slice(0, 11),
+    ytId: p.ytId ?? `yt${String(n).padStart(9, '0')}`.slice(0, 11),
     title: p.title ?? `Song ${n}`,
     artist: p.artist,
     genre: p.genre ?? '',
@@ -42,7 +42,8 @@ function catalog() {
   const seed = track({ id: 'seed', artist: 'Glass Owls', genre: 'shoegaze', by: 'moth' });
   const tracks: Track[] = [seed];
   for (let i = 0; i < 4; i++) tracks.push(track({ id: `owls${i}`, artist: 'Glass Owls', genre: 'shoegaze', by: 'moth' }));
-  for (let i = 0; i < 6; i++) tracks.push(track({ id: `gaze${i}`, artist: `Gaze Band ${i}`, genre: i % 2 ? 'shoegaze' : 'dream pop', by: i % 3 ? 'moth' : 'fern' }));
+  for (let i = 0; i < 6; i++)
+    tracks.push(track({ id: `gaze${i}`, artist: `Gaze Band ${i}`, genre: i % 2 ? 'shoegaze' : 'dream pop', by: i % 3 ? 'moth' : 'fern' }));
   for (let i = 0; i < 6; i++) tracks.push(track({ id: `tech${i}`, artist: `Techno Act ${i}`, genre: 'techno', by: 'raver' }));
   for (let i = 0; i < 6; i++) tracks.push(track({ id: `jazz${i}`, artist: `Jazz Trio ${i}`, genre: 'jazz', by: 'cat', saves: i * 10 }));
   return { seed, tracks };
@@ -182,9 +183,18 @@ describe('similarTracks: exclusions and filters', () => {
   it('hides NSFW tracks unless shown, members-only tracks unless signed in', () => {
     n = 0;
     const seed = track({ id: 'seed', artist: 'S', genre: 'jazz' });
-    const tracks = [seed, track({ id: 'nsfw', artist: 'A', genre: 'jazz', nsfw: true }), track({ id: 'mem', artist: 'B', genre: 'jazz', membersOnly: true }), track({ id: 'ok', artist: 'C', genre: 'jazz' })];
+    const tracks = [
+      seed,
+      track({ id: 'nsfw', artist: 'A', genre: 'jazz', nsfw: true }),
+      track({ id: 'mem', artist: 'B', genre: 'jazz', membersOnly: true }),
+      track({ id: 'ok', artist: 'C', genre: 'jazz' }),
+    ];
     expect(similarTracks(tracks, opts(seed)).map((t) => t.id)).toEqual(['ok']);
-    expect(similarTracks(tracks, opts(seed, { showNsfw: true, signedIn: true })).map((t) => t.id).sort()).toEqual(['mem', 'nsfw', 'ok']);
+    expect(
+      similarTracks(tracks, opts(seed, { showNsfw: true, signedIn: true }))
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(['mem', 'nsfw', 'ok']);
   });
 });
 

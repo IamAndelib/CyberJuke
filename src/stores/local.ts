@@ -46,7 +46,12 @@ const shownSongs = computed(() => {
 });
 export const localTracks = computed<Track[]>(() => shownSongs.value.map(songToTrack));
 /** What still plays offline, as the offline line and toast name it: Jukebox liked songs saved on the phone, local songs, both, or null. */
-export const offlinePlays = computed(() => stillPlays(savedLiked.value.some((t) => !isLocal(t)), localTracks.value.length > 0));
+export const offlinePlays = computed(() =>
+  stillPlays(
+    savedLiked.value.some((t) => !isLocal(t)),
+    localTracks.value.length > 0,
+  ),
+);
 /** Which folder each local song is in, by name, for Now Playing ("On this phone · Music"). */
 const folderNames = computed(() => {
   const names = new Map(folders.value.map((f) => [f.id, f.name]));
@@ -177,4 +182,3 @@ export function startLocal(): void {
   localLoading.value = true;
   void refresh().then(lookAgain);
 }
-

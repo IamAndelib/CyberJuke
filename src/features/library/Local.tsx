@@ -7,7 +7,20 @@ import { UNKNOWN_ALBUM_KEY, byMostSongs, type LocalAlbum, type LocalArtist } fro
 import { groupAZ } from '../../ui/azSections';
 import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { Cover } from '../../ui/components/Music';
-import { addFolder, localFolderList, localLoading, localScan, localGroups, localTracks, lookAgain, newestLocal, scanningName, tracksOf, turnOn, unreachableFolders } from '../../stores/local';
+import {
+  addFolder,
+  localFolderList,
+  localLoading,
+  localScan,
+  localGroups,
+  localTracks,
+  lookAgain,
+  newestLocal,
+  scanningName,
+  tracksOf,
+  turnOn,
+  unreachableFolders,
+} from '../../stores/local';
 import { SkeletonRows, longPressTo } from '../../ui/components/TrackRow';
 import { Icon } from '../../ui/icons';
 import { BackButton } from '../../ui/components/BackButton';
@@ -32,14 +45,23 @@ const VIEWS: RailItem<LocalView>[] = [
 function ViewSwitch() {
   return (
     <RailRow class="filter-row">
-      <Rail items={VIEWS} value={settings.value.localView} onChange={(v) => updateSettings({ localView: v })} kind="radio" variant="filter" label="Show" testid="local-view" />
+      <Rail
+        items={VIEWS}
+        value={settings.value.localView}
+        onChange={(v) => updateSettings({ localView: v })}
+        kind="radio"
+        variant="filter"
+        label="Show"
+        testid="local-view"
+      />
     </RailRow>
   );
 }
 
 /** A local album's or artist's ⋯ (Add to queue, Add to playlist), from its page or held on its cover or row. */
 const albumMenu = (a: LocalAlbum) => (listMenuFor.value = { title: a.title, kind: 'album', label: 'Album', tracks: tracksOf(a.songs), cover: a.cover });
-const artistMenu = (a: LocalArtist) => (listMenuFor.value = { title: a.name, kind: 'artist', label: 'Artist', tracks: tracksOf(a.songs), cover: artistCover(a) });
+const artistMenu = (a: LocalArtist) =>
+  (listMenuFor.value = { title: a.name, kind: 'artist', label: 'Artist', tracks: tracksOf(a.songs), cover: artistCover(a) });
 const artistCover = (a: LocalArtist) => a.albums.find((x) => x.cover)?.cover;
 
 /** The ⋯ in a local album's or artist's top bar. */
@@ -95,7 +117,8 @@ function AlbumGrid() {
 }
 
 /** "2 albums · 7 songs", or only the songs when there's no album. */
-const artistCounts = (a: LocalArtist) => (a.albums.length ? `${plural(a.albums.length, 'album')} · ${plural(a.songs.length, 'track')}` : plural(a.songs.length, 'track'));
+const artistCounts = (a: LocalArtist) =>
+  a.albums.length ? `${plural(a.albums.length, 'album')} · ${plural(a.songs.length, 'track')}` : plural(a.songs.length, 'track');
 
 /** Artist rows; a tap opens the artist, a hold their ⋯. */
 function ArtistRows({ artists }: { artists: LocalArtist[] }) {
@@ -103,7 +126,12 @@ function ArtistRows({ artists }: { artists: LocalArtist[] }) {
     <ul class="list lib-list">
       {artists.map((a) => (
         <li key={a.key} class="row lib-row">
-          <button class="row-main" onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localArtist', a.key))} {...longPressTo(() => artistMenu(a))} data-testid="local-artist">
+          <button
+            class="row-main"
+            onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localArtist', a.key))}
+            {...longPressTo(() => artistMenu(a))}
+            data-testid="local-artist"
+          >
             <div class="row-art">
               <Cover url={artistCover(a)} size="sm" round />
             </div>
@@ -142,7 +170,8 @@ function ArtistList() {
 /** Local's view: its count and its order. */
 function LocalOrderRow({ view }: { view: LocalView }) {
   const g = localGroups.value;
-  const count = view === 'albums' ? plural(g.albums.length, 'album') : view === 'artists' ? plural(g.artists.length, 'artist') : plural(localTracks.value.length, 'track');
+  const count =
+    view === 'albums' ? plural(g.albums.length, 'album') : view === 'artists' ? plural(g.artists.length, 'artist') : plural(localTracks.value.length, 'track');
   const order = view === 'songs' ? localSongsOrder : view === 'albums' ? localAlbumsOrder : localArtistsOrder;
   return <OrderRow count={count} prefix="local" first={view === 'songs' ? 'newest' : 'songs'} order={order} />;
 }
@@ -178,7 +207,9 @@ export function LocalPage() {
   const scan = localScan.value;
   const view = settings.value.localView;
   useSearchContext({ label: 'Local', key: 'local', tracks: () => orderedLocal.value });
-  const looking = scan && <p class="local-status" role="status" data-testid="local-status">{`Looking in ${scanningName.value}… ${plural(scan.found, 'track')} so far`}</p>;
+  const looking = scan && (
+    <p class="local-status" role="status" data-testid="local-status">{`Looking in ${scanningName.value}… ${plural(scan.found, 'track')} so far`}</p>
+  );
   let body;
   if (tracks.length) {
     body = (
@@ -275,7 +306,15 @@ export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
   if (!a) return <GonePage testid="screen-local-album" />;
   const ctx = list(a.title, `localAlbum:${a.key}`);
   return (
-    <Screen testid="screen-local-album" class="album-screen" title={a.title} subtitle="Album · on this phone" left={<BackButton testid="local-album-back" />} right={<MoreButton name={a.title} open={() => albumMenu(a)} testid="local-album-more" />} scrollKey={`local-album:${a.key}`}>
+    <Screen
+      testid="screen-local-album"
+      class="album-screen"
+      title={a.title}
+      subtitle="Album · on this phone"
+      left={<BackButton testid="local-album-back" />}
+      right={<MoreButton name={a.title} open={() => albumMenu(a)} testid="local-album-more" />}
+      scrollKey={`local-album:${a.key}`}
+    >
       <div class="album-head">
         <div class="dos album-cover">
           <div class="dos-frame">
@@ -288,7 +327,11 @@ export function LocalAlbumPage({ albumKey }: { albumKey: string }) {
             {a.title}
           </h2>
           {a.artist ? (
-            <button class="np-link album-artist" onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localArtist', a.artistKey))} data-testid="album-artist">
+            <button
+              class="np-link album-artist"
+              onClick={(e) => afterPress(e.currentTarget, () => openLocalPage('localArtist', a.artistKey))}
+              data-testid="album-artist"
+            >
               {a.artist}
             </button>
           ) : (
@@ -336,7 +379,14 @@ export function LocalArtistPage({ artistKey }: { artistKey: string }) {
   if (!a) return <GonePage testid="screen-local-artist" />;
   const ctx = list(a.name, `localArtist:${a.key}`);
   return (
-    <Screen testid="screen-local-artist" title={a.name} subtitle="Artist · on this phone" left={<BackButton testid="local-artist-back" />} right={<MoreButton name={a.name} open={() => artistMenu(a)} testid="local-artist-more" />} scrollKey={`local-artist:${a.key}`}>
+    <Screen
+      testid="screen-local-artist"
+      title={a.name}
+      subtitle="Artist · on this phone"
+      left={<BackButton testid="local-artist-back" />}
+      right={<MoreButton name={a.name} open={() => artistMenu(a)} testid="local-artist-more" />}
+      scrollKey={`local-artist:${a.key}`}
+    >
       <PlayShuffle tracks={tracks} ctx={ctx} testid="artist" />
       {a.albums.length > 0 && (
         <section data-kind="album" data-testid="local-artist-albums">
@@ -378,7 +428,13 @@ export function LocalArtistAlbumsPage({ artistKey }: { artistKey: string }) {
   const a = localGroups.value.artists.find((x) => x.key === artistKey);
   if (!a) return <GonePage testid="screen-local-albums" />;
   return (
-    <Screen testid="screen-local-albums" title="Albums" subtitle={`${a.name} · ${plural(a.albums.length, 'album')}`} left={<BackButton testid="local-albums-back" />} scrollKey={`local-albums:${a.key}`}>
+    <Screen
+      testid="screen-local-albums"
+      title="Albums"
+      subtitle={`${a.name} · ${plural(a.albums.length, 'album')}`}
+      left={<BackButton testid="local-albums-back" />}
+      scrollKey={`local-albums:${a.key}`}
+    >
       <ul class="release-grid">
         {a.albums.map((al) => (
           <li key={al.key}>

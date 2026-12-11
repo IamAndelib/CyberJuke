@@ -90,7 +90,9 @@ async function* fromDump() {
   if (!res.ok) fail(`${DUMP_URL}: HTTP ${res.status}`);
   const bz = spawn('bzip2', ['-dc'], { stdio: ['pipe', 'pipe', 'inherit'] });
   bz.stdin.on('error', () => {}); // closed early, once the table is read
-  Readable.fromWeb(res.body).on('error', () => {}).pipe(bz.stdin);
+  Readable.fromWeb(res.body)
+    .on('error', () => {})
+    .pipe(bz.stdin);
   try {
     yield* tarMember(bz.stdout, TABLE);
   } finally {

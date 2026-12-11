@@ -119,7 +119,9 @@ export class MusicQueue<T extends { id: string }> {
     return this.original.map((e) => e.item.id);
   }
   upNextItems(max = UP_NEXT_MAX): { item: T; index: number; auto?: true; queued?: true }[] {
-    return this.entries.slice(this.i + 1, this.i + 1 + max).map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
+    return this.entries
+      .slice(this.i + 1, this.i + 1 + max)
+      .map((e, k) => ({ item: e.item, index: this.i + 1 + k, ...(e.kind === 'auto' && { auto: true }), ...(e.kind === 'queued' && { queued: true }) }));
   }
 
   private entry(item: T, kind: Kind): Entry<T> {
@@ -327,7 +329,16 @@ export class MusicQueue<T extends { id: string }> {
     if (!e) return 0;
     const next = index === this.i ? this.entries[index + 1] : undefined;
     const requeue = next?.kind === 'queued' ? next : undefined;
-    const r = { item: e.item, kind: e.kind, index, originalIndex: this.original.indexOf(e), previousCurrentIndex: this.i, wasShuffled: this.shuf, requeue, beforeTop: this.shuf && this.beforeTop.has(e) ? this.shuffles : -1 };
+    const r = {
+      item: e.item,
+      kind: e.kind,
+      index,
+      originalIndex: this.original.indexOf(e),
+      previousCurrentIndex: this.i,
+      wasShuffled: this.shuf,
+      requeue,
+      beforeTop: this.shuf && this.beforeTop.has(e) ? this.shuffles : -1,
+    };
     const last = index === this.i && index === this.entries.length - 1;
     this.drop([e]);
     if (last && this.entries.length) this.i = 0;

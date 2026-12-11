@@ -3,7 +3,16 @@ import { keepSet, uniqueBy } from './unique';
 
 describe('uniqueBy', () => {
   it('keeps the first of each key, in order', () => {
-    expect(uniqueBy([{ id: 'a', n: 1 }, { id: 'b', n: 2 }, { id: 'a', n: 3 }], (x) => x.id)).toEqual([
+    expect(
+      uniqueBy(
+        [
+          { id: 'a', n: 1 },
+          { id: 'b', n: 2 },
+          { id: 'a', n: 3 },
+        ],
+        (x) => x.id,
+      ),
+    ).toEqual([
       { id: 'a', n: 1 },
       { id: 'b', n: 2 },
     ]);

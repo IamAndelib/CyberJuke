@@ -94,7 +94,11 @@ function eq(fieldPath: string, value: Record<string, unknown>): Filter {
  * genre, lowercased, spaces as hyphens, other signs dropped ('alternative rock' →
  * 'alternative-rock', 'r&b' → 'rb'). Checked against every public post.
  */
-const genreSlug = (genre: string): string => genre.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+const genreSlug = (genre: string): string =>
+  genre
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '');
 
 /** Build the runQuery body. Exported for tests: these are the ONLY query shapes we send. */
 export function buildQuery(opts: {

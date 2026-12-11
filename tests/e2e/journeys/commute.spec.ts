@@ -1,5 +1,17 @@
 import { expect, test } from '../../fixtures';
-import { clockStart, fakeYt, playerCalls, recordToasts, runFor, setOffline, start, toastsSeen, trackError, waitForTracks, waitingForNetwork } from '../../helpers';
+import {
+  clockStart,
+  fakeYt,
+  playerCalls,
+  recordToasts,
+  runFor,
+  setOffline,
+  start,
+  toastsSeen,
+  trackError,
+  waitForTracks,
+  waitingForNetwork,
+} from '../../helpers';
 
 /**
  * A commute: music on, the phone drifting from Wi-Fi to mobile data, then through a tunnel.

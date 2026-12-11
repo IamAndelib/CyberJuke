@@ -1,15 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  AuthError,
-  REFRESH_EARLY_MS,
-  REFRESH_URL,
-  SESSION_KEY,
-  SIGN_IN_URL,
-  authErrorCode,
-  authErrorText,
-  createAuth,
-  userDocUrl,
-} from './auth';
+import { AuthError, REFRESH_EARLY_MS, REFRESH_URL, SESSION_KEY, SIGN_IN_URL, authErrorCode, authErrorText, createAuth, userDocUrl } from './auth';
 import { memorySecureStore } from './secureStore';
 
 const HOUR = 3600_000;

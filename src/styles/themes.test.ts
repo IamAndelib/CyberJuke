@@ -41,7 +41,16 @@ function luminance(hex: string): number {
 /** `fg` at `alpha` over `bg`, as the browser paints it. */
 function blend(fg: string, bg: string, alpha: number): string {
   const [f, b] = [rgb(fg), rgb(bg)];
-  return '#' + f.map((c, i) => Math.round(c * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+  return (
+    '#' +
+    f
+      .map((c, i) =>
+        Math.round(c * alpha + b[i] * (1 - alpha))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 }
 
 function contrast(a: string, b: string): number {

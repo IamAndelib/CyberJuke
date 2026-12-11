@@ -1,5 +1,19 @@
 import { expect, test } from '../fixtures';
-import { androidBack, openSearch, openSettings, seedStorage, start, touchTap, waitForTracks, openLibrary, queueState, fileKey, nextFrame, scrollTo, scrollTopOf } from '../helpers';
+import {
+  androidBack,
+  openSearch,
+  openSettings,
+  seedStorage,
+  start,
+  touchTap,
+  waitForTracks,
+  openLibrary,
+  queueState,
+  fileKey,
+  nextFrame,
+  scrollTo,
+  scrollTopOf,
+} from '../helpers';
 
 /** Library: Liked, Recently played by day, and the one-time move of history into a file. */
 
@@ -24,11 +38,17 @@ test('like from the track menu adds it to Library, and it survives a reload', as
   const like = page.getByTestId('menu-like');
   await expect(like).toHaveText('Unlike');
   // Another track's menu right after: Like.
-  await page.getByTestId('track-menu').getByRole('button', { name: /cancel/i }).click();
+  await page
+    .getByTestId('track-menu')
+    .getByRole('button', { name: /cancel/i })
+    .click();
   await page.getByTestId('tab-home').click();
   await page.getByTestId('track-more').nth(1).click();
   await expect(like).toHaveText('Like');
-  await page.getByTestId('track-menu').getByRole('button', { name: /cancel/i }).click();
+  await page
+    .getByTestId('track-menu')
+    .getByRole('button', { name: /cancel/i })
+    .click();
   await openLibrary(page, 'liked');
   await page.getByTestId('liked-list').getByTestId('track-more').first().click();
   await expect(like).toHaveText('Unlike');
@@ -106,7 +126,10 @@ test('with NSFW hidden, Liked and Recently played hide NSFW tracks too, and show
   const nsfw = { ...tr('n1', 'Seed NSFW'), nsfw: true };
   await seedStorage(page, {
     'CapacitorStorage.liked': [tr('s1', 'Seed Liked'), nsfw],
-    'CapacitorStorage.history': [{ track: nsfw, playedAt: Date.now() - 1000 }, { track: tr('s2', 'Seed Played'), playedAt: Date.now() - 2000 }],
+    'CapacitorStorage.history': [
+      { track: nsfw, playedAt: Date.now() - 1000 },
+      { track: tr('s2', 'Seed Played'), playedAt: Date.now() - 2000 },
+    ],
   });
   await page.goto('/');
   await openLibrary(page, 'liked');
@@ -185,7 +208,10 @@ test('Recently played: a song played from far down goes to the top, and the list
   await openLibrary(page, 'recent');
   await scrollTo(page, 'screen-recent', 1200);
   const row = (id: string) => page.locator(`[data-testid="recent-list"] [data-track-id="${id}"]`);
-  const pick = (await page.getByTestId('recent-list').getByTestId('track-row').evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
+  const pick = (await page
+    .getByTestId('recent-list')
+    .getByTestId('track-row')
+    .evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
   const next = ids[ids.indexOf(pick) + 1];
   const nextBefore = (await row(next).boundingBox())!;
   await row(pick).getByTestId('track-play').click();
@@ -224,7 +250,10 @@ test("Recently played: the day's first play, from far down, leaves the list wher
   await openLibrary(page, 'recent');
   await scrollTo(page, 'screen-recent', 1200);
   const row = (id: string) => page.locator(`[data-testid="recent-list"] [data-track-id="${id}"]`).first();
-  const pick = (await page.getByTestId('recent-list').getByTestId('track-row').evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
+  const pick = (await page
+    .getByTestId('recent-list')
+    .getByTestId('track-row')
+    .evaluateAll((els) => els.find((el) => el.getBoundingClientRect().top > innerHeight / 3)?.getAttribute('data-track-id')))!;
   const next = ids[ids.indexOf(pick) + 1];
   const nextBefore = (await row(next).boundingBox())!;
   await row(pick).getByTestId('track-play').click();

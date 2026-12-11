@@ -15,22 +15,38 @@ import type { CrossfadeMs, Quality } from '../stores/library';
  * Native keeps them with the last session, echoes them in `tracks`, and sets them on the
  * radio songs it adds.
  */
-export interface NativeTrack { id: string; ytId: string; title: string; artist: string; artworkUrl: string; by?: string; postUrl?: string; membersOnly?: boolean; album?: string; mp3?: string; local?: boolean; artists?: { name: string; channelId: string }[] }
+export interface NativeTrack {
+  id: string;
+  ytId: string;
+  title: string;
+  artist: string;
+  artworkUrl: string;
+  by?: string;
+  postUrl?: string;
+  membersOnly?: boolean;
+  album?: string;
+  mp3?: string;
+  local?: boolean;
+  artists?: { name: string; channelId: string }[];
+}
 export type RepeatMode = 'off' | 'all' | 'one';
 export interface NativeState {
   /**
    * isPlaying: playing or about to, as Media3's play/pause button shows it (Util.shouldShowPlayButton),
    * so also while it loads; isBuffering: it is loading.
    */
-  isPlaying: boolean; isBuffering: boolean;
-  index: number;            // index into the queue (play order), -1 if empty
+  isPlaying: boolean;
+  isBuffering: boolean;
+  index: number; // index into the queue (play order), -1 if empty
   trackId: string | null;
-  positionMs: number; durationMs: number;   // durationMs 0 if unknown
-  shuffle: boolean; repeat: RepeatMode;
-  queueIds: string[];       // the whole queue, in play order (omitted with queueIdsUnchanged)
+  positionMs: number;
+  durationMs: number; // durationMs 0 if unknown
+  shuffle: boolean;
+  repeat: RepeatMode;
+  queueIds: string[]; // the whole queue, in play order (omitted with queueIdsUnchanged)
   /** True when the list didn't change since the last event: queueIds is then omitted, keep the previous one. */
   queueIdsUnchanged?: boolean;
-  upNextIds: string[];      // the tracks after the current one, in play order, max 50
+  upNextIds: string[]; // the tracks after the current one, in play order, max 50
   /** One letter per upNextIds entry: l = a list song, q = queued by you (QB1), a = autoplay. */
   upNextKinds: string;
   /**
@@ -70,7 +86,10 @@ export interface NativeState {
 }
 /** Why YouTube is refusing requests from this network (Y1). */
 export type BlockReason = 'BOT_CHECK' | 'RATE_LIMIT' | 'STREAM_FORBIDDEN';
-export interface BlockedEvent { until: number /* epoch ms */; reason: BlockReason }
+export interface BlockedEvent {
+  until: number /* epoch ms */;
+  reason: BlockReason;
+}
 /** K6: the most tracks (or ids) one call may carry, and the longest string; more is TOO_LARGE. */
 export const BRIDGE_MAX_ITEMS = 2000;
 export const BRIDGE_MAX_STRING = 2000;
@@ -96,7 +115,14 @@ interface JukePlayerPlugin {
    * still playing (not ended), that item stays loaded and plays on, and the result is kept (no prepare, no refusal during
    * a back-off); else the list starts at it from 0 after an end, or from `positionMs`.
    */
-  setQueue(o: { tracks: NativeTrack[]; startIndex: number; positionMs?: number; playWhenReady: boolean; shuffle: boolean; context?: { label: string; mode: 'radio' | 'song' | 'list'; key?: string } }): Promise<void>;
+  setQueue(o: {
+    tracks: NativeTrack[];
+    startIndex: number;
+    positionMs?: number;
+    playWhenReady: boolean;
+    shuffle: boolean;
+    context?: { label: string; mode: 'radio' | 'song' | 'list'; key?: string };
+  }): Promise<void>;
   /**
    * More songs for `seedId` (after queueLow): suggestions on a list, the queue's own songs on an endless one
    * (context mode `radio`, or `song` while Autoplay is on: S2, D28); dropped if the seed changed or the queue no
@@ -124,7 +150,8 @@ interface JukePlayerPlugin {
   removeItem(o: { index: number; expectId?: string }): Promise<{ removal: number }>;
   /** expectId: the id at `from`. */
   moveItem(o: { from: number; to: number; expectId?: string }): Promise<void>;
-  play(): Promise<void>; pause(): Promise<void>;
+  play(): Promise<void>;
+  pause(): Promise<void>;
   seekTo(o: { positionMs: number }): Promise<void>;
   /**
    * Offline (the network callback, not the page's), Next, a song ending, the notification and

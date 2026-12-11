@@ -32,7 +32,24 @@ describe('theme migration', () => {
   it('migrates a saved GRiD theme to Brutalist and saves it', async () => {
     store.set('settings', JSON.stringify({ theme: 'grid', showNsfw: true, quality: 'low' }));
     await lib.loadLibrary();
-    expect(lib.settings.value).toEqual({ theme: 'brutalist', showNsfw: true, quality: 'low', checkEvery: 15, ipv4: 'auto', autoplay: true, checkUpdates: false, cacheMb: 256, crossfadeMs: 0, gapless: true, normalise: false, downloadOnMobileData: false, localMusic: false, localView: 'songs', matchIcon: false, version: lib.SETTINGS_VERSION });
+    expect(lib.settings.value).toEqual({
+      theme: 'brutalist',
+      showNsfw: true,
+      quality: 'low',
+      checkEvery: 15,
+      ipv4: 'auto',
+      autoplay: true,
+      checkUpdates: false,
+      cacheMb: 256,
+      crossfadeMs: 0,
+      gapless: true,
+      normalise: false,
+      downloadOnMobileData: false,
+      localMusic: false,
+      localView: 'songs',
+      matchIcon: false,
+      version: lib.SETTINGS_VERSION,
+    });
     await flush();
     expect(JSON.parse(store.get('settings')!).theme).toBe('brutalist');
   });
@@ -328,7 +345,20 @@ describe('match app icon to theme', () => {
 });
 
 describe('liked local songs', () => {
-  const song = (id: string) => ({ id, ytId: '', title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '', source: 'local' as const });
+  const song = (id: string) => ({
+    id,
+    ytId: '',
+    title: id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+    source: 'local' as const,
+  });
 
   it('show in Liked only while their file is on the phone, and are kept meanwhile', async () => {
     await lib.loadLibrary();
@@ -362,7 +392,20 @@ describe('liked local songs', () => {
 });
 
 describe('members-only tracks dropped at a sign-out', () => {
-  const tr = (id: string, membersOnly = false) => ({ id, ytId: id.padEnd(11, 'x'), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '', ...(membersOnly && { membersOnly: true }) });
+  const tr = (id: string, membersOnly = false) => ({
+    id,
+    ytId: id.padEnd(11, 'x'),
+    title: id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+    ...(membersOnly && { membersOnly: true }),
+  });
 
   it('tells its listeners after each drop, once Liked and history hold none', async () => {
     files.set(LIKED_FILE, JSON.stringify([tr('pub'), tr('mem1', true)]));
@@ -382,7 +425,20 @@ describe('members-only tracks dropped at a sign-out', () => {
 });
 
 describe('history in the library', () => {
-  const tr = (id: string, extra: Record<string, unknown> = {}) => ({ ...extra, id, ytId: 'abcdefghij' + id.slice(-1), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '' });
+  const tr = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...extra,
+    id,
+    ytId: 'abcdefghij' + id.slice(-1),
+    title: id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+  });
 
   it('migrates the old untimed list under "recent" into the history file, keeping order', async () => {
     store.set('recent', JSON.stringify([tr('a'), tr('b'), { junk: 1 }, tr('c')]));
@@ -399,7 +455,14 @@ describe('history in the library', () => {
 
   it('migrates timed history from Preferences once, then reads the file', async () => {
     const now = Date.now();
-    store.set('history', JSON.stringify([{ track: tr('a'), playedAt: now }, { track: tr('b'), playedAt: now - 1000 }, { track: tr('a'), playedAt: now - 86_400_000 }]));
+    store.set(
+      'history',
+      JSON.stringify([
+        { track: tr('a'), playedAt: now },
+        { track: tr('b'), playedAt: now - 1000 },
+        { track: tr('a'), playedAt: now - 86_400_000 },
+      ]),
+    );
     await lib.loadLibrary();
     expect(lib.history.value.map((e) => e.track.id)).toEqual(['a', 'b', 'a']);
     await flush();
@@ -550,7 +613,20 @@ describe('history in the library', () => {
 });
 
 describe('Undo puts an item back next to its neighbour', () => {
-  const tr = (id: string, extra: Record<string, unknown> = {}) => ({ ...extra, id, ytId: 'abcdefghij' + id.slice(-1), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '' });
+  const tr = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...extra,
+    id,
+    ytId: 'abcdefghij' + id.slice(-1),
+    title: id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+  });
   const likedIds = () => lib.liked.value.map((t) => t.id);
 
   it('two unlikes undone in order: each goes back before the track that followed it', async () => {
@@ -608,7 +684,20 @@ describe('Undo puts an item back next to its neighbour', () => {
 });
 
 describe('a Liked file that cannot be read', () => {
-  const tr = (id: string, extra: Record<string, unknown> = {}) => ({ ...extra, id, ytId: 'abcdefghij' + id.slice(-1), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '' });
+  const tr = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...extra,
+    id,
+    ytId: 'abcdefghij' + id.slice(-1),
+    title: id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+  });
 
   it('is not overwritten: likes are kept in memory, and the file is read again later and merged', async () => {
     vi.useFakeTimers();
@@ -647,13 +736,33 @@ describe('a Liked file that cannot be read', () => {
 });
 
 describe('a history file that cannot be read', () => {
-  const tr = (id: string, extra: Record<string, unknown> = {}) => ({ ...extra, id, ytId: 'abcdefghij' + id.slice(-1), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '' });
+  const tr = (id: string, extra: Record<string, unknown> = {}) => ({
+    ...extra,
+    id,
+    ytId: 'abcdefghij' + id.slice(-1),
+    title: id,
+    artist: 'A',
+    genre: '',
+    by: '',
+    postTitle: '',
+    postUrl: '',
+    createdAt: '',
+    nsfw: false,
+    artworkUrl: '',
+  });
 
   it('is not overwritten: plays are kept in memory, and the file is read again later and merged', async () => {
     vi.useFakeTimers();
     try {
       const now = Date.now();
-      const stored = { v: 2, plays: [{ id: 'old', playedAt: now - 60_000 }, { id: 'm', playedAt: now - 120_000 }], tracks: { old: tr('old'), m: tr('m', { membersOnly: true }) } };
+      const stored = {
+        v: 2,
+        plays: [
+          { id: 'old', playedAt: now - 60_000 },
+          { id: 'm', playedAt: now - 120_000 },
+        ],
+        tracks: { old: tr('old'), m: tr('m', { membersOnly: true }) },
+      };
       let failing = true;
       const saves: unknown[] = [];
       const file = {

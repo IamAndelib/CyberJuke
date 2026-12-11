@@ -151,11 +151,9 @@ export async function openNowPlaying(page: Page): Promise<void> {
 }
 
 /** Calls the fake JukeMusic plugin received (and shares), of one method if `name` is given. */
-export const musicCalls = (page: Page, name?: string) =>
-  page.evaluate((n) => window.__cyberjukeMusicCalls.filter((c) => !n || c[0] === n), name);
+export const musicCalls = (page: Page, name?: string) => page.evaluate((n) => window.__cyberjukeMusicCalls.filter((c) => !n || c[0] === n), name);
 /** Calls the web player made that the native plugin would receive, of one method if `name` is given. */
-export const playerCalls = (page: Page, name?: string) =>
-  page.evaluate((n) => (window.__cyberjukePlayerCalls ?? []).filter((c) => !n || c[0] === n), name);
+export const playerCalls = (page: Page, name?: string) => page.evaluate((n) => (window.__cyberjukePlayerCalls ?? []).filter((c) => !n || c[0] === n), name);
 
 /** What the page told the Android window (windowChrome.ts), of one kind: 'bars', 'theme' (`id background`), 'icon' (the theme whose app icon is wanted) or 'firstScreen'. */
 export const windowChrome = (page: Page, kind: 'bars' | 'theme' | 'icon' | 'firstScreen') =>
@@ -268,7 +266,6 @@ export const clockStart = (page: Page) => page.clock.install();
 
 /** Run `ms` of the faked clock (clockStart), firing everything due in it. */
 export const runFor = (page: Page, ms: number) => page.clock.runFor(ms);
-
 
 /**
  * Hours of listening on the faked clock, a track at a time: each jump lands at the end of the

@@ -214,7 +214,14 @@ export function moveInPlaylist(id: string, trackId: string, by: number): void {
   update(id, (x) => {
     const tracks = [...x.tracks];
     const to = tracks.findIndex((t) => t.id === other.id);
-    tracks.splice(to, 0, ...tracks.splice(tracks.findIndex((t) => t.id === trackId), 1));
+    tracks.splice(
+      to,
+      0,
+      ...tracks.splice(
+        tracks.findIndex((t) => t.id === trackId),
+        1,
+      ),
+    );
     return { ...x, tracks };
   });
 }

@@ -88,7 +88,14 @@ export function wantsMore(o: { ahead: number; autoAhead: number; repeat: RepeatM
  * Repeat on, after a song of the phone's own (a local list ends like an album), offline, or for a Global
  * song while YouTube is limiting requests (Y1). Up next says "Loading…" only then, so it never waits for nothing.
  */
-export function moreCanCome(o: { seed: Track | null; repeat: RepeatMode; ctx: PlayContext | null; autoplay: boolean; online: boolean; blocked: boolean }): boolean {
+export function moreCanCome(o: {
+  seed: Track | null;
+  repeat: RepeatMode;
+  ctx: PlayContext | null;
+  autoplay: boolean;
+  online: boolean;
+  blocked: boolean;
+}): boolean {
   const s = o.seed;
   if (!s || o.repeat !== 'off' || isLocal(s) || !o.online || (isGlobal(s) && o.blocked)) return false;
   return o.autoplay || o.ctx?.mode === 'radio';

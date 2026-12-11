@@ -29,7 +29,20 @@ function memoryFile(initial: unknown = null): JsonFile<unknown> & { value: unkno
   return f;
 }
 
-const tr = (id: string, o: Partial<Track> = {}): Track => ({ id, ytId: id.padEnd(11, 'x').slice(0, 11), title: id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '', nsfw: false, artworkUrl: '', ...o });
+const tr = (id: string, o: Partial<Track> = {}): Track => ({
+  id,
+  ytId: id.padEnd(11, 'x').slice(0, 11),
+  title: id,
+  artist: 'A',
+  genre: '',
+  by: '',
+  postTitle: '',
+  postUrl: '',
+  createdAt: '',
+  nsfw: false,
+  artworkUrl: '',
+  ...o,
+});
 const idOf = (r: CreateResult) => (r.result === 'created' ? r.id : '');
 const shownTitles = (id: string) => pl.playlistShown(id)?.tracks.map((t) => t.title);
 const lastToast = () => toasts.value.at(-1)!;
@@ -83,7 +96,12 @@ describe('songs in a playlist', () => {
     expect(pl.addAllToPlaylist(id, [tr('a')])).toEqual([]);
     expect(pl.addAllToPlaylist(id, [tr('c')])).toEqual([tr('c')]);
     expect(shownTitles(id)).toEqual(['a', 'b', 'c']);
-    const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS + 5 }, (_, i) => tr(`s${i}`))));
+    const big = idOf(
+      pl.createPlaylist(
+        'Big',
+        Array.from({ length: pl.PLAYLIST_MAX_SONGS + 5 }, (_, i) => tr(`s${i}`)),
+      ),
+    );
     expect(pl.playlistShown(big)?.tracks).toHaveLength(pl.PLAYLIST_MAX_SONGS);
     expect(pl.addAllToPlaylist(big, [tr('more')])).toEqual([]);
   });
@@ -145,11 +163,16 @@ describe('songs in a playlist', () => {
     expect(lastToast().text).toBe('Added 2 of 3 to Night drive');
     expect(lastToast().action).toBeUndefined();
     // Up to the limit.
-    const big = idOf(pl.createPlaylist('Big', Array.from({ length: pl.PLAYLIST_MAX_SONGS - 1 }, (_, i) => tr(`s${i}`))));
+    const big = idOf(
+      pl.createPlaylist(
+        'Big',
+        Array.from({ length: pl.PLAYLIST_MAX_SONGS - 1 }, (_, i) => tr(`s${i}`)),
+      ),
+    );
     addToPlaylistWithToast(big, [tr('x'), tr('y')]);
     expect(pl.playlistShown(big)?.tracks.at(-1)?.title).toBe('x');
     // Cut short by the limit: it says how many went in, and why (no Undo either).
-    expect(lastToast().text).toBe('Added 1 of 2 to Big: it\'s full (1,000 tracks)');
+    expect(lastToast().text).toBe("Added 1 of 2 to Big: it's full (1,000 tracks)");
     expect(lastToast().action).toBeUndefined();
     addToPlaylistWithToast(big, [tr('z')]);
     expect(lastToast().text).toBe('Big is full (1,000 tracks)');

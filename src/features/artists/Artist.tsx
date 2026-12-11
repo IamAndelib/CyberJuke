@@ -17,7 +17,17 @@ import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
 import { refreshCatalog } from '../../ui/refresh';
 import { PageStar } from '../../ui/components/FavTile';
 import { AlbumShelf, GlobalError, LoadMore, ReleaseShelf, releaseRef } from '../../ui/components/Music';
-import { ARTIST_SONGS_MAX, MUSIC_ITEM_OPTS, MUSIC_TRACK_OPTS, albumsLoader, artistPageLoader, artistSongsLoader, moreByLoader, type ArtistPageMeta, type TopCursor } from '../../ui/musicFeeds';
+import {
+  ARTIST_SONGS_MAX,
+  MUSIC_ITEM_OPTS,
+  MUSIC_TRACK_OPTS,
+  albumsLoader,
+  artistPageLoader,
+  artistSongsLoader,
+  moreByLoader,
+  type ArtistPageMeta,
+  type TopCursor,
+} from '../../ui/musicFeeds';
 import { feedKey, feeds, fillFeed, isFilling, type Feed } from '../../stores/feed';
 import { useFeed } from '../../ui/usePaged';
 import { plural } from '../../core/text';
@@ -72,9 +82,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
       title={name}
       subtitle="Artist"
       scrollKey={`artist:${key}`}
-      left={
-        <BackButton testid="artist-back" />
-      }
+      left={<BackButton testid="artist-back" />}
       right={notFound ? undefined : <ArtistFavButton name={name} />}
       // Both halves of the page: the Jukebox's tracks and the artist's own page (a fallback
       // showing after it failed gets another try).
@@ -284,7 +292,12 @@ function SearchSections({ name }: { name: string }) {
           {more.snap.status === 'loading' ? (
             <SkeletonRows n={4} />
           ) : more.snap.status === 'error' && more.snap.error ? (
-            <GlobalError error={more.snap.error} onRetry={() => more.feed.retry()} unavailable="Couldn't load more by this artist." offlineBody={loadByArtist('more')} />
+            <GlobalError
+              error={more.snap.error}
+              onRetry={() => more.feed.retry()}
+              unavailable="Couldn't load more by this artist."
+              offlineBody={loadByArtist('more')}
+            />
           ) : moreTracks.length ? (
             <>
               <PlayShuffle tracks={moreTracks} ctx={listCtx(name, `artist:${name}`)} testid="artist-more" />
@@ -304,7 +317,13 @@ function SearchSections({ name }: { name: string }) {
         {albums.snap.status === 'loading' ? (
           <ShelfSkeleton />
         ) : albums.snap.status === 'error' && albums.snap.error ? (
-          <GlobalError error={albums.snap.error} onRetry={() => albums.feed.retry()} testid="albums-error" unavailable="Couldn't load albums by this artist." offlineBody={loadByArtist('albums')} />
+          <GlobalError
+            error={albums.snap.error}
+            onRetry={() => albums.feed.retry()}
+            testid="albums-error"
+            unavailable="Couldn't load albums by this artist."
+            offlineBody={loadByArtist('albums')}
+          />
         ) : albums.snap.items.length ? (
           <AlbumShelf items={albums.snap.items} fallbackArtist={name} />
         ) : (

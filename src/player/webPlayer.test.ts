@@ -71,7 +71,11 @@ describe('WebPlayer', () => {
     expect(low).toHaveBeenCalledTimes(1);
     await p.addAutoplay([tr('s1'), tr('s2')], 'a');
     await p.addToQueue([tr('x')]);
-    expect(p.state.peek().upNext.map((u) => [u.track.id, u.auto ?? false])).toEqual([['x', false], ['s1', false], ['s2', false]]);
+    expect(p.state.peek().upNext.map((u) => [u.track.id, u.auto ?? false])).toEqual([
+      ['x', false],
+      ['s1', false],
+      ['s2', false],
+    ]);
     await p.setAutoplay(false);
     expect(ids(p)).toEqual(['a', 'x']);
   });
@@ -127,7 +131,7 @@ describe('WebPlayer', () => {
     expect(ids(radio).filter((id) => ['l55', 'r0'].includes(id))).toEqual([]);
   });
 
-  it('R1: an endless queue has no Repeat all, set or carried over; repeat one and a list\'s Repeat all carry over (R4)', async () => {
+  it("R1: an endless queue has no Repeat all, set or carried over; repeat one and a list's Repeat all carry over (R4)", async () => {
     const radio = { label: 'Home · Latest', mode: 'radio' } as const;
     const repeat = (p: InstanceType<typeof WebPlayer>) => p.state.peek().repeat;
     const p = new WebPlayer();

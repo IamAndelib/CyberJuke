@@ -14,7 +14,10 @@ test('playback with the sheet closed re-renders (almost) nothing', async ({ page
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
   // Wait for playback to have settled (buffering over: the progress bar moves).
   // Percent played: the fill's scaleX as last written (not mid-transition).
-  const progress = () => page.getByTestId('mini-progress').evaluate((el) => 100 * Number(/scaleX\(([\d.]+)\)/.exec((el.firstElementChild as HTMLElement).style.transform)?.[1] ?? 0));
+  const progress = () =>
+    page
+      .getByTestId('mini-progress')
+      .evaluate((el) => 100 * Number(/scaleX\(([\d.]+)\)/.exec((el.firstElementChild as HTMLElement).style.transform)?.[1] ?? 0));
   const p0 = await progress();
   await expect.poll(progress).toBeGreaterThan(p0);
 
@@ -94,7 +97,14 @@ test('a station on air: a position tick re-renders no SignalSource', async ({ pa
  * at first, as Liked does, and every row as you scroll down to it; the clock ticking re-renders no row, nor Up next.
  */
 test('a 2000-track list: every row is in Up next, and a position tick re-renders none of them', async ({ page }) => {
-  const tr = (i: number) => ({ id: `big${i}`, ytId: `bigsong${String(i).padStart(4, '0')}`, title: `Big ${i}`, artist: 'Big Artist', genre: 'test', by: 'someone' });
+  const tr = (i: number) => ({
+    id: `big${i}`,
+    ytId: `bigsong${String(i).padStart(4, '0')}`,
+    title: `Big ${i}`,
+    artist: 'Big Artist',
+    genre: 'test',
+    by: 'someone',
+  });
   await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 2000 }, (_, i) => tr(i)), [SETTINGS_KEY]: { autoplay: false } });
   await start(page);
   await openLibrary(page, 'liked');
@@ -131,7 +141,14 @@ test('a 2000-track list: every row is in Up next, and a position tick re-renders
  * renders Up next's first chunk of rows from the top, not every row down to the playing one; a tick re-renders none.
  */
 test('a 2000-track list played near its end: Now Playing opens on a chunk of Up next rows, and a tick re-renders none', async ({ page }) => {
-  const tr = (i: number) => ({ id: `big${i}`, ytId: `bigsong${String(i).padStart(4, '0')}`, title: `Big ${i}`, artist: 'Big Artist', genre: 'test', by: 'someone' });
+  const tr = (i: number) => ({
+    id: `big${i}`,
+    ytId: `bigsong${String(i).padStart(4, '0')}`,
+    title: `Big ${i}`,
+    artist: 'Big Artist',
+    genre: 'test',
+    by: 'someone',
+  });
   await seedStorage(page, { 'CapacitorStorage.liked': Array.from({ length: 2000 }, (_, i) => tr(i)), [SETTINGS_KEY]: { autoplay: false } });
   await page.goto('/');
   await page.getByTestId('tab-library').click();
@@ -244,7 +261,14 @@ test('a favourite star tap re-renders the star, not the grid or page around it',
  * Recently played rendered its whole history (up to 1000 rows) at once.
  */
 test('a track change re-renders the current rows, not the lists; history renders in chunks', async ({ page }) => {
-  const tr = (i: number) => ({ id: `seed${i}`, ytId: `abcdefg${String(i).padStart(4, '0')}`, title: `Seeded ${i}`, artist: 'Seeded Artist', genre: 'test', by: 'someone' });
+  const tr = (i: number) => ({
+    id: `seed${i}`,
+    ytId: `abcdefg${String(i).padStart(4, '0')}`,
+    title: `Seeded ${i}`,
+    artist: 'Seeded Artist',
+    genre: 'test',
+    by: 'someone',
+  });
   const now = Date.now();
   await seedStorage(page, {
     'CapacitorStorage.liked': Array.from({ length: 200 }, (_, i) => tr(i)),
@@ -276,7 +300,7 @@ test('a track change re-renders the current rows, not the lists; history renders
     const title = await page.getByTestId('mini-title').textContent();
     await page.getByTestId('mini-next').click();
     await expect(page.getByTestId('mini-title')).not.toHaveText(title!);
-    await expect(page.getByTestId('recent-list').getByTestId('track-title').first()).toHaveText(await page.getByTestId('mini-title').textContent() ?? '');
+    await expect(page.getByTestId('recent-list').getByTestId('track-title').first()).toHaveText((await page.getByTestId('mini-title').textContent()) ?? '');
   }
   const recent = await renders(page);
   console.info(`3 track changes on Recently played: ${JSON.stringify(recent)}`);
@@ -300,7 +324,6 @@ test('opening Search draws about a screen of the Jukebox in its first frame, not
   expect(rows).toBeGreaterThan(0);
   expect(rows).toBeLessThanOrEqual(15);
 });
-
 
 test('the first visit to Artists draws about a screen of tiles in its first frame, the rest after', async ({ page }) => {
   await start(page);

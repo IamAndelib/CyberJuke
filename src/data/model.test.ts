@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './__fixtures__/runquery-sample.json';
-import { artworkUrl, audioKey, isHiddenDoc, isMembersOnlyDoc, parseYouTubeId, smallArtworkUrl, tracksFromDocument, tracksFromRows, type FsDocument, type FsRunQueryRow } from './model';
+import {
+  artworkUrl,
+  audioKey,
+  isHiddenDoc,
+  isMembersOnlyDoc,
+  parseYouTubeId,
+  smallArtworkUrl,
+  tracksFromDocument,
+  tracksFromRows,
+  type FsDocument,
+  type FsRunQueryRow,
+} from './model';
 
 const rows = fixture as unknown as FsRunQueryRow[];
 
@@ -11,10 +22,7 @@ describe('parseYouTubeId', () => {
     ['https://youtu.be/VgUy-Mazsbw?si=abc&t=10', 'VgUy-Mazsbw'],
     ['https://music.youtube.com/watch?v=gPbGK_62bLU', 'gPbGK_62bLU'],
     ['http://music.youtube.com/watch?v=5jxdjeYumRY', '5jxdjeYumRY'],
-    [
-      'https://m.youtube.com/watch?v=DVkrh9fihFk&list=RDDVkrh9fihFk&start_radio=1&pp=ygUbY2xvYWsgb2YgZmVhdGhlcnMgdGhlIHN3b3JkoAcB&ra=m',
-      'DVkrh9fihFk',
-    ],
+    ['https://m.youtube.com/watch?v=DVkrh9fihFk&list=RDDVkrh9fihFk&start_radio=1&pp=ygUbY2xvYWsgb2YgZmVhdGhlcnMgdGhlIHN3b3JkoAcB&ra=m', 'DVkrh9fihFk'],
     ['https://m.youtube.com/watch?v=MJkr0DWbhTk&ra=m', 'MJkr0DWbhTk'],
     ['https://www.youtube.com/live/Q89Dzox4jAE?si=fTtVGemhUy5tccwJ', 'Q89Dzox4jAE'],
     ['https://www.youtube.com/shorts/abcdefghijk', 'abcdefghijk'],
@@ -136,9 +144,7 @@ describe('tracksFromDocument edge cases', () => {
   const att = (src: string, extra: Record<string, string> = {}) => ({
     mapValue: {
       fields: Object.fromEntries(
-        Object.entries({ type: 'audio', origin: 'youtube', src, artist: 'A', title: 'T', genre: 'rock', ...extra }).map(
-          ([k, v]) => [k, { stringValue: v }],
-        ),
+        Object.entries({ type: 'audio', origin: 'youtube', src, artist: 'A', title: 'T', genre: 'rock', ...extra }).map(([k, v]) => [k, { stringValue: v }]),
       ),
     },
   });
@@ -177,7 +183,15 @@ describe('tracksFromDocument edge cases', () => {
 
   it('reads a latex.gg MP3 attachment, with its cover', () => {
     const [t] = tracksFromDocument(withAttachments([mp3('https://latex.gg/share/IZq8cMcx.mp3')]));
-    expect(t).toMatchObject({ id: 'zxQ91atgkGA6lzKlLobH', ytId: '', mp3: 'https://latex.gg/share/IZq8cMcx.mp3', title: 'Träume', artist: 'Mephisztoe', genre: 'hip hop', artworkUrl: COVER });
+    expect(t).toMatchObject({
+      id: 'zxQ91atgkGA6lzKlLobH',
+      ytId: '',
+      mp3: 'https://latex.gg/share/IZq8cMcx.mp3',
+      title: 'Träume',
+      artist: 'Mephisztoe',
+      genre: 'hip hop',
+      artworkUrl: COVER,
+    });
   });
 
   it('plays only latex.gg share links ending in .mp3', () => {

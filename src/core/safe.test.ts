@@ -10,14 +10,28 @@ describe('safe()', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await safe('x', async () => 5, notify, 'nope')).toBe(5);
     expect(await safe('x', () => Promise.reject(new Error('boom')), notify, 'nope')).toBeUndefined();
-    expect(await safe('x', () => {
-      throw new Error('sync');
-    }, notify, 'again')).toBeUndefined();
+    expect(
+      await safe(
+        'x',
+        () => {
+          throw new Error('sync');
+        },
+        notify,
+        'again',
+      ),
+    ).toBeUndefined();
     expect(notify.mock.calls).toEqual([['nope'], ['again']]);
     expect(warn).toHaveBeenCalledTimes(2);
-    expect(await safe('x', () => Promise.reject(1), () => {
-      throw new Error('bad notifier');
-    }, 'm')).toBeUndefined();
+    expect(
+      await safe(
+        'x',
+        () => Promise.reject(1),
+        () => {
+          throw new Error('bad notifier');
+        },
+        'm',
+      ),
+    ).toBeUndefined();
     warn.mockRestore();
   });
 });

@@ -71,7 +71,11 @@ test('a genre page opened before the catalog has loaded fills in by itself', asy
     return route.fallback();
   });
   await start(page);
-  const row = page.getByTestId('screen-home').getByTestId('track-row').filter({ has: page.locator('.tag', { hasText: ATTACHMENT_ONLY_GENRE }) }).first();
+  const row = page
+    .getByTestId('screen-home')
+    .getByTestId('track-row')
+    .filter({ has: page.locator('.tag', { hasText: ATTACHMENT_ONLY_GENRE }) })
+    .first();
   await row.getByTestId('track-play').click();
   await openNowPlaying(page);
   await page.getByTestId('np-genre').click();
@@ -111,7 +115,14 @@ for (const kind of ['genres', 'artists'] as const) {
         secs.every((s) => {
           const l = s.getAttribute('data-letter')!;
           return Array.from(s.querySelectorAll(`[data-testid="${tile}"]`)).every((t) => {
-            const c = [...t.getAttribute(attr)!.trim().normalize('NFKD').replace(/\p{M}+/gu, '')][0] ?? '';
+            const c =
+              [
+                ...t
+                  .getAttribute(attr)!
+                  .trim()
+                  .normalize('NFKD')
+                  .replace(/\p{M}+/gu, ''),
+              ][0] ?? '';
             if (/[a-z]/i.test(c)) return c.toUpperCase() === l;
             return /\p{L}/u.test(c) ? l !== '#' : l === '#';
           });
@@ -216,7 +227,8 @@ test("a genre page keeps the songs on the phone when Cyberspace's page fails, wi
   let fail = true;
   await page.route(/firestore\.googleapis\.com\/.*:runQuery/, (route) => {
     const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    if (fail && route.request().method() === 'POST' && isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)) return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    if (fail && route.request().method() === 'POST' && isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`))
+      return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     return route.fallback();
   });
   await tile.click();

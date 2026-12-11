@@ -129,7 +129,14 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     // The signal may be older than the last refill (one that came in during it): count
     // again. A batch the state doesn't show yet is ahead too, and not picked again. (A
     // station's round holds tracks already in the queue: its ids say nothing about that.)
-    if (batch && (batch.seedId !== seed.id || now() - batch.at > BATCH_LAG_MS || (batch.queue && batch.queue !== s.queue) || (!batch.round && batch.tracks.some((t) => inQueue.has(t.id))))) batch = null;
+    if (
+      batch &&
+      (batch.seedId !== seed.id ||
+        now() - batch.at > BATCH_LAG_MS ||
+        (batch.queue && batch.queue !== s.queue) ||
+        (!batch.round && batch.tracks.some((t) => inQueue.has(t.id))))
+    )
+      batch = null;
     const lagging = batch?.tracks ?? [];
     for (const t of lagging) inQueue.add(t.id);
     // The queue ends with that batch, though the state doesn't show it yet (the reserve's next batch).

@@ -16,7 +16,19 @@ import { Cover } from './Music';
  * A whole list's ⋯ items (an album, a playlist): Add to queue, its tracks in order at the bottom of Queued by you,
  * and Add to playlist (`from`, the playlist itself, isn't offered). `close` closes the sheet first.
  */
-export function ListActions({ name, tracks, from, all, close }: { name: string; tracks: Track[]; from?: string; all?: ListMenuRequest['all']; close: () => void }) {
+export function ListActions({
+  name,
+  tracks,
+  from,
+  all,
+  close,
+}: {
+  name: string;
+  tracks: Track[];
+  from?: string;
+  all?: ListMenuRequest['all'];
+  close: () => void;
+}) {
   // The whole list: with pages still to come (a Global album or playlist), loaded first.
   const whole = async () => {
     close();
@@ -66,7 +78,14 @@ export function ListMenu() {
   return (
     <div class={'sheet-wrap' + (req ? ' open' : '')} aria-hidden={!req} inert={!req}>
       <div class="scrim" onClick={close} />
-      <div class="sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={r?.kind === 'playlist' ? 'Playlist options' : r?.kind === 'artist' ? 'Artist options' : 'Album options'} data-testid="list-menu">
+      <div
+        class="sheet"
+        ref={sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-label={r?.kind === 'playlist' ? 'Playlist options' : r?.kind === 'artist' ? 'Artist options' : 'Album options'}
+        data-testid="list-menu"
+      >
         {r && (
           <>
             <div class="sheet-head">

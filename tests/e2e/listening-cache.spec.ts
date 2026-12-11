@@ -1,6 +1,20 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { bufferedAhead, openNowPlaying, openSettings, playAndOpen, playerCalls, recordToasts, saved, seedStorage, setOffline, start, toastsSeen, openLibrary, pastOpenGuard } from '../helpers';
+import {
+  bufferedAhead,
+  openNowPlaying,
+  openSettings,
+  playAndOpen,
+  playerCalls,
+  recordToasts,
+  saved,
+  seedStorage,
+  setOffline,
+  start,
+  toastsSeen,
+  openLibrary,
+  pastOpenGuard,
+} from '../helpers';
 
 /**
  * The listening cache (native): liked songs saved on the phone play offline, from any list,
@@ -8,9 +22,20 @@ import { bufferedAhead, openNowPlaying, openSettings, playAndOpen, playerCalls, 
  * songs native would report as saved.
  */
 
-const track = (id: string) => ({ id, ytId: 'abcdefghij' + id.slice(-1), title: 'Track ' + id, artist: 'A', genre: '', by: '', postTitle: '', postUrl: '', createdAt: '2026-01-01T00:00:00Z', nsfw: false, artworkUrl: '' });
+const track = (id: string) => ({
+  id,
+  ytId: 'abcdefghij' + id.slice(-1),
+  title: 'Track ' + id,
+  artist: 'A',
+  genre: '',
+  by: '',
+  postTitle: '',
+  postUrl: '',
+  createdAt: '2026-01-01T00:00:00Z',
+  nsfw: false,
+  artworkUrl: '',
+});
 const LIKED = [track('l1'), track('l2'), track('l3')];
-
 
 const BANNER = '[ offline ] no carrier · connect to play';
 const BANNER_LIKED = '[ offline ] no carrier · your liked tracks still play';
@@ -157,7 +182,7 @@ test('offline with a song playing, Add to queue of an unsaved song is refused an
   const title = await page.getByTestId('mini-title').textContent();
   await setOffline(page, backend, true);
   await recordToasts(page);
-  const adds = async () => (await playerCalls(page, 'addToQueue'));
+  const adds = async () => await playerCalls(page, 'addToQueue');
   await page.getByTestId('track-more').nth(1).click();
   await page.getByTestId('menu-add-queue').click();
   await expect(page.getByTestId('toast')).toHaveText(TAP);
@@ -287,8 +312,9 @@ test('Clear cache takes only the recent songs: saved liked songs stay, offline t
   await expect(sheet).not.toContainText('No carrier');
 });
 
-
-test('Settings → Audio cache: 256 MB by default, three sizes sent to the player and kept, Clear cache, and Save liked tracks on mobile data', async ({ page }) => {
+test('Settings → Audio cache: 256 MB by default, three sizes sent to the player and kept, Clear cache, and Save liked tracks on mobile data', async ({
+  page,
+}) => {
   await page.goto('/');
   const sent = async () => (await playerCalls(page, 'setCacheLimit')).map((c) => c[1]);
   await expect.poll(sent).toEqual([{ mb: 256 }]);

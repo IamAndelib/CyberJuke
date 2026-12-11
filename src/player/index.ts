@@ -32,7 +32,18 @@ import { NativePlayer } from './nativePlayer';
 import { offlineGuard, playsOffline, type OfflineRefusal } from './offlineGuard';
 import { withRemoved } from './removed';
 import { safePlayer } from './safePlayer';
-import { dropFromQueue, moreCanCome, queueViewOf, wantsPlay, wrapsToOf, type PlayContext, type Player, type QueueRow, type QueueView, type UpNextItem } from './types';
+import {
+  dropFromQueue,
+  moreCanCome,
+  queueViewOf,
+  wantsPlay,
+  wrapsToOf,
+  type PlayContext,
+  type Player,
+  type QueueRow,
+  type QueueView,
+  type UpNextItem,
+} from './types';
 import { WebPlayer } from './webPlayer';
 
 export * from './types';
@@ -156,7 +167,16 @@ const seedOrCurrent = computed(() => state.value.seed ?? state.value.current);
  * anyway), a song of the phone's own, offline, while YouTube is limiting requests, or with Repeat on.
  */
 export const autoplayWouldHelp = computed(
-  () => playContext.value?.mode !== 'radio' && moreCanCome({ seed: seedOrCurrent.value, repeat: repeatMode.value, ctx: playContext.value, autoplay: true, online: online.value, blocked: block.blocked.value != null }),
+  () =>
+    playContext.value?.mode !== 'radio' &&
+    moreCanCome({
+      seed: seedOrCurrent.value,
+      repeat: repeatMode.value,
+      ctx: playContext.value,
+      autoplay: true,
+      online: online.value,
+      blocked: block.blocked.value != null,
+    }),
 );
 
 /**
@@ -164,8 +184,18 @@ export const autoplayWouldHelp = computed(
  * position tick), and each row and run the same object until it changes, so only a changed row re-renders.
  */
 export const queueView = computed<QueueView>(() => {
-  const more = moreCanCome({ seed: seedOrCurrent.value, repeat: repeatMode.value, ctx: playContext.value, autoplay: settings.value.autoplay, online: online.value, blocked: block.blocked.value != null });
-  return (lastView = reuse(lastView, queueViewOf({ queue: queueList.value, queueKinds: queueKinds.value, index: currentIndex.value, filling: filling.value }, more)));
+  const more = moreCanCome({
+    seed: seedOrCurrent.value,
+    repeat: repeatMode.value,
+    ctx: playContext.value,
+    autoplay: settings.value.autoplay,
+    online: online.value,
+    blocked: block.blocked.value != null,
+  });
+  return (lastView = reuse(
+    lastView,
+    queueViewOf({ queue: queueList.value, queueKinds: queueKinds.value, index: currentIndex.value, filling: filling.value }, more),
+  ));
 });
 
 /** `next`, keeping `prev`'s rows, runs and itself wherever they are the same. */
@@ -266,7 +296,7 @@ function startAutoplay(): Autoplay {
 export function startPlayerPrefs(): void {
   // Send `pick` of the settings when it changes. Only the settings are followed: what the
   // player calls read (its state) isn't.
-  const follow = <T,>(pick: (s: ReturnType<typeof settings.peek>) => T, send: (v: T) => Promise<void>): void => {
+  const follow = <T>(pick: (s: ReturnType<typeof settings.peek>) => T, send: (v: T) => Promise<void>): void => {
     const value = computed(() => pick(settings.value));
     let last: T | undefined;
     effect(() => {
@@ -278,12 +308,30 @@ export function startPlayerPrefs(): void {
     });
   };
   startAutoplay();
-  follow((s) => s.quality, (v) => player.setQuality(v));
-  follow((s) => s.crossfadeMs, (v) => player.setCrossfade(v));
-  follow((s) => s.gapless, (v) => player.setGapless(v));
-  follow((s) => s.normalise, (v) => player.setNormalise(v));
-  follow((s) => s.ipv4, (v) => player.setNetworkPrefs({ ipv4: v }));
-  follow((s) => s.autoplay, (v) => player.setAutoplay(v));
+  follow(
+    (s) => s.quality,
+    (v) => player.setQuality(v),
+  );
+  follow(
+    (s) => s.crossfadeMs,
+    (v) => player.setCrossfade(v),
+  );
+  follow(
+    (s) => s.gapless,
+    (v) => player.setGapless(v),
+  );
+  follow(
+    (s) => s.normalise,
+    (v) => player.setNormalise(v),
+  );
+  follow(
+    (s) => s.ipv4,
+    (v) => player.setNetworkPrefs({ ipv4: v }),
+  );
+  follow(
+    (s) => s.autoplay,
+    (v) => player.setAutoplay(v),
+  );
 }
 
 let purging = false;

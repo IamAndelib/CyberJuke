@@ -1,6 +1,31 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, dragHandle, expectStable, fakeYt, HELD_MS, musicCalls, nextRows, nudge, openLibrary, openNowPlaying, openSearch, openSettings, playAndOpen, queueState, type QueueState, type QueueTrack, seedStorage, setOffline, SETTINGS_KEY, start, toListEnd, touchDrag, isCatalogQuery, pastOpenGuard } from '../helpers';
+import {
+  box,
+  dragHandle,
+  expectStable,
+  fakeYt,
+  HELD_MS,
+  musicCalls,
+  nextRows,
+  nudge,
+  openLibrary,
+  openNowPlaying,
+  openSearch,
+  openSettings,
+  playAndOpen,
+  queueState,
+  type QueueState,
+  type QueueTrack,
+  seedStorage,
+  setOffline,
+  SETTINGS_KEY,
+  start,
+  toListEnd,
+  touchDrag,
+  isCatalogQuery,
+  pastOpenGuard,
+} from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
 import { words } from '../../src/data/text';
@@ -15,7 +40,7 @@ async function withAutoplay(page: Page, min = 20): Promise<QueueState> {
 
 /** Wait until a radio has loaded its next songs, list songs of its own (S2, A2), and return the queue. */
 async function withMore(page: Page, min = 20): Promise<QueueState> {
-  await expect.poll(async () => (await queueState(page)).list.length, { message: 'the radio\'s songs ahead' }).toBeGreaterThanOrEqual(min);
+  await expect.poll(async () => (await queueState(page)).list.length, { message: "the radio's songs ahead" }).toBeGreaterThanOrEqual(min);
   return queueState(page);
 }
 
@@ -65,7 +90,7 @@ async function playAlbum(page: Page): Promise<string[]> {
   return titles;
 }
 
-test("Start radio in a song's ⋯ plays that song as its radio: similar songs follow under \"Similar tracks\"", async ({ page }) => {
+test('Start radio in a song\'s ⋯ plays that song as its radio: similar songs follow under "Similar tracks"', async ({ page }) => {
   await start(page);
   // A genre's page plays as a list: Start radio is what makes a radio of one of its songs.
   await page.getByTestId('tab-genres').click();
@@ -98,7 +123,9 @@ test("With Autoplay off, a song's ⋯ has no Start radio (it would play one song
   await expect(menu.getByTestId('menu-start-radio')).toHaveCount(0);
 });
 
-test("a Home row starts a radio: Up next is similar Jukebox tracks, the radio's own songs under \"Similar tracks\", with no Autoplay row (S2)", async ({ page }) => {
+test('a Home row starts a radio: Up next is similar Jukebox tracks, the radio\'s own songs under "Similar tracks", with no Autoplay row (S2)', async ({
+  page,
+}) => {
   await start(page);
   // The most used genre, so the catalog has plenty alike (a rare genre widens sooner).
   const chip = page.getByTestId('genre-chip').first();
@@ -254,7 +281,9 @@ test('Add to queue with nothing playing starts a list with no label (Q3): its su
   await expect(from).toHaveText('Autoplay');
 });
 
-test('a tapped suggestion plays where it is, then Previous goes back to the last album song, Now Playing keeps saying "Playing from", and Undo puts each song back', async ({ page }) => {
+test('a tapped suggestion plays where it is, then Previous goes back to the last album song, Now Playing keeps saying "Playing from", and Undo puts each song back', async ({
+  page,
+}) => {
   const titles = await playAlbum(page);
   // At the third song five are left: suggestions line up after the album.
   await page.getByTestId('np-next').click();
@@ -281,7 +310,9 @@ test('a tapped suggestion plays where it is, then Previous goes back to the last
     await row.getByTestId('upnext-remove').click();
     await expect(rows).toHaveCount(order.length - 1);
     await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
-    await expect.poll(() => rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`))).toEqual(order);
+    await expect
+      .poll(() => rows.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-track-id')}:${el.getAttribute('data-section')}`)))
+      .toEqual(order);
   }
 });
 
@@ -647,7 +678,7 @@ test('"Autoplay is off. [Turn on]" shows only where Autoplay would bring more: n
   await expect(turnOn).toHaveCount(0);
 });
 
-test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autoplay on, and similar tracks follow (H)", async ({ page }) => {
+test('Up next\'s "Autoplay is off." has [Turn on]: it turns Settings → Autoplay on, and similar tracks follow (H)', async ({ page }) => {
   await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
   // A Global song plays alone with Autoplay off (D28). Its radio's page then takes a moment to come (the fake's 150 ms).
   await page.goto('/');
@@ -669,7 +700,9 @@ test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autopl
     const up = document.querySelector('[data-testid="up-next"]')!;
     const note = () => {
       const line = up.querySelector('.upnext-empty');
-      const text = line && `${line.textContent?.trim()}${line.querySelector('.spinner') ? ` [spinner aria-hidden=${line.querySelector('.spinner')!.getAttribute('aria-hidden')}]` : ''}`;
+      const text =
+        line &&
+        `${line.textContent?.trim()}${line.querySelector('.spinner') ? ` [spinner aria-hidden=${line.querySelector('.spinner')!.getAttribute('aria-hidden')}]` : ''}`;
       if (text && seen.at(-1) !== text) seen.push(text);
     };
     note();
@@ -683,7 +716,10 @@ test("Up next's \"Autoplay is off.\" has [Turn on]: it turns Settings → Autopl
   await expect(turnOn).toHaveCount(0);
   await expect(page.locator('.upnext-empty')).toHaveCount(0);
   // Meanwhile, while the page loads, "Loading…" with the spinner, hidden from screen readers; never a hint that nothing is next.
-  expect(await page.evaluate(() => (window as unknown as { __emptyLine: string[] }).__emptyLine)).toEqual(['Autoplay is off. [Turn on]', 'Loading… [spinner aria-hidden=true]']);
+  expect(await page.evaluate(() => (window as unknown as { __emptyLine: string[] }).__emptyLine)).toEqual([
+    'Autoplay is off. [Turn on]',
+    'Loading… [spinner aria-hidden=true]',
+  ]);
   // Focus doesn't drop to the page as the line goes: it lands on the song's title.
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('np-title');
   await page.getByTestId('np-close').click();
@@ -721,7 +757,9 @@ test("a list's suggestions: shuffle keeps them after the list, in their order, a
   await expect.poll(async () => (await titles.allTextContents()).map((t) => t.trim())).toEqual(before);
 });
 
-test("Up next has no heading of its own nor a count: [Save as playlist] at the left above its first block's heading, and the list's heading says Shuffled", async ({ page }) => {
+test("Up next has no heading of its own nor a count: [Save as playlist] at the left above its first block's heading, and the list's heading says Shuffled", async ({
+  page,
+}) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page);
@@ -745,7 +783,7 @@ test("Up next has no heading of its own nor a count: [Save as playlist] at the l
   await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Similar tracks');
 });
 
-test('Shuffle and Repeat both show on the list\'s heading, whole, never on Queued by you, on a narrow phone', async ({ page }) => {
+test("Shuffle and Repeat both show on the list's heading, whole, never on Queued by you, on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await start(page);
   // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
@@ -776,7 +814,9 @@ test('Shuffle and Repeat both show on the list\'s heading, whole, never on Queue
   expect(gap.gap).toBeGreaterThan(3);
 });
 
-test('Add to queue says "Added to queue"; a song ahead in the list moves into Queued by you, leaving its place (QB2), and the list goes on after them (QB6)', async ({ page }) => {
+test('Add to queue says "Added to queue"; a song ahead in the list moves into Queued by you, leaving its place (QB2), and the list goes on after them (QB6)', async ({
+  page,
+}) => {
   await start(page);
   const before = await playGenre(page);
   // The genre's rows 2 and 3 are the list's second and third songs ahead.
@@ -824,7 +864,9 @@ test("a track started before the Jukebox catalog has loaded still gets its radio
   expect(q.list.length).toBeGreaterThanOrEqual(20);
 });
 
-test('after Next twice, Up next still shows the tracks that played above the one playing, marked in its row: no Played fold, no "Now playing" label (D26)', async ({ page }) => {
+test('after Next twice, Up next still shows the tracks that played above the one playing, marked in its row: no Played fold, no "Now playing" label (D26)', async ({
+  page,
+}) => {
   await start(page);
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('genre-tile').nth(5).click();
@@ -945,7 +987,9 @@ test('a tap on a later row plays it and the songs you queued stay next; a tap on
   await expect(nextRows(page).first()).toHaveAttribute('data-section', 'queued');
 });
 
-test('a queued song moves within Queued by you only, shuffled too; ✕ and Undo keep it in the run; shuffled, other rows have only ✕ (QB5, D18, D27)', async ({ page }) => {
+test('a queued song moves within Queued by you only, shuffled too; ✕ and Undo keep it in the run; shuffled, other rows have only ✕ (QB5, D18, D27)', async ({
+  page,
+}) => {
   await start(page);
   await playGenre(page);
   for (const i of [3, 4, 5]) await queueRow(page, i);
@@ -1218,7 +1262,9 @@ test("held (a finger's slight tremble included), Up next's handle drags its row 
   await expect(page.getByTestId('track-menu')).toBeHidden();
 });
 
-test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a tap on the handle opens the row's menu with Move up and Move down (TalkBack)", async ({ page }) => {
+test("Up next without dragging: ↑ ↓ on a focused handle move its row, and a tap on the handle opens the row's menu with Move up and Move down (TalkBack)", async ({
+  page,
+}) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page, 10);
@@ -1290,7 +1336,9 @@ async function dragGone(page: Page) {
   expect(top).toBe(0);
 }
 
-test("a drag cut short (the dragged song starts playing while held at the bottom edge) ends: nothing moves, the list doesn't scroll on (A)", async ({ page }) => {
+test("a drag cut short (the dragged song starts playing while held at the bottom edge) ends: nothing moves, the list doesn't scroll on (A)", async ({
+  page,
+}) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page, 10);
@@ -1344,7 +1392,7 @@ test('held at the edge, the list scrolls only while the dragged row can still go
   await expect(queued.locator('.row-title')).toHaveText([t[1], t[0]]);
 });
 
-test("Up next changing under a drag (the first row starts playing) ends it: the dragged song stays in Up next, unmoved (A)", async ({ page }) => {
+test('Up next changing under a drag (the first row starts playing) ends it: the dragged song stays in Up next, unmoved (A)', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page, 10);
@@ -1369,7 +1417,7 @@ test("Up next changing under a drag (the first row starts playing) ends it: the 
   await expect(page.locator('[data-testid="upnext-row"][style*="translate"]')).toHaveCount(0);
 });
 
-test("a second finger on another handle during a drag does nothing: only the first finger drags (A)", async ({ page }) => {
+test('a second finger on another handle during a drag does nothing: only the first finger drags (A)', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await withMore(page, 10);
@@ -1386,7 +1434,8 @@ test("a second finger on another handle during a drag does nothing: only the fir
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at(a, 0, 1), at(b, 0, 2)] });
   // Both held long enough to pick a row up. The first finger stays put; the second drags its row two places down.
   await page.waitForTimeout(HELD_MS);
-  for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(a, 0, 1), at(b, (2.4 * b.height * i) / 10, 2)] });
+  for (let i = 1; i <= 10; i++)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(a, 0, 1), at(b, (2.4 * b.height * i) / 10, 2)] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
   await expectStable(ids, 600);
@@ -1487,7 +1536,9 @@ test('a long press on a queue row opens its menu, as in every list, and plays no
   await expect(page.getByTestId('np-title')).toHaveText(playing);
 });
 
-test('held on any Up next row, a song offers a Remove too (from Up next, or from queue under Queued by you); elsewhere one not queued only Add to queue, never Play next (QB8); Undo puts it back', async ({ page }) => {
+test('held on any Up next row, a song offers a Remove too (from Up next, or from queue under Queued by you); elsewhere one not queued only Add to queue, never Play next (QB8); Undo puts it back', async ({
+  page,
+}) => {
   await start(page);
   await playGenre(page);
   await queueRow(page, 2);
@@ -1529,7 +1580,14 @@ test('held on any Up next row, a song offers a Remove too (from Up next, or from
   await menu.getByTestId('menu-remove-queue').click();
   await expect(rows).toHaveCount(0);
   // Focus stays in Now Playing (TalkBack keeps its place), not back at the top of the page.
-  await expect.poll(() => page.evaluate(() => { const a = document.activeElement; return a != null && a.closest('.np') != null && a.closest('.sheet') == null; })).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const a = document.activeElement;
+        return a != null && a.closest('.np') != null && a.closest('.sheet') == null;
+      }),
+    )
+    .toBe(true);
   await page.getByTestId('toast').filter({ hasText: 'Removed from queue' }).getByTestId('toast-action').click();
   await expect(rows).toHaveCount(1);
   await expect(row.locator('.row-title')).toHaveText(addedTitle);
@@ -1637,7 +1695,7 @@ test('a list row whose song also waits under Queued by you offers only Remove fr
   await expect(queuedRow).toHaveCount(1);
 });
 
-test("a ⋯ menu opened for a song waiting under Queued by you closes when that song starts playing, rather than turn into Add to queue", async ({ page }) => {
+test('a ⋯ menu opened for a song waiting under Queued by you closes when that song starts playing, rather than turn into Add to queue', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').first().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
@@ -1689,7 +1747,8 @@ test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus
   await playGenre(page);
   await openNowPlaying(page);
   const menu = page.getByTestId('track-menu');
-  const focused = () => page.evaluate(() => document.activeElement?.closest('li')?.getAttribute('data-track-id') ?? document.activeElement?.getAttribute('data-testid'));
+  const focused = () =>
+    page.evaluate(() => document.activeElement?.closest('li')?.getAttribute('data-track-id') ?? document.activeElement?.getAttribute('data-testid'));
   const cdp = await page.context().newCDPSession(page);
   for (const action of ['menu-add-queue', 'menu-remove-queue']) {
     const list = page.locator('[data-testid="upnext-row"][data-section="list"]');
@@ -1710,7 +1769,9 @@ test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus
   await cdp.detach();
 });
 
-test("with no row left but the playing one, ✕ or the menu's Remove from queue puts focus on the song's title, which does nothing on a double tap", async ({ page }) => {
+test("with no row left but the playing one, ✕ or the menu's Remove from queue puts focus on the song's title, which does nothing on a double tap", async ({
+  page,
+}) => {
   // Autoplay off: a song tapped on Home plays alone (D28); one more queued, the only other row.
   await seedStorage(page, { [SETTINGS_KEY]: { autoplay: false } });
   await start(page);
@@ -1809,7 +1870,20 @@ test.describe('the glow on a song just moved', () => {
     await expect(autoRows(page).nth(11)).toBeVisible();
     await watchGlow(page);
     // Twelve quick moves, different rows and the same row twice, up and down, no waiting between.
-    const plan: [number, 'ArrowUp' | 'ArrowDown'][] = [[0, 'ArrowDown'], [3, 'ArrowUp'], [5, 'ArrowDown'], [6, 'ArrowDown'], [7, 'ArrowUp'], [2, 'ArrowDown'], [3, 'ArrowDown'], [9, 'ArrowUp'], [8, 'ArrowUp'], [4, 'ArrowDown'], [1, 'ArrowUp'], [10, 'ArrowDown']];
+    const plan: [number, 'ArrowUp' | 'ArrowDown'][] = [
+      [0, 'ArrowDown'],
+      [3, 'ArrowUp'],
+      [5, 'ArrowDown'],
+      [6, 'ArrowDown'],
+      [7, 'ArrowUp'],
+      [2, 'ArrowDown'],
+      [3, 'ArrowDown'],
+      [9, 'ArrowUp'],
+      [8, 'ArrowUp'],
+      [4, 'ArrowDown'],
+      [1, 'ArrowUp'],
+      [10, 'ArrowDown'],
+    ];
     let last = '';
     for (const [row, key] of plan) {
       last = (await autoRows(page).nth(row).getAttribute('data-track-id'))!;
@@ -1861,7 +1935,14 @@ test('Undo after ✕ in the queue: the song back in its place glows as a moved o
 
 /** `n` liked songs; plays Liked from row `at` and opens Now Playing. Returns Liked's titles, in its order. */
 async function playLiked(page: Page, n: number, at: number, settings?: Record<string, unknown>): Promise<string[]> {
-  const songs = Array.from({ length: n }, (_, i) => ({ id: `un${i}`, ytId: `upnext${String(i).padStart(5, '0')}`, title: `Up Next Song ${i + 1}`, artist: `Artist ${i % 4}`, genre: 'test', by: 'someone' }));
+  const songs = Array.from({ length: n }, (_, i) => ({
+    id: `un${i}`,
+    ytId: `upnext${String(i).padStart(5, '0')}`,
+    title: `Up Next Song ${i + 1}`,
+    artist: `Artist ${i % 4}`,
+    genre: 'test',
+    by: 'someone',
+  }));
   await seedStorage(page, { 'CapacitorStorage.liked': songs, ...(settings && { [SETTINGS_KEY]: settings }) });
   await start(page);
   await openLibrary(page, 'liked');
@@ -1907,7 +1988,13 @@ test('Queued by you showing on top keeps the list rows above and at the playing 
   await page.getByTestId('menu-add-queue').click();
   await expect(page.getByTestId('upnext-queued-label')).toBeVisible();
   await expect(rows.first()).toHaveAttribute('data-track-id', 'un7');
-  expect(await rows.evaluateAll((els) => els.filter((el) => (el as Kept).kept).map((el) => el.getAttribute('data-track-id')))).toEqual(['un0', 'un1', 'un2', 'un3', 'un4']);
+  expect(await rows.evaluateAll((els) => els.filter((el) => (el as Kept).kept).map((el) => el.getAttribute('data-track-id')))).toEqual([
+    'un0',
+    'un1',
+    'un2',
+    'un3',
+    'un4',
+  ]);
 });
 
 test('a queued track plays under Queued by you, leaves once the next track plays, and Previous then goes to the row above it', async ({ page }) => {
@@ -2076,8 +2163,15 @@ test('✕ on the playing last song under Repeat all plays the first, as the wrap
   await expect(page.getByTestId('np-toggle')).toHaveAttribute('aria-label', 'Pause');
 });
 
-test('↓ on the playing row\'s handle past a queued song: it plays on, the queued song stays next, and its handle keeps focus', async ({ page }) => {
-  const songs = Array.from({ length: 6 }, (_, i) => ({ id: `un${i}`, ytId: `upnext${String(i).padStart(5, '0')}`, title: `Up Next Song ${i + 1}`, artist: 'Artist', genre: 'test', by: 'someone' }));
+test("↓ on the playing row's handle past a queued song: it plays on, the queued song stays next, and its handle keeps focus", async ({ page }) => {
+  const songs = Array.from({ length: 6 }, (_, i) => ({
+    id: `un${i}`,
+    ytId: `upnext${String(i).padStart(5, '0')}`,
+    title: `Up Next Song ${i + 1}`,
+    artist: 'Artist',
+    genre: 'test',
+    by: 'someone',
+  }));
   await seedStorage(page, { 'CapacitorStorage.liked': songs, [SETTINGS_KEY]: { autoplay: false } });
   await start(page);
   await openLibrary(page, 'liked');
@@ -2126,4 +2220,3 @@ test('offline, an unsaved row above the playing one is dimmed, and a tap on it i
   await expect(page.getByTestId('toast').first()).toBeVisible();
   await expect(page.getByTestId('np-title')).toHaveText(titles[6]);
 });
-

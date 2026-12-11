@@ -8,7 +8,12 @@ vi.mock('@capacitor/preferences', () => ({
 // Vitest runs in Node: a bare `window` for the fake plugin to sit on.
 const removed: string[] = [];
 const plugin: JukeLocalPlugin = {
-  folders: async () => ({ folders: [{ id: 'f1', name: 'Music', songs: 1, state: 'ok' }, { id: 'f2', name: 'Albums', songs: 1, state: 'ok' }] }),
+  folders: async () => ({
+    folders: [
+      { id: 'f1', name: 'Music', songs: 1, state: 'ok' },
+      { id: 'f2', name: 'Albums', songs: 1, state: 'ok' },
+    ],
+  }),
   addFolder: async () => ({ result: 'cancelled' }),
   removeFolder: async ({ id }) => void removed.push(id),
   tracks: async () => ({

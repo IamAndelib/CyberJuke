@@ -13,7 +13,8 @@ function setup() {
   const inner = {
     state,
     playList: (tracks: Track[]) => Promise.resolve(void (state.value = { ...state.value, queue: tracks, index: 0 })),
-    remove: (index: number) => Promise.resolve(void (state.value = { ...state.value, queue: state.value.queue.filter((_, j) => j !== index) })).then(() => ++token),
+    remove: (index: number) =>
+      Promise.resolve(void (state.value = { ...state.value, queue: state.value.queue.filter((_, j) => j !== index) })).then(() => ++token),
     restore: () => Promise.resolve(),
   } as unknown as Player;
   return withRemoved(inner);
@@ -28,7 +29,7 @@ describe('withRemoved', () => {
     expect([...removed]).toEqual([]);
   });
 
-  it("an Undo after a new queue started brings nothing back: the song stays removed", async () => {
+  it('an Undo after a new queue started brings nothing back: the song stays removed', async () => {
     const { player, removed } = setup();
     const removal = await player.remove(1, 'b');
     await player.playList([tr('c'), tr('d')], 0);

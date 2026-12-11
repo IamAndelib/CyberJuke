@@ -46,7 +46,12 @@ export function safePlayer(p: Player, notify: Notify): Player {
   const wrap =
     <K extends Command>(name: K) =>
     (...args: Parameters<Player[K]>): Promise<Result<K> | undefined> =>
-      safe(`player.${name}`, () => (p[name] as (...a: Parameters<Player[K]>) => Promise<Result<K>>)(...args), SILENT.has(name) ? quiet : notify, COMMAND_ERRORS[name]);
+      safe(
+        `player.${name}`,
+        () => (p[name] as (...a: Parameters<Player[K]>) => Promise<Result<K>>)(...args),
+        SILENT.has(name) ? quiet : notify,
+        COMMAND_ERRORS[name],
+      );
   return {
     kind: p.kind,
     state: p.state,

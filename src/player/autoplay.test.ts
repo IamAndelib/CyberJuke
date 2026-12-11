@@ -81,7 +81,16 @@ describe('autoplay', () => {
     vi.stubGlobal('document', doc);
     try {
       const list = Array.from({ length: 7 }, (_, i) => track(`c${i}`, { artist: `A${i}` }));
-      const at = (mode: PlayContext['mode'], repeat: 'off' | 'one' = 'off') => setup({ current: list[0], seed: list[0], index: 0, queue: list, upNext: list.slice(1).map((t, k) => ({ track: t, index: k + 1 })), context: { label: 'Home · Latest', mode }, repeat });
+      const at = (mode: PlayContext['mode'], repeat: 'off' | 'one' = 'off') =>
+        setup({
+          current: list[0],
+          seed: list[0],
+          index: 0,
+          queue: list,
+          upNext: list.slice(1).map((t, k) => ({ track: t, index: k + 1 })),
+          context: { label: 'Home · Latest', mode },
+          repeat,
+        });
       const radio = at('radio');
       // As the web player does: each batch shows in its state at once.
       vi.mocked(radio.player.addAutoplay).mockImplementation(async (tracks: Track[], seedId: string) => {
@@ -128,7 +137,14 @@ describe('autoplay', () => {
 
   it('a list gets its suggestions from its start (A1); a radio gets more only with 5 or fewer to go (A2)', async () => {
     const list = Array.from({ length: 8 }, (_, i) => track(`c${i}`, { artist: `A${i}` }));
-    const at = (i: number, mode: 'radio' | 'list') => ({ current: list[i], seed: list[0], index: i, queue: list, upNext: list.slice(i + 1).map((t, k) => ({ track: t, index: i + 1 + k })), context: { label: 'Home · Latest', mode } });
+    const at = (i: number, mode: 'radio' | 'list') => ({
+      current: list[i],
+      seed: list[0],
+      index: i,
+      queue: list,
+      upNext: list.slice(i + 1).map((t, k) => ({ track: t, index: i + 1 + k })),
+      context: { label: 'Home · Latest', mode },
+    });
     const radio = setup(at(0, 'radio'));
     await radio.ap.fill({ left: 7, seedId: 'c0' });
     expect(radio.added).toHaveLength(0);
@@ -177,7 +193,13 @@ describe('autoplay', () => {
     expect(added).toHaveLength(1);
     // Once the state shows the batch and it has run low, a refill goes ahead, without repeats.
     const picked = added[0][0].map((id) => track(id));
-    s.value = { ...s.value, queue: [seed, ...picked], index: 20, current: picked[19], upNext: picked.slice(20).map((t, k) => ({ track: t, index: 21 + k, auto: true })) };
+    s.value = {
+      ...s.value,
+      queue: [seed, ...picked],
+      index: 20,
+      current: picked[19],
+      upNext: picked.slice(20).map((t, k) => ({ track: t, index: 21 + k, auto: true })),
+    };
     const again = ap.fill({ left: 5, seedId: 'c0' });
     await vi.waitFor(() => expect(added).toHaveLength(2));
     release();
@@ -253,7 +275,14 @@ describe('autoplay', () => {
     const last = round.at(-1)!;
     // Near the end of the round (3 to go), the next one comes.
     const at = round.length - 4;
-    const a = setup({ current: round[at], seed, index: at, queue: [...round], upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })), context: { label: stationLabel(st), mode: 'radio' } });
+    const a = setup({
+      current: round[at],
+      seed,
+      index: at,
+      queue: [...round],
+      upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })),
+      context: { label: stationLabel(st), mode: 'radio' },
+    });
     (a.player as { kind: string }).kind = 'native';
     await a.ap.fill({ left: 3, seedId: seed.id });
     expect(a.added).toHaveLength(1);
@@ -267,7 +296,12 @@ describe('autoplay', () => {
     expect(a.added).toHaveLength(1);
     // The state shows it, and it has run low: the round after that.
     const next = ids.map((id) => round.find((t) => t.id === id)!);
-    a.s.value = { ...a.s.value, queue: [...round, ...next], index: round.length + next.length - 4, upNext: next.slice(-3).map((t, k) => ({ track: t, index: round.length + next.length - 3 + k, auto: true })) };
+    a.s.value = {
+      ...a.s.value,
+      queue: [...round, ...next],
+      index: round.length + next.length - 4,
+      upNext: next.slice(-3).map((t, k) => ({ track: t, index: round.length + next.length - 3 + k, auto: true })),
+    };
     await a.ap.fill({ left: 3, seedId: seed.id });
     expect(a.added).toHaveLength(2);
     expect(a.added[1][0]).toHaveLength(round.length);
@@ -287,7 +321,17 @@ describe('autoplay', () => {
       let calls = 0;
       const rng = () => (calls++ < n ? 0 : 0.999);
       const at = round.length - 4;
-      const a = setup({ current: round[at], seed: round[0], index: at, queue: [...round], upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })), context: { label: stationLabel(st), mode: 'radio' } }, { rng });
+      const a = setup(
+        {
+          current: round[at],
+          seed: round[0],
+          index: at,
+          queue: [...round],
+          upNext: round.slice(at + 1).map((t, i) => ({ track: t, index: at + 1 + i })),
+          context: { label: stationLabel(st), mode: 'radio' },
+        },
+        { rng },
+      );
       // Native: the state shows a batch only later (setup's player never updates it).
       (a.player as { kind: string }).kind = 'native';
       doc.visibilityState = 'hidden';
@@ -317,7 +361,10 @@ describe('autoplay', () => {
       };
       // Six artists: the variety rules bind (never the same twice in a row, at most two in ten).
       const six = Array.from({ length: 60 }, (_, i) => track(`c${i}`, { artist: `A${i % 6}` }));
-      const [first, second] = await background({ current: six[0], seed: six[0], index: 0, queue: [six[0]], context: { label: 'Home · Latest', mode: 'radio' } }, { catalog: () => six });
+      const [first, second] = await background(
+        { current: six[0], seed: six[0], index: 0, queue: [six[0]], context: { label: 'Home · Latest', mode: 'radio' } },
+        { catalog: () => six },
+      );
       const artists = ['c0', ...first, ...second].map((id) => `A${Number(id.slice(1)) % 6}`);
       artists.forEach((a, i) => {
         const window = artists.slice(Math.max(0, i - 9), i);
@@ -326,7 +373,10 @@ describe('autoplay', () => {
       });
 
       const rock = Array.from({ length: 5 }, (_, i) => track(`r${i}`, { genre: 'rock' }));
-      const rounds = await background({ current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } }, { catalog: () => rock });
+      const rounds = await background(
+        { current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } },
+        { catalog: () => rock },
+      );
       expect(rounds[1]).not.toContain(rounds[0].at(-1));
     } finally {
       vi.unstubAllGlobals();
@@ -346,16 +396,22 @@ describe('autoplay', () => {
     const house = Array.from({ length: 30 }, (_, i) => track(`h${i}`, { genre: 'house', artist: 'A' }));
     const seed = rock[0];
     const queue = rock.slice(0, 10);
-    const { ap, added } = setup({ current: seed, seed, index: 0, queue, context: { label: shuffleLabel('rock'), mode: 'radio' } }, { catalog: () => [...rock, ...house] });
+    const { ap, added } = setup(
+      { current: seed, seed, index: 0, queue, context: { label: shuffleLabel('rock'), mode: 'radio' } },
+      { catalog: () => [...rock, ...house] },
+    );
     await ap.fill({ left: 0, seedId: seed.id });
     expect(added[0][0]).toHaveLength(20);
     expect(new Set(added[0][0])).toEqual(new Set(rock.slice(10).map((t) => t.id)));
   });
 
-  it("Shuffle the Jukebox goes on with random songs from the whole catalog, past the variety rules of similar picks", async () => {
+  it('Shuffle the Jukebox goes on with random songs from the whole catalog, past the variety rules of similar picks', async () => {
     // One artist only: similar picks would hold back on playing them all in a row.
     const cat = Array.from({ length: AUTOPLAY_BATCH + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
-    const { ap, added } = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: shuffleLabel(null), mode: 'radio' } }, { catalog: () => cat });
+    const { ap, added } = setup(
+      { current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: shuffleLabel(null), mode: 'radio' } },
+      { catalog: () => cat },
+    );
     await ap.fill({ left: 0, seedId: 'a0' });
     expect(new Set(added[0][0])).toEqual(new Set(cat.slice(1).map((t) => t.id)));
   });
@@ -363,11 +419,17 @@ describe('autoplay', () => {
   it('a shuffle restored from before its rename ("Jukebox shuffle") still draws from its pool, the whole Jukebox or its genre', async () => {
     const rock = Array.from({ length: 30 }, (_, i) => track(`r${i}`, { genre: 'rock', artist: 'A' }));
     const house = Array.from({ length: 30 }, (_, i) => track(`h${i}`, { genre: 'house', artist: 'A' }));
-    const genre = setup({ current: rock[0], seed: rock[0], index: 0, queue: rock.slice(0, 10), context: { label: 'Jukebox shuffle · rock', mode: 'radio' } }, { catalog: () => [...rock, ...house] });
+    const genre = setup(
+      { current: rock[0], seed: rock[0], index: 0, queue: rock.slice(0, 10), context: { label: 'Jukebox shuffle · rock', mode: 'radio' } },
+      { catalog: () => [...rock, ...house] },
+    );
     await genre.ap.fill({ left: 0, seedId: 'r0' });
     expect(new Set(genre.added[0][0])).toEqual(new Set(rock.slice(10).map((t) => t.id)));
     const cat = Array.from({ length: AUTOPLAY_BATCH + 1 }, (_, i) => track(`a${i}`, { artist: 'A' }));
-    const all = setup({ current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: 'Jukebox shuffle', mode: 'radio' } }, { catalog: () => cat });
+    const all = setup(
+      { current: cat[0], seed: cat[0], index: 0, queue: [cat[0]], context: { label: 'Jukebox shuffle', mode: 'radio' } },
+      { catalog: () => cat },
+    );
     await all.ap.fill({ left: 0, seedId: 'a0' });
     expect(new Set(all.added[0][0])).toEqual(new Set(cat.slice(1).map((t) => t.id)));
   });
@@ -375,7 +437,10 @@ describe('autoplay', () => {
   it("once a shuffle's whole pool is queued, another round of it, without the song just queued (and no members-only songs signed out)", async () => {
     const rock = Array.from({ length: 5 }, (_, i) => track(`r${i}`, { genre: 'rock' }));
     const members = track('m0', { genre: 'rock', membersOnly: true });
-    const { ap, added } = setup({ current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } }, { catalog: () => [...rock, members] });
+    const { ap, added } = setup(
+      { current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } },
+      { catalog: () => [...rock, members] },
+    );
     await ap.fill({ left: 0, seedId: 'r0' });
     expect([...added[0][0]].sort()).toEqual(['r0', 'r1', 'r2', 'r3']);
   });

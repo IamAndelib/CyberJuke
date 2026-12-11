@@ -1,5 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTO_RETRY_FIRST_WAIT_MS, AUTO_RETRY_MAX_WAIT_MS, Feed, FeedCache, JUKEBOX_FEED_PREFIXES, authScope, fillFeed, isFilling, loadAll, retryWatchedFeeds, type FeedPage } from './feed';
+import {
+  AUTO_RETRY_FIRST_WAIT_MS,
+  AUTO_RETRY_MAX_WAIT_MS,
+  Feed,
+  FeedCache,
+  JUKEBOX_FEED_PREFIXES,
+  authScope,
+  fillFeed,
+  isFilling,
+  loadAll,
+  retryWatchedFeeds,
+  type FeedPage,
+} from './feed';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -81,7 +93,10 @@ describe('FeedCache (usePaged cache)', () => {
   });
 
   it('retries a failed first page on the next start, but not a loaded one', async () => {
-    const loader = vi.fn().mockRejectedValueOnce(Object.assign(new Error('nope'), { code: 'BOT_CHECK' })).mockResolvedValue({ items: [1], cursor: null });
+    const loader = vi
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error('nope'), { code: 'BOT_CHECK' }))
+      .mockResolvedValue({ items: [1], cursor: null });
     const f = new Feed<number, number>(loader);
     f.start();
     await flush();
@@ -139,7 +154,7 @@ describe('feed keys per sign-in state', () => {
   });
 });
 
-describe('fillFeed (an artist\'s whole song list for Here search)', () => {
+describe("fillFeed (an artist's whole song list for Here search)", () => {
   /** Ten pages of 10 numbers; `failAt` cursors reject once. */
   function tens(failAt: number[] = []) {
     const failed = new Set<number>();
@@ -313,7 +328,9 @@ describe('retryWatchedFeeds (W6)', () => {
   it('behind a Wi-Fi login page: a tap on Retry, or a load that worked, starts the automatic retries over', async () => {
     const cache = new FeedCache();
     let fail = true;
-    const loader = vi.fn(() => (fail ? Promise.reject(Object.assign(new Error('no answer'), { offline: true })) : Promise.resolve({ items: [1], cursor: 'next' })));
+    const loader = vi.fn(() =>
+      fail ? Promise.reject(Object.assign(new Error('no answer'), { offline: true })) : Promise.resolve({ items: [1], cursor: 'next' }),
+    );
     const shown = cache.get('shown', loader);
     const un = shown.subscribe(() => {});
     shown.start();

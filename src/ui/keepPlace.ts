@@ -21,7 +21,11 @@ const STAYED = 2;
  * view). Otherwise it stays on, for rows drawn at last at their real height (content-visibility).
  * At the very top it stays at the top, so what's new there shows.
  */
-export function useKeepPlace(root: RefObject<HTMLElement | null>, source: ReadonlySignal<unknown>, items: (root: HTMLElement) => { el: HTMLElement; key: string }[]): void {
+export function useKeepPlace(
+  root: RefObject<HTMLElement | null>,
+  source: ReadonlySignal<unknown>,
+  items: (root: HTMLElement) => { el: HTMLElement; key: string }[],
+): void {
   const before = useRef<Before | null>(null);
   const scroller = () => root.current?.closest<HTMLElement>('.screen') ?? null;
   // Read before the list renders anew: a plain effect runs as the signal changes, the render

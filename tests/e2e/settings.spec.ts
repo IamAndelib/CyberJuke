@@ -1,5 +1,17 @@
 import { expect, musicFolder, test } from '../fixtures';
-import { cssVar, opened, openNowPlaying, openSettings, playerCalls, recordOpens, seedStorage, SETTINGS_KEY, start, waitForTracks, windowChrome } from '../helpers';
+import {
+  cssVar,
+  opened,
+  openNowPlaying,
+  openSettings,
+  playerCalls,
+  recordOpens,
+  seedStorage,
+  SETTINGS_KEY,
+  start,
+  waitForTracks,
+  windowChrome,
+} from '../helpers';
 
 /** Settings: themes, NSFW, the new-tracks interval, the IPv4 setting and the card order. */
 
@@ -91,16 +103,23 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
   await openSettings(page);
   const toggle = page.getByTestId('icon-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(page.getByTestId('icon-desc')).toHaveText("Changes when you leave the app with nothing playing.");
+  await expect(page.getByTestId('icon-desc')).toHaveText('Changes when you leave the app with nothing playing.');
   // Set off from the swatches by the dashed line every card puts between its settings, as far below them as
   // that line is below a setting's text (a setting's 10px padding).
   const line = (testid: string) =>
-    page.getByTestId(testid).locator('xpath=ancestor::div[contains(@class,"setting")][1]').evaluate((row) => {
-      const cs = getComputedStyle(row);
-      const prev = row.previousElementSibling!;
-      const content = prev.classList.contains('setting') ? prev.querySelector('.setting-text')! : prev;
-      return { style: cs.borderTopStyle, width: cs.borderTopWidth, room: Math.round(row.getBoundingClientRect().top - content.getBoundingClientRect().bottom) };
-    });
+    page
+      .getByTestId(testid)
+      .locator('xpath=ancestor::div[contains(@class,"setting")][1]')
+      .evaluate((row) => {
+        const cs = getComputedStyle(row);
+        const prev = row.previousElementSibling!;
+        const content = prev.classList.contains('setting') ? prev.querySelector('.setting-text')! : prev;
+        return {
+          style: cs.borderTopStyle,
+          width: cs.borderTopWidth,
+          room: Math.round(row.getBoundingClientRect().top - content.getBoundingClientRect().bottom),
+        };
+      });
   const other = await line('gapless-toggle');
   expect(other.style).toBe('dashed');
   expect(await line('icon-toggle')).toEqual(other);
@@ -179,7 +198,10 @@ test('IPv4: Auto by default, sent to the player at start and on change, and kept
   await openSettings(page);
   await expect(page.getByTestId('ipv4-auto')).toHaveAttribute('aria-checked', 'true');
   // Plain words: what to do and when, no IPv6 jargon.
-  const network = page.getByTestId('screen-settings').locator('section.card').filter({ has: page.locator('.card-title', { hasText: /^Network$/ }) });
+  const network = page
+    .getByTestId('screen-settings')
+    .locator('section.card')
+    .filter({ has: page.locator('.card-title', { hasText: /^Network$/ }) });
   // Each choice says what it does, as Audio quality's do.
   const desc = network.locator('.setting-desc').first();
   await expect(desc).toHaveText('Switches to IPv4 by itself when tracks fail to play.');
@@ -250,9 +272,7 @@ test('Gapless playback: on by default, sent to the player, kept when turned off'
   await openSettings(page);
   const toggle = page.getByTestId('gapless-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await expect(toggle).toHaveAccessibleDescription(
-    'Tracks follow each other without a pause.',
-  );
+  await expect(toggle).toHaveAccessibleDescription('Tracks follow each other without a pause.');
   // With a crossfade set, it says what it changes then: an album's tracks aren't faded.
   await page.getByTestId('crossfade-6000').click();
   await expect(toggle).toHaveAccessibleDescription("An album's tracks run on, without a crossfade.");
@@ -357,7 +377,19 @@ test('Account is the first card and says "members-only tracks"', async ({ page }
   await openSettings(page);
   const settings = page.getByTestId('screen-settings');
   // Small groups, each about one thing.
-  await expect(settings.locator('.card-title')).toHaveText(['Account', 'Theme', 'Playback', 'Content', 'Storage', 'Network', 'Updates', 'About', 'Support', 'Licenses', 'Source code']);
+  await expect(settings.locator('.card-title')).toHaveText([
+    'Account',
+    'Theme',
+    'Playback',
+    'Content',
+    'Storage',
+    'Network',
+    'Updates',
+    'About',
+    'Support',
+    'Licenses',
+    'Source code',
+  ]);
   const card = (title: string) => settings.locator('section.card').filter({ has: page.locator('.card-title', { hasText: new RegExp(`^${title}$`) }) });
   await expect(card('Playback').locator('.setting-name')).toHaveText(['Audio quality', 'Autoplay', 'Gapless playback', 'Crossfade', 'Normalise volume']);
   await expect(card('Content').locator('.setting-name')).toHaveText(['Show NSFW tracks', 'Check for new tracks']);
@@ -409,7 +441,10 @@ test('Support: Buy me a coffee, right after About, opens the Ko-fi page in the b
   await recordOpens(page);
   await page.goto('/');
   await openSettings(page);
-  const cards = await page.getByTestId('screen-settings').locator('section.card').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const cards = await page
+    .getByTestId('screen-settings')
+    .locator('section.card')
+    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
   expect(cards[cards.indexOf('about') + 1]).toBe('support');
   const button = page.getByTestId('support').getByRole('button', { name: 'Buy me a coffee' });
   await button.scrollIntoViewIfNeeded();
@@ -421,17 +456,42 @@ test('Licenses: every bundled library is listed and the full texts open in the a
   await page.goto('/');
   await openSettings(page);
   await page.getByText('Libraries', { exact: true }).click();
-  for (const name of ['NewPipeExtractor', 'Media3', 'OkHttp', 'Kotlin', 'kotlinx.coroutines', 'Apache Cordova', 'Ionic filesystem', 'Rhino', 'jsoup', 'Protocol Buffers', 'desugar_jdk_libs', 'MusicBrainz and ListenBrainz data (CC0)']) {
+  for (const name of [
+    'NewPipeExtractor',
+    'Media3',
+    'OkHttp',
+    'Kotlin',
+    'kotlinx.coroutines',
+    'Apache Cordova',
+    'Ionic filesystem',
+    'Rhino',
+    'jsoup',
+    'Protocol Buffers',
+    'desugar_jdk_libs',
+    'MusicBrainz and ListenBrainz data (CC0)',
+  ]) {
     await expect(page.getByTestId('libraries')).toContainText(name);
   }
   await page.getByTestId('license-texts').locator('summary').click();
   const text = page.getByTestId('license-texts').locator('pre');
-  for (const t of ['Apache License', 'Mozilla Public License Version 2.0', 'GNU GENERAL PUBLIC LICENSE', 'Version 3, 29 June 2007', 'CLASSPATH', 'Copyright (c) 2015-present Jason Miller', 'Copyright (c) 2025 Ionic', 'Copyright 2008 Google Inc.', 'MusicBrainz and ListenBrainz  CC0-1.0']) {
+  for (const t of [
+    'Apache License',
+    'Mozilla Public License Version 2.0',
+    'GNU GENERAL PUBLIC LICENSE',
+    'Version 3, 29 June 2007',
+    'CLASSPATH',
+    'Copyright (c) 2015-present Jason Miller',
+    'Copyright (c) 2025 Ionic',
+    'Copyright 2008 Google Inc.',
+    'MusicBrainz and ListenBrainz  CC0-1.0',
+  ]) {
     await expect(text).toContainText(t);
   }
 });
 
-test('Updates: Check now finds a newer release (banner, dot on the Settings button), or says it is up to date, or that it could not check', async ({ page }) => {
+test('Updates: Check now finds a newer release (banner, dot on the Settings button), or says it is up to date, or that it could not check', async ({
+  page,
+}) => {
   // JukePlayer.latestRelease's tag (github.com's /releases/latest redirect), or its failure.
   let answer: string | Error = 'v99.0.0';
   await page.exposeFunction('__cyberjukeLatestTag', () => {
@@ -569,20 +629,27 @@ test('a focused switch segment shows its ring inside, where the frame does not c
   // Unfocused: the form opens with focus in the email field, once it has, take it away.
   await expect(page.getByTestId('signin-email')).toBeFocused();
   await page.getByTestId('signin-email').blur();
-  const [border, dim] = await page.locator('.field-input').first().evaluate((el) => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--color-fg-dim)';
-    document.body.append(probe);
-    const dim = getComputedStyle(probe).color;
-    probe.remove();
-    return [getComputedStyle(el).borderTopColor, dim];
-  });
+  const [border, dim] = await page
+    .locator('.field-input')
+    .first()
+    .evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--color-fg-dim)';
+      document.body.append(probe);
+      const dim = getComputedStyle(probe).color;
+      probe.remove();
+      return [getComputedStyle(el).borderTopColor, dim];
+    });
   expect(border).toBe(dim);
 });
 
 test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page }) => {
   await start(page);
-  const before = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el, '::before').content);
+  const before = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::before').content);
   await page.getByTestId('tab-library').click();
   await expect(page.locator('.section-title').first()).toBeVisible();
   // Shown, but with empty alt text: a screen reader says "Playlists", not "slash slash Playlists".

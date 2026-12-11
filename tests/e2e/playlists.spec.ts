@@ -1,6 +1,25 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { androidBack, backCalls, dragHandle, hold, lineCount, nextRows, openLibrary, openNowPlaying, openSearch, playerCalls, saved as savedAudio, seedStorage, setOffline, SETTINGS_KEY, start, queueState, fileKey, pastOpenGuard } from '../helpers';
+import {
+  androidBack,
+  backCalls,
+  dragHandle,
+  hold,
+  lineCount,
+  nextRows,
+  openLibrary,
+  openNowPlaying,
+  openSearch,
+  playerCalls,
+  saved as savedAudio,
+  seedStorage,
+  setOffline,
+  SETTINGS_KEY,
+  start,
+  queueState,
+  fileKey,
+  pastOpenGuard,
+} from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
 
@@ -99,7 +118,9 @@ test.describe('a playlist', () => {
     expect(q.list.map((t) => t.title)).toEqual(['Song 3']);
   });
 
-  test('"Playing from Night drive" opens the playlist in Library, from another tab too, as "Created"\'s [Open] does: Back returns there; once it is deleted, it is text', async ({ page }) => {
+  test('"Playing from Night drive" opens the playlist in Library, from another tab too, as "Created"\'s [Open] does: Back returns there; once it is deleted, it is text', async ({
+    page,
+  }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-list').getByTestId('track-play').first().click();
     await page.getByTestId('tab-home').click();
@@ -140,7 +161,7 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('lib-layout')).toHaveAccessibleName('Show as a grid');
     await page.getByTestId('lib-layout').click();
     await expect(page.getByTestId('lib-layout')).toHaveAccessibleName('Show as a list');
-    const tops = async (id: string) => (await page.getByTestId(id).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top))));
+    const tops = async (id: string) => await page.getByTestId(id).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     const lists = [...(await tops('lib-liked')), ...(await tops('lib-recent'))];
     expect(new Set(lists).size).toBe(1);
     const covers = await tops('lib-playlist');
@@ -149,7 +170,11 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Night drive', 'Road trip']);
     // Every tile is one framed card with its shadow, as cover cards are elsewhere; a cover's own
     // squares have none (it would draw a line inside the cover).
-    const shadow = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).boxShadow);
+    const shadow = (sel: string) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((el) => getComputedStyle(el).boxShadow);
     expect(await shadow('.lib-grid .lib-cell > .lib-tile')).not.toBe('none');
     expect(await shadow('.lib-grid .lib-cell > .mosaic')).not.toBe('none');
     expect(await shadow('.lib-grid .mosaic > .art')).toBe('none');
@@ -160,7 +185,9 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('screen-liked')).toBeVisible();
   });
 
-  test("Edit tracks moves them with Up next's handle (a drag, ↑ ↓ on it, or its menu's Move up and Move down) and takes one out with ✕ (Undo puts it back); Done ends it, and it is kept", async ({ page }) => {
+  test("Edit tracks moves them with Up next's handle (a drag, ↑ ↓ on it, or its menu's Move up and Move down) and takes one out with ✕ (Undo puts it back); Done ends it, and it is kept", async ({
+    page,
+  }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
     await expect(page.getByTestId('pl-edit')).toHaveText('Edit tracks');
@@ -203,7 +230,9 @@ test.describe('a playlist', () => {
     await page.getByTestId('pl-done').click();
     await expect(page.getByTestId('pl-edit-row')).toHaveCount(0);
     await expect(titles(page)).toHaveText(['Song 3', 'Song 1']);
-    await expect.poll(async () => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === 'pn')?.tracks.map((t: { title: string }) => t.title)).toEqual(['Song 3', 'Song 1']);
+    await expect
+      .poll(async () => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === 'pn')?.tracks.map((t: { title: string }) => t.title))
+      .toEqual(['Song 3', 'Song 1']);
   });
 
   test('a track held on the playlist, or its ⋯, offers "Remove from Night drive", with Undo; elsewhere it does not', async ({ page }) => {
@@ -225,7 +254,9 @@ test.describe('a playlist', () => {
     await expect(remove).toHaveText('Remove from Night drive');
     await remove.click();
     await expect(titles(page)).toHaveText(['Song 2', 'Song 3']);
-    await expect.poll(async () => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === 'pn')?.tracks.map((t: { title: string }) => t.title)).toEqual(['Song 2', 'Song 3']);
+    await expect
+      .poll(async () => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === 'pn')?.tracks.map((t: { title: string }) => t.title))
+      .toEqual(['Song 2', 'Song 3']);
     // The same track held anywhere else has no Remove from a playlist.
     await page.getByTestId('pl-list').getByTestId('track-play').first().click();
     await openNowPlaying(page);
@@ -254,7 +285,7 @@ test.describe('a playlist', () => {
     await expect(list.getByTestId('track-play').first()).toBeFocused();
   });
 
-  test("holding a playlist in Library, a row or a tile, opens its ⋯ menu; a tap still opens it, and Edit tracks opens it to edit", async ({ page }) => {
+  test('holding a playlist in Library, a row or a tile, opens its ⋯ menu; a tap still opens it, and Edit tracks opens it to edit', async ({ page }) => {
     await page.getByTestId('tab-library').click();
     const night = page.getByTestId('lib-playlist').filter({ hasText: 'Night drive' });
     const menu = page.getByTestId('pl-menu');
@@ -280,7 +311,9 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('pl-title')).toHaveText('Night drive');
   });
 
-  test('Rename takes a new name (not an empty one); Delete asks first, then the playlist goes with Undo, which brings it back with its songs', async ({ page }) => {
+  test('Rename takes a new name (not an empty one); Delete asks first, then the playlist goes with Undo, which brings it back with its songs', async ({
+    page,
+  }) => {
     await openPlaylist(page, 'Night drive');
     await page.getByTestId('pl-more').click();
     await page.getByTestId('pl-rename').click();
@@ -306,7 +339,9 @@ test.describe('a playlist', () => {
     await expect(titles(page)).toHaveCount(3);
   });
 
-  test('⋯ adds the whole playlist to the queue, in order, or to another playlist (not to itself, and with no Undo), before Edit, Rename and Delete', async ({ page }) => {
+  test('⋯ adds the whole playlist to the queue, in order, or to another playlist (not to itself, and with no Undo), before Edit, Rename and Delete', async ({
+    page,
+  }) => {
     // Something plays, so Add to queue queues rather than starts.
     await page.getByTestId('tab-home').click();
     await page.getByTestId('track-play').first().click();
@@ -332,7 +367,8 @@ test.describe('a playlist', () => {
     await expect(toast).toHaveText('Added to Road trip');
     // An add has no Undo: only a removal does.
     await expect(toast.getByRole('button')).toHaveCount(0);
-    const tracksOf = async (id: string) => (await saved(page))?.playlists?.find((p: { id: string }) => p.id === id)?.tracks.map((t: { title: string }) => t.title);
+    const tracksOf = async (id: string) =>
+      (await saved(page))?.playlists?.find((p: { id: string }) => p.id === id)?.tracks.map((t: { title: string }) => t.title);
     await expect.poll(() => tracksOf('pe')).toEqual(['Song 1', 'Song 2', 'Song 3']);
   });
 
@@ -365,7 +401,11 @@ test.describe('a playlist', () => {
     await expect(page.locator('.row.dragging')).toHaveCount(1);
     for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (1.6 * h * i) / 6, id: 1 }] });
     // The finger is still down: Undo puts Song 3 back (its button pressed by the page, not the finger).
-    await page.getByTestId('toast').last().getByTestId('toast-action').evaluate((el) => (el as HTMLElement).click());
+    await page
+      .getByTestId('toast')
+      .last()
+      .getByTestId('toast-action')
+      .evaluate((el) => (el as HTMLElement).click());
     await expect(titles(page)).toHaveText(['Song 1', 'Song 2', 'Song 3']);
     await expect(page.locator('.row.dragging')).toHaveCount(0);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 2.2 * h, id: 1 }] });
@@ -466,7 +506,8 @@ test.describe('a long playlist being edited', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: handle.y + handle.height / 2, id: 1 }] });
     await expect(page.locator('.row.dragging')).toHaveCount(1);
     const target = bar.y + bar.height + 12;
-    for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: handle.y + ((target - handle.y) * i) / 12, id: 1 }] });
+    for (let i = 1; i <= 12; i++)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: handle.y + ((target - handle.y) * i) / 12, id: 1 }] });
     await expect.poll(() => screen.evaluate((el) => el.scrollTop)).toBeLessThan(end - 200);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await cdp.detach();
@@ -541,7 +582,9 @@ test.describe('a song found with Search in Library', () => {
 });
 
 test.describe('adding songs', () => {
-  test('with no playlists, ≡+ opens New playlist with the song; you stay in Now Playing, and "Created" offers [Open], which opens it on the Library tab', async ({ page }) => {
+  test('with no playlists, ≡+ opens New playlist with the song; you stay in Now Playing, and "Created" offers [Open], which opens it on the Library tab', async ({
+    page,
+  }) => {
     await start(page);
     const title = (await page.getByTestId('track-title').first().textContent())!.trim();
     await page.getByTestId('track-play').first().click();
@@ -703,7 +746,9 @@ test.describe('adding songs', () => {
     });
   }
 
-  test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({ page }) => {
+  test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({
+    page,
+  }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });
     const big = { id: 'pb', name: 'Big', created: 3, updated: 3, tracks: Array.from({ length: 200 }, (_, n) => song(n)) };
@@ -760,10 +805,15 @@ test.describe('adding songs', () => {
     await start(page);
     await page.getByTestId('track-play').first().click();
     await openNowPlaying(page);
-    const box = (id: string) => page.getByTestId(id).locator('svg path').first().evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
-    });
+    const box = (id: string) =>
+      page
+        .getByTestId(id)
+        .locator('svg path')
+        .first()
+        .evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
+        });
     expect(await box('np-add-playlist')).toEqual(await box('np-like'));
   });
 
@@ -771,7 +821,12 @@ test.describe('adding songs', () => {
     await start(page);
     await page.getByTestId('track-play').first().click();
     await openNowPlaying(page);
-    const box = (id: string) => page.getByTestId(id).locator('svg').first().evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+    const box = (id: string) =>
+      page
+        .getByTestId(id)
+        .locator('svg')
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
     const artist = await page.getByTestId('np-artist').evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
     const title = await page.getByTestId('np-title').evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
     for (const id of ['np-add-playlist', 'np-like']) {
@@ -805,7 +860,7 @@ test('two playlists of the same name are two lists: the playing song tapped in t
   expect(next).toEqual(['Song 3']);
 });
 
-test('at 320 px, Library\'s [New playlist] stays on one line beside its heading', async ({ page }) => {
+test("at 320 px, Library's [New playlist] stays on one line beside its heading", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await seedStorage(page, seeded([NIGHT]));
   await page.goto('/');

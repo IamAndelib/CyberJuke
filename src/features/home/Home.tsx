@@ -50,7 +50,11 @@ const SHUFFLE_SIZE = AUTOPLAY_BATCH;
  */
 async function shuffleJukebox(genre: string | null): Promise<void> {
   const all = genre ? catalogGenre(genre) : catalog.tracks.value;
-  const tracks = all.length ? shuffled(all).slice(0, SHUFFLE_SIZE) : genre ? shuffled((await source.byGenre(genre)).tracks).slice(0, SHUFFLE_SIZE) : await source.shuffle(SHUFFLE_SIZE);
+  const tracks = all.length
+    ? shuffled(all).slice(0, SHUFFLE_SIZE)
+    : genre
+      ? shuffled((await source.byGenre(genre)).tracks).slice(0, SHUFFLE_SIZE)
+      : await source.shuffle(SHUFFLE_SIZE);
   if (!tracks.length) throw new Error('No tracks found');
   await playAll(tracks, { shuffle: false, ctx: radio(shuffleLabel(genre)) });
 }
@@ -80,7 +84,14 @@ function ShuffleHero() {
   };
   return (
     <div class="dos">
-      <button class={'hero dos-frame' + (off ? ' off' : '')} onClick={go} data-testid="shuffle-all" aria-busy={busy} aria-disabled={off || undefined} aria-describedby={off ? OFFLINE_REASON_ID : undefined}>
+      <button
+        class={'hero dos-frame' + (off ? ' off' : '')}
+        onClick={go}
+        data-testid="shuffle-all"
+        aria-busy={busy}
+        aria-disabled={off || undefined}
+        aria-describedby={off ? OFFLINE_REASON_ID : undefined}
+      >
         <span class="hero-text">
           <span class="hero-kicker">{liked ? OFFLINE.heroKicker : 'Feeling lucky?'}</span>
           <span class="hero-title">{liked ? OFFLINE.heroLiked : genre ? `Shuffle ${genre}` : 'Shuffle the Jukebox'}</span>
@@ -103,12 +114,7 @@ function GenreChips() {
   // P12: a row of toggles (aria-pressed), not tabs: tapping the selected one clears it.
   return (
     <div class="chips" role="group" aria-label="Filter by genre" data-testid="genre-chips">
-      <button
-        class={'chip' + (sel == null ? ' on' : '')}
-        aria-pressed={sel == null}
-        onClick={() => (homeGenre.value = null)}
-        data-testid="chip-all"
-      >
+      <button class={'chip' + (sel == null ? ' on' : '')} aria-pressed={sel == null} onClick={() => (homeGenre.value = null)} data-testid="chip-all">
         All
       </button>
       {names.map((name) => (

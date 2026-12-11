@@ -5,18 +5,7 @@
  */
 import type { Track } from '../data/model';
 import { hasAudio } from '../core/guards';
-import {
-  type Removed,
-  clearRecent,
-  favArtists,
-  favGenres,
-  isLiked,
-  removeRecent,
-  restoreHistory,
-  restoreLike,
-  toggleLike,
-  unlike,
-} from './library';
+import { type Removed, clearRecent, favArtists, favGenres, isLiked, removeRecent, restoreHistory, restoreLike, toggleLike, unlike } from './library';
 import { glowRow } from './glow';
 import { toast } from './toast';
 import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHasAll, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
@@ -36,14 +25,24 @@ export function toggleLikeWithUndo(track: Track): boolean {
     return true;
   }
   const r = unlike(track.id);
-  if (r) toast('Removed from Liked', undefined, { label: UNDO, run: () => (restoreLike(r), glowRow('liked', r.item.id)), ...(r.item.membersOnly && { membersOnly: true }) });
+  if (r)
+    toast('Removed from Liked', undefined, {
+      label: UNDO,
+      run: () => (restoreLike(r), glowRow('liked', r.item.id)),
+      ...(r.item.membersOnly && { membersOnly: true }),
+    });
   return false;
 }
 
 /** Favourite or unfavourite [name] through [f]; an unfavourite can be undone. Returns the new state. */
 function toggleFavoriteWithUndo(
   name: string,
-  f: { is: (name: string) => boolean; toggle: (name: string) => unknown; remove: (name: string) => Removed<string> | null; restore: (r: Removed<string>) => void },
+  f: {
+    is: (name: string) => boolean;
+    toggle: (name: string) => unknown;
+    remove: (name: string) => Removed<string> | null;
+    restore: (r: Removed<string>) => void;
+  },
 ): boolean {
   if (!f.is(name)) {
     f.toggle(name);
@@ -103,5 +102,10 @@ export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): vo
 export function removeFromPlaylistWithUndo(id: string, trackId: string): void {
   const name = playlistName(id);
   const r = removeFromPlaylist(id, trackId);
-  if (r) toast(`Removed from ${name}`, undefined, { label: UNDO, run: () => (restoreToPlaylist(id, r), glowRow(`playlist:${id}`, r.item.id)), ...(r.item.membersOnly && { membersOnly: true }) });
+  if (r)
+    toast(`Removed from ${name}`, undefined, {
+      label: UNDO,
+      run: () => (restoreToPlaylist(id, r), glowRow(`playlist:${id}`, r.item.id)),
+      ...(r.item.membersOnly && { membersOnly: true }),
+    });
 }

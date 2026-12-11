@@ -42,9 +42,7 @@ export function useModal(open: boolean, sheet: { current: HTMLElement | null }, 
     const page = before?.closest<HTMLElement>('.screen, [role="dialog"]') ?? null;
     // What's behind is held inert by this sheet too (not what markup makes inert): it is
     // given back only once nothing else holds it (Now Playing under a menu).
-    const made = inertBehind
-      ? [...document.querySelectorAll<HTMLElement>(BEHIND)].filter((b) => (!b.inert || isHeldInert(b)) && !b.contains(el))
-      : [];
+    const made = inertBehind ? [...document.querySelectorAll<HTMLElement>(BEHIND)].filter((b) => (!b.inert || isHeldInert(b)) && !b.contains(el)) : [];
     const owner = {};
     for (const b of made) holdInert(b, owner);
     const frame = requestAnimationFrame(() => {
@@ -72,7 +70,8 @@ const FOCUS_BACK_FRAMES = 20;
  */
 function giveFocusBack(sheet: HTMLElement | null, before: HTMLElement | null, page: HTMLElement | null, frames = FOCUS_BACK_FRAMES): void {
   // In a sheet, its own place for focus first (Now Playing: the song's title, not Close Now Playing).
-  const first = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-autofocus], [data-refocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
+  const first = (el: HTMLElement) =>
+    el.querySelector<HTMLElement>('[data-autofocus], [data-refocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]');
   const target = before?.isConnected ? before : page?.isConnected ? first(page) : null;
   if (!target) return;
   const now = document.activeElement;

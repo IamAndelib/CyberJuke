@@ -1,7 +1,23 @@
 import { Fragment } from 'preact';
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { autoplayWouldHelp, currentId, currentIndex, currentPlaysOffline, isPlaying, player, playContext, queueView, repeatMode, shuffleOn, wrapsTo, type QueueRow, type QueueRun, type QueueView, type UpItem } from '../../player';
+import {
+  autoplayWouldHelp,
+  currentId,
+  currentIndex,
+  currentPlaysOffline,
+  isPlaying,
+  player,
+  playContext,
+  queueView,
+  repeatMode,
+  shuffleOn,
+  wrapsTo,
+  type QueueRow,
+  type QueueRun,
+  type QueueView,
+  type UpItem,
+} from '../../player';
 import { isLocal, type Track } from '../../data/model';
 import { online } from '../../core/network';
 import { settings, updateSettings } from '../../stores/library';
@@ -356,13 +372,20 @@ export function UpNext() {
   useLayoutEffect(() => cancelDrag(), [view, playing]);
 
   // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
-  const titles = { queued: 'Queued by you', list: ctx?.mode === 'song' ? 'Similar tracks' : ctx?.label ? `Next from ${ctx.label}` : 'Next from the list', autoplay: 'Autoplay' };
+  const titles = {
+    queued: 'Queued by you',
+    list: ctx?.mode === 'song' ? 'Similar tracks' : ctx?.label ? `Next from ${ctx.label}` : 'Next from the list',
+    autoplay: 'Autoplay',
+  };
   const repeat = repeatMode.value;
   const total = view.runs.reduce((n, r) => n + r.rows.length, 0);
   // Nothing after the playing row in play order (or nothing at all): the queued tracks on top come after it.
   const atEnd = playing >= total - 1;
   const g = glow.value;
-  const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs.map((r) => r.rows));
+  const glowing = movedRow(
+    g?.scope === 'queue' ? g : null,
+    view.runs.map((r) => r.rows),
+  );
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
   // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
   const { shown, sentinel, more } = useChunks(total, null);
@@ -446,8 +469,7 @@ export function UpNext() {
       )}
       {atEnd && !settings.value.autoplay && autoplayWouldHelp.value && !view.loading && (
         <div class="dim small upnext-empty">
-          Autoplay is off.{' '}
-          {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
+          Autoplay is off. {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
           <button
             class="link-btn"
             aria-label="Turn on Autoplay"
@@ -496,7 +518,14 @@ export function ToPlaying() {
   return (
     <div class="totop-dock" ref={dock}>
       <div class={'totop' + (above ? ' on' : '')}>
-        <button class="pixel-btn totop-btn" aria-label="Back to the top of Now Playing" {...jump.props} tabIndex={above ? 0 : -1} aria-hidden={above ? undefined : true} data-testid="np-to-playing">
+        <button
+          class="pixel-btn totop-btn"
+          aria-label="Back to the top of Now Playing"
+          {...jump.props}
+          tabIndex={above ? 0 : -1}
+          aria-hidden={above ? undefined : true}
+          data-testid="np-to-playing"
+        >
           <Icon name="up" size={24} />
         </button>
         <div class="pixel-shadow" aria-hidden="true" />

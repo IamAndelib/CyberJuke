@@ -48,7 +48,13 @@ export function ReleasesPage({ release }: { release: ReleasesRef }) {
         {snap.status === 'loading' ? (
           <GridSkeleton />
         ) : snap.status === 'error' && snap.error ? (
-          <GlobalError error={snap.error} onRetry={() => feed.retry()} testid="releases-error" unavailable="Couldn't load this list." offlineBody={loadThis('list')} />
+          <GlobalError
+            error={snap.error}
+            onRetry={() => feed.retry()}
+            testid="releases-error"
+            unavailable="Couldn't load this list."
+            offlineBody={loadThis('list')}
+          />
         ) : n ? (
           <>
             <ReleaseGrid releases={snap.items} artist={artist} kind={kind} />

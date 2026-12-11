@@ -1,5 +1,19 @@
 import { expect, test } from '../../fixtures';
-import { clockStart, homeSettled, isFeedQuery, playOn, recordToasts, runFor, setVisibility, start, toastsSeen, tracksEndedIn, waitForTracks, openLibrary, isCatalogQuery } from '../../helpers';
+import {
+  clockStart,
+  homeSettled,
+  isFeedQuery,
+  playOn,
+  recordToasts,
+  runFor,
+  setVisibility,
+  start,
+  toastsSeen,
+  tracksEndedIn,
+  waitForTracks,
+  openLibrary,
+  isCatalogQuery,
+} from '../../helpers';
 
 /**
  * An hour with the phone in the pocket, screen locked, music on. In the background the app
@@ -38,7 +52,11 @@ test('an hour locked: nothing is asked in the background; on return one check, o
   await setVisibility(page, 'visible');
   await waitForTracks(page);
   await expect(home.getByTestId('offline')).toHaveCount(0);
-  const limits = () => backend.queries.slice(asked).map((q) => q.limit ?? 0).sort((a, b) => a - b);
+  const limits = () =>
+    backend.queries
+      .slice(asked)
+      .map((q) => q.limit ?? 0)
+      .sort((a, b) => a - b);
   await expect.poll(limits).toEqual([24, 25, 300]);
   const since = backend.queries.slice(asked);
   expect(since.filter(isFeedQuery)).toHaveLength(1);

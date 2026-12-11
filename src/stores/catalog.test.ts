@@ -152,7 +152,13 @@ describe('createCatalog', () => {
 
   it('restores from storage and only tops up what is stale', async () => {
     const now = Date.UTC(2026, 9, 8);
-    const stored = { v: 1, fmt: CATALOG_FORMAT, fullAt: now - 2 * INCREMENTAL_AFTER_MS, checkedAt: now - 2 * INCREMENTAL_AFTER_MS, tracks: [t('a', D(1)), t('b', D(2))] };
+    const stored = {
+      v: 1,
+      fmt: CATALOG_FORMAT,
+      fullAt: now - 2 * INCREMENTAL_AFTER_MS,
+      checkedAt: now - 2 * INCREMENTAL_AFTER_MS,
+      tracks: [t('a', D(1)), t('b', D(2))],
+    };
     const s = setup({ stored, start: now });
     await s.cat.refresh();
     expect(s.calls).toEqual([new Date(D(2))]);
@@ -194,7 +200,10 @@ describe('createCatalog', () => {
 
   it('restoreSaved() shows a saved catalog, even a stale one, without any request', async () => {
     const now = Date.UTC(2026, 9, 8);
-    const s = setup({ stored: { v: 1, fullAt: now - 2 * FULL_AFTER_MS, checkedAt: now - 2 * FULL_AFTER_MS, tracks: [t('a', D(1)), t('b', D(2))] }, start: now });
+    const s = setup({
+      stored: { v: 1, fullAt: now - 2 * FULL_AFTER_MS, checkedAt: now - 2 * FULL_AFTER_MS, tracks: [t('a', D(1)), t('b', D(2))] },
+      start: now,
+    });
     await s.cat.restoreSaved();
     expect(s.source.catalog).not.toHaveBeenCalled();
     expect(s.cat.status.value).toBe('ready');
@@ -353,7 +362,8 @@ describe('catalog per sign-in state', () => {
   });
 
   it('restores only the catalog of the current state', async () => {
-    const saved = (ids: string[]) => JSON.stringify({ v: 1, fmt: CATALOG_FORMAT, fullAt: Date.UTC(2026, 9, 8), checkedAt: Date.UTC(2026, 9, 8), tracks: ids.map((id) => t(id, D(1))) });
+    const saved = (ids: string[]) =>
+      JSON.stringify({ v: 1, fmt: CATALOG_FORMAT, fullAt: Date.UTC(2026, 9, 8), checkedAt: Date.UTC(2026, 9, 8), tracks: ids.map((id) => t(id, D(1))) });
     const s = signedSetup(false, { [CATALOG_KEY]: saved(['public-one']), [CATALOG_MEMBERS_KEY]: saved(['members-one']) });
     await s.cat.refresh();
     expect(s.cat.all.value.map((x) => x.id)).toEqual(['public-one']);

@@ -12,9 +12,21 @@
 
 const PROJECT_PATH = 'projects/cyberspace-cyberspace/databases/(default)/documents';
 
-export const AUTH_USER = { email: 'nightowl@example.com', password: 'correct horse battery', username: 'nightowl', uid: 'fakeUid0001', refreshToken: 'fake-refresh' };
+export const AUTH_USER = {
+  email: 'nightowl@example.com',
+  password: 'correct horse battery',
+  username: 'nightowl',
+  uid: 'fakeUid0001',
+  refreshToken: 'fake-refresh',
+};
 /** A second account, for what each account keeps apart from the other. */
-export const AUTH_USER_B = { email: 'moth@example.com', password: 'another battery staple', username: 'moth', uid: 'fakeUid0002', refreshToken: 'moth-refresh' };
+export const AUTH_USER_B = {
+  email: 'moth@example.com',
+  password: 'another battery staple',
+  username: 'moth',
+  uid: 'fakeUid0002',
+  refreshToken: 'moth-refresh',
+};
 const AUTH_USERS = [AUTH_USER, AUTH_USER_B];
 export const authUser = (by: (u: typeof AUTH_USER) => boolean) => AUTH_USERS.find(by);
 
@@ -75,27 +87,200 @@ function fakeYtId(seed: string): string {
 // ---- Vocabulary ----------------------------------------------------------------------------
 
 const GENRE_BASE = [
-  'electronic', 'synthwave', 'ambient', 'lo-fi', 'pop', 'rock', 'hip hop', 'jazz', 'house', 'techno', 'indie', 'metal',
-  'punk', 'folk', 'soul', 'funk', 'disco', 'shoegaze', 'dream pop', 'vaporwave', 'chiptune', 'drum and bass', 'dubstep',
-  'trip hop', 'post-rock', 'noise', 'industrial', 'darkwave', 'city pop', 'r&b', 'reggae', 'dub', 'blues', 'country',
-  'classical', 'soundtrack', 'experimental', 'idm', 'breakcore', 'jungle', 'garage', 'grime', 'trance', 'downtempo',
-  'chillwave', 'new wave', 'post-punk', 'emo', 'hardcore', 'grunge', 'bossa nova', 'afrobeat', 'k-pop', 'j-pop',
-  'outrun', 'witch house', 'hyperpop', 'phonk', 'plunderphonics', 'minimal', 'acid', 'electro', 'italo disco',
-  '80s', '90s', '2-step', 'émo revival', 'música popular', 'ポップ', 'электроника', 'zouk', 'gospel', 'ska',
+  'electronic',
+  'synthwave',
+  'ambient',
+  'lo-fi',
+  'pop',
+  'rock',
+  'hip hop',
+  'jazz',
+  'house',
+  'techno',
+  'indie',
+  'metal',
+  'punk',
+  'folk',
+  'soul',
+  'funk',
+  'disco',
+  'shoegaze',
+  'dream pop',
+  'vaporwave',
+  'chiptune',
+  'drum and bass',
+  'dubstep',
+  'trip hop',
+  'post-rock',
+  'noise',
+  'industrial',
+  'darkwave',
+  'city pop',
+  'r&b',
+  'reggae',
+  'dub',
+  'blues',
+  'country',
+  'classical',
+  'soundtrack',
+  'experimental',
+  'idm',
+  'breakcore',
+  'jungle',
+  'garage',
+  'grime',
+  'trance',
+  'downtempo',
+  'chillwave',
+  'new wave',
+  'post-punk',
+  'emo',
+  'hardcore',
+  'grunge',
+  'bossa nova',
+  'afrobeat',
+  'k-pop',
+  'j-pop',
+  'outrun',
+  'witch house',
+  'hyperpop',
+  'phonk',
+  'plunderphonics',
+  'minimal',
+  'acid',
+  'electro',
+  'italo disco',
+  '80s',
+  '90s',
+  '2-step',
+  'émo revival',
+  'música popular',
+  'ポップ',
+  'электроника',
+  'zouk',
+  'gospel',
+  'ska',
 ];
 const GENRE_MODS = ['dark', 'lofi', 'melodic', 'deep', 'cosmic', 'japanese', 'french', 'atmospheric', 'progressive', 'psychedelic', 'instrumental', 'bedroom'];
 
-const ADJ = ['Neon', 'Velvet', 'Paper', 'Static', 'Glass', 'Golden', 'Silver', 'Hollow', 'Electric', 'Midnight', 'Crystal', 'Faded', 'Lunar', 'Solar',
-  'Quiet', 'Broken', 'Pale', 'Wild', 'Distant', 'Neural', 'Analog', 'Digital', 'Northern', 'Southern', 'Violet', 'Amber', 'Cobalt', 'Scarlet'];
-const NOUN = ['Harbor', 'Owls', 'Tapes', 'Rivers', 'Machines', 'Gardens', 'Ghosts', 'Satellites', 'Lights', 'Wolves', 'Echoes', 'Signals', 'Pilots',
-  'Tides', 'Mirrors', 'Strangers', 'Engines', 'Dreamers', 'Waves', 'Circuits', 'Choir', 'Arcade', 'Cassettes', 'Lanterns'];
+const ADJ = [
+  'Neon',
+  'Velvet',
+  'Paper',
+  'Static',
+  'Glass',
+  'Golden',
+  'Silver',
+  'Hollow',
+  'Electric',
+  'Midnight',
+  'Crystal',
+  'Faded',
+  'Lunar',
+  'Solar',
+  'Quiet',
+  'Broken',
+  'Pale',
+  'Wild',
+  'Distant',
+  'Neural',
+  'Analog',
+  'Digital',
+  'Northern',
+  'Southern',
+  'Violet',
+  'Amber',
+  'Cobalt',
+  'Scarlet',
+];
+const NOUN = [
+  'Harbor',
+  'Owls',
+  'Tapes',
+  'Rivers',
+  'Machines',
+  'Gardens',
+  'Ghosts',
+  'Satellites',
+  'Lights',
+  'Wolves',
+  'Echoes',
+  'Signals',
+  'Pilots',
+  'Tides',
+  'Mirrors',
+  'Strangers',
+  'Engines',
+  'Dreamers',
+  'Waves',
+  'Circuits',
+  'Choir',
+  'Arcade',
+  'Cassettes',
+  'Lanterns',
+];
 const FIRST = ['Mira', 'Jonas', 'Ada', 'Kenji', 'Lucía', 'Émile', 'Noor', 'Sven', 'Yara', 'Otis', 'Ines', 'Ravi', 'Zoë', 'Felix', 'Hana', 'Björn'];
 const LAST = ['Vale', 'Okafor', 'Lindqvist', 'Moreau', 'Tanaka', 'Rossi', 'Kowalski', 'Haddad', 'Novak', 'Silva', 'Brandt', 'Quinn'];
-const TITLE_A = ['Midnight', 'Neon', 'Paper', 'Static', 'Low', 'Glass', 'Satellite', 'Velvet', 'Echo', 'Northern', 'Slow', 'Daydream', 'Golden', 'Cassette',
-  'Silver', 'Night', 'Blue', 'Electric', 'Lonely', 'Hidden', 'Falling', 'Endless', 'Burning', 'Frozen', 'Restless', 'Wandering'];
-const TITLE_B = ['Drive', 'Rain', 'Moons', 'Hearts', 'Tide', 'Garden', 'Love', 'Static', 'Park', 'Lights', 'Burn', 'Radio', 'Hour', 'Summer', 'Lining',
-  'Swim', 'City', 'Dreams', 'Signal', 'Highway', 'Letters', 'Shadows', 'Waves', 'Fever', 'Horizon', 'Avenue'];
-const POSTERS = Array.from({ length: 60 }, (_, i) => ['cyberpunk', 'nightowl', 'moth', 'vapor', 'dial_up', 'crt_ghost', 'bitrate', 'sysop', 'modem', 'lurker'][i % 10] + (i >= 10 ? String(i) : ''));
+const TITLE_A = [
+  'Midnight',
+  'Neon',
+  'Paper',
+  'Static',
+  'Low',
+  'Glass',
+  'Satellite',
+  'Velvet',
+  'Echo',
+  'Northern',
+  'Slow',
+  'Daydream',
+  'Golden',
+  'Cassette',
+  'Silver',
+  'Night',
+  'Blue',
+  'Electric',
+  'Lonely',
+  'Hidden',
+  'Falling',
+  'Endless',
+  'Burning',
+  'Frozen',
+  'Restless',
+  'Wandering',
+];
+const TITLE_B = [
+  'Drive',
+  'Rain',
+  'Moons',
+  'Hearts',
+  'Tide',
+  'Garden',
+  'Love',
+  'Static',
+  'Park',
+  'Lights',
+  'Burn',
+  'Radio',
+  'Hour',
+  'Summer',
+  'Lining',
+  'Swim',
+  'City',
+  'Dreams',
+  'Signal',
+  'Highway',
+  'Letters',
+  'Shadows',
+  'Waves',
+  'Fever',
+  'Horizon',
+  'Avenue',
+];
+const POSTERS = Array.from(
+  { length: 60 },
+  (_, i) => ['cyberpunk', 'nightowl', 'moth', 'vapor', 'dial_up', 'crt_ghost', 'bitrate', 'sysop', 'modem', 'lurker'][i % 10] + (i >= 10 ? String(i) : ''),
+);
 
 // ---- Generation ----------------------------------------------------------------------------
 
@@ -155,7 +340,15 @@ const ts = (v: string) => ({ timestampValue: v });
 function mp3Audio(title: string, artist: string, genre: string, file: string): FsValue {
   return {
     mapValue: {
-      fields: { type: str('audio'), origin: str('latex'), src: str(mp3Url(file)), cover: str(coverUrl(file)), title: str(title), artist: str(artist), genre: str(genre) },
+      fields: {
+        type: str('audio'),
+        origin: str('latex'),
+        src: str(mp3Url(file)),
+        cover: str(coverUrl(file)),
+        title: str(title),
+        artist: str(artist),
+        genre: str(genre),
+      },
     },
   };
 }
@@ -209,7 +402,12 @@ function doc(p: PostSpec): Doc {
       hasAudioAttachment: bool(p.hasAudio !== false),
       createdAt: ts(p.createdAt),
       // As Cyberspace stores it: the attachment's genre as a slug ('alternative rock' → 'alternative-rock', 'r&b' → 'rb').
-      audioAttachmentGenre: str(p.genre.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')),
+      audioAttachmentGenre: str(
+        p.genre
+          .toLowerCase()
+          .replace(/\s+/g, '-')
+          .replace(/[^a-z0-9-]/g, ''),
+      ),
       bookmarksCount: int(p.saves ?? 0),
       repliesCount: int(p.replies ?? 0),
       topics: { arrayValue: { values: [str('music')] } },
@@ -273,24 +471,71 @@ export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_00
   }
   // A genre only on the attachments (the genre query can't see it; the app falls back
   // to the catalog): the third newest public post and a few older ones.
-  const isPub = (d: Doc) => (d.fields.isPublic as { booleanValue: boolean }).booleanValue && !(d.fields.deleted as { booleanValue: boolean }).booleanValue && !(d.fields.isBanned as { booleanValue: boolean }).booleanValue && !(d.fields.isShadowBanned as { booleanValue: boolean }).booleanValue && !(d.fields.isNSFW as { booleanValue: boolean }).booleanValue;
-  docs.filter(isPub).filter((_, k) => k === 2 || k === 40 || k === 90 || k === 200).forEach((d) => {
-    d.fields.audioAttachmentGenre = str('');
-    for (const a of (d.fields.attachments as { arrayValue: { values: { mapValue: { fields: Record<string, FsValue> } }[] } }).arrayValue.values)
-      if (a.mapValue.fields.type && (a.mapValue.fields.type as { stringValue: string }).stringValue === 'audio') a.mapValue.fields.genre = str(ATTACHMENT_ONLY_GENRE);
-  });
+  const isPub = (d: Doc) =>
+    (d.fields.isPublic as { booleanValue: boolean }).booleanValue &&
+    !(d.fields.deleted as { booleanValue: boolean }).booleanValue &&
+    !(d.fields.isBanned as { booleanValue: boolean }).booleanValue &&
+    !(d.fields.isShadowBanned as { booleanValue: boolean }).booleanValue &&
+    !(d.fields.isNSFW as { booleanValue: boolean }).booleanValue;
+  docs
+    .filter(isPub)
+    .filter((_, k) => k === 2 || k === 40 || k === 90 || k === 200)
+    .forEach((d) => {
+      d.fields.audioAttachmentGenre = str('');
+      for (const a of (d.fields.attachments as { arrayValue: { values: { mapValue: { fields: Record<string, FsValue> } }[] } }).arrayValue.values)
+        if (a.mapValue.fields.type && (a.mapValue.fields.type as { stringValue: string }).stringValue === 'audio')
+          a.mapValue.fields.genre = str(ATTACHMENT_ONLY_GENRE);
+    });
   // A post without audio (filtered by hasAudioAttachment).
-  docs.push(doc({ id: 'textOnly001', by: 'lurker', title: 'Just words', createdAt: new Date(now - 3 * 3_600_000).toISOString(), genre: '', attachments: [], hasAudio: false }));
+  docs.push(
+    doc({
+      id: 'textOnly001',
+      by: 'lurker',
+      title: 'Just words',
+      createdAt: new Date(now - 3 * 3_600_000).toISOString(),
+      genre: '',
+      attachments: [],
+      hasAudio: false,
+    }),
+  );
   // Members-only posts and a banned author's post, newer than every public post.
   MEMBERS_POSTS.forEach((p, i) =>
-    docs.push(doc({ id: p.id, by: p.by, title: p.title, genre: p.genre, createdAt: new Date(now - 20 * 60_000 - i * 1000).toISOString(), attachments: [audio(p.title, p.artist, p.genre, p.yt)], isPublic: false })),
+    docs.push(
+      doc({
+        id: p.id,
+        by: p.by,
+        title: p.title,
+        genre: p.genre,
+        createdAt: new Date(now - 20 * 60_000 - i * 1000).toISOString(),
+        attachments: [audio(p.title, p.artist, p.genre, p.yt)],
+        isPublic: false,
+      }),
+    ),
   );
   // Jukebox MP3s (only where asked for: BackendOptions.mp3), by artists and in genres the Jukebox already has.
-  if (opts.mp3) MP3_POSTS.forEach((p, i) =>
-    docs.push(doc({ id: p.id, by: p.by, title: p.title, genre: genres[1], createdAt: new Date(now - p.daysAgo * DAY).toISOString(), attachments: [mp3Audio(p.title, artists[5 + i], genres[1], p.file)] })),
-  );
+  if (opts.mp3)
+    MP3_POSTS.forEach((p, i) =>
+      docs.push(
+        doc({
+          id: p.id,
+          by: p.by,
+          title: p.title,
+          genre: genres[1],
+          createdAt: new Date(now - p.daysAgo * DAY).toISOString(),
+          attachments: [mp3Audio(p.title, artists[5 + i], genres[1], p.file)],
+        }),
+      ),
+    );
   docs.push(
-    doc({ id: BANNED_POST.id, by: BANNED_POST.by, title: BANNED_POST.title, genre: BANNED_POST.genre, createdAt: new Date(now - 20 * 60_000 - 500).toISOString(), attachments: [audio(BANNED_POST.title, BANNED_POST.artist, BANNED_POST.genre, BANNED_POST.yt)], banned: true }),
+    doc({
+      id: BANNED_POST.id,
+      by: BANNED_POST.by,
+      title: BANNED_POST.title,
+      genre: BANNED_POST.genre,
+      createdAt: new Date(now - 20 * 60_000 - 500).toISOString(),
+      attachments: [audio(BANNED_POST.title, BANNED_POST.artist, BANNED_POST.genre, BANNED_POST.yt)],
+      banned: true,
+    }),
   );
   return { docs };
 }

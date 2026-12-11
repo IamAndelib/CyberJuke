@@ -1,6 +1,35 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { artistChoice, canGoBack, confirmRequest, contextPage, goBack, jumpToTab, lyricsOpen, menuTrack, nowPlayingOpen, openAlbumPage, openArtistPage, openGenrePage, openLibraryPage, openLocalList, openNowPlayingWhen, openPlaylistInLibrary, openSettings, openStation, openUserPlaylist, pageBack, playlistEditing, popPage, popToRoot, selectTab, stacks, tab, topEntry, type Tab } from './nav';
+import {
+  artistChoice,
+  canGoBack,
+  confirmRequest,
+  contextPage,
+  goBack,
+  jumpToTab,
+  lyricsOpen,
+  menuTrack,
+  nowPlayingOpen,
+  openAlbumPage,
+  openArtistPage,
+  openGenrePage,
+  openLibraryPage,
+  openLocalList,
+  openNowPlayingWhen,
+  openPlaylistInLibrary,
+  openSettings,
+  openStation,
+  openUserPlaylist,
+  pageBack,
+  playlistEditing,
+  popPage,
+  popToRoot,
+  selectTab,
+  stacks,
+  tab,
+  topEntry,
+  type Tab,
+} from './nav';
 import { albumRefs, loadAlbumRefs } from './albumRefs';
 import type { Track } from '../data/model';
 
@@ -288,9 +317,12 @@ describe('contextPage ("Playing from …" opens that list)', () => {
     expect(contextPage(ctx('playlist:p1'))).toEqual({ kind: 'userPlaylist', id: 'p1' });
   });
 
-  it("a Global album or playlist opens by its url and kind, named as it played", () => {
+  it('a Global album or playlist opens by its url and kind, named as it played', () => {
     const url = 'https://music.youtube.com/playlist?list=OLAK5uy_x';
-    expect(contextPage(ctx(`album:album:${url}`, 'list', 'Night Moves'))).toEqual({ kind: 'album', album: { url, title: 'Night Moves', subtitle: '', kind: 'album' } });
+    expect(contextPage(ctx(`album:album:${url}`, 'list', 'Night Moves'))).toEqual({
+      kind: 'album',
+      album: { url, title: 'Night Moves', subtitle: '', kind: 'album' },
+    });
     expect(contextPage(ctx(`album:playlist:${url}`, 'list', 'Mix'))).toEqual({ kind: 'album', album: { url, title: 'Mix', subtitle: '', kind: 'playlist' } });
   });
 
@@ -318,4 +350,3 @@ describe('contextPage ("Playing from …" opens that list)', () => {
     expect(contextPage(ctx('liked', 'radio'))).toBeNull();
   });
 });
-

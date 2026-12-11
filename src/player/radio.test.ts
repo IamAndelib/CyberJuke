@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { STATIONS, dialNeighbour, pickOther, scanPick, stationById, stationFreq, stationLabel, stationOfTrackId, stationQueue, stationTrack, stationTracks } from './radio';
+import {
+  STATIONS,
+  dialNeighbour,
+  pickOther,
+  scanPick,
+  stationById,
+  stationFreq,
+  stationLabel,
+  stationOfTrackId,
+  stationQueue,
+  stationTrack,
+  stationTracks,
+} from './radio';
 import { asTrack, isTrackFull } from '../core/guards';
 
 /** A seeded generator, so a run can be repeated. */
