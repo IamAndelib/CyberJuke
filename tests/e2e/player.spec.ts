@@ -950,9 +950,9 @@ test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down the
   const choices = sheet.getByTestId('sleep-choice');
   await expect(choices).toHaveText(['5 min', '10 min', '15 min', '30 min', '45 min', '1 hour', '1 h 30', '2 hours', 'End of track']);
   // It opens on 30 min; a tap on another brings it to the middle.
-  await expect(choices.filter({ hasText: '30 min' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(choices.filter({ hasText: '30 min' })).toHaveAttribute('aria-checked', 'true');
   await choices.filter({ hasText: '15 min' }).click();
-  await expect(choices.filter({ hasText: '15 min' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(choices.filter({ hasText: '15 min' })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByTestId('sleep-start').click();
   await expect(sheet).toBeHidden();
   await expect(page.getByTestId('toast')).toHaveText('Sleep timer: 15 min');
@@ -981,6 +981,25 @@ test('Sleep timer: picked on its wheel in Now Playing\'s ⋯, it counts down the
   await expect(mini).toHaveCount(0);
 });
 
+test("Sleep timer: its wheel is a radio group; moving focus along it (TalkBack, a keyboard) scrolls it but chooses nothing, a tap does", async ({ page }) => {
+  await start(page);
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-more').click();
+  await page.getByTestId('menu-sleep').click();
+  const sheet = page.getByTestId('sleep-sheet');
+  await expect(sheet.getByRole('radiogroup')).toBeVisible();
+  const choices = sheet.getByRole('radio');
+  await expect(choices.filter({ hasText: '30 min' })).toHaveAttribute('aria-checked', 'true');
+  const far = choices.filter({ hasText: '2 hours' });
+  await far.focus();
+  await expect.poll(() => sheet.getByTestId('sleep-wheel').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  await expect(choices.filter({ hasText: '30 min' })).toHaveAttribute('aria-checked', 'true');
+  await expect(far).toHaveAttribute('aria-checked', 'false');
+  await far.click();
+  await expect(far).toHaveAttribute('aria-checked', 'true');
+});
+
 test('Sleep timer: scrolled to End of track, it counts down the song; Back closes the wheel; [Turn off] by [Cancel]', async ({ page }) => {
   await start(page);
   await playAndOpen(page, 0);
@@ -996,8 +1015,22 @@ test('Sleep timer: scrolled to End of track, it counts down the song; Back close
   await page.getByTestId('np-more').click();
   await page.getByTestId('menu-sleep').click();
   // Scrolled to its end, the wheel's middle is End of track.
-  await sheet.getByTestId('sleep-wheel').evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await expect(sheet.getByTestId('sleep-choice').filter({ hasText: 'End of track' })).toHaveAttribute('aria-pressed', 'true');
+  // A finger swipe chooses (a scroll that moving focus makes doesn't: see the radio group's test).
+  // Once the sheet has slid in: on screen, and in the same place twice running.
+  const height = page.viewportSize()!.height;
+  let wheel = (await sheet.getByTestId('sleep-wheel').boundingBox())!;
+  await expect
+    .poll(async () => {
+      const was = wheel.y;
+      wheel = (await sheet.getByTestId('sleep-wheel').boundingBox())!;
+      return wheel.y === was && wheel.y + wheel.height <= height;
+    })
+    .toBe(true);
+  const end = sheet.getByTestId('sleep-choice').filter({ hasText: 'End of track' });
+  await expect(async () => {
+    await touchDrag(page, wheel.x + wheel.width / 2, wheel.y + wheel.height - 4, wheel.y + 4, 150);
+    await expect(end).toHaveAttribute('aria-checked', 'true', { timeout: 600 });
+  }).toPass();
   await sheet.getByTestId('sleep-start').click();
   await expect(page.getByTestId('toast')).toHaveText('Sleep timer: end of track');
   const box = page.getByTestId('np-sleep');

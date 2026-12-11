@@ -558,7 +558,7 @@ export class WebPlayer implements Player {
     record(['setCrossfade', { ms }]);
   }
 
-  async setSleepTimer(choice: SleepChoice | null): Promise<void> {
+  async setSleepTimer(choice: SleepChoice | null): Promise<boolean> {
     // e2e checks the call the native plugin would get.
     record(['setSleepTimer', { minutes: typeof choice === 'number' ? choice : 0, endOfTrack: choice === 'end' }]);
     if (this.sleepTimer) clearTimeout(this.sleepTimer);
@@ -571,6 +571,7 @@ export class WebPlayer implements Player {
       }, choice * 60_000);
     }
     this.publish({ sleep: choice == null ? null : { endsAt: choice === 'end' ? null : performance.now() + choice * 60_000 } });
+    return true;
   }
 
   async setGapless(enabled: boolean): Promise<void> {
