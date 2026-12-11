@@ -53,6 +53,9 @@ export function SleepSheet() {
     close();
     void player.setSleepTimer(c).then((set) => set && toast(c == null ? 'Sleep timer off' : `Sleep timer: ${c === 'end' ? 'end of track' : sleepChoiceText(c)}`));
   };
+  // Only a swipe (touch, a mouse wheel) chooses by scrolling: not the scroll that focus moving along the rows makes
+  // (TalkBack, a keyboard), so [Start] never sets a time no one chose.
+  const swiping = useRef(false);
   const pick = (i: number) => {
     setAt(i);
     if (wheel.current) wheel.current.scrollTop = i * ROW;
@@ -72,11 +75,16 @@ export function SleepSheet() {
             <div
               class="sleep-wheel"
               ref={wheel}
-              onScroll={(e) => setAt(Math.min(SLEEP_CHOICES.length - 1, Math.max(0, Math.round(e.currentTarget.scrollTop / ROW))))}
+              role="radiogroup"
+              aria-label="Stop after"
+              onPointerDown={() => (swiping.current = true)}
+              onWheel={() => (swiping.current = true)}
+              onFocusIn={() => (swiping.current = false)}
+              onScroll={(e) => swiping.current && setAt(Math.min(SLEEP_CHOICES.length - 1, Math.max(0, Math.round(e.currentTarget.scrollTop / ROW))))}
               data-testid="sleep-wheel"
             >
               {SLEEP_CHOICES.map((c, i) => (
-                <button key={c} class={'sleep-choice' + (i === at ? ' on' : '')} aria-pressed={i === at} onClick={() => pick(i)} data-testid="sleep-choice">
+                <button key={c} class={'sleep-choice' + (i === at ? ' on' : '')} role="radio" aria-checked={i === at} onClick={() => pick(i)} data-testid="sleep-choice">
                   {sleepChoiceText(c)}
                 </button>
               ))}
