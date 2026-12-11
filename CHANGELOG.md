@@ -7,6 +7,7 @@
 
 ### Fixed
 - **Playing from** opens Liked, Recently played, Local and your playlists in Library, as the other links to them do.
+- An album opened from **Playing from** keeps its Single or EP label and its year.
 
 ## [1.8.0] - 2026-12-11
 
