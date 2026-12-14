@@ -19,20 +19,24 @@ import { online } from '../../core/network';
 import { savedLiked } from '../../stores/savedOffline';
 import { SkeletonRows } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
-import { openSettings } from '../../ui/nav';
+import { jumpToTab, openSearch, openLocalList, openSettings } from '../../ui/nav';
 import { afterPress } from '../../ui/press';
 import { refreshCatalog } from '../../ui/refresh';
 import { NewTracksPill } from './NewTracksPill';
 import { Rail, RailRow, type RailItem } from '../../ui/components/Rail';
 import { usePaged } from '../../ui/usePaged';
 import { feedKey } from '../../stores/feed';
-import { auth } from '../../data/auth';
+import { isSignedIn } from '../../data/auth';
+import { localAvailable } from '../../data/local';
+import { localTracks } from '../../stores/local';
+import { LinkRow, ListTile } from '../../ui/components/LinkRow';
+import { SignInHero } from '../../ui/components/SignIn';
 import { AUTOPLAY_BATCH, canStartPlayback, shuffleLabel } from '../../player';
 import { list as listCtx, playAll, radio, withRest } from '../../ui/playAll';
 
 /** Selected genre chip on Home (null = All). Survives tab switches. */
 const homeGenre = signal<string | null>(null);
-/** Home sort: newest posts (Firestore pages) or Top picks, the most saved (local catalog). */
+/** Home sort: newest posts (Cyberspace's pages) or Top picks, the most saved (local catalog). */
 const homeSort = signal<'latest' | 'saved'>('latest');
 const savedRange = signal<SavedRange>('month');
 
@@ -202,7 +206,7 @@ function MostSaved({ genre }: { genre: string | null }) {
   );
 }
 
-/** The saved Jukebox as it first showed (each genre cut from it), and for which account and NSFW setting. */
+/** The saved Jukebox as it first showed (each genre cut from it), and for which NSFW setting. */
 interface Saved {
   as: string;
   all: Track[];
@@ -215,8 +219,7 @@ interface Saved {
  * list that loses the connection keeps its rows. Back online it stays that list, as it was (its
  * rows light up, your place stays, nothing arrives on its own): its newest post counts as seen,
  * so **N new tracks** says what's new, and the pill or a pull brings the live one (`fromStore`,
- * a snapshot per genre). Signing in or out or changing Show NSFW tracks (`seenAs`) lets it go
- * too: it would list posts that account can't see. With nothing saved, the offline state.
+ * a snapshot per genre). Changing Show NSFW tracks (`seenAs`) lets it go too. With nothing saved, the offline state.
  */
 function LatestOrSaved({
   sort,
@@ -281,9 +284,8 @@ export function Home() {
   const sort = homeSort.value;
   const nsfw = showNsfw.value;
   // Latest stays loaded while Top picks is shown, so switching back is instant.
-  const signedIn = auth.state.value.status === 'signedIn';
-  const key = feedKey.home(signedIn, g, nsfw);
-  const paged = usePaged(key, (c) => (g == null ? source.latest(c) : source.byGenre(g, c)));
+  const key = feedKey.home(g, nsfw);
+  const paged = usePaged(key, (c) => (g == null ? source.latest(c) : source.byGenre(g)));
   // P2: a tap plays from the whole list (the cached catalog), not only the loaded pages.
   const queue = () => withRest(paged.tracks, g == null ? catalog.tracks.value : catalogGenre(g));
   // Opened offline on the saved Jukebox: kept as it was once back online, until a pull or the pill (LatestOrSaved).
@@ -305,7 +307,8 @@ export function Home() {
         if (sort === 'saved') return refreshCatalog();
         // The saved list gives way to Cyberspace's, at the top where a pull happens.
         toLive();
-        return paged.refresh();
+        // A genre is read from the catalog: that is what to bring up to date.
+        return g == null ? paged.refresh() : refreshCatalog().then(paged.refresh);
       }}
     >
       <NewTracksPill
@@ -318,7 +321,52 @@ export function Home() {
       <ShuffleHero />
       <GenreChips />
       <SortRail />
-      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} seenAs={feedKey.home(signedIn, null, nsfw)} />
+      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} seenAs={feedKey.home(null, nsfw)} />
+    </Screen>
+  );
+}
+
+/** The Home tab: the Jukebox, or signed out the way in and what plays without it. */
+export function HomeTab() {
+  return isSignedIn.value ? <Home /> : <SignedOutHome />;
+}
+
+function SignedOutHome() {
+  return (
+    <Screen testid="screen-home" title={<span class="brand">CYBERJUKE</span>} subtitle="The Cyberspace Jukebox" right={<SettingsButton />} scrollKey="home:out">
+      <OfflineGate fill>
+        <SignInHero />
+        <section data-testid="home-without">
+          <div class="section-head">
+            <h2 class="section-title">Plays without an account</h2>
+          </div>
+          <ul class="list">
+            <LinkRow
+              art={<ListTile icon="radio" />}
+              title="Signal Radio"
+              sub="Curated stations, always on"
+              onOpen={() => jumpToTab('radio')}
+              testid="home-radio"
+            />
+            <LinkRow
+              art={<ListTile icon="search" />}
+              title="Search Global"
+              sub="Any track, album or artist"
+              onOpen={() => openSearch(null, 'global')}
+              testid="home-global"
+            />
+            {localAvailable() && (
+              <LinkRow
+                art={<ListTile icon="folder" />}
+                title="Local music"
+                sub={localTracks.value.length ? 'Songs on this phone' : 'Choose folders to play'}
+                onOpen={openLocalList}
+                testid="home-local"
+              />
+            )}
+          </ul>
+        </section>
+      </OfflineGate>
     </Screen>
   );
 }

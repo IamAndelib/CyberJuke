@@ -12,8 +12,9 @@ import { TrackRow, longPressTo } from '../../ui/components/TrackRow';
 import { dayKey, groupByDay } from '../../stores/history';
 import { useChunks } from '../../ui/useChunks';
 import { clearHistoryWithUndo } from '../../stores/undo';
-import { Icon, type IconName } from '../../ui/icons';
+import { Icon } from '../../ui/icons';
 import { BackButton } from '../../ui/components/BackButton';
+import { LinkRow, ListTile } from '../../ui/components/LinkRow';
 import { EmptyState, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { Screen } from '../../ui/components/Screen';
 import { PLAYLISTS_MAX, createPlaylist, playlistsShown } from '../../stores/playlists';
@@ -54,13 +55,6 @@ function Count({ of }: { of: ReadonlySignal<Track[]> }) {
   );
 }
 
-/** A list's mark: an outlined square with its icon, a label, not a missing picture. */
-const ListTile = ({ icon }: { icon: IconName }) => (
-  <div class="lib-tile" aria-hidden="true">
-    <Icon name={icon} size={24} />
-  </div>
-);
-
 /**
  * One of Library's lists or playlists, a tap opens its page: a row (its picture, name and count,
  * a chevron) or, in the grid, a tile (the picture over the name and count). A playlist held opens its ⋯ (`onHold`).
@@ -82,12 +76,11 @@ function LibItem({
   testid: string;
   nameTestid?: string;
 }) {
-  const open = (e: MouseEvent) => afterPress(e.currentTarget as HTMLElement, onOpen);
   const held = onHold && longPressTo(onHold);
   if (libraryLayout.value === 'grid')
     return (
       <li>
-        <button class="shelf-btn release-btn lib-cell" {...held} onClick={open} data-testid={testid}>
+        <button class="shelf-btn release-btn lib-cell" {...held} onClick={(e) => afterPress(e.currentTarget, onOpen)} data-testid={testid}>
           {art}
           <span class="shelf-title" data-testid={nameTestid}>
             {title}
@@ -96,20 +89,7 @@ function LibItem({
         </button>
       </li>
     );
-  return (
-    <li class="row lib-row">
-      <button class="row-main" {...held} onClick={open} data-testid={testid}>
-        <div class="row-art">{art}</div>
-        <div class="row-text">
-          <div class="row-title" data-testid={nameTestid}>
-            {title}
-          </div>
-          <div class="row-artist">{sub}</div>
-        </div>
-        <Icon name="chevron" size={16} class="lib-chev" />
-      </button>
-    </li>
-  );
+  return <LinkRow art={art} title={title} sub={sub} onOpen={onOpen} held={held} testid={testid} nameTestid={nameTestid} />;
 }
 
 /** Library's rows, or its grid of tiles. */

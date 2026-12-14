@@ -8,7 +8,7 @@ import { TEST_HOOKS, exposeForTests } from './testHooks';
 
 /**
  * boot: the app's code starts. storage: what the first screen needs is read. request: the
- * first Firestore query is sent. response: its answer is read. render: the first render
+ * first Jukebox request starts (its login token first). response: its answer is read. render: the first render
  * is done. first-row: a list's first rows are on screen.
  */
 type StartupMark = 'boot' | 'storage' | 'request' | 'response' | 'render' | 'first-row';

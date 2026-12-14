@@ -3,6 +3,7 @@ import { expect, test } from '../fixtures';
 import {
   box,
   expectStable,
+  homeSettled,
   isFeedQuery,
   nextFrame,
   openNowPlaying,
@@ -193,7 +194,7 @@ test('pull to refresh offline: it says to connect first, asks for nothing, and t
 
 test('pull to refresh: a short pull springs back, a sideways swipe is ignored', async ({ page, backend }) => {
   await start(page);
-  const latest = () => backend.queries.filter((q) => isFeedQuery(q) && !q.startAt).length;
+  const latest = () => backend.queries.filter((q) => isFeedQuery(q) && !q.cursor).length;
   const before = latest();
   let f = await finger(page, 200, 320);
   await f.move(0, 70);
@@ -742,8 +743,10 @@ test("paused, Now Playing's ⋯ offers Close player (no swipe needed, TalkBack t
   await expect(page.getByTestId('mini-player')).toBeVisible();
 });
 
-test('Next is off at the end of the queue in both players; Repeat steps through its modes; 48px targets; 12px text', async ({ page }) => {
+test('Next is off at the end of the queue in both players; Repeat steps through its modes; 48px targets; 12px text', async ({ page, backend }) => {
   await start(page);
+  // Autoplay has the Jukebox to pick from: what Next can do no longer changes.
+  await homeSettled(page, backend);
   // The last row: whatever comes after it, both Next buttons agree.
   await page.getByTestId('track-play').last().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
@@ -777,7 +780,7 @@ test('Next is off at the end of the queue in both players; Repeat steps through 
   const t = await box(page.getByTestId('mini-toggle'));
   const n = await box(page.getByTestId('mini-next'));
   expect(n.x - (t.x + t.width)).toBeGreaterThanOrEqual(8);
-  for (const sel of ['.tag', '.mtag', '.lyr-credit'])
+  for (const sel of ['.tag', '.lyr-credit'])
     for (const size of await page.locator(sel).evaluateAll((els) => els.filter((e) => e.isConnected).map((e) => parseFloat(getComputedStyle(e).fontSize))))
       if (!Number.isNaN(size)) expect(size, sel).toBeGreaterThanOrEqual(12);
 });

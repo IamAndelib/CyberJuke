@@ -32,7 +32,7 @@ import { haptic } from '../../ui/haptics';
 import { useJumpButton } from '../../ui/useJumpButton';
 import { useChunks } from '../../ui/useChunks';
 import { Art } from '../../ui/components/Art';
-import { MembersTag, PlayingBadge, longPress } from '../../ui/components/TrackRow';
+import { PlayingBadge, longPress } from '../../ui/components/TrackRow';
 import { askName, openMenu } from '../../ui/nav';
 import { dragRow, holdStill } from '../../ui/rowDrag';
 import { plural } from '../../core/text';
@@ -152,14 +152,11 @@ function RowBody({ track, playing }: { track: Track; playing: boolean }) {
       <div class="row-text">
         <div class="row-title">{track.title}</div>
         <div class="row-artist">{track.artist}</div>
-        {(isLocal(track) || track.membersOnly) && (
+        {isLocal(track) && (
           <div class="row-meta">
-            {isLocal(track) && (
-              <span class="tag" data-testid="local-tag">
-                On this phone
-              </span>
-            )}
-            {track.membersOnly && <MembersTag />}
+            <span class="tag" data-testid="local-tag">
+              On this phone
+            </span>
           </div>
         )}
       </div>

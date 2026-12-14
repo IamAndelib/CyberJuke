@@ -76,8 +76,8 @@ jobs:
       # Downloads Chromium only on a cache miss; the system libraries are always installed.
       - run: npx playwright install --with-deps chromium
 
-      # Firestore, the music plugin and auth are stubbed by the shared fixture; playwright.config.ts
-      # leaves out @live tests and, under CI, adds the github and html reporters.
+      # Cyberspace's API and the music plugin are stubbed by the shared fixture; under CI,
+      # playwright.config.ts adds the github and html reporters.
       - name: Run e2e tests
         run: npm run e2e -- --shard=${{ matrix.shard }}/3
 

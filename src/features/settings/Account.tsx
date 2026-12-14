@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthError, SIGN_UP_URL, auth, authErrorText } from '../../data/auth';
 import { dismissLoginExpired, loginExpired } from '../../stores/account';
 import { toast } from '../../stores/toast';
-import { askConfirm } from '../../ui/nav';
+import { askConfirm, signInDone, signInOpen } from '../../ui/nav';
 
 import { A } from './A';
 
@@ -16,8 +16,6 @@ import { A } from './A';
 const signInEmail = signal('');
 const signInBusy = signal(false);
 const signInError = signal<string | null>(null);
-/** Signed out, Account shows "[+] Sign in to Cyberspace (optional)"; tapped, the form below it, until tapped again or signed in. */
-const signInOpen = signal(false);
 
 /** Settings → Account, signed out: "Sign in to Cyberspace". The password is never kept. */
 function SignInForm() {
@@ -40,7 +38,7 @@ function SignInForm() {
     try {
       const user = await auth.signIn(email, password);
       setPassword('');
-      signInOpen.value = false;
+      signInDone();
       toast(user.saved ? `Signed in as ${user.name}` : `Signed in as ${user.name} until you close the app: couldn't save the login`);
     } catch (err) {
       signInError.value = err instanceof AuthError ? err.message : authErrorText('UNKNOWN');
@@ -50,9 +48,7 @@ function SignInForm() {
   };
   return (
     <form id="signin-form" class="signin" onSubmit={submit} noValidate data-testid="signin-form">
-      <p class="setting-desc signin-lead">
-        Shows members-only tracks too, marked <span class="mtag">[members]</span>.
-      </p>
+      <p class="setting-desc signin-lead">The Jukebox needs a Cyberspace account. It is free.</p>
       <div class="field">
         <label class="field-label" for="signin-email">
           Email
@@ -142,9 +138,7 @@ function SignedIn({ name }: { name: string }) {
         <div class="setting-name">
           Signed in as <span data-testid="account-name">{name}</span>
         </div>
-        <div class="setting-desc">
-          Members-only tracks are marked <span class="mtag">[members]</span>.
-        </div>
+        <div class="setting-desc">Plays the Jukebox, members-only tracks included.</div>
       </div>
       <button
         class="btn"
@@ -152,7 +146,7 @@ function SignedIn({ name }: { name: string }) {
         onClick={() =>
           askConfirm({
             title: 'Sign out of Cyberspace?',
-            body: 'Members-only tracks will be hidden.',
+            body: 'The Jukebox needs a login. Likes and playlists stay; members-only tracks wait until you sign in again.',
             confirm: 'Sign out',
             run: signOut,
           })
@@ -167,7 +161,7 @@ function SignedIn({ name }: { name: string }) {
 
 let focusEmail = false;
 
-/** Signed out: signing in is optional, so its form folds away under a [+]/[-] disclosure, as How it works does. */
+/** Signed out: the form folds away under a [+]/[-] disclosure, as How it works does; a prompt's Sign in opens it unfolded. */
 function SignIn() {
   const open = signInOpen.value;
   const toggle = () => {
@@ -177,7 +171,7 @@ function SignIn() {
   return (
     <>
       <button class="disclosure signin-open" aria-expanded={open} aria-controls={open ? 'signin-form' : undefined} onClick={toggle} data-testid="signin-open">
-        Sign in to Cyberspace (optional)
+        Sign in to Cyberspace
       </button>
       {open && <SignInForm />}
     </>

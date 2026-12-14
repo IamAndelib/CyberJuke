@@ -136,15 +136,6 @@ export function PlayingBadge() {
   );
 }
 
-/** A members-only post (seen only when signed in with Cyberspace). */
-export function MembersTag({ class: cls }: { class?: string }) {
-  return (
-    <span class={'mtag' + (cls ? ' ' + cls : '')} title="Members-only track" aria-label="Members-only track" data-testid="members-tag">
-      [members]
-    </span>
-  );
-}
-
 /**
  * A track in a list. Memoised: a list re-rendering (a page loading more, a like) leaves its
  * rows alone unless their own props change, so `onPlay` must be one function per list.
@@ -196,11 +187,11 @@ export const TrackRow = memo(function TrackRow({
   const off = !online.value && !(isCurrent ? currentPlaysOffline.value : isSaved(track, savedOffline.value));
   const unsaved = !!dimUnsaved && !isCurrent && !isSaved(track, savedOffline.value);
   const press = longPress(track, null, playlist);
-  // The label names the row; its meta line (saves, members-only, genre, poster) describes it.
+  // The label names the row; its meta line (saves, genre, poster) describes it.
   const metaId = useId();
   const local = isLocal(track);
   const album = local && !hideAlbum && track.album;
-  const hasMeta = (local && !inLocal) || album || showSaves || track.membersOnly || (track.genre && !hideGenre) || track.by;
+  const hasMeta = (local && !inLocal) || album || showSaves || (track.genre && !hideGenre) || track.by;
   return (
     <li
       class={'row' + (isCurrent ? ' is-current' : '') + (queued ? ' queued' : '') + (off || unsaved ? ' off' : '') + (lit ? ' moved' : '')}
@@ -240,7 +231,6 @@ export const TrackRow = memo(function TrackRow({
               </span>
             )}
             {album && <span class="by">{album}</span>}
-            {track.membersOnly && <MembersTag />}
             {track.genre && !hideGenre && <span class="tag genre">{track.genre}</span>}
             {track.by && (
               <span class="by poster">

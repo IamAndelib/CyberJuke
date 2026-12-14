@@ -1,16 +1,14 @@
 /**
- * A synthetic Jukebox: about 720 posts shaped like Cyberspace's Firestore documents,
+ * A synthetic Jukebox: about 720 posts shaped like the entries of Cyberspace's API,
  * generated deterministically (same data every run, dated relative to now).
  *
  * Shaped like the real thing where tests depend on it: ~150 free-text genres with a
  * long tail (one with ~60 tracks; "pop", "electronic", digits, accents, non-Latin),
  * ~420 credited artists (some "X & Y", some "The …", accents, digits, a few "A, B"
  * credits), save counts with a long tail, NSFW posts, posts with two audio
- * attachments, and the rows the public query must never return: deleted, banned,
- * shadow-banned, members-only (isPublic false) and posts without audio.
+ * attachments, members-only ones (isPublic false), and the rows the API never lists:
+ * deleted, banned, shadow-banned and posts without audio.
  */
-
-const PROJECT_PATH = 'projects/cyberspace-cyberspace/databases/(default)/documents';
 
 export const AUTH_USER = {
   email: 'nightowl@example.com',
@@ -27,7 +25,18 @@ export const AUTH_USER_B = {
   uid: 'fakeUid0002',
   refreshToken: 'moth-refresh',
 };
-const AUTH_USERS = [AUTH_USER, AUTH_USER_B];
+/**
+ * Who the tests are signed in as from the start (the `signedIn` option): an account that sees
+ * only the public posts, so the members-only ones don't move the rows every test counts on.
+ */
+export const LISTENER = {
+  email: 'listener@example.com',
+  password: 'a third battery',
+  username: 'listener',
+  uid: 'fakeUid0003',
+  refreshToken: 'listener-refresh',
+};
+const AUTH_USERS = [AUTH_USER, AUTH_USER_B, LISTENER];
 export const authUser = (by: (u: typeof AUTH_USER) => boolean) => AUTH_USERS.find(by);
 
 /** Members-only posts, newer than every public post (newest first). */
@@ -47,18 +56,40 @@ export const MP3_POSTS = [
 const mp3Url = (file: string) => `https://latex.gg/share/${file}.mp3`;
 export const coverUrl = (file: string) => `https://bunker.cyberspace.online/uploads/jukebox/fakeUid/${file}.webp`;
 
-/** A public post by a banned author: only the members query returns it; the phone must hide it. */
+/** A post by a banned author: the API never lists it. */
 export const BANNED_POST = { id: 'bannedPost001', title: 'Banned Broadcast', artist: 'Nobody', genre: 'noise', yt: 'Ban00000001', by: 'spammer' };
-
-export type FsValue = Record<string, unknown>;
 
 /** A genre set only on attachments, never as the post's audioAttachmentGenre. */
 export const ATTACHMENT_ONLY_GENRE = 'tape loops';
+interface Attachment {
+  type: 'audio' | 'image';
+  src: string;
+  origin?: 'youtube' | 'latex';
+  cover?: string;
+  title?: string;
+  artist?: string;
+  genre?: string;
+}
+/** An entry as the API lists it, and whether it does (`hidden`: deleted, or its author banned). */
 export interface Doc {
-  name: string;
-  id: string;
-  createdAt: string;
-  fields: Record<string, FsValue>;
+  hidden: boolean;
+  entry: {
+    postId: string;
+    createdAt: string;
+    authorUsername: string;
+    slug: string;
+    title: string;
+    content: string;
+    isNSFW: boolean;
+    isPublic: boolean;
+    deleted: boolean;
+    hasAudioAttachment: boolean;
+    audioAttachmentGenre: string;
+    bookmarksCount: number;
+    repliesCount: number;
+    topics: string[];
+    attachments: Attachment[];
+  };
 }
 
 // ---- Deterministic randomness ------------------------------------------------------------
@@ -332,41 +363,24 @@ function zipf(r: () => number, n: number, s = 1.1): number {
   return Math.min(n - 1, Math.floor(Math.pow(r(), s * 2.2) * n));
 }
 
-const str = (v: string) => ({ stringValue: v });
-const bool = (v: boolean) => ({ booleanValue: v });
-const int = (v: number) => ({ integerValue: String(v) });
-const ts = (v: string) => ({ timestampValue: v });
+const mp3Audio = (title: string, artist: string, genre: string, file: string): Attachment => ({
+  type: 'audio',
+  origin: 'latex',
+  src: mp3Url(file),
+  cover: coverUrl(file),
+  title,
+  artist,
+  genre,
+});
 
-function mp3Audio(title: string, artist: string, genre: string, file: string): FsValue {
-  return {
-    mapValue: {
-      fields: {
-        type: str('audio'),
-        origin: str('latex'),
-        src: str(mp3Url(file)),
-        cover: str(coverUrl(file)),
-        title: str(title),
-        artist: str(artist),
-        genre: str(genre),
-      },
-    },
-  };
-}
-
-function audio(title: string, artist: string, genre: string, yt: string): FsValue {
-  return {
-    mapValue: {
-      fields: {
-        type: str('audio'),
-        origin: str('youtube'),
-        src: str(`https://www.youtube.com/watch?v=${yt}`),
-        title: str(title),
-        artist: str(artist),
-        genre: str(genre),
-      },
-    },
-  };
-}
+const audio = (title: string, artist: string, genre: string, yt: string): Attachment => ({
+  type: 'audio',
+  origin: 'youtube',
+  src: `https://www.youtube.com/watch?v=${yt}`,
+  title,
+  artist,
+  genre,
+});
 
 interface PostSpec {
   id: string;
@@ -374,7 +388,7 @@ interface PostSpec {
   title: string;
   createdAt: string;
   genre: string;
-  attachments: FsValue[];
+  attachments: Attachment[];
   nsfw?: boolean;
   isPublic?: boolean;
   deleted?: boolean;
@@ -387,31 +401,27 @@ interface PostSpec {
 
 function doc(p: PostSpec): Doc {
   return {
-    id: p.id,
-    name: `${PROJECT_PATH}/posts/${p.id}`,
-    createdAt: p.createdAt,
-    fields: {
-      authorUsername: str(p.by),
-      slug: str(p.id.toLowerCase()),
-      title: str(p.title),
-      isNSFW: bool(!!p.nsfw),
-      isPublic: bool(p.isPublic !== false),
-      deleted: bool(!!p.deleted),
-      isBanned: bool(!!p.banned),
-      isShadowBanned: bool(!!p.shadow),
-      hasAudioAttachment: bool(p.hasAudio !== false),
-      createdAt: ts(p.createdAt),
+    hidden: !!(p.deleted || p.banned || p.shadow),
+    entry: {
+      postId: p.id,
+      createdAt: p.createdAt,
+      authorUsername: p.by,
+      slug: p.id.toLowerCase(),
+      title: p.title,
+      content: 'Not read by the app.',
+      isNSFW: !!p.nsfw,
+      isPublic: p.isPublic !== false,
+      deleted: !!p.deleted,
+      hasAudioAttachment: p.hasAudio !== false,
       // As Cyberspace stores it: the attachment's genre as a slug ('alternative rock' → 'alternative-rock', 'r&b' → 'rb').
-      audioAttachmentGenre: str(
-        p.genre
-          .toLowerCase()
-          .replace(/\s+/g, '-')
-          .replace(/[^a-z0-9-]/g, ''),
-      ),
-      bookmarksCount: int(p.saves ?? 0),
-      repliesCount: int(p.replies ?? 0),
-      topics: { arrayValue: { values: [str('music')] } },
-      attachments: { arrayValue: { values: p.attachments } },
+      audioAttachmentGenre: p.genre
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9-]/g, ''),
+      bookmarksCount: p.saves ?? 0,
+      repliesCount: p.replies ?? 0,
+      topics: ['music'],
+      attachments: p.attachments,
     },
   };
 }
@@ -448,7 +458,7 @@ export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_00
     const credit = roll < 0.05 ? `${artist}, ${artists[zipf(r, artists.length)]}` : artist;
     const attachments = [audio(title, credit, genre, yt)];
     if (r() < 0.04) attachments.push(audio(`${title} (Reprise)`, artist, genre, fakeYtId(id + 'b')));
-    if (r() < 0.05) attachments.unshift({ mapValue: { fields: { type: str('image'), src: str('https://example.com/x.png') } } });
+    if (r() < 0.05) attachments.unshift({ type: 'image', src: 'https://example.com/x.png' });
     const saves = r() < 0.55 ? 0 : Math.floor(Math.pow(r(), 3) * 48) + 1;
     const special = r();
     docs.push(
@@ -469,22 +479,13 @@ export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_00
       }),
     );
   }
-  // A genre only on the attachments (the genre query can't see it; the app falls back
-  // to the catalog): the third newest public post and a few older ones.
-  const isPub = (d: Doc) =>
-    (d.fields.isPublic as { booleanValue: boolean }).booleanValue &&
-    !(d.fields.deleted as { booleanValue: boolean }).booleanValue &&
-    !(d.fields.isBanned as { booleanValue: boolean }).booleanValue &&
-    !(d.fields.isShadowBanned as { booleanValue: boolean }).booleanValue &&
-    !(d.fields.isNSFW as { booleanValue: boolean }).booleanValue;
+  // A genre only on the attachments: the third newest public post and a few older ones.
   docs
-    .filter(isPub)
+    .filter((d) => !d.hidden && d.entry.isPublic && !d.entry.isNSFW)
     .filter((_, k) => k === 2 || k === 40 || k === 90 || k === 200)
-    .forEach((d) => {
-      d.fields.audioAttachmentGenre = str('');
-      for (const a of (d.fields.attachments as { arrayValue: { values: { mapValue: { fields: Record<string, FsValue> } }[] } }).arrayValue.values)
-        if (a.mapValue.fields.type && (a.mapValue.fields.type as { stringValue: string }).stringValue === 'audio')
-          a.mapValue.fields.genre = str(ATTACHMENT_ONLY_GENRE);
+    .forEach(({ entry }) => {
+      entry.audioAttachmentGenre = '';
+      for (const a of entry.attachments) if (a.type === 'audio') a.genre = ATTACHMENT_ONLY_GENRE;
     });
   // A post without audio (filtered by hasAudioAttachment).
   docs.push(

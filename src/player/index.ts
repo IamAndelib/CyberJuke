@@ -15,7 +15,7 @@ import { block } from '../stores/block';
 import { offlinePlays } from '../stores/local';
 import { catalog } from '../stores/catalog';
 import { toast } from '../stores/toast';
-import { auth } from '../data/auth';
+import { auth, isSignedIn } from '../data/auth';
 import { music, musicTracks } from '../data/ytmusic';
 import { hasAudio } from '../core/guards';
 import { logError } from '../core/log';
@@ -164,7 +164,8 @@ const seedOrCurrent = computed(() => state.value.seed ?? state.value.current);
 
 /**
  * Autoplay on would bring more after the list (Up next's [Turn on]): not for a station or Home's Shuffle (more comes
- * anyway), a song of the phone's own, offline, while YouTube is limiting requests, or with Repeat on.
+ * anyway), a song of the phone's own, offline, signed out (but after a Global song), while YouTube is limiting
+ * requests, or with Repeat on.
  */
 export const autoplayWouldHelp = computed(
   () =>
@@ -176,6 +177,7 @@ export const autoplayWouldHelp = computed(
       autoplay: true,
       online: online.value,
       blocked: block.blocked.value != null,
+      signedIn: isSignedIn.value,
     }),
 );
 
@@ -191,6 +193,7 @@ export const queueView = computed<QueueView>(() => {
     autoplay: settings.value.autoplay,
     online: online.value,
     blocked: block.blocked.value != null,
+    signedIn: isSignedIn.value,
   });
   return (lastView = reuse(
     lastView,

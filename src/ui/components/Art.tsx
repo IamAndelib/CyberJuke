@@ -19,7 +19,7 @@ const ART_RETRY_MS = 1000;
  * [placeholder] icon when there is none or it fails to load (until the next artGen).
  *
  * An image that fails while the app counts as online is asked for once more ART_RETRY_MS later,
- * as a Firestore request is (data/firestore.ts): when the connection comes back, Chromium fails the
+ * as a Jukebox request is (data/cyberspace.ts): when the connection comes back, Chromium fails the
  * requests caught in the network's switch (ERR_NETWORK_CHANGED), the artGen retries among them,
  * though the next request would load.
  */

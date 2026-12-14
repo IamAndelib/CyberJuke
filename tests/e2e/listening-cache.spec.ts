@@ -51,11 +51,10 @@ test('offline, any list plays its saved songs from the tapped one; unsaved rows 
   await openLibrary(page, 'liked');
   const rows = page.getByTestId('liked-list').getByTestId('track-row');
   await expect(rows).toHaveCount(3);
-  // Liked is sent to native, newest like first; starting signed out, at once again before
-  // signedOut (native drops any members-only audio).
+  // Liked is sent to native, newest like first.
   const cacheCalls = async () => (await playerCalls(page)).filter((c) => c[0] === 'setLikedIds' || c[0] === 'signedOut');
   const likedIds = ['abcdefghij1', 'abcdefghij2', 'abcdefghij3'];
-  await expect.poll(cacheCalls).toEqual([['setLikedIds', likedIds], ['setLikedIds', likedIds], ['signedOut']]);
+  await expect.poll(cacheCalls).toEqual([['setLikedIds', likedIds]]);
   await saved(page, ['abcdefghij1', 'abcdefghij3']);
 
   await setOffline(page, backend, true);
@@ -102,6 +101,18 @@ test('offline, any list plays its saved songs from the tapped one; unsaved rows 
   await setOffline(page, backend, false);
   await openLibrary(page, 'liked');
   for (const play of await rows.getByTestId('track-play').all()) await expect(play).not.toHaveAttribute('aria-disabled');
+});
+
+test.describe('signed out', () => {
+  test.use({ signedIn: false });
+  test('starting signed out, native hears Liked again before signedOut (it drops any members-only audio)', async ({ page }) => {
+    await seedStorage(page, { 'CapacitorStorage.liked': LIKED });
+    await page.goto('/');
+    const likedIds = ['abcdefghij1', 'abcdefghij2', 'abcdefghij3'];
+    await expect
+      .poll(async () => (await playerCalls(page)).filter((c) => c[0] === 'setLikedIds' || c[0] === 'signedOut'))
+      .toEqual([['setLikedIds', likedIds], ['setLikedIds', likedIds], ['signedOut']]);
+  });
 });
 
 test('offline with liked songs saved, the banner and the refusal toast open Liked; with none, they ask to connect', async ({ page, backend }) => {

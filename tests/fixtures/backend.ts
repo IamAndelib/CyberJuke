@@ -1,22 +1,21 @@
 import type { Page, Route } from '@playwright/test';
-import { authUser, buildDataset, type Dataset, type Doc } from './data';
-import { isPublicQuery, runQuery, type StructuredQuery } from './firestore';
+import { LISTENER, authUser, buildDataset, type Dataset, type Doc } from './data';
 
 /**
- * The Cyberspace backend, faked: Firestore runQuery over the synthetic dataset, the
- * users/{uid} doc, and the Firebase Auth login (identitytoolkit sign-in, securetoken
- * refresh). Nothing reaches the network.
+ * Cyberspace's API, faked: `GET /v1/posts` over the synthetic dataset (as the app asks for
+ * it: audio=1, limit, cursor), `GET /v1/users/me`, and the login and its refresh. Nothing
+ * reaches the network. LISTENER sees only the public posts; the other accounts all of them.
  *
- * Sign-in errors by input: password "wrong" → INVALID_LOGIN_CREDENTIALS, email
- * starting "busy" → TOO_MANY_ATTEMPTS_TRY_LATER, email starting "offline" → the
- * request fails. `rejectFirstToken`: the first ID token gets one 401 from Firestore.
+ * Sign-in errors by input: password "wrong" → 401, email starting "busy" → 429, "new" → an
+ * email not verified yet, "offline" → the request fails. `rejectFirstToken`: the first ID
+ * token gets one 401 from the list.
  *
  * A slow or broken network is the backend's doing (`delay`, `failNext`, `failPages`, `offline`): Chromium's
  * network throttling (CDP) doesn't apply to responses the test supplies through `page.route`.
  */
 export interface BackendOptions {
   rejectFirstToken?: boolean;
-  /** Extra latency for runQuery, ms (the start value of `Backend.delay`). */
+  /** Extra latency for the post lists, ms (the start value of `Backend.delay`). */
   delay?: number;
   /**
    * The Jukebox has MP3 posts too (MP3_POSTS). Off by default: an MP3 plays in a real audio
@@ -25,31 +24,50 @@ export interface BackendOptions {
   mp3?: boolean;
 }
 
+/** A list of posts asked for. */
+export interface PostsQuery {
+  limit: number;
+  /** The post a later page starts after; null for a first page. */
+  cursor: string | null;
+}
+
 export interface Backend {
-  calls: { signIn: number; refresh: number; members: number; unauthorized: number; public: number };
-  /** Authorization headers of signed-in queries, in order. */
+  calls: { signIn: number; refresh: number; posts: number; unauthorized: number };
+  /** Authorization headers of the lists asked for, in order. */
   tokens: string[];
-  /** structuredQuery of every signed-in query. */
-  memberBodies: StructuredQuery[];
-  /** structuredQuery of every query. */
-  queries: StructuredQuery[];
-  /** Make runQuery fail (as if offline) until set back to false. */
+  /** Every list asked for. */
+  queries: PostsQuery[];
+  /** Make the lists fail (as if offline) until set back to false. */
   offline: boolean;
-  /** Extra latency for every runQuery from now on, ms (a slow network). */
+  /** Extra latency for every list from now on, ms (a slow network). */
   delay: number;
-  /** Drop the next n runQuery requests without an answer (a connection that breaks mid-handover), then answer again. */
+  /** Drop the next n lists without an answer (a connection that breaks mid-handover), then answer again. */
   failNext: number;
-  /** Drop every request for a later page (a query with `startAt`) until set back to false; first pages still load. */
+  /** Drop every request for a later page until set back to false; first pages still load. */
   failPages: boolean;
-  /** Posts made since the test began (`newPost`): every query sees them too. */
+  /** Posts made since the test began (`newPost`): every list has them too. */
   posts: Doc[];
+}
+
+const API = 'https://api.cyberspace.online/v1/';
+/** The lists of posts, for a test's own `page.route` (then `route.fallback()`). */
+export const POSTS_URL = /^https:\/\/api\.cyberspace\.online\/v1\/posts\?/;
+/** What a request to POSTS_URL asks for; null for its CORS preflight. */
+export function postsQuery(route: Pick<Route, 'request'>): PostsQuery | null {
+  const r = route.request();
+  if (r.method() !== 'GET') return null;
+  const q = new URL(r.url()).searchParams;
+  return { limit: Number(q.get('limit') ?? 20), cursor: q.get('cursor') };
 }
 
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
+  'access-control-allow-headers': 'Content-Type,Authorization',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
+/** An answer as the API gives it. */
+export const apiJson = (status: number, body: unknown) => ({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
+const refused = (status: number, code: string) => apiJson(status, { error: { code, message: code } });
 
 const shared = new Map<boolean, Dataset>();
 /** One dataset per worker and kind (it only depends on the hour). */
@@ -59,12 +77,17 @@ function dataset(mp3: boolean): Dataset {
   return d;
 }
 
+/** Newest first; ties by id, descending. */
+const byNewest = (a: Doc, b: Doc) => b.entry.createdAt.localeCompare(a.entry.createdAt) || (a.entry.postId < b.entry.postId ? 1 : -1);
+
+/** An ID token for `uid`, the `n`th issued: a JWT, an hour long. */
+export const fakeToken = (uid: string, n: number) => `h.${Buffer.from(JSON.stringify({ user_id: uid, iat: 0, exp: 3600 })).toString('base64url')}.fake-id-${n}`;
+
 export async function stubBackend(page: Page, opts: BackendOptions = {}): Promise<Backend> {
   const data = dataset(opts.mp3 === true);
   const b: Backend = {
-    calls: { signIn: 0, refresh: 0, members: 0, unauthorized: 0, public: 0 },
+    calls: { signIn: 0, refresh: 0, posts: 0, unauthorized: 0 },
     tokens: [],
-    memberBodies: [],
     queries: [],
     offline: false,
     delay: opts.delay ?? 0,
@@ -72,77 +95,71 @@ export async function stubBackend(page: Page, opts: BackendOptions = {}): Promis
     failPages: false,
     posts: [],
   };
-  let issued = 0;
-  const valid = new Set<string>();
-  let rejected = false;
-  const json = (status: number, body: unknown) => ({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
-  const preflight = (route: Route) => route.request().method() === 'OPTIONS' && (route.fulfill({ status: 204, headers: CORS }), true);
+  /** The tokens issued, and for whom. */
+  const valid = new Map<string, string>();
+  const issue = (uid: string) => {
+    const t = fakeToken(uid, valid.size + 1);
+    valid.set(t, uid);
+    return t;
+  };
+  const preflight = (route: Route) => route.request().method() === 'OPTIONS' && (void route.fulfill({ status: 204, headers: CORS }), true);
+  const bearer = async (route: Route) => (await route.request().allHeaders())['authorization'] ?? '';
+  const uidOf = (auth: string) => valid.get(auth.replace(/^Bearer /, ''));
 
-  await page.route(/^https:\/\/identitytoolkit\.googleapis\.com\//, async (route) => {
+  await page.route(API + 'auth/login', async (route) => {
     if (preflight(route)) return;
     b.calls.signIn++;
-    const body = JSON.parse(route.request().postData() ?? '{}');
-    if (String(body.email).startsWith('offline')) return route.abort('internetdisconnected');
-    if (String(body.email).startsWith('busy'))
-      return route.fulfill(json(400, { error: { code: 400, message: 'TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account has been temporarily disabled' } }));
-    const user = authUser((u) => u.email === body.email && u.password === body.password);
-    if (!user) return route.fulfill(json(400, { error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS' } }));
-    const idToken = `fake-id-${++issued}`;
-    valid.add(idToken);
-    return route.fulfill(json(200, { idToken, refreshToken: user.refreshToken, expiresIn: '3600', localId: user.uid, email: user.email, registered: true }));
+    const { email = '', password } = route.request().postDataJSON() as { email?: string; password?: string };
+    if (email.startsWith('offline')) return route.abort('internetdisconnected');
+    if (email.startsWith('busy')) return route.fulfill(refused(429, 'RATE_LIMITED'));
+    if (email.startsWith('new')) return route.fulfill(apiJson(200, { data: { idToken: issue('unverified'), refreshToken: 'unverified' } }));
+    const user = authUser((u) => u.email === email && u.password === password);
+    if (!user) return route.fulfill(refused(401, 'UNAUTHORIZED'));
+    return route.fulfill(apiJson(200, { data: { idToken: issue(user.uid), refreshToken: user.refreshToken } }));
   });
 
-  await page.route(/^https:\/\/securetoken\.googleapis\.com\//, async (route) => {
+  await page.route(API + 'auth/refresh', async (route) => {
     if (preflight(route)) return;
     b.calls.refresh++;
-    const form = new URLSearchParams(route.request().postData() ?? '');
-    const user = authUser((u) => u.refreshToken === form.get('refresh_token'));
-    if (form.get('grant_type') !== 'refresh_token' || !user) return route.fulfill(json(400, { error: { code: 400, message: 'INVALID_REFRESH_TOKEN' } }));
-    const idToken = `fake-id-${++issued}`;
-    valid.add(idToken);
-    return route.fulfill(json(200, { id_token: idToken, refresh_token: user.refreshToken, expires_in: '3600', user_id: user.uid }));
+    const { refreshToken } = route.request().postDataJSON() as { refreshToken?: string };
+    const user = authUser((u) => u.refreshToken === refreshToken);
+    return route.fulfill(user ? apiJson(200, { data: { idToken: issue(user.uid) } }) : refused(401, 'UNAUTHORIZED'));
   });
 
-  await page.route(/^https:\/\/firestore\.googleapis\.com\/v1\/projects\/[^/]+\/databases\/\(default\)\/documents\/users\//, async (route) => {
+  await page.route(API + 'users/me', async (route) => {
     if (preflight(route)) return;
-    const uid = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '');
+    const uid = uidOf(await bearer(route));
+    if (uid === 'unverified') return route.fulfill(refused(403, 'EMAIL_NOT_VERIFIED'));
     const user = authUser((u) => u.uid === uid);
-    if (!user) return route.fulfill(json(404, { error: { code: 404, message: 'NOT_FOUND' } }));
-    return route.fulfill(json(200, { name: 'users/' + user.uid, fields: { username: { stringValue: user.username } } }));
+    return route.fulfill(user ? apiJson(200, { data: { userId: user.uid, username: user.username } }) : refused(401, 'UNAUTHORIZED'));
   });
 
-  await page.route(/^https:\/\/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
+  await page.route(POSTS_URL, async (route) => {
     if (preflight(route)) return;
-    const req = route.request();
     if (b.offline) return route.abort('internetdisconnected');
-    const q = (JSON.parse(req.postData() ?? '{}') as { structuredQuery: StructuredQuery }).structuredQuery;
+    const q = postsQuery(route)!;
     b.queries.push(q);
     if (b.failNext > 0) {
       b.failNext--;
       return route.abort('connectionreset');
     }
-    if (b.failPages && q.startAt) return route.abort('connectionreset');
-    const auth = (await req.allHeaders())['authorization'];
+    if (b.failPages && q.cursor) return route.abort('connectionreset');
+    const auth = await bearer(route);
     if (b.delay) await new Promise((r) => setTimeout(r, b.delay));
-    if (auth) {
-      b.calls.members++;
-      b.tokens.push(auth);
-      const token = auth.replace(/^Bearer /, '');
-      const unauth = [{ error: { code: 401, message: 'Request had invalid authentication credentials.', status: 'UNAUTHENTICATED' } }];
-      if (!valid.has(token)) return route.fulfill(json(401, unauth));
-      if (opts.rejectFirstToken && token === 'fake-id-1' && !rejected) {
-        rejected = true;
-        b.calls.unauthorized++;
-        return route.fulfill(json(401, unauth));
-      }
-      b.memberBodies.push(q);
-    } else {
-      b.calls.public++;
-      // The members query needs a login, as on the real server.
-      if (!isPublicQuery(q))
-        return route.fulfill(json(403, [{ error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } }]));
+    b.calls.posts++;
+    b.tokens.push(auth);
+    const uid = uidOf(auth);
+    if (!uid || (opts.rejectFirstToken && auth.endsWith('.fake-id-1') && !b.calls.unauthorized)) {
+      b.calls.unauthorized++;
+      return route.fulfill(refused(401, 'UNAUTHORIZED'));
     }
-    return route.fulfill(json(200, runQuery(b.posts.length ? [...data.docs, ...b.posts] : data.docs, q)));
+    const all = [...data.docs, ...b.posts]
+      .filter((d) => !d.hidden && d.entry.hasAudioAttachment && (d.entry.isPublic || uid !== LISTENER.uid))
+      .sort(byNewest)
+      .map((d) => d.entry);
+    const from = q.cursor ? all.findIndex((e) => e.postId === q.cursor) + 1 : 0;
+    const rows = all.slice(from, from + q.limit);
+    return route.fulfill(apiJson(200, { data: rows, cursor: from + rows.length < all.length ? rows.at(-1)!.postId : null }));
   });
   return b;
 }

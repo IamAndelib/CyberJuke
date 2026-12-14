@@ -1,17 +1,5 @@
 import { expect, test } from '../../fixtures';
-import {
-  clockStart,
-  fakeYt,
-  playerCalls,
-  recordToasts,
-  runFor,
-  setOffline,
-  start,
-  toastsSeen,
-  trackError,
-  waitForTracks,
-  waitingForNetwork,
-} from '../../helpers';
+import { clockStart, fakeYt, playerCalls, recordToasts, runFor, setOffline, start, toastsSeen, trackError, waitingForNetwork } from '../../helpers';
 
 /**
  * A commute: music on, the phone drifting from Wi-Fi to mobile data, then through a tunnel.
@@ -48,10 +36,10 @@ test('a commute: a handover changes nothing; a tunnel pauses the music, which pi
   await fakeYt(page, 'stall');
   await runFor(page, 3500);
   await expect(page.getByTestId('offline-banner')).toHaveText(BANNER);
-  // A genre opened now has no carrier (it loads by itself later).
+  // A genre opened now shows the phone's own list of it, dimmed.
   await page.getByTestId('genre-chip').nth(1).click();
   const home = page.getByTestId('screen-home');
-  await expect(home.getByTestId('offline')).toBeVisible();
+  await expect(home.getByTestId('track-row').first()).toHaveClass(/\boff\b/);
   // Native gives up on the stream: the signal is lost, and it picks up by itself; then it waits.
   await trackError(page, { kind: 'network', resumes: true });
   await expect(page.getByTestId('toast')).toHaveText(`Signal lost. “${title}” picks up when you're back.`);
@@ -61,15 +49,14 @@ test('a commute: a handover changes nothing; a tunnel pauses the music, which pi
   // The track wasn't skipped, nothing else was started.
   await expect(page.getByTestId('mini-title')).toHaveText(title);
 
-  // Out of the tunnel: the banner goes, the music plays on, the list on screen loads by itself.
+  // Out of the tunnel: the banner goes, the music plays on, the rows on screen light up.
   await setOffline(page, backend, false);
   await waitingForNetwork(page, false);
   await fakeYt(page, 'resume');
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   await expect(page.getByTestId('mini-waiting')).toHaveCount(0);
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
-  await waitForTracks(page);
-  await expect(home.getByTestId('offline')).toHaveCount(0);
+  await expect(home.locator('.row.off')).toHaveCount(0);
   await expect(page.getByTestId('mini-title')).toHaveText(title);
   expect(await playerCalls(page, 'setQueue')).toHaveLength(1);
   // The one message of the whole trip.

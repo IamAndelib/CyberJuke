@@ -1,6 +1,6 @@
 /**
  * "New tracks" check. Instead of a feed that silently goes stale (or changes under
- * your thumb), a cheap request asks Firestore whether anything is newer than the
+ * your thumb), a small request asks Cyberspace whether anything is newer than the
  * newest post shown on Home; if so, Home shows a pill. The feed itself never changes
  * until the pill (or pull-to-refresh) is tapped.
  *
@@ -8,8 +8,7 @@
  * on coming back online. Never in the background. "Only when you refresh" (interval
  * null) turns the timer and the resume/online checks off.
  *
- * The request: the Jukebox query with a createdAt-only field mask,
- * `createdAt > newest shown`, limit 25 (see FirestoreSource.newerThan).
+ * The request: the newest 25 posts (see CyberspaceSource.newerThan).
  */
 import { signal, type ReadonlySignal } from '@preact/signals';
 

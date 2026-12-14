@@ -1,5 +1,5 @@
 /**
- * The app's new-tracks check (see ./freshness), wired to the Firestore source, the
+ * The app's new-tracks check (see ./freshness), wired to the Cyberspace source, the
  * catalog, the Home feeds and the "Check for new tracks" setting.
  */
 import { effect } from '@preact/signals';

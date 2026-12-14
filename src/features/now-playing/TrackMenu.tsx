@@ -21,6 +21,7 @@ import {
   playlistEditing,
 } from '../../ui/nav';
 import { openExternal, openPost, youtubeUrl } from '../../ui/links';
+import { isSignedIn } from '../../data/auth';
 import { creditedArtists, type CreditedArtist } from '../../data/artists';
 import { artistChannels } from '../../stores/artistChannels';
 import { isGlobal, isLocal, type Track } from '../../data/model';
@@ -92,7 +93,8 @@ export function TrackMenu() {
   const place = local && t ? localPlaceOf(t.id) : undefined;
   // Start radio follows Autoplay as a tapped song does (D28): with it off, it would play one song and stop, so it's hidden.
   // A station's song keeps it: it tunes in to its station (playAll.startRadio), which plays on with Autoplay off too.
-  const radio = !local && (settings.value.autoplay || stationOfTrackId(t?.id) != null);
+  // Similar Jukebox songs need the login.
+  const radio = stationOfTrackId(t?.id) != null || (!local && settings.value.autoplay && (isSignedIn.value || (!!t && isGlobal(t))));
   // Now Playing's own ⋯ for the playing song: it plays already, so neither Add to queue nor a Remove (D29).
   const held = menuRow.value?.track === t ? menuRow.value : null;
   const playing = held?.playing === true;

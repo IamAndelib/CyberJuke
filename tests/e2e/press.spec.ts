@@ -370,16 +370,18 @@ test('pressed text buttons keep the rounded corners of the rest of the UI', asyn
       el.setAttribute('data-pressed', '');
       return getComputedStyle(el).borderTopLeftRadius;
     });
-  // [Show] beside the password, and a text button (See all).
-  await page.getByTestId('open-settings').click();
-  await page.getByTestId('signin-open').click();
-  expect(await pressedRadius(page.getByTestId('signin-reveal'))).toBe(radius);
-  await page.getByTestId('settings-back').click();
+  // A text button (See all), and signed out, [Show] beside the password.
   await page.getByTestId('tab-artists').click();
   await page.getByTestId('artist-tile').first().click();
   const all = page.getByTestId('artist-albums').getByTestId('see-all');
   await expect(all).toBeVisible();
   expect(await pressedRadius(all)).toBe(radius);
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('signout').click();
+  await page.getByTestId('confirm-ok').click();
+  await page.getByTestId('signin-open').click();
+  expect(await pressedRadius(page.getByTestId('signin-reveal'))).toBe(radius);
 });
 
 test('the tab bar shows no press, the current tab included: it stays as it always was', async ({ page }) => {

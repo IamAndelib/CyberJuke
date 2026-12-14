@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test } from '../fixtures';
+import { expect, test, POSTS_URL, postsQuery } from '../fixtures';
 import {
   box,
   dragHandle,
@@ -849,8 +849,8 @@ test("a track started before the Jukebox catalog has loaded still gets its radio
   // The catalog (300-row pages) waits until let through; the Home feed loads as usual.
   let release: () => void = () => {};
   const held = new Promise<void>((r) => (release = r));
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
     if (isCatalogQuery(q)) await held;
     return route.fallback();
   });

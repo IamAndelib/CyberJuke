@@ -1,5 +1,5 @@
 import { expect, test } from '../../fixtures';
-import { fakeYt, homeSettled, pickGenre, playerCalls, requestsFor, start, waitForTracks, waitingForNetwork } from '../../helpers';
+import { fakeYt, homeSettled, laterPages, playerCalls, start, toNextPage, waitingForNetwork } from '../../helpers';
 
 /**
  * Leaving Wi-Fi for mobile data, twice, with music playing and the Jukebox being browsed. The
@@ -16,36 +16,38 @@ test('two handovers: a dropped request is retried by itself; a list that failed 
   const title = (await page.getByTestId('track-title').first().textContent())!.trim();
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-title')).toHaveText(title);
-  // The start-up's own requests (the catalog) are done: what is dropped below is the genre page's.
+  // The start-up's own requests (the catalog) are done: what is dropped below is Latest's next pages.
   await homeSettled(page, backend);
   const home = page.getByTestId('screen-home');
 
-  // The first handover: the genre page's request is lost in the gap. It is sent again a
+  const rows = home.getByTestId('track-row');
+
+  // The first handover: the next page's request is lost in the gap. It is sent again a
   // second later, and the rows come as if nothing had happened.
   backend.failNext = 1;
-  const genre1 = await pickGenre(page, 1);
-  await waitForTracks(page);
-  expect(requestsFor(backend, genre1)).toBe(2);
-  await expect(home.getByTestId('offline')).toHaveCount(0);
+  const first = await rows.count();
+  await toNextPage(page, backend);
+  await expect.poll(() => rows.count()).toBeGreaterThan(first);
+  expect(laterPages(backend)).toBe(2);
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   await expect(page.getByTestId('toast')).toHaveCount(0);
 
   // The second one takes longer: both tries are lost, and the music stalls meanwhile.
   backend.failNext = 2;
-  const genre2 = await pickGenre(page, 2);
+  const second = await rows.count();
+  await toNextPage(page, backend);
   await fakeYt(page, 'stall');
   await waitingForNetwork(page, true);
-  await expect(home.getByTestId('offline')).toBeVisible();
+  await expect.poll(() => laterPages(backend)).toBe(4);
+  await expect(home.getByRole('button', { name: 'Retry loading more' })).toBeVisible();
   // The device isn't offline: no banner; the list alone says it couldn't get through.
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   await expect(page.getByTestId('mini-waiting')).toHaveText('Waiting for carrier…');
-  expect(requestsFor(backend, genre2)).toBe(2);
 
   // The OS says "connected" at the end of the handover: the list loads by itself, no tap.
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await waitForTracks(page);
-  await expect(home.getByTestId('offline')).toHaveCount(0);
-  expect(requestsFor(backend, genre2)).toBe(3);
+  await expect.poll(() => rows.count()).toBeGreaterThan(second);
+  expect(laterPages(backend)).toBe(5);
   await waitingForNetwork(page, false);
   await fakeYt(page, 'resume');
   await expect(page.getByTestId('mini-waiting')).toHaveCount(0);

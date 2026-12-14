@@ -8,12 +8,14 @@ import { catalog } from '../../stores/catalog';
 import { displayArtist, jukeboxTracksBy } from '../../stores/artists';
 import { toggleFavoriteArtistWithUndo } from '../../stores/undo';
 import { useFavArtist } from '../../ui/useFavs';
-import { useSearchContext, type AlbumRef } from '../../ui/nav';
+import { useSearchContext, type AlbumRef, openSignIn } from '../../ui/nav';
 import { CatalogError, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { list as listCtx } from '../../ui/playAll';
 import { SkeletonRows } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
+import { LinkRow, ListTile } from '../../ui/components/LinkRow';
+import { isSignedIn } from '../../data/auth';
 import { refreshCatalog } from '../../ui/refresh';
 import { PageStar } from '../../ui/components/FavTile';
 import { AlbumShelf, GlobalError, LoadMore, ReleaseShelf, releaseRef } from '../../ui/components/Music';
@@ -98,7 +100,17 @@ export function ArtistPage({ name: raw }: { name: string }) {
                 <h2 class="section-title">Shared on the Jukebox</h2>
                 {jukebox.length > 0 && <span class="dim small">{plural(jukebox.length, 'track')}</span>}
               </div>
-              {catalogFailed ? (
+              {!isSignedIn.value ? (
+                <ul class="list">
+                  <LinkRow
+                    art={<ListTile icon="share" />}
+                    title="Sign in to Cyberspace"
+                    sub="See what people shared"
+                    onOpen={openSignIn}
+                    testid="artist-signin"
+                  />
+                </ul>
+              ) : catalogFailed ? (
                 // P7: a failed catalog says so and offers Retry, instead of an endless skeleton.
                 <CatalogError />
               ) : !catalogReady ? (

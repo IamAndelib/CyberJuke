@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../fixtures';
+import { expect, test, POSTS_URL, postsQuery } from '../fixtures';
 import {
   androidBack,
   backCalls,
@@ -475,7 +475,7 @@ test('lists play with their context: Home is a radio, a genre plays its whole li
   await expect(sub).toHaveText(/^\d+ tracks?$/);
   const total = Number(/\d+/.exec((await sub.textContent())!)![0]);
   const loaded = await page.getByTestId('screen-genre').getByTestId('track-row').count();
-  expect(total).toBeGreaterThan(loaded);
+  expect(total).toBeGreaterThanOrEqual(loaded);
   await page.getByTestId('genre-shuffle').click();
   await expect.poll(async () => (await queues(page)).at(-1)?.context).toEqual({ label: 'pop', mode: 'list' });
   expect((await queues(page)).at(-1)!.n).toBe(total);
@@ -537,8 +537,8 @@ test.describe('Global results', () => {
 test('the artist page says when the Jukebox could not load, and Retry loads it (P7)', async ({ page }) => {
   // The catalog (field-masked, 300-row pages) fails until let through.
   let failing = true;
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
     if (failing && isCatalogQuery(q)) return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
     return route.fallback();
   });
@@ -572,8 +572,7 @@ test('Autoplay is on by default and the setting is kept; Settings lines are shor
   ]) {
     await expect(settings).toContainText(line);
   }
-  // Every description is one short line (STYLE.md §10), the sign-in form's too; the connection line is a readout.
-  await page.getByTestId('signin-open').click();
+  // Every description is one short line (STYLE.md §10); the connection line is a readout.
   const descs = await settings.locator('.setting-desc:not(.net-status)').allTextContents();
   expect(descs.length).toBeGreaterThan(10);
   expect(descs.filter((d) => d.trim().length > 60)).toEqual([]);

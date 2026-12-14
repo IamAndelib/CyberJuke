@@ -1,5 +1,5 @@
-import { ATTACHMENT_ONLY_GENRE, expect, test } from '../fixtures';
-import { isFeedQuery, openNowPlaying, start, waitForTracks, isCatalogQuery } from '../helpers';
+import { ATTACHMENT_ONLY_GENRE, expect, newPost, test, POSTS_URL, postsQuery } from '../fixtures';
+import { homeSettled, openNowPlaying, start, touchDrag, waitForTracks, isCatalogQuery } from '../helpers';
 
 /** Genres and Artists grids: Popular / A–Z, favorites, genre pages. */
 
@@ -62,11 +62,11 @@ test('hearting a genre adds Favorite genres, which survive a reload and lead Hom
 });
 
 test('a genre page opened before the catalog has loaded fills in by itself', async ({ page }) => {
-  // Hold the catalog (field-masked, 300-row pages) until the genre page is open.
+  // Hold the catalog (50-row pages) until the genre page is open.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
     if (isCatalogQuery(q)) await held;
     return route.fallback();
   });
@@ -199,51 +199,17 @@ test('after the catalog failed, Genres says so with Retry even when some genres 
   await expect(screen.getByTestId('retry')).toHaveCount(0);
 });
 
-test("a genre page shows the songs already on the phone while Cyberspace's page loads", async ({ page, backend }) => {
+test("a genre page is the phone's own list: every song of it at once, with no request", async ({ page, backend }) => {
   await start(page);
+  await homeSettled(page, backend);
   await page.getByTestId('tab-genres').click();
-  const tile = page.getByTestId('genre-grid').getByTestId('genre-tile').first();
-  await expect(tile).toBeVisible();
-  // A slow network: the genre's page takes 3 s to come.
-  backend.delay = 3000;
-  const answered = page.waitForResponse((r) => r.url().includes(':runQuery'), { timeout: 10_000 });
-  await tile.click();
-  const rows = page.getByTestId('screen-genre').getByTestId('track-row');
-  await expect(rows.first()).toBeVisible({ timeout: 1500 });
-  const early = await rows.getByTestId('track-title').allTextContents();
-  // Cyberspace's page takes over: the same songs, so nothing moves.
-  await answered;
-  await expect(page.getByTestId('screen-genre').getByTestId('skeleton')).toHaveCount(0);
-  expect((await rows.getByTestId('track-title').allTextContents()).slice(0, early.length)).toEqual(early);
-});
-
-test("a genre page keeps the songs on the phone when Cyberspace's page fails, with Retry under them", async ({ page }) => {
-  await start(page);
-  await page.getByTestId('tab-genres').click();
-  const tile = page.getByTestId('genre-grid').getByTestId('genre-tile').first();
-  await expect(tile).toBeVisible();
-  const genre = (await tile.getAttribute('data-genre'))!;
-  // The genre's own page fails (the catalog is already on the phone).
-  let fail = true;
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, (route) => {
-    const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    if (fail && route.request().method() === 'POST' && isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`))
-      return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '{}' });
-    return route.fallback();
-  });
-  await tile.click();
+  const asked = backend.queries.length;
+  backend.offline = true;
+  await page.getByTestId('genre-grid').getByTestId('genre-tile').first().click();
   const screen = page.getByTestId('screen-genre');
-  const rows = screen.getByTestId('track-row');
-  const retry = screen.getByRole('button', { name: 'Retry loading more' });
-  await expect(retry).toBeVisible();
-  // The rows stay: no error screen in their place.
-  await expect(rows.first()).toBeVisible();
-  await expect(screen.getByTestId('error')).toHaveCount(0);
-  // Retry, now that it answers: Cyberspace's page.
-  fail = false;
-  await retry.click();
-  await expect(retry).toHaveCount(0);
-  await expect(rows.first()).toBeVisible();
+  await expect(screen.getByTestId('track-row').first()).toBeVisible();
+  await expect(screen.locator('.topbar-sub')).toHaveText(/^\d+ tracks?$/);
+  expect(backend.queries.length).toBe(asked);
 });
 
 test('a page opened from the keyboard takes focus at its title, and Back gives focus back to the tile that opened it', async ({ page }) => {
@@ -290,26 +256,18 @@ test('Back after starring a genre on its page, which moves its tile, gives focus
   await expect(page.getByTestId('screen-genres').locator('h1.topbar-title')).toBeFocused();
 });
 
-test("after the new-tracks pill, a genre page seen before loads Cyberspace's page again, as Home does, instead of its old copy", async ({ page }) => {
-  const asked: string[] = [];
-  page.on('request', (r) => {
-    if (r.url().includes(':runQuery') && r.method() === 'POST') asked.push(r.postData() ?? '');
-  });
+test('pulling a genre page down brings the posts made since, its own among them', async ({ page, backend }) => {
   await start(page);
+  await homeSettled(page, backend);
   await page.getByTestId('tab-genres').click();
   const tile = page.getByTestId('genre-grid').getByTestId('genre-tile').first();
-  const name = (await tile.getAttribute('data-genre'))!;
-  const forGenre = () => asked.filter((q) => q.includes(`"${name}"`)).length;
+  const genre = (await tile.getAttribute('data-genre'))!;
   await tile.click();
-  await expect.poll(forGenre).toBe(1);
-  await expect(page.getByTestId('screen-genre').getByTestId('track-row').first()).toBeVisible();
-  await page.getByTestId('genre-back').click();
-  // Seen again, unchanged: its copy, no new request.
-  await page.getByTestId('genre-grid').getByTestId('genre-tile').first().click();
-  await expect(page.getByTestId('screen-genre').getByTestId('track-row').first()).toBeVisible();
-  expect(forGenre()).toBe(1);
-  await page.getByTestId('genre-back').click();
-  await page.evaluate(() => window.__cyberjukeFreshness.refreshLatest());
-  await page.getByTestId('genre-grid').getByTestId('genre-tile').first().click();
-  await expect.poll(forGenre).toBe(2);
+  const screen = page.getByTestId('screen-genre');
+  await expect(screen.getByTestId('track-row').first()).toBeVisible();
+  backend.posts.push(
+    newPost({ id: 'fresh1', title: 'Fresh Off The Press', artist: 'Newcomer', genre, yt: 'Fresh000001', createdAt: new Date().toISOString() }),
+  );
+  await touchDrag(page, 200, 320, 720, 400);
+  await expect(screen.getByTestId('track-title').first()).toHaveText('Fresh Off The Press');
 });

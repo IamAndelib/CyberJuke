@@ -6,8 +6,7 @@ vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
 
-const { CATALOG_FORMAT, CATALOG_KEY, CATALOG_MEMBERS_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, catalogKey, createCatalog, genreCounts, mergeById, mostSaved } =
-  await import('./catalog');
+const { CATALOG_FORMAT, CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } = await import('./catalog');
 
 function t(id: string, createdAt: string, p: Partial<Track> = {}): Track {
   return {
@@ -34,6 +33,7 @@ function memStorage(initial: Record<string, string> = {}) {
     data,
     get: vi.fn(async (k: string) => data.get(k) ?? null),
     set: vi.fn(async (k: string, v: string) => void data.set(k, v)),
+    remove: vi.fn(async (k: string) => void data.delete(k)),
   };
 }
 
@@ -52,7 +52,7 @@ function setup(opts: { tracks?: Track[]; stored?: object; nsfw?: boolean; start?
   };
   const storage = memStorage(opts.stored ? { [CATALOG_KEY]: JSON.stringify(opts.stored) } : {});
   const nsfw = signal(opts.nsfw ?? false);
-  const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, now: () => clock });
+  const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, signedIn: () => true, now: () => clock });
   return {
     cat,
     source,
@@ -316,27 +316,19 @@ describe('genreCounts', () => {
   });
 });
 
-describe('catalog per sign-in state', () => {
+describe('the catalog and the login', () => {
   function signedSetup(initialSignedIn: boolean, stored: Record<string, string> = {}) {
     let signedIn = initialSignedIn;
-    let clock = Date.UTC(2026, 9, 8);
-    const data = new Map(Object.entries(stored));
-    const storage = {
-      data,
-      get: vi.fn(async (k: string) => data.get(k) ?? null),
-      set: vi.fn(async (k: string, v: string) => void data.set(k, v)),
-      remove: vi.fn(async (k: string) => void data.delete(k)),
-    };
+    const storage = memStorage(stored);
     let release: (() => void) | null = null;
     let hold = false;
     const source = {
-      catalog: vi.fn(async (since?: Date) => {
-        const mode = signedIn;
+      catalog: vi.fn(async (_since?: Date) => {
         if (hold) await new Promise<void>((r) => (release = r));
-        return mode ? [t('pub', D(1)), t('mem', D(2), { membersOnly: true })].filter((x) => !since || new Date(x.createdAt) > since) : [t('pub', D(1))];
+        return [t('pub', D(1)), t('mem', D(2), { membersOnly: true })];
       }),
     };
-    const cat = createCatalog({ source, storage, showNsfw: () => false, now: () => clock, storageKey: () => catalogKey(signedIn) });
+    const cat = createCatalog({ source, storage, showNsfw: () => false, now: () => Date.UTC(2026, 9, 8), signedIn: () => signedIn });
     return {
       cat,
       storage,
@@ -347,122 +339,60 @@ describe('catalog per sign-in state', () => {
         hold = false;
         release?.();
       },
-      tick: (ms: number) => (clock += ms),
     };
   }
 
-  it('keys the saved catalog by sign-in state', async () => {
-    expect(catalogKey(false)).toBe(CATALOG_KEY);
-    expect(catalogKey(true)).toBe(CATALOG_MEMBERS_KEY);
-    const s = signedSetup(true);
-    await s.cat.refresh();
-    expect(s.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(true);
-    expect(s.storage.data.has(CATALOG_KEY)).toBe(false);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-  });
-
-  it('restores only the catalog of the current state', async () => {
-    const saved = (ids: string[]) =>
-      JSON.stringify({ v: 1, fmt: CATALOG_FORMAT, fullAt: Date.UTC(2026, 9, 8), checkedAt: Date.UTC(2026, 9, 8), tracks: ids.map((id) => t(id, D(1))) });
-    const s = signedSetup(false, { [CATALOG_KEY]: saved(['public-one']), [CATALOG_MEMBERS_KEY]: saved(['members-one']) });
-    await s.cat.refresh();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['public-one']);
+  it('signed out: nothing is asked for, and a list still on the phone is not shown', async () => {
+    const s = signedSetup(false, { [CATALOG_KEY]: JSON.stringify({ v: 1, tracks: [t('mem', D(1))] }) });
+    await s.cat.restoreSaved();
+    await s.cat.refresh({ force: true });
     expect(s.source.catalog).not.toHaveBeenCalled();
+    expect(s.cat.all.value).toEqual([]);
+    expect(s.cat.status.value).toBe('idle');
   });
 
-  it('reset (sign in or out) clears the members-only catalog, then does a full refresh', async () => {
+  it('signing in fetches it in full; signing out takes it off the screen at once and off the phone', async () => {
     const s = signedSetup(false);
-    await s.cat.refresh();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
     s.setSignedIn(true);
     await s.cat.reset();
-    expect(s.storage.remove).not.toHaveBeenCalledWith(CATALOG_KEY);
-    expect(s.storage.remove).toHaveBeenCalledWith(CATALOG_MEMBERS_KEY);
-    expect(s.source.catalog).toHaveBeenCalledTimes(2);
-    expect(s.source.catalog.mock.calls[1][0]).toBeUndefined(); // full, not incremental
+    expect(s.source.catalog.mock.calls).toEqual([[]]);
     expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-    // The public catalog never holds a members-only post.
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY)!).tracks.map((x: Track) => x.id)).toEqual(['pub']);
-    expect(JSON.parse(s.storage.data.get(CATALOG_MEMBERS_KEY)!).tracks).toHaveLength(2);
-    // Signing out drops the members-only posts from the phone.
+    expect(s.storage.data.has(CATALOG_KEY)).toBe(true);
     s.setSignedIn(false);
-    await s.cat.reset();
-    expect(s.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(false);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-  });
-
-  it('signing out offline keeps the public Jukebox list on the phone for the next start', async () => {
-    const s = signedSetup(false);
-    await s.cat.refresh();
-    s.setSignedIn(true);
-    await s.cat.reset();
-    s.setSignedIn(false);
-    s.source.catalog.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    await s.cat.reset();
-    const next = signedSetup(false, Object.fromEntries(s.storage.data));
-    await next.cat.restoreSaved();
-    expect(next.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    expect(next.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(false);
-  });
-
-  it("while the new state's catalog comes in, the old one shows on, without its members-only posts", async () => {
-    const s = signedSetup(true);
-    await s.cat.refresh();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-    // Signing out: the members-only post goes at once; the rest stays while the fetch runs.
-    s.setSignedIn(false);
-    s.hold();
     const out = s.cat.reset();
-    await Promise.resolve();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    expect(s.cat.status.value).toBe('ready');
-    s.release();
+    expect(s.cat.all.value).toEqual([]);
     await out;
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    // Signing in: the public catalog shows until the members one comes.
-    s.setSignedIn(true);
-    s.hold();
-    const into = s.cat.reset();
-    await Promise.resolve();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    s.release();
-    await into;
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
+    expect([...s.storage.data.keys()]).toEqual([]);
+    expect(s.source.catalog).toHaveBeenCalledTimes(1);
   });
 
-  it('settled: waits while a sign-in or out loads its catalog, and only then', async () => {
-    const s = signedSetup(false);
-    await s.cat.refresh();
-    s.tick(2 * 24 * 60 * 60 * 1000); // stale, but settled starts nothing
-    await s.cat.settled();
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
-    s.setSignedIn(true);
+  it('settled: waits while a sign-in loads its catalog, and only then', async () => {
+    const s = signedSetup(true);
+    await s.cat.settled(); // starts nothing
+    expect(s.source.catalog).not.toHaveBeenCalled();
     s.hold();
     const into = s.cat.reset();
     let done = false;
     void s.cat.settled().then(() => (done = true));
-    await Promise.resolve();
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
     expect(done).toBe(false);
     s.release();
     await into;
     await Promise.resolve();
     expect(done).toBe(true);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
   });
 
-  it('a fetch still running when the state changes is thrown away', async () => {
+  it('a fetch still running at a sign-out is thrown away', async () => {
     const s = signedSetup(true);
     s.hold();
-    const old = s.cat.refresh(); // members fetch, held
-    await Promise.resolve();
+    const old = s.cat.refresh();
+    await new Promise((r) => setTimeout(r, 0));
     s.setSignedIn(false);
     const reset = s.cat.reset();
-    await Promise.resolve();
     s.release();
     await Promise.all([old, reset]);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    expect(s.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(false);
+    expect(s.cat.all.value).toEqual([]);
+    expect(s.storage.data.has(CATALOG_KEY)).toBe(false);
   });
 });
 
@@ -481,21 +411,5 @@ describe('saving', () => {
     s.tick(INCREMENTAL_AFTER_MS + 1);
     await s.cat.refresh();
     expect(trackWrites()).toBe(2);
-  });
-
-  it('a run saves under the key it started with', async () => {
-    let signedIn = false;
-    const data = new Map<string, string>();
-    const storage = { get: async (k: string) => data.get(k) ?? null, set: vi.fn(async (k: string, v: string) => void data.set(k, v)) };
-    let release!: () => void;
-    const source = { catalog: vi.fn(() => new Promise<Track[]>((r) => (release = () => r([t('a', D(1))])))) };
-    const cat = createCatalog({ source, storage, showNsfw: () => false, storageKey: () => catalogKey(signedIn) });
-    const run = cat.refresh();
-    await new Promise((r) => setTimeout(r, 0));
-    signedIn = true; // the key would now be the members one
-    release();
-    await run;
-    expect(data.has(CATALOG_KEY)).toBe(true);
-    expect(data.has(CATALOG_MEMBERS_KEY)).toBe(false);
   });
 });

@@ -3,7 +3,7 @@
  * message (for logs and checks: screens never show it raw, they say what didn't load in
  * their own words, ErrorState), whether the connection was lost, and the code some
  * sources attach (MusicError's BOT_CHECK, NETWORK, UNAVAILABLE). The sources' error
- * classes carry these (FirestoreError `offline`, AuthError both, MusicError `code`
+ * classes carry these (CyberspaceError `offline`, AuthError both, MusicError `code`
  * only); what each source's failures say to the user stays with that source
  * (authErrorText, musicErrorText).
  */

@@ -27,6 +27,7 @@ import { SegChoice } from '../../ui/components/SegChoice';
 import { askConfirm, closeSettings, usePageActive } from '../../ui/nav';
 import { BackButton } from '../../ui/components/BackButton';
 import { Toggle } from '../../ui/components/Toggle';
+import { isSignedIn } from '../../data/auth';
 import { localAvailable, type LocalFolder } from '../../data/local';
 import { addFolder, localFolderList, localScan, removeFolder, turnOff, turnOn } from '../../stores/local';
 import { plural } from '../../core/text';
@@ -402,7 +403,7 @@ export function Settings() {
           </div>
           <Toggle on={s.showNsfw} onChange={(v) => updateSettings({ showNsfw: v })} label="Show NSFW tracks" describedBy="nsfw-desc" testid="nsfw-toggle" />
         </div>
-        <CheckEverySetting />
+        {isSignedIn.value && <CheckEverySetting />}
       </section>
 
       {localAvailable() && <LocalMusicSetting />}
@@ -459,7 +460,7 @@ export function Settings() {
         <details data-testid="about-how">
           <summary>How it works</summary>
           <p>
-            <b>Data:</b> public posts with music, read as the site shows them. Nothing is posted. Signing in adds members-only tracks.
+            <b>Data:</b> posts with music, read from Cyberspace with your account. Nothing is posted.
           </p>
           <p>
             <b>Audio:</b> streamed from where each poster linked it, so some tracks may be skipped.

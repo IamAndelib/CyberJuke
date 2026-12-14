@@ -337,20 +337,12 @@ export class FeedCache {
 }
 
 /**
- * Key part for lists of Jukebox posts, which differ by sign-in state: 'm' (members,
- * signed in with Cyberspace) or 'p' (public). Feeds of the other state are never shown.
- */
-export function authScope(signedIn: boolean): 'm' | 'p' {
-  return signedIn ? 'm' : 'p';
-}
-
-/**
  * Cache keys of the feeds that are looked up from more than one place. Jukebox lists carry
- * the sign-in state ([authScope]) and the NSFW setting; an artist page is keyed by artistKey.
+ * the NSFW setting (a sign-in or sign-out drops them); an artist page is keyed by artistKey.
  */
 export const feedKey = {
-  home: (signedIn: boolean, genre: string | null, nsfw: boolean) => `home:${authScope(signedIn)}:${genre ?? ''}:${nsfw}`,
-  genre: (signedIn: boolean, genre: string, nsfw: boolean) => `genre:${authScope(signedIn)}:${genre}:${nsfw}`,
+  home: (genre: string | null, nsfw: boolean) => `home:${genre ?? ''}:${nsfw}`,
+  genre: (genre: string, nsfw: boolean) => `genre:${genre}:${nsfw}`,
   artistPage: (key: string) => `artistpage:${key}`,
 };
 

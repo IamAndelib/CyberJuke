@@ -9,16 +9,13 @@
  *    app resume, coming back online, or a pull-to-refresh).
  * The cache holds NSFW tracks too; `tracks` applies the setting so toggling it is instant.
  *
- * Signed in with Cyberspace the catalog also holds members-only posts, so it is kept
- * under its own key (CATALOG_MEMBERS_KEY). Signing in or out calls `reset`: the saved
- * members-only catalog is dropped (the public one stays: it opens offline) and the next
- * refresh is a full one. Until it lands, the
- * catalog shown stays, less its members-only posts, so the chips, Top picks and search
- * don't empty out or jump about meanwhile.
+ * The Jukebox needs the Cyberspace login: signed out the catalog is empty, and nothing is
+ * read or asked for. Signing in or out calls `reset`, which drops the saved one (another
+ * account may not see the same posts) and, signed in, fetches it again in full.
  *
- * Saved as two parts: the tracks under the key (in the app, the files
- * cyberjuke/catalog-public.json and cyberjuke/catalog-members.json, migrated once
- * from the Preferences keys of the same name) and the fetch times under `<key>.meta`
+ * Saved as two parts: the tracks under the key (in the app, the file
+ * cyberjuke/catalog-members.json, migrated once from the Preferences key of the same name)
+ * and the fetch times under `<key>.meta`
  * (a small Preferences key). The tracks are written only when they changed, so an
  * hourly check that finds nothing new writes a few bytes, not the whole catalog.
  *
@@ -38,13 +35,9 @@ import { isObj, isTrackFull } from '../core/guards';
 import { kv, textFile, writeJson, type TextFile } from '../core/storage';
 import { showNsfw } from './library';
 
-export const CATALOG_KEY = 'catalog.v1';
-/** The signed-in catalog (members-only posts included). */
-export const CATALOG_MEMBERS_KEY = 'catalog.v1.members';
-/** Storage key for the catalog of one sign-in state. */
-export function catalogKey(signedIn: boolean): string {
-  return signedIn ? CATALOG_MEMBERS_KEY : CATALOG_KEY;
-}
+export const CATALOG_KEY = 'catalog.v1.members';
+/** The public posts 1.8.2 and before also kept, for when signed out: removed at the first start (dropPublicCatalog). */
+const PUBLIC_CATALOG_KEY = 'catalog.v1';
 /** Where a catalog's fetch times are kept. */
 function metaKey(key: string): string {
   return key + '.meta';
@@ -62,7 +55,7 @@ type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
 interface CatalogStorage {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
-  remove?(key: string): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 interface CatalogDeps {
@@ -70,8 +63,7 @@ interface CatalogDeps {
   storage: CatalogStorage;
   showNsfw: () => boolean;
   now?: () => number;
-  /** Storage key, read on every restore/save (per sign-in state). Default CATALOG_KEY. */
-  storageKey?: () => string;
+  signedIn: () => boolean;
 }
 
 interface Persisted {
@@ -102,11 +94,11 @@ export interface Catalog {
    */
   restoreSaved(): Promise<void>;
   /**
-   * Sign-in state changed: drop the saved members-only catalog and the members-only posts, drop the
-   * result of any fetch still running, and do a full refresh (the rest shows meanwhile).
+   * Sign-in state changed: drop the catalog, shown and saved, and the result of any fetch
+   * still running; signed in, do a full refresh.
    */
   reset(): Promise<void>;
-  /** Settles once the catalog is the current sign-in state's: at once, but while reset's refresh runs. */
+  /** Settles once the catalog is the signed-in account's: at once, but while reset's refresh runs. */
   settled(): Promise<void>;
 }
 
@@ -158,6 +150,11 @@ function parsePersisted(raw: string | null, meta: string | null): Persisted | nu
   }
 }
 
+/** Delete a saved catalog and its fetch times. Never rejects. */
+async function drop(storage: CatalogStorage, key: string): Promise<void> {
+  await Promise.all([key, metaKey(key)].map((k) => storage.remove(k).catch(() => {})));
+}
+
 export function createCatalog(deps: CatalogDeps): Catalog {
   const now = deps.now ?? (() => Date.now());
   const all = signal<Track[]>([]);
@@ -172,15 +169,15 @@ export function createCatalog(deps: CatalogDeps): Catalog {
   let gen = 0;
   /** The last reset's removals and full refresh (settled). */
   let switching: Promise<void> = Promise.resolve();
-  const key = deps.storageKey ?? (() => CATALOG_KEY);
 
   /** The track list last saved (or restored): unchanged lists aren't written again. */
   let saved: Track[] | null = null;
 
-  function restore(k: string): Promise<void> {
+  function restore(): Promise<void> {
+    if (!deps.signedIn()) return Promise.resolve();
     const g = gen;
     const get = (x: string) => deps.storage.get(x).catch(() => null);
-    restored ??= Promise.all([get(k), get(metaKey(k))]).then(([raw, meta]) => {
+    restored ??= Promise.all([get(CATALOG_KEY), get(metaKey(CATALOG_KEY))]).then(([raw, meta]) => {
       const p = parsePersisted(raw, meta);
       if (g !== gen || !p || !p.tracks.length || all.value.length) return;
       all.value = p.tracks.slice().sort(byNewest);
@@ -192,20 +189,17 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     return restored;
   }
 
-  /** Save under `k`: the key of the sign-in state the fetch was made in. */
-  function persist(k: string): void {
+  function persist(): void {
     if (saved !== all.value) {
       saved = all.value;
-      writeJson(deps.storage, k, { v: 1, tracks: all.value });
+      writeJson(deps.storage, CATALOG_KEY, { v: 1, tracks: all.value });
     }
-    writeJson(deps.storage, metaKey(k), { fullAt, checkedAt, fmt: CATALOG_FORMAT });
+    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, checkedAt, fmt: CATALOG_FORMAT });
   }
 
   async function run(force: boolean): Promise<void> {
     const g = gen;
-    // Captured now: a sign-in during the fetch bumps `gen`, and the result is dropped.
-    const k = key();
-    await restore(k);
+    await restore();
     if (g !== gen) return;
     const have = all.value.length > 0;
     const age = now() - fullAt;
@@ -226,7 +220,7 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       }
       error.value = null;
       status.value = 'ready';
-      persist(k);
+      persist();
     } catch (e) {
       if (g !== gen) return;
       error.value = toLoadError(e, !online.peek());
@@ -241,6 +235,7 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     status,
     error,
     refresh(opts = {}) {
+      if (!deps.signedIn()) return Promise.resolve();
       if (inflight) return inflight;
       if (!all.value.length) status.value = 'loading';
       const mine = run(!!opts.force).finally(() => {
@@ -250,22 +245,18 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       return mine;
     },
     restoreSaved() {
-      return restore(key());
+      return restore();
     },
     reset() {
       gen++;
       inflight = null;
       restored = Promise.resolve();
       saved = null;
-      all.value = all.value.filter((t) => !t.membersOnly);
+      all.value = [];
       fullAt = checkedAt = 0;
       error.value = null;
-      if (!all.value.length) status.value = 'idle';
-      // Only the members-only catalog goes: the public one never holds a members-only post, and
-      // kept, it still opens offline after signing out offline.
-      const keys = [CATALOG_MEMBERS_KEY, metaKey(CATALOG_MEMBERS_KEY)];
-      const removed = Promise.all(keys.map((k) => (deps.storage.remove ? deps.storage.remove(k) : deps.storage.set(k, '')).catch(() => {})));
-      return (switching = removed.then(() => api.refresh()));
+      status.value = 'idle';
+      return (switching = drop(deps.storage, CATALOG_KEY).then(() => api.refresh()));
     },
     settled: () => switching,
   };
@@ -297,10 +288,10 @@ export function genreCounts(tracks: Track[]): GenreCount[] {
 
 // ---- App instance --------------------------------------------------------------------
 
-/** The catalogs' track lists are files; everything else (the times) small keys. */
+/** The track lists are files; everything else (the times) small keys. */
 const CATALOG_FILES: Record<string, TextFile> = {
-  [CATALOG_KEY]: textFile('data', 'catalog-public', { legacyKeys: [CATALOG_KEY] }),
-  [CATALOG_MEMBERS_KEY]: textFile('data', 'catalog-members', { legacyKeys: [CATALOG_MEMBERS_KEY] }),
+  [CATALOG_KEY]: textFile('data', 'catalog-members', { legacyKeys: [CATALOG_KEY] }),
+  [PUBLIC_CATALOG_KEY]: textFile('data', 'catalog-public', { legacyKeys: [PUBLIC_CATALOG_KEY] }),
 };
 
 const appStorage: CatalogStorage = {
@@ -314,5 +305,7 @@ export const catalog = createCatalog({
   source,
   storage: appStorage,
   showNsfw: () => showNsfw.value,
-  storageKey: () => catalogKey(auth.signedIn()),
+  signedIn: () => auth.signedIn(),
 });
+
+export const dropPublicCatalog = (): Promise<void> => drop(appStorage, PUBLIC_CATALOG_KEY);

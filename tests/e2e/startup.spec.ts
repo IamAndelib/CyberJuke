@@ -1,5 +1,5 @@
-import type { Page, Route } from '@playwright/test';
-import { expect, test } from '../fixtures';
+import type { Page } from '@playwright/test';
+import { expect, test, POSTS_URL, postsQuery } from '../fixtures';
 import { isFeedQuery, start, waitForTracks, windowChrome, isCatalogQuery } from '../helpers';
 
 /**
@@ -17,11 +17,8 @@ declare global {
 
 const marks = (page: Page) => page.evaluate(() => window.__cyberjukeMarks!());
 
-/** The structuredQuery of a runQuery POST (null for a preflight). */
-const queryOf = (route: Route) => (route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null);
-
-/** Latest's (or a genre's) first page. */
-const isFirstPage = (q: { limit?: number; startAt?: unknown } | null) => isFeedQuery(q) && !q?.startAt;
+/** Latest's first page. */
+const isFirstPage = (q: { limit?: number; cursor?: unknown } | null) => isFeedQuery(q) && !q?.cursor;
 
 test.describe('a Latest page that takes a while', () => {
   test.use({ backendOptions: { delay: 800 } });
@@ -34,8 +31,6 @@ test.describe('a Latest page that takes a while', () => {
     // That first query was Latest's first page, and Home's list didn't send another.
     expect(isFirstPage(backend.queries[0])).toBe(true);
     expect(backend.queries.filter(isFirstPage)).toHaveLength(1);
-    // With the field mask: only what a track is made of.
-    expect(backend.queries[0].select?.fields.map((f) => f.fieldPath)).toEqual(expect.arrayContaining(['attachments', 'title', 'createdAt', 'isNSFW']));
   });
 
   test('the launch splash goes once Home has rendered in its theme, not after Latest has answered', async ({ page }) => {
@@ -51,8 +46,8 @@ test.describe('a Latest page that takes a while', () => {
 
 test('the catalog download (network) waits until Latest has answered', async ({ page }) => {
   const events: string[] = [];
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    const q = queryOf(route);
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
     if (isCatalogQuery(q)) events.push('catalog');
     if (isFirstPage(q) && !events.includes('latest')) {
       // Slower than the idle wait the catalog used to start after (1.5 s), well under the cap (5 s).
@@ -70,13 +65,13 @@ test('a saved catalog shows on the next launch without waiting for Latest', asyn
   let hold = false;
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    if (hold && isFirstPage(queryOf(route))) await held;
+  await page.route(POSTS_URL, async (route) => {
+    if (hold && isFirstPage(postsQuery(route))) await held;
     return route.fallback().catch(() => {});
   });
   await start(page);
   // The first launch downloads the catalog and saves it.
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('catalog-public')))).toBe(true);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('catalog-members')))).toBe(true);
   hold = true;
   await page.reload();
   const home = page.getByTestId('screen-home');
@@ -99,8 +94,8 @@ test.describe('a Latest request that never answers', () => {
     let catalogAsked = false;
     let release!: () => void;
     const held = new Promise<void>((r) => (release = r));
-    await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-      const q = queryOf(route);
+    await page.route(POSTS_URL, async (route) => {
+      const q = postsQuery(route);
       if (isCatalogQuery(q)) catalogAsked = true;
       if (hang && isFirstPage(q)) {
         await held;

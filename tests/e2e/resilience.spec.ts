@@ -156,7 +156,7 @@ test('offline, lists already shown stay with their rows dimmed; lists opened off
 }) => {
   await start(page);
   // The Jukebox is kept on the phone (it loads in idle time after the first list): Search reads it offline.
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-members.json'))).toBe(true);
   await setOffline(page, backend, true);
   await expect(page.getByTestId('offline-banner')).toHaveText(BANNER);
 
@@ -231,13 +231,10 @@ test('offline, an open genre page and artist page keep their rows, dimmed; a tap
   await start(page);
   await page.getByTestId('tab-genres').click();
   const tile = page.getByTestId('genre-tile').first();
-  const name = (await tile.getAttribute('data-genre'))!;
-  // The page shows the genre's songs on the phone at once; Cyberspace's page then takes over.
-  const answered = page.waitForResponse((r) => r.url().includes(':runQuery') && (r.request().postData() ?? '').includes(`"${name}"`));
   await tile.click();
   const genre = page.getByTestId('screen-genre');
   const rows = genre.getByTestId('track-row');
-  await answered;
+  await expect(rows.first()).toBeVisible();
   const count = await expectStable(() => rows.count(), 300);
   await setOffline(page, backend, true);
   await expect(rows.first()).toHaveClass(/\boff\b/);
@@ -271,7 +268,7 @@ test('an artist opened offline shows their Jukebox tracks kept on the phone, dim
   await start(page);
   await waitForTracks(page);
   // The Jukebox is kept on the phone first (it loads in idle time after the first list): offline, Search lists it.
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-members.json'))).toBe(true);
   await setOffline(page, backend, true);
   await openSearch(page);
   await page.getByTestId('search-input').fill('a');
@@ -420,12 +417,10 @@ test('offline, Library stays, its rows dimmed; a tap says to connect', async ({ 
 });
 
 test('lists that failed while offline load again when the connection comes back', async ({ page, backend }) => {
-  await page.goto('/');
-  await waitForTracks(page);
-  await page.context().setOffline(true);
   backend.offline = true;
-  await page.getByTestId('genre-chip').nth(2).click();
+  await page.goto('/');
   await expect(page.getByTestId('offline')).toBeVisible();
+  await page.context().setOffline(true);
   await expect(page.getByTestId('offline-banner')).toBeVisible();
   backend.offline = false;
   await page.context().setOffline(false);
@@ -436,14 +431,12 @@ test('lists that failed while offline load again when the connection comes back'
 });
 
 test('a list that failed during a handover blip loads again when the OS reports connected', async ({ page, backend }) => {
-  await start(page);
-  // A grace the blip never outlasts: the app never counts as offline, so it never comes back online either.
-  await page.evaluate(() => (window.__cyberjukeOfflineGraceMs = 60_000));
-  await setOffline(page, backend, true);
-  await page.getByTestId('genre-chip').nth(2).click();
+  // The app never counts as offline, so it never comes back online either.
+  backend.offline = true;
+  await page.goto('/');
   await expect(page.getByTestId('offline')).toBeVisible();
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
-  await setOffline(page, backend, false);
+  backend.offline = false;
   // The OS says "connected" again (the browser's online event, at the end of a handover).
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   // No tap on Redial: the list loads by itself.
@@ -452,10 +445,9 @@ test('a list that failed during a handover blip loads again when the OS reports 
 });
 
 test('a list that failed behind a Wi-Fi login page loads again when the app comes back to the foreground', async ({ page, backend }) => {
-  await start(page);
   // The OS says connected, but nothing gets through.
   backend.offline = true;
-  await page.getByTestId('genre-chip').nth(2).click();
+  await page.goto('/');
   await expect(page.getByTestId('offline')).toBeVisible();
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   backend.offline = false;
@@ -470,7 +462,7 @@ test('a page that fails to load more waits for Retry instead of asking again and
   const home = page.getByTestId('screen-home');
   const rows = home.getByTestId('track-row');
   const retry = home.getByRole('button', { name: 'Retry loading more' });
-  const laterPages = () => backend.queries.filter((q) => isFeedQuery(q) && q.startAt).length;
+  const laterPages = () => backend.queries.filter((q) => isFeedQuery(q) && q.cursor).length;
   backend.failPages = true;
   await expect
     .poll(async () => {

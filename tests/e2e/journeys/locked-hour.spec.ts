@@ -10,9 +10,9 @@ import {
   start,
   toastsSeen,
   tracksEndedIn,
-  waitForTracks,
   openLibrary,
   isCatalogQuery,
+  toNextPage,
 } from '../../helpers';
 
 /**
@@ -29,13 +29,14 @@ test('an hour locked: nothing is asked in the background; on return one check, o
   const title = (await page.getByTestId('track-title').first().textContent())!.trim();
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-title')).toHaveText(title);
-  // The start-up's own requests (the catalog) are done: what is dropped below is the genre page's.
+  // The start-up's own requests (the catalog) are done: what is dropped below is Latest's next page.
   await homeSettled(page, backend);
-  // A genre page that failed just before (both tries lost in a handover): it shows no carrier.
+  // Latest's next page failed just before (both tries lost in a handover): the list's end offers Retry.
   const home = page.getByTestId('screen-home');
+  const retry = home.getByRole('button', { name: 'Retry loading more' });
   backend.failNext = 2;
-  await page.getByTestId('genre-chip').nth(1).click();
-  await expect(home.getByTestId('offline')).toBeVisible();
+  await toNextPage(page, backend);
+  await expect(retry).toBeVisible();
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   const asked = backend.queries.length;
 
@@ -50,21 +51,20 @@ test('an hour locked: nothing is asked in the background; on return one check, o
 
   // Unlocked: the app catches up, once each.
   await setVisibility(page, 'visible');
-  await waitForTracks(page);
-  await expect(home.getByTestId('offline')).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
   const limits = () =>
     backend.queries
       .slice(asked)
       .map((q) => q.limit ?? 0)
       .sort((a, b) => a - b);
-  await expect.poll(limits).toEqual([24, 25, 300]);
+  await expect.poll(limits).toEqual([24, 25, 50]);
   const since = backend.queries.slice(asked);
   expect(since.filter(isFeedQuery)).toHaveLength(1);
-  // The catalog's refresh asks only for posts newer than the newest it has.
-  expect(JSON.stringify(since.find((q) => isCatalogQuery(q))!.where)).toContain('GREATER_THAN');
+  // The catalog's refresh stops at the posts it has: one page.
+  expect(since.filter(isCatalogQuery)).toHaveLength(1);
   // And then nothing more for a while.
   await runFor(page, 10_000);
-  expect(limits()).toEqual([24, 25, 300]);
+  expect(limits()).toEqual([24, 25, 50]);
   await page.getByTestId('tab-library').click();
   await openLibrary(page, 'recent');
   // Recently played: the track that was playing and every one that followed it.

@@ -1,16 +1,15 @@
 /**
  * The Cyberspace login (../data/auth) wired to the app's data: signing in or out drops
- * the source cache, the Jukebox feeds, the new-tracks baseline and the saved members-only catalog,
- * then fetches the whole catalog again for the new state. Signing out (and starting
- * signed out) also drops members-only tracks from Liked, history and the lyrics cache;
- * each account's members-only likes and plays come back when it signs in again. While
- * signed in, genre pages read the catalog (exact genre match), since the members query
- * has no genre filter.
+ * the source cache, the Jukebox feeds, the new-tracks baseline and the saved catalog, and
+ * signing in fetches the whole catalog. Signing out (and starting signed out) also drops
+ * members-only tracks from Liked, history and the lyrics cache; each account's
+ * members-only likes and plays come back when it signs in again. Genre pages read the
+ * catalog (exact genre match), which needs no request of its own.
  */
 import { signal } from '@preact/signals';
 import { auth } from '../data/auth';
 import { source } from '../data';
-import { FirestoreError } from '../data/firestore';
+import { CyberspaceError } from '../data/cyberspace';
 import type { Track } from '../data/model';
 import { feeds, JUKEBOX_FEED_PREFIXES } from './feed';
 import { lyrics } from '../data/lyrics';
@@ -22,16 +21,15 @@ import { freshness } from './newTracks';
 import { dropToastActions, toast } from './toast';
 
 /**
- * One genre's tracks from the catalog (NSFW included; the source filters). Just after
- * signing in, the public catalog still shows while the members one loads: it waits for that
- * (a genre read from it would lack the members-only posts), but not for any other refresh.
+ * One genre's tracks from the catalog (NSFW included; the source filters), waiting for it
+ * to load just after signing in.
  */
 async function catalogGenreTracks(genre: string): Promise<Track[]> {
   await catalog.settled();
   if (!catalog.all.value.length) await catalog.refresh();
   const all = catalog.all.value;
   const err = catalog.error.value;
-  if (!all.length && err) throw new FirestoreError(err.message, 0, err.offline);
+  if (!all.length && err) throw new CyberspaceError(err.message, 0, err.offline);
   return all.filter((t) => t.genre === genre);
 }
 
@@ -70,7 +68,7 @@ let started = false;
  * carries none. What this changes in Liked and history waits for `libraryRead` (they
  * are read alongside the first render), in the order it happened.
  */
-export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), openSettings?: () => void): void {
+export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), openSignIn?: () => void): void {
   if (started) return;
   started = true;
   // Said before this start: still so, unless signed in (or told otherwise) since.
@@ -110,9 +108,9 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
     void resetForSignIn();
     setLoginExpired(reason === 'expired');
     if (reason === 'expired') {
-      const text = 'Your Cyberspace login expired. Sign in again in Settings.';
-      // Its button opens Settings (top right of Home; the app hands in how).
-      if (openSettings) toast(text, undefined, { label: 'Settings', run: openSettings });
+      const text = 'Your Cyberspace login expired.';
+      // Its button opens the form (the app hands in how).
+      if (openSignIn) toast(text, undefined, { label: 'Sign in', run: openSignIn });
       else toast(text);
     }
   });

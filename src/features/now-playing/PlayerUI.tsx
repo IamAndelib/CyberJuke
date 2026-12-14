@@ -50,7 +50,6 @@ import { OFFLINE } from '../../core/offlineText';
 import { Art } from '../../ui/components/Art';
 import { OFFLINE_REASON_ID, OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
-import { MembersTag } from '../../ui/components/TrackRow';
 import { LyricsPanel } from './Lyrics';
 import { ToPlaying, UpNext } from './UpNext';
 import { useModal } from '../../ui/useModal';
@@ -359,9 +358,8 @@ function NowPlayingContent() {
               </button>
               <NpLike track={t} />
             </div>
-            {(t.membersOnly || (t.genre && !isSignal(t)) || sleepTimer.value) && (
+            {((t.genre && !isSignal(t)) || sleepTimer.value) && (
               <div class="np-tags">
-                {t.membersOnly && <MembersTag class="np-members" />}
                 {/* A station track's "genre" is its station's callsign, shown below instead. */}
                 {t.genre && !isSignal(t) && (
                   <button class="chip np-genre" onClick={() => openGenrePage(t.genre)} aria-label={`Open genre ${t.genre}`} data-testid="np-genre">

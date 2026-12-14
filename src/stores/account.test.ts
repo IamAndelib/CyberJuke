@@ -70,16 +70,16 @@ describe('startAccount', () => {
     await vi.waitFor(() => expect(calls).toEqual(['return:u1', 'drop:u1']));
   });
 
-  it('the expired-login message has a Settings button that opens Settings (the app hands in how)', async () => {
+  it('the expired-login message has a Sign in button that opens the form (the app hands in how)', async () => {
     const { startAccount } = await import('./account');
     const { toast } = await import('./toast');
-    const openSettings = vi.fn();
-    startAccount(Promise.resolve(), openSettings);
+    const openSignIn = vi.fn();
+    startAccount(Promise.resolve(), openSignIn);
     fakeAuth.emit(false, 'expired');
     const action = vi.mocked(toast).mock.calls.at(-1)?.[2];
-    expect(action?.label).toBe('Settings');
+    expect(action?.label).toBe('Sign in');
     action?.run();
-    expect(openSettings).toHaveBeenCalledOnce();
+    expect(openSignIn).toHaveBeenCalledOnce();
   });
 
   it('an expired login is kept for Settings → Account until a sign-in or Dismiss', async () => {

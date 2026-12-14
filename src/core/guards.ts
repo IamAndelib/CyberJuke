@@ -1,9 +1,9 @@
 /**
  * Runtime guards for data that crosses a trust boundary: the native bridge (player
- * state, music pages), Firestore responses, and lists read back from storage. Each
+ * state, music pages), Cyberspace API responses, and lists read back from storage. Each
  * returns well-typed data or drops what doesn't fit; none of them throw.
  */
-import type { FsDocument, FsRunQueryRow, Track, TrackArtist, TrackOrigin } from '../data/model';
+import type { ApiEntry, Track, TrackArtist, TrackOrigin } from '../data/model';
 import type { NativeState, RepeatMode } from '../player/native';
 import type { MusicItem, MusicPage } from '../data/ytmusic';
 import type { LocalFolder, LocalFolderState, LocalSong } from '../data/local';
@@ -14,6 +14,7 @@ export function isObj(x: unknown): x is Record<string, unknown> {
 }
 
 const isStr = (x: unknown): x is string => typeof x === 'string';
+const isBool = (x: unknown): x is boolean => typeof x === 'boolean';
 const finite = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter(isStr) : []);
 
@@ -193,25 +194,35 @@ export function parseMusicPage(x: unknown): MusicPage {
   return page;
 }
 
-// ---- Firestore --------------------------------------------------------------------------
+// ---- Cyberspace API --------------------------------------------------------------------
 
-/** A runQuery response: rows whose `document` isn't a named document lose it. */
-export function parseRunQueryRows(x: unknown): FsRunQueryRow[] | null {
-  if (!Array.isArray(x)) return null;
-  const out: FsRunQueryRow[] = [];
-  for (const r of x) {
-    if (!isObj(r)) continue;
-    const row: FsRunQueryRow = {};
-    const d = r.document;
-    if (isObj(d) && isStr(d.name) && (d.fields === undefined || isObj(d.fields))) {
-      const doc: FsDocument = { name: d.name };
-      if (isObj(d.fields)) doc.fields = d.fields as FsDocument['fields'];
-      if (isStr(d.createTime)) doc.createTime = d.createTime;
-      row.document = doc;
-    }
-    out.push(row);
-  }
-  return out;
+const ENTRY_FIELDS: { [K in keyof ApiEntry]-?: (x: unknown) => unknown } = {
+  postId: isStr,
+  createdAt: isStr,
+  authorUsername: isStr,
+  slug: isStr,
+  title: isStr,
+  audioAttachmentGenre: isStr,
+  attachments: Array.isArray,
+  isPublic: isBool,
+  isNSFW: isBool,
+  deleted: isBool,
+  bookmarksCount: Number.isFinite,
+  repliesCount: Number.isFinite,
+};
+
+/** An entry's fields of the right type (a wrong one counts as missing); null without an id or a date. */
+function parseEntry(x: unknown): ApiEntry | null {
+  if (!isObj(x) || !isStr(x.postId) || !x.postId || !isStr(x.createdAt)) return null;
+  const e = Object.fromEntries(Object.entries(ENTRY_FIELDS).flatMap(([k, ok]) => (ok(x[k]) ? [[k, x[k]]] : []))) as unknown as ApiEntry;
+  if (e.attachments) e.attachments = e.attachments.filter(isObj).map((a) => Object.fromEntries(Object.entries(a).filter(([, v]) => isStr(v))));
+  return e;
+}
+
+/** A page of `GET /v1/posts`: its entries and the cursor of the next page (null on the last one). Null for anything else. */
+export function parseEntries(x: unknown): { entries: ApiEntry[]; cursor: string | null } | null {
+  if (!isObj(x) || !Array.isArray(x.data)) return null;
+  return { entries: x.data.map(parseEntry).filter((e) => e !== null), cursor: (isStr(x.cursor) && x.cursor) || null };
 }
 
 // ---- Stored tracks ---------------------------------------------------------------------
