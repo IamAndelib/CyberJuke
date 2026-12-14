@@ -1,6 +1,6 @@
 import { AUTH_USER, AUTH_USER_B, MEMBERS_POSTS, POSTS_URL, apiJson, expect, postsQuery, test } from '../fixtures';
 import type { Page, Route } from '@playwright/test';
-import { openSettings, playerCalls, seedStorage, toastsGone, waitForTracks, openLibrary, isCatalogQuery, fileKey } from '../helpers';
+import { openSettings, pastOpenGuard, playerCalls, seedStorage, toastsGone, waitForTracks, openLibrary, isCatalogQuery, fileKey } from '../helpers';
 
 /** "Sign in to Cyberspace": the way in from each screen, members-only posts, errors, token refresh, sign-out. */
 test.use({ signedIn: false });
@@ -463,6 +463,23 @@ test('signed out, Genres, Artists and the Jukebox side of Search ask to sign in;
   await expect(page.getByTestId('search').getByTestId('signin-state')).toBeVisible();
   await page.getByTestId('search-global-instead').click();
   await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
+});
+
+test("signed out, an artist's page asks to sign in where the Jukebox's tracks would be, and shows Global's", async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('home-global').click();
+  await page.getByTestId('search-input').fill('neon');
+  await page.getByTestId('filter-artists').click();
+  await page.getByTestId('search').getByTestId('global-results').getByRole('button').first().click();
+  const artist = page.getByTestId('screen-artist');
+  await expect(artist.getByTestId('artist-top').getByTestId('track-row').first()).toBeVisible();
+  await expect(artist.getByTestId('artist-jukebox').getByTestId('track-row')).toHaveCount(0);
+  await pastOpenGuard(page);
+  await artist.getByTestId('artist-signin').click();
+  await expect(page.getByTestId('signin-form')).toBeInViewport();
+  // Back: the artist again.
+  await page.keyboard.press('Escape');
+  await expect(artist.getByTestId('artist-signin')).toBeVisible();
 });
 
 test('signed out, after a liked Jukebox song: no endless "Loading…" in Up next, no Autoplay offer, no Start radio', async ({ page }) => {
