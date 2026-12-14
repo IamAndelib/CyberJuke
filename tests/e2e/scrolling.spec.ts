@@ -13,6 +13,7 @@ import {
   touchDrag,
   waitForTracks,
   openGenres,
+  homeSettled,
 } from '../helpers';
 
 /** Scroll memory, back-to-top, and the overlay scrollbar / A–Z fast scroller. */
@@ -119,8 +120,9 @@ test('back-to-top shows after scrolling, scrolls to the top, and stays clear of 
   await expect(btn).toBeHidden();
 });
 
-test('the last row stays clear of back-to-top and search buttons at the end of a list', async ({ page }) => {
+test('the last row stays clear of back-to-top and search buttons at the end of a list', async ({ page, backend }) => {
   await start(page);
+  await homeSettled(page, backend);
   await page.getByTestId('sort-saved').click();
   await page.getByTestId('range-all').click();
   await expect(page.getByTestId('saved-list')).toBeVisible();
@@ -281,7 +283,8 @@ test('scrollbar: appears while scrolling, fades, and drags on a long list; A–Z
   await page.getByTestId('grid-sort-az').click();
   const screen = page.getByTestId('screen-artists');
   await expect(screen.getByTestId('az-head').first()).toBeVisible();
-  // Every chunk rendered: the list has its full height.
+  // The whole Jukebox read, and every chunk rendered: the list has its full height.
+  await expect(screen.locator('.topbar-sub')).toHaveText(/\d/);
   const n = Number(/\d+/.exec((await screen.locator('.topbar-sub').textContent())!)![0]);
   await expect(screen.getByTestId('artist-tile')).toHaveCount(n);
   const sb = screen.getByTestId('scrollbar');

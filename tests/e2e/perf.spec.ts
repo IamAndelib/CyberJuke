@@ -8,8 +8,9 @@ import { homeSettled, renders, resetRenders, seedStorage, SETTINGS_KEY, start, o
  * component renders a second.
  */
 
-test('playback with the sheet closed re-renders (almost) nothing', async ({ page }) => {
+test('playback with the sheet closed re-renders (almost) nothing', async ({ page, backend }) => {
   await start(page);
+  await homeSettled(page, backend);
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
   // Wait for playback to have settled (buffering over: the progress bar moves).

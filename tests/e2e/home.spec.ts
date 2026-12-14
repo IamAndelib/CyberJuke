@@ -15,6 +15,7 @@ import {
   queueState,
   isFreshnessQuery,
   newerPosts,
+  homeSettled,
 } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
@@ -283,8 +284,9 @@ test('a song picture still on its way leaves a dark box, not a bright square (da
   expect(lum).toBeLessThan(0.3);
 });
 
-test("Shuffle follows the genre chip: that genre's songs, and more of them after", async ({ page }) => {
+test("Shuffle follows the genre chip: that genre's songs, and more of them after", async ({ page, backend }) => {
   await start(page);
+  await homeSettled(page, backend);
   const hero = page.getByTestId('shuffle-all');
   await expect(hero).toContainText('Shuffle the Jukebox');
   await expect(hero).toContainText('Random picks from the whole Jukebox');
