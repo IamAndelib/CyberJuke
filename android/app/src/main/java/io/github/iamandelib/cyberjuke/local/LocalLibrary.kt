@@ -35,7 +35,7 @@ internal object LocalLibrary {
         val i = indexOf(context)
         val r = block(i)
         if (save) {
-            if (i.folders.isEmpty() && i.entries.isEmpty()) i.clear() else if (!i.save()) Log.w(TAG, "index not saved")
+            if (!i.store()) Log.w(TAG, "index not saved")
             songs = i.entries.toMap()
         }
         r

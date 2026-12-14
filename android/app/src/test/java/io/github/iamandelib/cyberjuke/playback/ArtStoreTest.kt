@@ -125,8 +125,32 @@ class ArtStoreTest {
         for (name in listOf("$id-hq.jpg", "$id-mq.jpg", "$other-hq.jpg", "$other-hq.jpg.part")) dir.resolve(name).writeText("x")
         store.keepOnly(setOf(id))
         assertEquals(setOf("$id-hq.jpg", "$id-mq.jpg"), dir.list()!!.toSet())
-        store.remove(id)
+        store.signedOut(listOf(id), null)
         assertFalse(dir.resolve("$id-hq.jpg").exists())
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun signingOutTakesAMembersOnlyMp3sCoverThoughThePagesListHasItNoMore() {
+        val dir = Files.createTempDirectory("art").toFile()
+        val store = ArtStore.Files(dir)
+        val (gone, stays) = "mp3:Gone0001.mp3" to "mp3:Stay0001.mp3"
+        val (goneCover, staysCover) = "https://bunker.cyberspace.online/uploads/g.jpg" to "https://bunker.cyberspace.online/uploads/s.jpg"
+        ArtStore.setMp3Covers(mapOf(gone to goneCover, stays to staysCover))
+        for (url in listOf(goneCover, staysCover)) dir.resolve(ArtStore.nameFor(url)!!).writeBytes(byteArrayOf(1))
+        // The page sends Liked without it first, then says "signed out".
+        ArtStore.setMp3Covers(mapOf(stays to staysCover))
+        store.signedOut(listOf(gone), setOf(stays))
+        assertEquals(listOf(ArtStore.nameFor(staysCover)), dir.list()!!.toList())
+        // Nothing liked is left: no cover is.
+        ArtStore.setMp3Covers(emptyMap())
+        store.signedOut(emptyList(), emptySet())
+        assertEquals(0, dir.list()!!.size)
+        // Before the page has said what is liked, only those known to go do.
+        dir.resolve("$id-hq.jpg").writeBytes(byteArrayOf(1))
+        store.signedOut(emptyList(), null)
+        assertEquals(1, dir.list()!!.size)
+        ArtStore.forgetMp3Covers()
         dir.deleteRecursively()
     }
 }

@@ -91,4 +91,11 @@ class MusicTextTest {
         assertFalse(MusicText.creditsOverlap("", "Queen"))
         assertTrue(MusicText.creditsOverlap("宇多田ヒカル", "宇多田ヒカル"))
     }
+
+    @Test(timeout = 5_000)
+    fun aCreditFullOfSpacesIsSplitAtOnce() {
+        // LRCLIB's entries are anyone's: a long run of spaces held the lyrics thread for good.
+        assertEquals(setOf("queen b"), MusicText.creditNames("Queen" + " ".repeat(20_000) + "b"))
+        assertEquals(setOf("queen x bowie", "queen", "bowie"), MusicText.creditNames("Queen" + " ".repeat(20_000) + "x  Bowie"))
+    }
 }

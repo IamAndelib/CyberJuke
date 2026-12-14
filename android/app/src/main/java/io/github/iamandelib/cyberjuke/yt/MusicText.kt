@@ -87,6 +87,8 @@ internal object MusicText {
             .trim()
     }
 
+    private val SPACES = Regex("""\s+""")
+
     private val CREDIT_SPLIT = Regex(
         """\s*(?:,|;|/|&|\+|\s+x\s+|\s+feat\.?\s+|\s+ft\.?\s+|\s+featuring\s+|\s+vs\.?\s+)\s*""",
         RegexOption.IGNORE_CASE,
@@ -100,7 +102,8 @@ internal object MusicText {
     fun creditNames(credit: String): Set<String> {
         val out = LinkedHashSet<String>()
         normalize(credit).takeIf { it.isNotEmpty() }?.let { out.add(it) }
-        for (part in credit.split(CREDIT_SPLIT)) {
+        // One space where there were many: the pattern's time grows with the cube of a run of them, and a credit is anyone's text (LRCLIB).
+        for (part in credit.replace(SPACES, " ").split(CREDIT_SPLIT)) {
             val n = normalize(part)
             if (n.isNotEmpty()) out.add(n)
         }

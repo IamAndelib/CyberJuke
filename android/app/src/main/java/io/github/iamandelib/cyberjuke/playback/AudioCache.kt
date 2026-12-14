@@ -148,6 +148,7 @@ internal object AudioCache {
 
     /** Members-only audio (thread-safe itself). */
     private val members = MembersAudio()
+    private val membersFile = Any()
 
     /** Copies just found missing: not served from the cache for a moment ([CacheMissGuard]). */
     val misses = CacheMisses()
@@ -410,7 +411,7 @@ internal object AudioCache {
                 r.remove.forEach { removeAudio(c, it) }
             }
         }
-        if (r.tagged) appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
+        if (r.tagged) saveMembers()
     }
 
     /**
@@ -495,10 +496,10 @@ internal object AudioCache {
         // sign-out (still signed out) must find them tagged.
         if (done && !savedFailed) members.removed(gone)
         // Their saved covers too (else they'd wait for the saver's next tidy, on an allowed network).
-        ArtStore.files?.let { art -> gone.forEach { art.remove(it) } }
+        ArtStore.files?.signedOut(gone, liked.toSet().takeIf { likedKnown })
         // All of it: a members-only track only prefetched may not be among them (learnt again as each plays).
         appContext?.let { LoudnessStore(it).clear() }
-        appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
+        saveMembers()
         if (gone.isNotEmpty()) Log.i(TAG, "Members-only audio removed")
         return done
     }
@@ -575,7 +576,7 @@ internal object AudioCache {
                 return
             }
             if (audioId != null && members.onCached(audioId)) {
-                appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
+                saveMembers()
             }
             evict(cache, 0L, span.key)
             changed(cache, span.key)
@@ -614,7 +615,7 @@ internal object AudioCache {
                 cache.removeResource(span.key)
                 return
             }
-            if (members.onCached(audioId)) appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
+            if (members.onCached(audioId)) saveMembers()
             recheck(audioId)
         }
 
@@ -636,6 +637,11 @@ internal object AudioCache {
         File(ctx.noBackupFilesDir, name).takeIf { it.isFile }?.readLines()?.filter { SessionPolicy.isValidAudioId(it) }
     } catch (e: IOException) {
         null
+    }
+
+    /** The members-only tags, written down: one writer at a time, so a tag just added isn't lost to an older list. */
+    private fun saveMembers() = synchronized(membersFile) {
+        appContext?.let { writeIds(it, MEMBERS_FILE, members.tagged().toList()) }
     }
 
     private fun writeIds(ctx: Context, name: String, ids: List<String>) {

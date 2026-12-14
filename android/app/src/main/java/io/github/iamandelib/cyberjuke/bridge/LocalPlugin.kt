@@ -248,7 +248,15 @@ class LocalPlugin : Plugin() {
 
     /** Runs [work] on the calls thread; once destroyed, [call] is rejected instead. */
     private fun onCalls(call: PluginCall, work: () -> Unit) {
-        if (!offer(calls, work)) call.reject("UNAVAILABLE")
+        val safe = {
+            try {
+                work()
+            } catch (e: Exception) {
+                Log.w(TAG, "call failed: ${e.javaClass.simpleName}")
+                call.reject("UNAVAILABLE")
+            }
+        }
+        if (!offer(calls, safe)) call.reject("UNAVAILABLE")
     }
 
     /**
