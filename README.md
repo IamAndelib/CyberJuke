@@ -19,6 +19,8 @@ Every other streaming app suggests songs based on what you already play. The Juk
 
 > **Unofficial.** A fan-made app, not made, endorsed or supported by Cyberspace or its creator.
 
+> **Since 1.8.3 the Jukebox needs a free Cyberspace account.** Cyberspace now gives apps its Jukebox only through its official API, which needs a login. [What changed and why](#why-the-jukebox-needs-an-account).
+
 **[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)** · or get automatic updates with [Obtainium](#obtainium) or [F-Droid](#f-droid) · Android 7.0+ · free and open source
 
 <p align="center">
@@ -53,7 +55,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 **Your library**
 - **Liked**, **Recently played**, your own **playlists**, and **local music** from folders you pick (no storage permission).
 - **Undo** for every removal; NSFW posts hidden unless you turn them on.
-- **Sign in to Cyberspace** (optional) for members-only tracks.
+- **Sign in to Cyberspace** for the Jukebox (a free account). Global search, Signal Radio, local music and your library work without one.
 
 **Made for thumbs**
 - Scroll memory everywhere, an A–Z fast scroller, pull to refresh, long-press menus, swipe to close the player.
@@ -103,13 +105,31 @@ Releases are built from a tagged commit by the `Release` workflow and signed in 
 
 ## Privacy
 
-No account of its own, no analytics, no ads, no tracking, and no Google Play Services or Firebase SDK. Your library, history and saved tracks stay on your phone. CyberJuke talks only to Cyberspace (hosted on Google's Firebase), YouTube (with Google's image servers for artwork), latex.gg (Jukebox MP3s), LRCLIB (lyrics) and, only if you turn on update checks, GitHub. Nothing is sent to the developer.
+No account of its own, no analytics, no ads, no tracking, and no Google Play Services or Firebase SDK. Your library, history and saved tracks stay on your phone. CyberJuke talks only to Cyberspace, YouTube (with Google's image servers for artwork), latex.gg (Jukebox MP3s), LRCLIB (lyrics) and, only if you turn on update checks, GitHub. Nothing is sent to the developer.
 
 Everything that's stored and sent, and how signing in works: **[docs/PRIVACY.md](docs/PRIVACY.md)**.
 
+## Why the Jukebox needs an account
+
+This was Cyberspace's decision, not CyberJuke's.
+
+- **Before:** CyberJuke read the Jukebox's public posts straight from the database behind Cyberspace's website, so it worked without an account. The official API was open only to supporters and accounts given access.
+- **What Cyberspace changed:** it [opened its API to every account](https://api.cyberspace.online/changelog) with a verified email. On 14 December 2026 it closed the direct way in, which was meant only for its own website, and asked CyberJuke to use the API. It also added audio and genre filters to the API, which make that possible.
+- **What that means:** the API answers only signed-in members, so the Jukebox needs a login. 1.8.2 and older can't load it any more; update to 1.8.3 or newer.
+
+| | Without an account | Signed in |
+|---|:-:|:-:|
+| The Jukebox: Latest, Top picks, Genres, Artists, Shuffle, search and its Autoplay | – | ✓ |
+| Global search, albums and artist pages | ✓ | ✓ |
+| Signal Radio | ✓ | ✓ |
+| Local music | ✓ | ✓ |
+| Your likes, playlists and history | ✓ (members-only tracks wait until you sign in) | ✓ |
+
+An account is free: [create one on cyberspace.online](https://cyberspace.online/?signup=1), open the link in the email it sends you, then sign in from CyberJuke's Home. Your password goes only to Cyberspace, and CyberJuke never stores it ([how signing in works](docs/PRIVACY.md#signing-in)).
+
 ## Good to know
 
-- **Unofficial data access:** CyberJuke reads Cyberspace's public post data directly (the official API needs supporter access), with light, cached requests. It may break if the site changes.
+- **Official API:** CyberJuke reads the Jukebox through Cyberspace's API, as you, with light, cached requests. It may break if the API changes.
 - **YouTube:** most Jukebox tracks are YouTube links, played without the official player, which is against YouTube's terms. Playback can stop for everyone when YouTube changes something, until an update; a limited network is retried and resumed by itself.
 
 Details: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
@@ -139,7 +159,7 @@ All third-party components and their licenses: [NOTICE.md](NOTICE.md). Security 
 
 ## Support
 
-CyberJuke is free, with no ads and nothing to sign up for. If you enjoy it, [buy me a coffee on Ko-fi](https://ko-fi.com/iamandelib) (also in Settings → Support).
+CyberJuke is free, with no ads. If you enjoy it, [buy me a coffee on Ko-fi](https://ko-fi.com/iamandelib) (also in Settings → Support).
 
 ## License
 

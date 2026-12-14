@@ -8,7 +8,7 @@ The store listing (title, descriptions, icon, feature graphic, screenshots, per-
 
 Submitted: [fdroiddata merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856), waiting for review. Reproducible build checks passed for v1.0.1, v1.0.2, v1.1.0, v1.1.1, v1.1.2, v1.2.0, v1.3.0, v1.3.4, v1.5.0, v1.5.1, v1.5.2, v1.5.3, v1.6.0, v1.7.0, v1.7.1, v1.8.0 and v1.8.1 (Actions → Reproducible build check); 1.0.0's signing re-aligned two files, so F-Droid's build can't match it (see the CHANGELOG). The recipe holds only the newest release, as fdroiddata asks until an app is included; it is exactly as `fdroid rewritemeta` writes it and passes `fdroid lint`.
 
-The merge request says: it is a Capacitor app, and `scandelete: node_modules` removes the prebuilt binaries the scanner flags there after the web build; builds are reproducible with the developer's signature (`Binaries` + `AllowedAPKSigningKeys`); it is `NonFreeNet` (YouTube through NewPipeExtractor, Jukebox MP3s from latex.gg, Cyberspace's Firestore); NewPipeExtractor comes from JitPack, as in NewPipe's own recipe.
+The merge request says: it is a Capacitor app, and `scandelete: node_modules` removes the prebuilt binaries the scanner flags there after the web build; builds are reproducible with the developer's signature (`Binaries` + `AllowedAPKSigningKeys`); it is `NonFreeNet` (YouTube through NewPipeExtractor, Jukebox MP3s from latex.gg, Cyberspace's API); NewPipeExtractor comes from JitPack, as in NewPipe's own recipe.
 
 ## Each release
 
@@ -33,7 +33,7 @@ The merge request says: it is a Capacitor app, and `scandelete: node_modules` re
 ## Things F-Droid's scanner checks that are already handled
 
 - The app's own update check (Settings → Updates, github.com's latest-release page) never runs when F-Droid or another F-Droid client installed the app (detected from the installer package); those installs update through F-Droid.
-- No Google Play Services, Firebase SDK or `google-services` plugin (Firebase Auth and Firestore are reached over plain HTTPS from the web code).
+- No Google Play Services, Firebase SDK or `google-services` plugin (Cyberspace's API is plain HTTPS).
 - No dependency-metadata block in the APK (`dependenciesInfo` is off in `android/app/build.gradle`).
 - No prebuilt binaries in the repository besides the official Gradle wrapper JAR (its checksum is validated in CI).
 - The version is literal in `android/app/build.gradle` (`versionCode`/`versionName`), so `AutoUpdateMode: Version` can pick up new tags.
