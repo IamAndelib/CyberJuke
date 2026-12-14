@@ -36,7 +36,8 @@ export default defineConfig({
   use: {
     ...devices['Pixel 7'],
     baseURL: `http://localhost:${PORT}`,
-    launchOptions: { executablePath },
+    // No address but this machine's resolves: a request no test answers fails here, and never reaches a real server.
+    launchOptions: { executablePath, args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] },
     trace: 'retain-on-failure',
   },
   projects: [
