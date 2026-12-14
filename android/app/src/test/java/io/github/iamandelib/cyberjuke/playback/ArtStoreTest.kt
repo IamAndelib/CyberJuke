@@ -150,6 +150,7 @@ class ArtStoreTest {
         dir.resolve("$id-hq.jpg").writeBytes(byteArrayOf(1))
         store.signedOut(emptyList(), null)
         assertEquals(1, dir.list()!!.size)
+        ArtStore.forgetMp3Covers()
         dir.deleteRecursively()
     }
 }
