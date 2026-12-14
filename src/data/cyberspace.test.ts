@@ -10,6 +10,7 @@ import {
   CyberspaceError,
   CyberspaceSource,
   FRESHNESS_LIMIT,
+  LISTS_PER_MIN,
   PAGE_SIZE,
   postsUrl,
   REQUEST_TIMEOUT_MS,
@@ -19,6 +20,7 @@ import type { ApiEntry } from './model';
 import { online } from '../core/network';
 
 const entries = page.data as ApiEntry[];
+const LAST = { ...page, cursor: null };
 
 /** An entry built from the sample's first one. */
 const entry = (postId: string, createdAt: string, extra: Partial<ApiEntry> = {}): ApiEntry => ({ ...entries[0], postId, createdAt, isNSFW: false, ...extra });
@@ -99,11 +101,28 @@ describe('the requests', () => {
     expect(f).toHaveBeenCalledTimes(2);
   });
 
+  it('an email verified since the login: a new token, and the list', async () => {
+    const auth = fakeAuth();
+    const f = vi.fn(async (_u: string, init: RequestInit) =>
+      bearer(['', init]) === 'Bearer tok-1' ? new Response('{"error":{"code":"EMAIL_NOT_VERIFIED"}}', { status: 403 }) : new Response(JSON.stringify(page)),
+    );
+    expect((await make(f, { auth }).latest()).tracks.length).toBeGreaterThan(0);
+    const still = mockFetch({ error: { code: 'EMAIL_NOT_VERIFIED', message: 'x' } }, 403);
+    await expect(make(still).latest()).rejects.toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    expect(still).toHaveBeenCalledTimes(2);
+  });
+
+  it("never reads or fills the WebView's cache, and follows no redirect with the token", async () => {
+    const f = mockFetch(page);
+    await make(f).latest();
+    expect(f.mock.calls[0][1]).toMatchObject({ cache: 'no-store', redirect: 'error' });
+  });
+
   it("raises CyberspaceError on the API's errors and junk, with its code, and caches neither", async () => {
-    const f = mockFetch({ error: { code: 'RATE_LIMITED', message: 'slow down' } }, 429);
+    const f = mockFetch({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500);
     const src = make(f);
     await expect(src.latest()).rejects.toBeInstanceOf(CyberspaceError);
-    await expect(src.latest()).rejects.toMatchObject({ status: 429, code: 'RATE_LIMITED', offline: false });
+    await expect(src.latest()).rejects.toMatchObject({ status: 500, code: 'INTERNAL_ERROR', offline: false });
     expect(f).toHaveBeenCalledTimes(2);
     await expect(make(mockFetch({ x: 1 })).latest()).rejects.toMatchObject({ name: 'CyberspaceError' });
     expect((await make(mockFetch({ data: [1, { postId: 5 }, null], cursor: 7 })).latest()).tracks).toEqual([]);
@@ -131,8 +150,10 @@ describe('the page cache', () => {
   });
 
   it(`keeps a page per cursor, at most ${CACHE_MAX_PAGES}; the oldest go first`, async () => {
+    // Two seconds apart: within the lists a minute may have.
+    let now = 0;
     const f = mockFetch(page);
-    const src = make(f);
+    const src = make(f, { now: () => (now += 1000) });
     for (let i = 0; i <= CACHE_MAX_PAGES; i++) await src.latest(`c${i}`);
     await src.latest(`c${CACHE_MAX_PAGES}`);
     expect(f).toHaveBeenCalledTimes(CACHE_MAX_PAGES + 1);
@@ -226,6 +247,78 @@ describe('catalog()', () => {
   });
 });
 
+describe('the limit on lists', () => {
+  it(`asks for at most ${LISTS_PER_MIN} in any minute, whoever asks; the rest wait`, async () => {
+    vi.useFakeTimers();
+    try {
+      const f = mockFetch(page);
+      const src = make(f);
+      for (let i = 0; i < LISTS_PER_MIN; i++) await src.latest(`c${i}`);
+      await vi.advanceTimersByTimeAsync(50_000);
+      const next = src.latest('late');
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(f).toHaveBeenCalledTimes(LISTS_PER_MIN);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await next;
+      expect(f).toHaveBeenCalledTimes(LISTS_PER_MIN + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('told it is too many (429), asks for nothing more for a minute', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = vi
+        .fn()
+        .mockResolvedValueOnce(new Response('{"error":{"code":"RATE_LIMITED"}}', { status: 429 }))
+        .mockImplementation(mockFetch(LAST));
+      const src = make(f);
+      await expect(src.latest()).rejects.toMatchObject({ status: 429, offline: false });
+      const rest = src.catalog();
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(f).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect((await rest).length).toBeGreaterThan(0);
+      expect(f).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('an interrupted catalog', () => {
+  it('goes on from the page that failed', async () => {
+    const all = listing(many(200));
+    let fail = true;
+    const f = vi.fn((url: string, init: RequestInit) =>
+      fail && url.includes('p99') ? Promise.resolve(new Response('{"error":{"code":"INTERNAL_ERROR"}}', { status: 500 })) : all(url, init),
+    );
+    const src = make(f);
+    const load = { tracks: [], cursor: null };
+    await expect(src.catalog(undefined, load)).rejects.toMatchObject({ status: 500 });
+    expect(load.tracks).toHaveLength(100);
+    fail = false;
+    f.mockClear();
+    expect(await src.catalog(undefined, load)).toHaveLength(200);
+    expect(f.mock.calls.map((c) => c[0])).toEqual([postsUrl(CATALOG_PAGE_SIZE, 'p99'), postsUrl(CATALOG_PAGE_SIZE, 'p149')]);
+  });
+
+  it('starts over when the post it stopped at is gone', async () => {
+    const load = { tracks: [], cursor: 'gone' };
+    await expect(make(mockFetch({ error: { code: 'NOT_FOUND' } }, 404)).catalog(undefined, load)).rejects.toMatchObject({ status: 404 });
+    expect(load.cursor).toBeNull();
+  });
+
+  it('stops at once when told to (a sign-out)', async () => {
+    const ctl = new AbortController();
+    const all = listing(many(500));
+    const f = vi.fn((url: string, init: RequestInit) => (ctl.abort(), all(url, init)));
+    await expect(make(f).catalog(undefined, { tracks: [], cursor: null, signal: ctl.signal })).rejects.toBeTruthy();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('newerThan() (the freshness check)', () => {
   const two = {
     data: [entry('b', '2026-10-08T13:00:00.000Z', { isNSFW: true }), entry('a', '2026-10-08T12:00:00.500Z'), entry('old', '2026-10-08T11:00:00.123Z')],
@@ -243,6 +336,12 @@ describe('newerThan() (the freshness check)', () => {
     const src = make(mockFetch(two));
     expect(await src.newerThan('2026-10-08T11:30:00.000Z')).toEqual({ count: 1, newest: '2026-10-08T12:00:00.500Z' });
     expect((await src.newerThan('2026-10-08T11:30:00.000Z', { includeNsfw: true })).count).toBe(2);
+  });
+
+  it("doesn't count posts the app can't show: deleted, or with audio it can't play", async () => {
+    const other = { attachments: [{ type: 'audio', origin: 'soundcloud', src: 'https://soundcloud.com/x/y' }] };
+    const data = [entry('gone', '2026-10-08T13:00:00.000Z', { deleted: true }), entry('other', '2026-10-08T12:00:00.000Z', other)];
+    expect(await make(mockFetch({ data })).newerThan('2026-10-08T11:00:00.000Z')).toEqual({ count: 0, newest: null });
   });
 
   it("a list saved by 1.8.2, with microseconds, doesn't make its own newest post look new", async () => {

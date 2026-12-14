@@ -146,7 +146,7 @@ function afterFirstPage(first: Promise<unknown>, fn: () => void): void {
 function startCatalog(firstPage: Promise<unknown>): void {
   whenIdle(() => void catalog.restoreSaved().then(dropPublicCatalog), 1500, 300);
   afterFirstPage(firstPage, () => {
-    const kick = () => void catalog.refresh();
+    const kick = () => void catalog.refresh({ auto: true });
     whenIdle(kick, 1500, 300);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') kick();

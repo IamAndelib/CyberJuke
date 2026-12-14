@@ -26,7 +26,8 @@
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { Track } from '../data/model';
 import type { GenreCount } from '../data/search';
-import type { TrackSource } from '../data/source';
+import type { CatalogLoad, TrackSource } from '../data/source';
+import { AUTO_RETRY_FIRST_WAIT_MS, AUTO_RETRY_MAX_WAIT_MS } from './feed';
 import { source } from '../data';
 import { auth } from '../data/auth';
 import { toLoadError, type LoadError } from '../core/errors';
@@ -84,10 +85,12 @@ export interface Catalog {
   error: ReadonlySignal<LoadError | null>;
   /**
    * Bring the catalog up to date following the refresh rules. `force` skips the
-   * 1-hour wait (pull-to-refresh) but still prefers an incremental fetch.
+   * 1-hour wait (pull-to-refresh) but still prefers an incremental fetch. `auto`: nobody
+   * asked (the app is back in front, the connection reported again): after a failure it
+   * backs off, as a feed does (Feed.retryFailed).
    * Never rejects; failures land in `error`/`status`.
    */
-  refresh(opts?: { force?: boolean }): Promise<void>;
+  refresh(opts?: { force?: boolean; auto?: boolean }): Promise<void>;
   /**
    * Show the saved catalog, if there is one, without any request (refresh() reads it
    * too, first). Never rejects.
@@ -170,6 +173,13 @@ export function createCatalog(deps: CatalogDeps): Catalog {
   /** The last reset's removals and full refresh (settled). */
   let switching: Promise<void> = Promise.resolve();
 
+  /** A full fetch that failed part-way: the next goes on from there. */
+  let partial: CatalogLoad | null = null;
+  /** Stops a fetch under way (reset). */
+  let stop = new AbortController();
+  /** The last automatic try after a failure and the wait before the next; null = none since a fetch that worked. */
+  let autoRetry: { at: number; wait: number } | null = null;
+
   /** The track list last saved (or restored): unchanged lists aren't written again. */
   let saved: Track[] | null = null;
 
@@ -207,8 +217,10 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     if (!mode) return;
     try {
       if (mode === 'full') {
-        const fetched = await deps.source.catalog();
+        partial ??= { tracks: [], cursor: null, signal: stop.signal };
+        const fetched = await deps.source.catalog(undefined, partial);
         if (g !== gen) return;
+        partial = null;
         all.value = mergeById([], fetched);
         fullAt = checkedAt = now();
       } else {
@@ -219,6 +231,7 @@ export function createCatalog(deps: CatalogDeps): Catalog {
         checkedAt = now();
       }
       error.value = null;
+      autoRetry = null;
       status.value = 'ready';
       persist();
     } catch (e) {
@@ -237,6 +250,11 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     refresh(opts = {}) {
       if (!deps.signedIn()) return Promise.resolve();
       if (inflight) return inflight;
+      if (opts.auto && error.value) {
+        const last = autoRetry;
+        if (last && now() - last.at < last.wait) return Promise.resolve();
+        autoRetry = { at: now(), wait: last ? Math.min(last.wait * 2, AUTO_RETRY_MAX_WAIT_MS) : AUTO_RETRY_FIRST_WAIT_MS };
+      }
       if (!all.value.length) status.value = 'loading';
       const mine = run(!!opts.force).finally(() => {
         if (inflight === mine) inflight = null;
@@ -249,6 +267,10 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     },
     reset() {
       gen++;
+      stop.abort();
+      stop = new AbortController();
+      partial = null;
+      autoRetry = null;
       inflight = null;
       restored = Promise.resolve();
       saved = null;

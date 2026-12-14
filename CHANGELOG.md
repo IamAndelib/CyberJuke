@@ -8,6 +8,11 @@
 - Pulling down a genre brings its new tracks too.
 - Tracks no longer carry the [members] tag.
 
+### Fixed
+- If the phone couldn't read your saved login, or lost it, your members-only likes wait for your account; before, they could be removed or go to the next account that signed in.
+- A list no longer stops at "Loading more…" when every track on a page is hidden.
+- The MusicBrainz and ListenBrainz links in Settings → About open.
+
 ## [1.8.2] - 2026-12-11
 
 ### Added

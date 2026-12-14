@@ -440,14 +440,17 @@ test('signed out, the card opens the form; Back returns to Home, and signing in 
   await page.goto('/');
   await page.getByTestId('signin-hero').click();
   await expect(page.getByTestId('signin-form')).toBeInViewport();
+  await expect(page.getByTestId('signin-email')).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('signin-hero')).toBeVisible();
+  await expect(page.getByTestId('signin-hero')).toBeFocused();
   await page.getByTestId('signin-hero').click();
   await page.getByTestId('signin-email').fill(AUTH_USER.email);
   await page.getByTestId('signin-password').fill(AUTH_USER.password);
   await page.getByTestId('signin-submit').click();
   await expect(page.getByTestId('screen-settings')).toHaveCount(0);
   await expect(homeRow(page, MEMBERS_POSTS[0].title)).toBeVisible();
+  // The card has gone: a screen reader goes on from the page's title.
+  await expect(page.getByTestId('screen-home').locator('h1.topbar-title')).toBeFocused();
 });
 
 test('signed out, Genres, Artists and the Jukebox side of Search ask to sign in; Search opens on Global', async ({ page }) => {
@@ -458,7 +461,11 @@ test('signed out, Genres, Artists and the Jukebox side of Search ask to sign in;
     await expect(screen.getByTestId('signin-state')).toBeVisible();
     await expect(screen.getByTestId(`${tab}-sort`)).toHaveCount(0);
   }
-  await page.getByTestId('search-fab').click();
+  const fab = page.getByTestId('search-fab');
+  await expect(fab).toHaveAttribute('aria-label', 'Search Global');
+  await fab.click();
+  await expect(page.getByTestId('mode-global')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('mode-here')).toHaveCount(0);
   await page.getByTestId('mode-jukebox').click();
   await expect(page.getByTestId('search').getByTestId('signin-state')).toBeVisible();
   await page.getByTestId('search-global-instead').click();

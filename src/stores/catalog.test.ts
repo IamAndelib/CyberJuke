@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
+import type { CatalogLoad } from '../data/source';
 
 vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
@@ -323,7 +324,7 @@ describe('the catalog and the login', () => {
     let release: (() => void) | null = null;
     let hold = false;
     const source = {
-      catalog: vi.fn(async (_since?: Date) => {
+      catalog: vi.fn(async (_since?: Date, _load?: CatalogLoad) => {
         if (hold) await new Promise<void>((r) => (release = r));
         return [t('pub', D(1)), t('mem', D(2), { membersOnly: true })];
       }),
@@ -355,7 +356,8 @@ describe('the catalog and the login', () => {
     const s = signedSetup(false);
     s.setSignedIn(true);
     await s.cat.reset();
-    expect(s.source.catalog.mock.calls).toEqual([[]]);
+    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.source.catalog.mock.calls[0][0]).toBeUndefined(); // in full
     expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
     expect(s.storage.data.has(CATALOG_KEY)).toBe(true);
     s.setSignedIn(false);
@@ -382,6 +384,23 @@ describe('the catalog and the login', () => {
     expect(done).toBe(true);
   });
 
+  it('a full fetch that fails goes on from where it stopped; a sign-out forgets that, and stops one under way', async () => {
+    const s = signedSetup(true);
+    const loads: CatalogLoad[] = [];
+    s.source.catalog.mockImplementation(async (_since, load) => {
+      loads.push(load!);
+      load!.cursor = 'p50';
+      throw new Error('offline');
+    });
+    await s.cat.refresh();
+    await s.cat.refresh();
+    expect(loads[1]).toBe(loads[0]);
+    await s.cat.reset();
+    expect(loads[0].signal!.aborted).toBe(true);
+    expect(loads[2]).not.toBe(loads[0]);
+    expect(loads[2].signal!.aborted).toBe(false);
+  });
+
   it('a fetch still running at a sign-out is thrown away', async () => {
     const s = signedSetup(true);
     s.hold();
@@ -393,6 +412,26 @@ describe('the catalog and the login', () => {
     await Promise.all([old, reset]);
     expect(s.cat.all.value).toEqual([]);
     expect(s.storage.data.has(CATALOG_KEY)).toBe(false);
+  });
+});
+
+describe('after a failure', () => {
+  it('a refresh nobody asked for backs off; Retry and a pull go at once', async () => {
+    const s = setup();
+    s.setFail(new Error('500'));
+    await s.cat.refresh({ auto: true });
+    // "Connected" reported every second for a minute: at once, then after 2, 4, 8, 16 and 32 s.
+    for (let i = 0; i < 60; i++) {
+      await s.cat.refresh({ auto: true });
+      s.tick(1000);
+    }
+    expect(s.calls).toHaveLength(6);
+    await s.cat.refresh();
+    await s.cat.refresh({ force: true });
+    expect(s.calls).toHaveLength(8);
+    s.setFail(null);
+    await s.cat.refresh();
+    expect(s.cat.status.value).toBe('ready');
   });
 });
 

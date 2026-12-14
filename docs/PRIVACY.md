@@ -21,6 +21,7 @@ CyberJuke has no account of its own, no analytics, no ads and no tracking. It co
 | Covers of your saved liked tracks (so they show offline) | App files that Android neither backs up nor clears, kept by video ID, or for a Jukebox MP3 by a hash of its cover's address; a track's go once you unlike it, and members-only ones on sign-out |
 | Local music: the folders you chose, the list of their tracks (each file's name and place in its folder, size and date, its tags such as title, artist, album, track and year, and its length) and their covers | App files that Android never backs up. Turning local music off deletes them and gives back the access to every folder; the tracks themselves are never copied or changed. A local track you liked, put in a playlist or played keeps its title and artist there, hidden until its folder is chosen again |
 | Login token, user id and @username, or your email if the username can't be read (only if you sign in) | Encrypted with an Android Keystore key; excluded from Android cloud and device-transfer backups |
+| The user id of the account whose members-only tracks are in your lists (while signed in), so they are never given to another account | An app file, excluded from backups; removed on sign-out |
 | Stream URLs, YouTube Music results | Memory only |
 
 **Sent over the network**, all over HTTPS:

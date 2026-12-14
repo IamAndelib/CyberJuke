@@ -14,10 +14,11 @@ import type { Track } from '../data/model';
 import { feeds, JUKEBOX_FEED_PREFIXES } from './feed';
 import { lyrics } from '../data/lyrics';
 import { whenIdle } from '../core/idle';
-import { kv } from '../core/storage';
+import { kv, textFile } from '../core/storage';
 import { catalog } from './catalog';
 import { dropMembersOnly, returnMembersOnly } from './library';
 import { freshness } from './newTracks';
+import { forgetSeenGenres } from './genres';
 import { dropToastActions, toast } from './toast';
 
 /**
@@ -29,7 +30,7 @@ async function catalogGenreTracks(genre: string): Promise<Track[]> {
   if (!catalog.all.value.length) await catalog.refresh();
   const all = catalog.all.value;
   const err = catalog.error.value;
-  if (!all.length && err) throw new CyberspaceError(err.message, 0, err.offline);
+  if (!all.length && err) throw new CyberspaceError(err.message, 0, err.offline, err.code);
   return all.filter((t) => t.genre === genre);
 }
 
@@ -39,6 +40,7 @@ source.genreTracks = catalogGenreTracks;
 async function resetForSignIn(): Promise<void> {
   source.invalidateAll?.();
   feeds.deletePrefix(...JUKEBOX_FEED_PREFIXES);
+  forgetSeenGenres();
   freshness.reset();
   await catalog.reset();
 }
@@ -59,14 +61,21 @@ export function dismissLoginExpired(): void {
   setLoginExpired(false);
 }
 
+/**
+ * Whose members-only tracks Liked and history hold: the account signed in last, until it signs
+ * out. A start that finds no login, or can't read it, knows by this whose they are. A file
+ * outside backups, like Liked.
+ */
+const ownerFile = textFile('data', 'account-owner');
+
 let started = false;
 
 /**
  * Follow sign-ins and sign-outs (call once at startup, right after auth.restore(), which
  * may already be refreshing the login). Signed out at startup, members-only tracks are
- * dropped too: a backup restored onto a new phone, where the login didn't come along,
- * carries none. What this changes in Liked and history waits for `libraryRead` (they
- * are read alongside the first render), in the order it happened.
+ * put away too, for the account they belong to if that is known (ownerFile). What this
+ * changes in Liked and history waits for `libraryRead` (they are read alongside the first
+ * render), in the order it happened.
  */
 export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), openSignIn?: () => void): void {
   if (started) return;
@@ -78,32 +87,45 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
       if (v === '1' && loginExpired.peek() === seen && !auth.signedIn()) loginExpired.value = true;
     })
     .catch(() => {});
-  const afterRead = (fn: () => unknown) => void libraryRead.then(fn, fn);
-  /** Who is signed in: at a sign-out, whose members-only likes are kept for later. */
+  /** Whose members-only tracks are in the lists: at a sign-out, they are kept for that account. */
   let uid = auth.state.value.user?.uid ?? null;
+  const owner = uid ? ownerFile.write(uid) : ownerFile.read().then((o) => void (uid ??= o || null));
+  const ready = Promise.allSettled([libraryRead, owner]);
+  const afterRead = (fn: () => unknown) => void ready.then(fn);
   // Signed out because the saved login couldn't be read: it is still there (the next start reads it), so its
   // members-only likes, plays and saved audio stay.
   if (!auth.signedIn() && !auth.loginUnread()) {
-    afterRead(() => dropMembersOnly());
+    afterRead(putAway);
+    // Left by a sign-out the app didn't live to finish.
+    void catalog.reset();
     // It reads the whole lyrics cache: not while the app starts (a sign-out dropped them already).
     whenIdle(() => void lyrics.dropMembersOnly(), 1500, 300);
   } else if (uid) {
     const was = uid;
     afterRead(() => returnMembersOnly(was));
   }
+  function putAway(): void {
+    dropMembersOnly(uid);
+    uid = null;
+    ownerFile.remove().catch(() => {});
+  }
   auth.onChange((signedIn, reason) => {
     if (!signedIn) {
       // Members-only posts leave the app after signing out (S8), and no Undo on screen
       // brings them back; only that account's likes and plays wait, out of sight, for its next sign-in.
       dropToastActions((a) => a.membersOnly === true);
-      const was = uid;
-      afterRead(() => dropMembersOnly(was));
+      afterRead(putAway);
       void lyrics.dropMembersOnly();
-      uid = null;
     } else {
-      uid = auth.state.value.user?.uid ?? null;
-      const signedInAs = uid;
-      if (signedInAs) afterRead(() => returnMembersOnly(signedInAs));
+      const now = auth.state.value.user?.uid;
+      if (now)
+        afterRead(() => {
+          // After a start that couldn't read the login, they may still be another account's.
+          if (uid && uid !== now) putAway();
+          uid = now;
+          ownerFile.write(now).catch(() => {});
+          return returnMembersOnly(now);
+        });
     }
     void resetForSignIn();
     setLoginExpired(reason === 'expired');

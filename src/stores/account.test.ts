@@ -19,8 +19,9 @@ const fakeAuth = vi.hoisted(() => {
       a.unread = false;
       listeners.clear();
     },
-    emit(signedIn: boolean, reason: string) {
-      a.uid = signedIn ? 'u1' : null;
+    emit(signedIn: boolean, reason: string, uid = 'u1') {
+      a.uid = signedIn ? uid : null;
+      a.unread = false;
       for (const fn of listeners) fn(signedIn, reason);
     },
   };
@@ -41,6 +42,7 @@ const fakeCatalog = vi.hoisted(() => ({
 }));
 vi.mock('./catalog', () => ({ catalog: fakeCatalog }));
 vi.mock('./feed', () => ({ feeds: { deletePrefix: vi.fn() }, JUKEBOX_FEED_PREFIXES: [] }));
+vi.mock('./genres', () => ({ forgetSeenGenres: vi.fn() }));
 vi.mock('./newTracks', () => ({ freshness: { reset: vi.fn() } }));
 vi.mock('./toast', () => ({ toast: vi.fn(), dropToastActions: vi.fn() }));
 vi.mock('./library', () => ({
@@ -48,7 +50,16 @@ vi.mock('./library', () => ({
   returnMembersOnly: async (uid: string) => void calls.push(`return:${uid}`),
 }));
 
+/** The file that says whose members-only tracks the lists hold. */
+const owner = vi.hoisted(() => ({ uid: null as string | null }));
+vi.mock('../core/storage', () => ({
+  kv: { get: async () => null, set: async () => {}, remove: async () => {} },
+  textFile: () => ({ read: async () => owner.uid, write: async (v: string) => void (owner.uid = v), remove: async () => void (owner.uid = null) }),
+}));
+
 beforeEach(() => {
+  owner.uid = null;
+  fakeCatalog.reset.mockClear();
   vi.resetModules();
   calls.length = 0;
   fakeAuth.reset();
@@ -108,6 +119,28 @@ describe('startAccount', () => {
     expect(calls).toEqual([]);
     read();
     await vi.waitFor(() => expect(calls).toEqual(['drop:null']));
+  });
+
+  it("no login at startup, though none was signed out (its key is gone): the likes are kept for the account they're from", async () => {
+    owner.uid = 'u1';
+    fakeAuth.uid = null;
+    const { startAccount } = await import('./account');
+    startAccount();
+    await vi.waitFor(() => expect(calls).toEqual(['drop:u1']));
+    expect(owner.uid).toBeNull();
+    // And the list of a sign-out the app didn't live to finish goes.
+    expect(fakeCatalog.reset).toHaveBeenCalled();
+  });
+
+  it("a login that couldn't be read, then another account signs in: the first one's likes are put away for it, not handed over", async () => {
+    owner.uid = 'u1';
+    fakeAuth.uid = null;
+    fakeAuth.unread = true;
+    const { startAccount } = await import('./account');
+    startAccount();
+    fakeAuth.emit(true, 'signIn', 'u2');
+    await vi.waitFor(() => expect(calls).toEqual(['drop:u1', 'return:u2']));
+    expect(owner.uid).toBe('u2');
   });
 
   it('signed out at startup: the lyrics cache drops members-only lyrics once the page is idle, not during startup', async () => {

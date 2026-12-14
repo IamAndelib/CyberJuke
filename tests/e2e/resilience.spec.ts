@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures';
+import { POSTS_URL, apiJson, expect, postsQuery, test } from '../fixtures';
 import { failImagesOnce, setImagesOffline } from '../fixtures/youtube';
 import type { Locator, Page } from '@playwright/test';
 import {
@@ -670,4 +670,32 @@ test('while YouTube is limiting requests, the playing song tapped in another lis
   expect(await playerCalls(page, 'setQueue')).toHaveLength(before);
   await expect(page.getByTestId('mini-title')).toHaveText(title);
   await expect(page.getByTestId('mini-toggle')).toHaveAttribute('aria-label', 'Pause');
+});
+
+test('a saved login whose email was never verified: Home says to verify it, not that Cyberspace is down', async ({ page }) => {
+  await page.route(POSTS_URL, (route) =>
+    postsQuery(route) ? route.fulfill(apiJson(403, { error: { code: 'EMAIL_NOT_VERIFIED', message: 'x' } })) : route.fallback(),
+  );
+  await page.goto('/');
+  await expect(page.getByTestId('screen-home').getByTestId('error')).toContainText('Verify your email first');
+});
+
+test('a page with nothing to show (all NSFW, hidden) is passed over: the next one loads', async ({ page }) => {
+  let after = '';
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
+    if (!isFeedQuery(q) || !q?.cursor) return route.fallback();
+    // The page after that one is the one the real second page would have been.
+    if (after) return route.fallback({ url: route.request().url().replace('cursor=hidden1', `cursor=${after}`) });
+    after = q.cursor;
+    const data = [
+      { postId: 'hidden1', createdAt: '2026-01-01T00:00:00.000Z', isNSFW: true, attachments: [{ type: 'audio', src: 'https://youtu.be/abcdefghijk' }] },
+    ];
+    return route.fulfill(apiJson(200, { data, cursor: 'hidden1' }));
+  });
+  await start(page);
+  const rows = page.getByTestId('screen-home').getByTestId('track-row');
+  const first = await rows.count();
+  await scrollTo(page, 'screen-home', 1e6);
+  await expect.poll(() => rows.count()).toBeGreaterThan(first);
 });

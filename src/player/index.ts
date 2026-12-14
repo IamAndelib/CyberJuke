@@ -351,7 +351,8 @@ export function startQueuePurge(): void {
   // Signed out: members-only tracks leave the queue (K5, S8). With them queued: on signing out, and at startup (the app
   // reopens on the last session, which may be from before a sign-out).
   effect(() => {
-    if (auth.state.value.status === 'signedOut' && queuedMembersOnly.value) untracked(() => void dropFromQueue(player, (t) => t.membersOnly === true));
+    if (auth.state.value.status === 'signedOut' && !auth.loginUnread() && queuedMembersOnly.value)
+      untracked(() => void dropFromQueue(player, (t) => t.membersOnly === true));
   });
   let nsfwWas = showNsfw.peek();
   effect(() => {

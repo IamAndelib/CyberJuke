@@ -36,11 +36,7 @@ const genrePlaces = computed(() => genres.value.map((g): Place => ({ name: g.nam
 export function GenreGrid() {
   const list = genres.value;
   // Here on this tab finds genres by name.
-  useSearchContext({
-    label: 'Genres',
-    tracks: () => NO_TRACKS,
-    places: genrePlaces,
-  });
+  useSearchContext(isSignedIn.value ? { label: 'Genres', tracks: () => NO_TRACKS, places: genrePlaces } : null);
   const status = catalog.status.value;
   const complete = genresComplete.value;
   const sort = genresSort.value;
@@ -61,9 +57,7 @@ export function GenreGrid() {
         <SignInGate fill>
           <FavGenres />
           {/* The catalog failed: said so even over the genres seen on Home meanwhile (a part). */}
-          {status === 'error' && !complete && (
-            <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load genres" onRetry={() => void catalog.refresh()} />
-          )}
+          {status === 'error' && !complete && <ErrorState error={catalog.error.value} title="Couldn't load genres" onRetry={() => void catalog.refresh()} />}
           {list.length ? <GenreTiles list={list} sort={sort} /> : status !== 'error' ? <TileSkeleton testid="genre-skeleton" /> : null}
         </SignInGate>
       </OfflineGate>

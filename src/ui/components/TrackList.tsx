@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Track } from '../../data/model';
 import { catalog } from '../../stores/catalog';
+import type { LoadError } from '../../core/errors';
 import { mark } from '../../core/marks';
 import type { Paged } from '../usePaged';
 import { useChunks } from '../useChunks';
@@ -157,15 +158,19 @@ export function EmptyState({ title, children, testid = 'empty' }: { title: strin
 }
 
 /** A load that failed, with Retry; for lost connection, the offline state (Redial retries). `title` says what didn't load, never the raw error. */
-export function ErrorState({ offline, title = "Couldn't load the Jukebox", onRetry }: { offline: boolean; title?: string; onRetry: () => void }) {
-  if (offline) return <OfflineState onRedial={onRetry} alert />;
+export function ErrorState({ error, title = "Couldn't load the Jukebox", onRetry }: { error: LoadError | null; title?: string; onRetry: () => void }) {
+  if (error?.offline) return <OfflineState onRedial={onRetry} alert />;
   return (
     <div class="state" data-testid="error" role="alert">
       <div class="state-glyph" aria-hidden="true">
         [ ERROR ]
       </div>
       <div class="state-title">{title}</div>
-      <div class="state-body">Cyberspace isn't answering right now. Try again in a moment.</div>
+      <div class="state-body">
+        {error?.code === 'EMAIL_NOT_VERIFIED'
+          ? 'Verify your email first: open the link Cyberspace sent you, then Retry.'
+          : "Cyberspace isn't answering right now. Try again in a moment."}
+      </div>
       <button class="btn" onClick={onRetry} data-testid="retry">
         <Icon name="refresh" size={18} /> Retry
       </button>
@@ -175,7 +180,7 @@ export function ErrorState({ offline, title = "Couldn't load the Jukebox", onRet
 
 /** The Jukebox catalog couldn't load (or we're offline): say so, with Retry. */
 export function CatalogError() {
-  return <ErrorState offline={!!catalog.error.value?.offline} onRetry={() => void catalog.refresh()} />;
+  return <ErrorState error={catalog.error.value} onRetry={() => void catalog.refresh()} />;
 }
 
 /**
@@ -214,14 +219,14 @@ export function PagedTracks({
     // A failed page waits for "Retry loading more" (or the connection coming back), not the next
     // render; offline nothing is asked for until the connection is back.
     if (!el || !hasMore || status !== 'ready' || failed || offline || chunks.more) return;
-    // Re-observing after each page fires the callback again if the sentinel is still visible.
+    // Re-observing after each page (one that brought no rows too) fires the callback again if the sentinel is still visible.
     const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && loadMore(), { rootMargin: '600px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [tracks.length, hasMore, status, failed, offline, loadMore, chunks.more]);
+  }, [tracks.length, hasMore, loadingMore, status, failed, offline, loadMore, chunks.more]);
 
   if (status === 'loading') return <SkeletonRows />;
-  if (status === 'error' && error) return <ErrorState offline={error.offline} onRetry={paged.retry} />;
+  if (status === 'error' && error) return <ErrorState error={error} onRetry={paged.retry} />;
   if (!tracks.length && !hasMore) return <EmptyState title="Nothing here yet" />;
 
   return (

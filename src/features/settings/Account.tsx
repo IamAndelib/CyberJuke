@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthError, SIGN_UP_URL, auth, authErrorText } from '../../data/auth';
 import { dismissLoginExpired, loginExpired } from '../../stores/account';
 import { toast } from '../../stores/toast';
-import { askConfirm, signInDone, signInOpen } from '../../ui/nav';
+import { askConfirm, openedToSignIn, signInDone, signInOpen } from '../../ui/nav';
 
 import { A } from './A';
 
@@ -27,7 +27,7 @@ function SignInForm() {
   const emailField = useRef<HTMLInputElement>(null);
   // Opened by its button: ready to type (not when Settings reopens on it).
   useEffect(() => {
-    if (focusEmail) emailField.current?.focus();
+    if (focusEmail || openedToSignIn()) emailField.current?.focus();
     focusEmail = false;
   }, []);
   const submit = async (e: Event) => {
@@ -38,6 +38,7 @@ function SignInForm() {
     try {
       const user = await auth.signIn(email, password);
       setPassword('');
+      signInEmail.value = '';
       signInDone();
       toast(user.saved ? `Signed in as ${user.name}` : `Signed in as ${user.name} until you close the app: couldn't save the login`);
     } catch (err) {

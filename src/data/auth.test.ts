@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AuthError, ME_URL, REFRESH_EARLY_MS, REFRESH_URL, SESSION_KEY, SIGN_IN_URL, authErrorCode, authErrorText, createAuth } from './auth';
+import { REQUEST_TIMEOUT_MS } from './cyberspace';
 import { memorySecureStore } from './secureStore';
 
 const HOUR = 3600_000;
@@ -70,6 +71,7 @@ function setup(o: Opts = {}) {
     set,
     changes,
     timers,
+    now: () => clock,
     refreshCount: () => refreshes,
     tick: async (ms: number) => {
       clock += ms;
@@ -242,9 +244,38 @@ describe('auth: token refresh', () => {
     ]) {
       const s = setup({ refresh: answer });
       await s.auth.signIn('a@b.c', 'pw');
-      await expect(s.auth.refreshNow()).rejects.toMatchObject({ code: 'NETWORK' });
+      await expect(s.auth.refreshNow()).rejects.toMatchObject({ offline: false });
       expect(s.auth.signedIn()).toBe(true);
     }
+  });
+
+  it('a refresh that is never answered gives up in time, and the next use sends another', async () => {
+    const s = setup({ refresh: (n) => (n === 1 ? new Promise<Response>(() => {}) : json(200, { data: { idToken: jwt('id-2') } })) });
+    await s.auth.signIn('a@b.c', 'pw');
+    const hung = expect(s.auth.refreshNow()).rejects.toMatchObject({ code: 'NETWORK' });
+    await s.tick(REQUEST_TIMEOUT_MS);
+    await hung;
+    expect(await s.auth.refreshNow()).toBe(jwt('id-2'));
+    expect(s.refreshCount()).toBe(2);
+  });
+
+  it('two requests turned down with one token: the second gets the token the first had made, not another refresh', async () => {
+    const s = setup();
+    await s.auth.signIn('a@b.c', 'pw');
+    expect(await s.auth.refreshNow(jwt('id-1'))).toBe(jwt('id-r1'));
+    expect(await s.auth.refreshNow(jwt('id-1'))).toBe(jwt('id-r1'));
+    expect(s.refreshCount()).toBe(1);
+  });
+
+  it.each([
+    ['very short', 60],
+    ['absurdly long', 3e7],
+  ])("a token that says it lasts %s doesn't set off refresh after refresh", async (_, seconds) => {
+    const s = setup({ refresh: () => json(200, { data: { idToken: jwt('odd', { user_id: 'uid-1', iat: 0, exp: seconds }) } }) });
+    await s.auth.signIn('a@b.c', 'pw');
+    await s.auth.refreshNow();
+    expect(s.timers[0].at - s.now()).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(s.timers[0].at - s.now()).toBeLessThan(2 ** 31);
   });
 
   it('a refresh that fails offline keeps the session', async () => {

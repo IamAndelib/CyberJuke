@@ -6,7 +6,8 @@
  * Courtesy rules (someone else's server):
  *  - one request at a time per page (no prefetching beyond the visible list);
  *  - an in-memory cache with a 5 minute TTL (an explicit refresh drops pages older than 20 s);
- *  - the catalog asks for at most CATALOG_PAGES_PER_MIN pages a minute, under the API's 45;
+ *  - at most LISTS_PER_MIN lists a minute, whatever asks for them (the API allows 45), the
+ *    catalog only while there were fewer than CATALOG_PAGES_PER_MIN; after a 429, none for a minute;
  *  - no retry loops: one retry after a 401 (with a fresh token) and one, RETRY_DELAY_MS
  *    later, after a request that got no answer at all (a connection that breaks while the
  *    phone changes networks). Errors surface to the UI, which offers a Retry button;
@@ -25,7 +26,7 @@ import { mark } from '../core/marks';
 import { online } from '../core/network';
 import { shuffled } from '../core/shuffle';
 import { uniqueBy } from '../core/unique';
-import type { Cursor, Page, TrackSource } from './source';
+import type { CatalogLoad, Cursor, Page, TrackSource } from './source';
 
 export const API_URL = 'https://api.cyberspace.online/v1';
 export const PAGE_SIZE = 24;
@@ -38,8 +39,11 @@ const MIN_REFRESH_AGE_MS = 20 * 1000;
 const SHUFFLE_PAGES = 4;
 /** Catalog page size: the most the API gives. */
 export const CATALOG_PAGE_SIZE = 50;
-/** Catalog pages asked for in a minute: the API allows 45 lists, and Home's pages come out of the same. */
+/** Lists asked for in any minute, at most: the API allows 45. */
+export const LISTS_PER_MIN = 40;
+/** The catalog leaves the rest of them to what's on screen. */
 export const CATALOG_PAGES_PER_MIN = 30;
+const MINUTE_MS = 60_000;
 /** Safety stop for catalog paging (50 * 240 = 12,000 posts). */
 const CATALOG_MAX_PAGES = 240;
 /** Most rows the freshness check asks for ("25+ new tracks"). */
@@ -77,7 +81,8 @@ export class CyberspaceError extends Error {
 /** What the source needs from the Cyberspace login (./auth). */
 interface SourceAuth {
   token(): Promise<string | null>;
-  refreshNow(): Promise<string | null>;
+  /** A new token, unless `rejected` has been replaced already. */
+  refreshNow(rejected: string): Promise<string | null>;
 }
 
 interface CyberspaceSourceOptions {
@@ -96,18 +101,18 @@ interface CyberspaceSourceOptions {
 type Entries = NonNullable<ReturnType<typeof parseEntries>>;
 
 /** Resolves `ms` later, or rejects as soon as `signal` aborts (its timer cleared). */
-function delay(ms: number, signal: AbortSignal): Promise<void> {
+function delay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const stop = () => {
       clearTimeout(timer);
-      reject(signal.reason);
+      reject(signal!.reason);
     };
     const timer = setTimeout(() => {
-      signal.removeEventListener('abort', stop);
+      signal?.removeEventListener('abort', stop);
       resolve();
     }, ms);
-    if (signal.aborted) return stop();
-    signal.addEventListener('abort', stop, { once: true });
+    if (signal?.aborted) return stop();
+    signal?.addEventListener('abort', stop, { once: true });
   });
 }
 
@@ -131,6 +136,8 @@ export class CyberspaceSource implements TrackSource {
   private readonly now: () => number;
   private readonly auth: SourceAuth;
   private readonly timeoutMs: number;
+  /** When each list of the last minute was asked for. */
+  private sent: number[] = [];
   /** Observer for the newest post shown on the Latest feed (freshness baseline). */
   onLatest: ((newest: string) => void) | undefined;
   /**
@@ -173,37 +180,37 @@ export class CyberspaceSource implements TrackSource {
   /**
    * Every post (or every post newer than `since`: pages are read newest first until one
    * reaches it), NSFW included: the caller filters, so toggling the setting needs no
-   * refetch. Not cached here; the catalog store persists the result and de-duplicates calls.
+   * refetch. Not cached here; the catalog store persists the result, de-duplicates calls,
+   * and gives an interrupted `load` again.
    */
-  async catalog(since?: Date): Promise<Track[]> {
-    const out: ApiEntry[] = [];
+  async catalog(since?: Date, load: CatalogLoad = { tracks: [], cursor: null }): Promise<Track[]> {
     const after = since?.getTime() ?? -Infinity;
-    let cursor: Cursor | null = null;
-    let minute = this.now();
     for (let i = 0; i < CATALOG_MAX_PAGES; i++) {
-      if (i && i % CATALOG_PAGES_PER_MIN === 0) {
-        await new Promise((r) => setTimeout(r, Math.max(0, minute + 60_000 - this.now())));
-        minute = this.now();
-      }
-      const p: Entries = await this.request(postsUrl(CATALOG_PAGE_SIZE, cursor), Math.max(this.timeoutMs, CATALOG_TIMEOUT_MS));
+      await this.turn(CATALOG_PAGES_PER_MIN, load.signal);
+      const p = await this.request(postsUrl(CATALOG_PAGE_SIZE, load.cursor), Math.max(this.timeoutMs, CATALOG_TIMEOUT_MS)).catch((e: unknown) => {
+        // The post the next page starts after may be gone: from the top next time.
+        if (e instanceof CyberspaceError && (e.status === 400 || e.status === 404)) Object.assign(load, { tracks: [], cursor: null });
+        throw e;
+      });
+      if (load.signal?.aborted) throw load.signal.reason;
       const newer = p.entries.filter((e) => !(Date.parse(e.createdAt) <= after));
-      out.push(...newer);
-      cursor = p.cursor;
-      if (!cursor || newer.length < p.entries.length) break;
+      load.tracks.push(...tracksOf(newer));
+      load.cursor = p.cursor;
+      if (!p.cursor || newer.length < p.entries.length) break;
     }
-    return tracksOf(out);
+    return load.tracks;
   }
 
   /**
    * The freshness check: how many posts are newer than `since` (an ISO timestamp), at
-   * most FRESHNESS_LIMIT, and the newest one's timestamp. With `includeNsfw` false
-   * (the setting hides them) NSFW posts don't count. Never cached.
+   * most FRESHNESS_LIMIT, and the newest one's timestamp, of those the app can show. With
+   * `includeNsfw` false (the setting hides them) NSFW posts don't count. Never cached.
    */
   async newerThan(since: string, opts: { includeNsfw?: boolean } = {}): Promise<{ count: number; newest: string | null }> {
     const includeNsfw = opts.includeNsfw ?? this.showNsfw();
     const { entries } = await this.request(postsUrl(FRESHNESS_LIMIT));
     // Compared as times: the API gives milliseconds, a list saved by 1.8.2 or before microseconds.
-    const newer = entries.filter((e) => Date.parse(e.createdAt) > Date.parse(since) && (includeNsfw || !e.isNSFW));
+    const newer = entries.filter((e) => Date.parse(e.createdAt) > Date.parse(since) && (includeNsfw || !e.isNSFW) && tracksFromEntry(e).length > 0);
     return { count: newer.length, newest: newer[0]?.createdAt ?? null };
   }
 
@@ -235,11 +242,32 @@ export class CyberspaceSource implements TrackSource {
     );
   }
 
-  private async get(url: string, token: string, signal: AbortSignal): Promise<Response> {
+  /** Waits until fewer than `most` lists were asked for in the last minute. */
+  private async turn(most: number, signal?: AbortSignal): Promise<void> {
+    for (;;) {
+      const now = this.now();
+      this.sent = this.sent.filter((t) => t > now - MINUTE_MS);
+      if (this.sent.length < most) return;
+      await delay(this.sent[this.sent.length - most] + MINUTE_MS - now, signal);
+    }
+  }
+
+  private async get(url: string, token: string, signal: AbortSignal): Promise<{ res: Response; json: unknown }> {
+    await this.turn(LISTS_PER_MIN, signal);
+    this.sent.push(this.now());
+    let res: Response;
     try {
-      return await untilAborted(this.fetchFn(url, { headers: { Authorization: `Bearer ${token}` }, signal }), signal);
+      // Never from or to the WebView's cache (the address is the same for every account), nor on to another address.
+      const init: RequestInit = { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', redirect: 'error', signal };
+      res = await untilAborted(this.fetchFn(url, init), signal);
     } catch {
       throw new CyberspaceError('Network unavailable', 0, true);
+    }
+    if (res.status === 429) this.sent = Array<number>(LISTS_PER_MIN).fill(this.now());
+    try {
+      return { res, json: await untilAborted(res.json() as Promise<unknown>, signal) };
+    } catch {
+      throw new CyberspaceError(`Bad response (${res.status})`, res.status);
     }
   }
 
@@ -284,15 +312,11 @@ export class CyberspaceSource implements TrackSource {
   }
 
   private async answer(url: string, signal: AbortSignal): Promise<Entries> {
-    let res = await this.get(url, await this.token(() => this.auth.token(), signal), signal);
-    // An ID token the server no longer accepts: refresh once and retry once.
-    if (res.status === 401) res = await this.get(url, await this.token(() => this.auth.refreshNow(), signal), signal);
-    let json: unknown;
-    try {
-      json = await untilAborted(res.json() as Promise<unknown>, signal);
-    } catch {
-      throw new CyberspaceError(`Bad response (${res.status})`, res.status);
-    }
+    const token = await this.token(() => this.auth.token(), signal);
+    let { res, json } = await this.get(url, token, signal);
+    // An ID token the server no longer accepts, or from before the email was verified: refresh once and retry once.
+    if (res.status === 401 || apiErrorCode(json) === 'EMAIL_NOT_VERIFIED')
+      ({ res, json } = await this.get(url, await this.token(() => this.auth.refreshNow(token), signal), signal));
     mark('response');
     const page = res.ok ? parseEntries(json) : null;
     if (!page) throw new CyberspaceError(`Request failed (${res.status})`, res.status, false, apiErrorCode(json));

@@ -12,7 +12,7 @@
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import { isObj } from '../core/guards';
-import { API_URL, apiErrorCode } from './cyberspace';
+import { API_URL, REQUEST_TIMEOUT_MS, apiErrorCode } from './cyberspace';
 import { secureStore, type SecureStorePlugin } from './secureStore';
 
 export const SIGN_IN_URL = `${API_URL}/auth/login`;
@@ -27,6 +27,9 @@ export const SESSION_KEY = 'cyberspace.session';
 export const REFRESH_EARLY_MS = 5 * 60 * 1000;
 /** Used when a token doesn't say how long it lasts. */
 const DEFAULT_TTL_S = 3600;
+/** A token is taken to last at least and at most this long, so a strange one can't set off refresh after refresh. */
+const MIN_TTL_MS = 10 * 60 * 1000;
+const MAX_TTL_MS = 24 * 60 * 60 * 1000;
 
 // ---- Errors ---------------------------------------------------------------------------
 
@@ -91,7 +94,7 @@ function claimsOf(idToken: string): { uid: string | null; ttlMs: number } {
   const uid = c.user_id ?? c.sub;
   // Its own two times, not this phone's clock, which can be wrong.
   const ttl = Number(c.exp) - Number(c.iat);
-  return { uid: typeof uid === 'string' && uid ? uid : null, ttlMs: (ttl > 0 ? ttl : DEFAULT_TTL_S) * 1000 };
+  return { uid: typeof uid === 'string' && uid ? uid : null, ttlMs: Math.min(Math.max((ttl > 0 ? ttl : DEFAULT_TTL_S) * 1000, MIN_TTL_MS), MAX_TTL_MS) };
 }
 
 // ---- State ----------------------------------------------------------------------------
@@ -158,8 +161,11 @@ export interface Auth {
   signOut(): Promise<void>;
   /** A valid ID token (refreshed first when it's about to expire), or null when signed out. */
   token(): Promise<string | null>;
-  /** Refresh now (the API said 401). Null when signed out (or the session ended). */
-  refreshNow(): Promise<string | null>;
+  /**
+   * Refresh now: the API turned `rejected` down. Another request may have had it replaced
+   * already: that one, then. Null when signed out (or the session ended).
+   */
+  refreshNow(rejected?: string): Promise<string | null>;
   /** Called after every sign-in and sign-out (including an expired session). */
   onChange(fn: (signedIn: boolean, reason: AuthChangeReason) => void): () => void;
 }
@@ -247,15 +253,24 @@ export function createAuth(deps: AuthDeps): Auth {
   };
 
   async function ask(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; json: unknown }> {
+    // One that never answers would hold every request that waits for the token.
+    const ctl = new AbortController();
+    const timer = setTimer(() => ctl.abort(), REQUEST_TIMEOUT_MS);
     let res: Response;
+    let text: string;
     try {
-      res = await fetchFn(url, init);
+      const lost = new Promise<never>((_, reject) => ctl.signal.addEventListener('abort', () => reject(ctl.signal.reason)));
+      // Never kept in the WebView's cache, nor sent on to another address.
+      res = await Promise.race([fetchFn(url, { ...init, cache: 'no-store', redirect: 'error', signal: ctl.signal }), lost]);
+      text = await Promise.race([res.text(), lost]);
     } catch {
       throw new AuthError('NETWORK');
+    } finally {
+      clearTimer(timer);
     }
     let json: unknown = null;
     try {
-      json = await res.json();
+      json = JSON.parse(text);
     } catch {
       /* empty or not JSON */
     }
@@ -280,7 +295,8 @@ export function createAuth(deps: AuthDeps): Auth {
           await end('expired');
           return null;
         }
-        throw new AuthError('NETWORK');
+        // An answer did come: not offline.
+        throw new AuthError(r.status === 429 ? 'TOO_MANY_ATTEMPTS' : 'UNKNOWN');
       }
       session.idToken = idToken;
       session.expiresAt = now() + claimsOf(idToken).ttlMs;
@@ -365,8 +381,9 @@ export function createAuth(deps: AuthDeps): Auth {
       return refresh();
     },
 
-    async refreshNow() {
+    async refreshNow(rejected) {
       if (!session) return null;
+      if (rejected && session.idToken && session.idToken !== rejected) return session.idToken;
       // A refresh already running (started after the failed request) is good enough.
       if (refreshing) return refreshing;
       session.idToken = null;

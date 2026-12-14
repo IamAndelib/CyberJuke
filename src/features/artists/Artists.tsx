@@ -58,11 +58,7 @@ const ArtistsSignIn = () => <SignInState fill={!favoriteArtists.value.length} />
 export function ArtistGrid() {
   const list = artistIndex.value.artists;
   // Here on this tab finds artists by name.
-  useSearchContext({
-    label: 'Artists',
-    tracks: () => NO_TRACKS,
-    places: artistPlaces,
-  });
+  useSearchContext(isSignedIn.value ? { label: 'Artists', tracks: () => NO_TRACKS, places: artistPlaces } : null);
   const status = catalog.status.value;
   const sort = artistsSort.value;
   // No count over the offline state's "Connect to load".
@@ -84,7 +80,7 @@ export function ArtistGrid() {
         {!isSignedIn.value ? (
           <ArtistsSignIn />
         ) : status === 'error' && !list.length ? (
-          <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load artists" onRetry={() => void catalog.refresh()} />
+          <ErrorState error={catalog.error.value} title="Couldn't load artists" onRetry={() => void catalog.refresh()} />
         ) : !list.length ? (
           <TileSkeleton testid="artist-skeleton" />
         ) : (

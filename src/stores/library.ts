@@ -245,8 +245,11 @@ function mergeLiked(mine: Track[], stored: Track[]): Track[] {
   return mine.length ? [...mine, ...stored.filter((t) => !mine.some((e) => e.id === t.id))] : stored;
 }
 
+/** Whether members-only tracks may be in the lists: signed in, or the saved login couldn't be read this time (they stay, account.ts). */
+export const membersAllowed = (): boolean => auth.signedIn() || auth.loginUnread();
+
 /** Signed out, a members-only track read late stays out, as at start (dropMembersOnly). */
-const openable = <T>(items: T[], track: (x: T) => Track): T[] => (auth.signedIn() ? items : items.filter((x) => !track(x).membersOnly));
+const openable = <T>(items: T[], track: (x: T) => Track): T[] => (membersAllowed() ? items : items.filter((x) => !track(x).membersOnly));
 
 function mergeLikedFile(raw: unknown): void {
   const merged = openable(mergeLiked(liked.value, asTracks(raw)), (t) => t);
@@ -455,7 +458,7 @@ export function unlike(id: string): Removed<Track> | null {
 
 /** Undo an unlike: the track goes back where it was in Liked (not a members-only one after signing out). */
 export function restoreLike(r: Removed<Track>): void {
-  if (isLiked(r.item.id) || (r.item.membersOnly && !auth.signedIn())) return;
+  if (isLiked(r.item.id) || (r.item.membersOnly && !membersAllowed())) return;
   liked.value = putBack(liked.value, r, trackId);
   saveLiked(liked.value);
 }
@@ -490,7 +493,7 @@ export function clearRecent(): HistoryEntry[] {
  */
 export function restoreHistory(old: HistoryEntry[], now = Date.now()): void {
   // Signed out since: members-only plays don't come back (S8).
-  if (!auth.signedIn()) old = old.filter((e) => !e.track.membersOnly);
+  if (!membersAllowed()) old = old.filter((e) => !e.track.membersOnly);
   if (!old.length) return;
   history.value = mergeHistory(history.value, old, now);
   saveHistory(history.value);

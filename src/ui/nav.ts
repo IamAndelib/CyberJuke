@@ -549,6 +549,9 @@ export function openSignIn(): void {
   signInOpen.value = true;
 }
 
+/** The sign-in form was asked for by a prompt: ready to type. */
+export const openedToSignIn = (): boolean => signingIn;
+
 /** Signed in: the form folds away, and a prompt that led to it shows its page again. */
 export function signInDone(): void {
   signInOpen.value = false;
@@ -559,10 +562,9 @@ export function signInDone(): void {
 /** Leave Settings for where it was opened from (its Back arrow, Back, Escape). */
 export function closeSettings(): void {
   tab.value = settingsFrom;
-  // Once that tab shows again (TalkBack, a keyboard); not if it has gone (a message's button).
-  const opener = settingsOpener;
+  // Once that tab shows again (TalkBack, a keyboard): its page's title if it has gone (a prompt, once signed in).
+  focusPage(settingsFrom, settingsOpener);
   settingsOpener = null;
-  if (opener) requestAnimationFrame(() => opener.isConnected && opener.focus({ preventScroll: true }));
 }
 
 /** "See all" grid of one shelf, over the artist page. */

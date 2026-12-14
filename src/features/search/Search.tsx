@@ -544,7 +544,7 @@ export function Search() {
     el?.select();
     void loadRecentSearches();
     // Make sure the index is (being) built even if startup loading failed.
-    void catalog.refresh();
+    void catalog.refresh({ auto: true });
   }, []);
 
   const modes: RailItem<SearchMode>[] = [

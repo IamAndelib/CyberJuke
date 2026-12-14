@@ -59,7 +59,7 @@ export function SearchFab() {
     <div class="fab" ref={dock}>
       <button
         class="pixel-btn"
-        aria-label={ctx ? `Search in ${ctx.label}` : 'Search the Jukebox'}
+        aria-label={ctx ? `Search in ${ctx.label}` : isSignedIn.value ? 'Search the Jukebox' : 'Search Global'}
         onClick={() => openSearch(ctx, isSignedIn.value ? 'jukebox' : 'global')}
         data-testid="search-fab"
       >
