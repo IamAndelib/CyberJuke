@@ -49,4 +49,4 @@ The Jukebox needs a Cyberspace account: its API answers only signed-in members. 
 - **What is kept:** a login token (the refresh token), your user id and your @username (or your email, if the username can't be read), encrypted on the phone with an Android Keystore key. The short-lived access token stays in memory and is renewed before it expires. If the token can't be saved, you stay signed in until the app closes.
 - **Sign out** (Settings → Account) deletes the token and clears the cached Jukebox list, and the members-only shared tracks wherever they were saved (liked tracks, history, lyrics, and their audio and covers on the phone). Signing in loads the whole list.
 - New accounts are made on [cyberspace.online](https://cyberspace.online/?signup=1); CyberJuke has no sign-up of its own.
-- Requests stay light: the list is kept on the phone, asked for new posts at most hourly (or when you pull down) and loaded in full once a day.
+- Requests stay light: the list is kept on the phone, asked for new posts at most hourly (or when you pull down); the last 30 days are read again once a day, all of it once a week.

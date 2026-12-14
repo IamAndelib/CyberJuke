@@ -6,7 +6,7 @@
  * members-only likes and plays come back when it signs in again. Genre pages read the
  * catalog (exact genre match), which needs no request of its own.
  */
-import { signal } from '@preact/signals';
+import { effect, signal, untracked } from '@preact/signals';
 import { auth } from '../data/auth';
 import { source } from '../data';
 import { CyberspaceError } from '../data/cyberspace';
@@ -34,6 +34,18 @@ async function catalogGenreTracks(genre: string): Promise<Track[]> {
 }
 
 source.genreTracks = catalogGenreTracks;
+
+// A genre opened while the Jukebox was still being read has only its newest songs: now the rest.
+effect(() => {
+  if (!catalog.complete.value) return;
+  untracked(() => {
+    for (const [key, feed] of feeds.entries()) {
+      if (!/^(genre:|home:[^:])/.test(key)) continue;
+      if (feed.watched) void feed.refresh();
+      else feeds.delete(key);
+    }
+  });
+});
 
 /** Forget everything loaded in the other sign-in state and load the catalog again. */
 async function resetForSignIn(): Promise<void> {

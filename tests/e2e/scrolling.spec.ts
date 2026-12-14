@@ -1,13 +1,25 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { box, expectStable, isFeedQuery, nextFrame, openSearch, playAndOpen, scrollTo, scrollTopOf, start, touchDrag, waitForTracks } from '../helpers';
+import {
+  box,
+  expectStable,
+  isFeedQuery,
+  nextFrame,
+  openSearch,
+  playAndOpen,
+  scrollTo,
+  scrollTopOf,
+  start,
+  touchDrag,
+  waitForTracks,
+  openGenres,
+} from '../helpers';
 
 /** Scroll memory, back-to-top, and the overlay scrollbar / A–Z fast scroller. */
 
 test('Genres remembers the grid position across a genre page, and each genre list too', async ({ page }) => {
   await page.goto('/');
-  await page.getByTestId('tab-genres').click();
-  await expect(page.getByTestId('screen-genres').locator('.topbar-sub')).toContainText(/\d+ genres/);
+  await openGenres(page);
   await scrollTo(page, 'screen-genres', 1500);
   const y = await scrollTopOf(page, 'screen-genres');
   expect(y).toBeGreaterThan(1400);

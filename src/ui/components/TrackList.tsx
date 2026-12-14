@@ -183,6 +183,11 @@ export function CatalogError() {
   return <ErrorState error={catalog.error.value} onRetry={() => void catalog.refresh()} />;
 }
 
+/** Nothing to show from the Jukebox yet, and not all of it is read: the rest may have it. */
+export function CatalogPending() {
+  return catalog.error.value ? <CatalogError /> : <SkeletonRows n={3} />;
+}
+
 /**
  * Paged list with skeleton, error/offline/empty states and infinite scroll. Loaded
  * pages render in chunks (`chunkKey` remembers how many rows were shown); the next

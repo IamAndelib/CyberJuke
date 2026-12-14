@@ -73,7 +73,8 @@ describe('the requests', () => {
   it('signed out it asks for nothing', async () => {
     const f = mockFetch(page);
     const src = make(f, { auth: fakeAuth([null]) });
-    for (const ask of [src.latest(), src.catalog(), src.newerThan(minutesAgo(0))]) await expect(ask).rejects.toMatchObject({ status: 401, offline: false });
+    for (const ask of [src.latest(), src.catalogPage(null), src.newerThan(minutesAgo(0))])
+      await expect(ask).rejects.toMatchObject({ status: 401, offline: false });
     expect(f).not.toHaveBeenCalled();
   });
 
@@ -219,38 +220,43 @@ describe('the page cache', () => {
   });
 });
 
-describe('catalog()', () => {
-  it('reads every page, NSFW included', async () => {
+describe('catalogPage()', () => {
+  it('reads one page from a cursor, NSFW included, and says how far back it goes', async () => {
     const f = listing(many(120));
-    const all = await make(f).catalog();
-    expect(f.mock.calls.map((c) => c[0])).toEqual([postsUrl(CATALOG_PAGE_SIZE), postsUrl(CATALOG_PAGE_SIZE, 'p49'), postsUrl(CATALOG_PAGE_SIZE, 'p99')]);
-    expect(all).toHaveLength(120);
-    expect(all.some((t) => t.nsfw)).toBe(true);
+    const src = make(f);
+    const first = await src.catalogPage(null);
+    expect(first.tracks).toHaveLength(50);
+    expect(first.tracks.some((t) => t.nsfw)).toBe(true);
+    expect(first).toMatchObject({ cursor: 'p49', oldest: Date.parse(minutesAgo(49)) });
+    expect(await src.catalogPage('p99')).toMatchObject({ cursor: null, oldest: Date.parse(minutesAgo(119)) });
+    expect(f.mock.calls.map((c) => c[0])).toEqual([postsUrl(CATALOG_PAGE_SIZE), postsUrl(CATALOG_PAGE_SIZE, 'p99')]);
   });
 
-  it('since: stops at the first page that reaches it, and brings only the newer posts', async () => {
-    const f = listing(many(500));
-    const fresh = await make(f).catalog(new Date(minutesAgo(3)));
-    expect(fresh.map((t) => t.id)).toEqual(['p0', 'p1', 'p2']);
-    expect(f).toHaveBeenCalledTimes(1);
-    const more = await make(f).catalog(new Date(minutesAgo(70)));
-    expect(more).toHaveLength(70);
-    expect(f).toHaveBeenCalledTimes(3);
+  it("its oldest post counts though the app can't play it; a page without posts has none", async () => {
+    const data = [entry('a', '2026-10-08T13:00:00.000Z'), entry('b', '2026-10-08T12:00:00.000Z', { attachments: [] })];
+    expect(await make(mockFetch({ data, cursor: 'b' })).catalogPage(null)).toMatchObject({ oldest: Date.parse('2026-10-08T12:00:00.000Z') });
+    expect(await make(mockFetch({ data: [], cursor: 'x' })).catalogPage(null)).toEqual({ tracks: [], cursor: 'x', oldest: null });
   });
 
-  it(`asks for at most ${CATALOG_PAGES_PER_MIN} pages a minute, then goes on`, async () => {
+  it("a cursor that doesn't move ends the list, instead of reading it for ever", async () => {
+    expect((await make(mockFetch({ data: [], cursor: 'same' })).catalogPage('same')).cursor).toBeNull();
+  });
+
+  it(`asks for at most ${CATALOG_PAGES_PER_MIN} a minute, leaving room for one somebody waits for; a sign-out stops the wait`, async () => {
     vi.useFakeTimers();
     try {
-      const f = listing(many((CATALOG_PAGES_PER_MIN + 1) * CATALOG_PAGE_SIZE));
-      let got: unknown[] | null = null;
-      void make(f)
-        .catalog()
-        .then((x) => (got = x));
-      await vi.advanceTimersByTimeAsync(59_000);
+      const f = mockFetch(page);
+      const src = make(f);
+      const ctl = new AbortController();
+      for (let i = 0; i < CATALOG_PAGES_PER_MIN; i++) await src.catalogPage(`c${i}`);
+      const waiting = expect(src.catalogPage('next', { signal: ctl.signal })).rejects.toBeTruthy();
+      await vi.advanceTimersByTimeAsync(1000);
       expect(f).toHaveBeenCalledTimes(CATALOG_PAGES_PER_MIN);
-      await vi.advanceTimersByTimeAsync(1_000);
+      await src.catalogPage(null, { urgent: true });
       expect(f).toHaveBeenCalledTimes(CATALOG_PAGES_PER_MIN + 1);
-      expect(got).toHaveLength((CATALOG_PAGES_PER_MIN + 1) * CATALOG_PAGE_SIZE);
+      ctl.abort();
+      await waiting;
+      expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
     }
@@ -300,47 +306,15 @@ describe('the limit on lists', () => {
         .mockImplementation(mockFetch(LAST));
       const src = make(f);
       await expect(src.latest()).rejects.toMatchObject({ status: 429, offline: false });
-      const rest = src.catalog();
+      const rest = src.catalogPage(null);
       await vi.advanceTimersByTimeAsync(59_000);
       expect(f).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1_000);
-      expect((await rest).length).toBeGreaterThan(0);
+      expect((await rest).tracks.length).toBeGreaterThan(0);
       expect(f).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe('an interrupted catalog', () => {
-  it('goes on from the page that failed', async () => {
-    const all = listing(many(200));
-    let fail = true;
-    const f = vi.fn((url: string, init: RequestInit) =>
-      fail && url.includes('p99') ? Promise.resolve(new Response('{"error":{"code":"INTERNAL_ERROR"}}', { status: 500 })) : all(url, init),
-    );
-    const src = make(f);
-    const load = { tracks: [], cursor: null };
-    await expect(src.catalog(undefined, load)).rejects.toMatchObject({ status: 500 });
-    expect(load.tracks).toHaveLength(100);
-    fail = false;
-    f.mockClear();
-    expect(await src.catalog(undefined, load)).toHaveLength(200);
-    expect(f.mock.calls.map((c) => c[0])).toEqual([postsUrl(CATALOG_PAGE_SIZE, 'p99'), postsUrl(CATALOG_PAGE_SIZE, 'p149')]);
-  });
-
-  it('starts over when the post it stopped at is gone', async () => {
-    const load = { tracks: [], cursor: 'gone' };
-    await expect(make(mockFetch({ error: { code: 'NOT_FOUND' } }, 404)).catalog(undefined, load)).rejects.toMatchObject({ status: 404 });
-    expect(load.cursor).toBeNull();
-  });
-
-  it('stops at once when told to (a sign-out)', async () => {
-    const ctl = new AbortController();
-    const all = listing(many(500));
-    const f = vi.fn((url: string, init: RequestInit) => (ctl.abort(), all(url, init)));
-    await expect(make(f).catalog(undefined, { tracks: [], cursor: null, signal: ctl.signal })).rejects.toBeTruthy();
-    expect(f).toHaveBeenCalledTimes(1);
   });
 });
 

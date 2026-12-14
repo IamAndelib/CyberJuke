@@ -7,7 +7,7 @@ import { useFavGenre } from '../../ui/useFavs';
 import { toggleFavoriteGenreWithUndo } from '../../stores/undo';
 import { FavSection, FavTile, PageStar } from '../../ui/components/FavTile';
 import { openGenrePage, useSearchContext, type Place } from '../../ui/nav';
-import { ErrorState, PagedTracks, PlayShuffle } from '../../ui/components/TrackList';
+import { CatalogPending, ErrorState, PagedTracks, PlayShuffle } from '../../ui/components/TrackList';
 import { Screen } from '../../ui/components/Screen';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
 import { SignInGate } from '../../ui/components/SignIn';
@@ -109,7 +109,7 @@ export function GenreDetail({ genre }: { genre: string }) {
       <OfflineGate>
         <SignInGate>
           <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!paged.tracks.length} playTestid="genre-play-all" />
-          <PagedTracks paged={paged} ctx={ctx} queue={full} hideGenre chunkKey={key} />
+          {!all.length && !genresComplete.value ? <CatalogPending /> : <PagedTracks paged={paged} ctx={ctx} queue={full} hideGenre chunkKey={key} />}
         </SignInGate>
       </OfflineGate>
     </Screen>

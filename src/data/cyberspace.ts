@@ -26,7 +26,7 @@ import { mark } from '../core/marks';
 import { online } from '../core/network';
 import { shuffled } from '../core/shuffle';
 import { uniqueBy } from '../core/unique';
-import type { CatalogLoad, Cursor, Page, TrackSource } from './source';
+import type { CatalogPage, Cursor, Page, TrackSource } from './source';
 
 export const API_URL = 'https://api.cyberspace.online/v1';
 export const PAGE_SIZE = 24;
@@ -44,8 +44,6 @@ export const LISTS_PER_MIN = 40;
 /** The catalog leaves the rest of them to what's on screen. */
 export const CATALOG_PAGES_PER_MIN = 30;
 const MINUTE_MS = 60_000;
-/** Safety stop for catalog paging (50 * 240 = 12,000 posts). */
-const CATALOG_MAX_PAGES = 240;
 /** Most rows the freshness check asks for ("25+ new tracks"). */
 export const FRESHNESS_LIMIT = 25;
 
@@ -174,28 +172,13 @@ export class CyberspaceSource implements TrackSource {
     return shuffled(uniqueBy(all, (t) => t.id)).slice(0, Math.max(0, n));
   }
 
-  /**
-   * Every post (or every post newer than `since`: pages are read newest first until one
-   * reaches it), NSFW included: the caller filters, so toggling the setting needs no
-   * refetch. Not cached here; the catalog store persists the result, de-duplicates calls,
-   * and gives an interrupted `load` again.
-   */
-  async catalog(since?: Date, load: CatalogLoad = { tracks: [], cursor: null }): Promise<Track[]> {
-    const after = since?.getTime() ?? -Infinity;
-    for (let i = 0; i < CATALOG_MAX_PAGES; i++) {
-      await this.turn(CATALOG_PAGES_PER_MIN, load.signal);
-      const p = await this.request(postsUrl(CATALOG_PAGE_SIZE, load.cursor), Math.max(this.timeoutMs, CATALOG_TIMEOUT_MS)).catch((e: unknown) => {
-        // The post the next page starts after may be gone: from the top next time.
-        if (e instanceof CyberspaceError && (e.status === 400 || e.status === 404)) Object.assign(load, { tracks: [], cursor: null });
-        throw e;
-      });
-      if (load.signal?.aborted) throw load.signal.reason;
-      const newer = p.entries.filter((e) => !(Date.parse(e.createdAt) <= after));
-      load.tracks.push(...tracksOf(newer));
-      load.cursor = p.cursor;
-      if (!p.cursor || newer.length < p.entries.length) break;
-    }
-    return load.tracks;
+  /** One page of the whole Jukebox, NSFW included: the catalog store keeps them, and decides how far to read. */
+  async catalogPage(cursor: Cursor | null, { urgent = false, signal }: { urgent?: boolean; signal?: AbortSignal } = {}): Promise<CatalogPage> {
+    if (!urgent) await this.turn(CATALOG_PAGES_PER_MIN, signal);
+    const p = await this.request(postsUrl(CATALOG_PAGE_SIZE, cursor), urgent ? this.timeoutMs : Math.max(this.timeoutMs, CATALOG_TIMEOUT_MS));
+    const last = p.entries.at(-1);
+    // A cursor that doesn't move would have the list read for ever.
+    return { tracks: tracksOf(p.entries), cursor: p.cursor === cursor ? null : p.cursor, oldest: last ? Date.parse(last.createdAt) : null };
   }
 
   /**

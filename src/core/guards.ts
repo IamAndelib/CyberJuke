@@ -207,7 +207,7 @@ const ENTRY_FIELDS: { [K in keyof ApiEntry]-?: (x: unknown) => unknown } = {
 
 /** An entry's fields of the right type (a wrong one counts as missing); null without an id or a date. */
 function parseEntry(x: unknown): ApiEntry | null {
-  if (!isObj(x) || !isStr(x.postId) || !x.postId || !isStr(x.createdAt)) return null;
+  if (!isObj(x) || !isStr(x.postId) || !x.postId || !isStr(x.createdAt) || isNaN(Date.parse(x.createdAt))) return null;
   const e = Object.fromEntries(Object.entries(ENTRY_FIELDS).flatMap(([k, ok]) => (ok(x[k]) ? [[k, x[k]]] : []))) as unknown as ApiEntry;
   if (e.attachments) e.attachments = e.attachments.filter(isObj).map((a) => Object.fromEntries(Object.entries(a).filter(([, v]) => isStr(v))));
   return e;

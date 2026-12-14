@@ -19,6 +19,7 @@ import {
   queueState,
   fileKey,
   pastOpenGuard,
+  openGenres,
 } from '../helpers';
 
 /** Your own playlists: Library's Playlists section and a playlist's page (adding comes from the player, the menu and the queue). */
@@ -698,7 +699,7 @@ test.describe('adding songs', () => {
     await seedStorage(page, seeded([]));
     await start(page);
     // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
-    await page.getByTestId('tab-genres').click();
+    await openGenres(page);
     await page.getByTestId('genre-tile').nth(5).click();
     await page.locator('[data-testid="genre-play-all"]:visible').click();
     await openNowPlaying(page);
@@ -727,7 +728,7 @@ test.describe('adding songs', () => {
       await page.setViewportSize({ width: 320, height: 760 });
       await seedStorage(page, { [SETTINGS_KEY]: { theme } });
       await start(page);
-      await page.getByTestId('tab-genres').click();
+      await openGenres(page);
       await page.getByTestId('genre-tile').nth(5).click();
       await page.locator('[data-testid="genre-play-all"]:visible').click();
       await openNowPlaying(page);

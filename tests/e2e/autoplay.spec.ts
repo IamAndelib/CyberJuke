@@ -25,6 +25,7 @@ import {
   touchDrag,
   isCatalogQuery,
   pastOpenGuard,
+  openGenres,
 } from '../helpers';
 import { genreFamilies } from '../../src/data/similar';
 import { artistKey, splitArtists } from '../../src/data/artists';
@@ -46,7 +47,7 @@ async function withMore(page: Page, min = 20): Promise<QueueState> {
 
 /** From Home: plays a genre's songs (a list) and waits for its suggestions, which load from its first song (A1). */
 async function playGenre(page: Page, min = 20): Promise<QueueState> {
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await expect(visible(page, 'track-row').nth(3)).toBeVisible();
   await visible(page, 'genre-play-all').click();
@@ -471,7 +472,7 @@ test('an album with Repeat all wraps to its first song, no suggestions after it 
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'all');
   await page.getByTestId('np-close').click();
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(6).click();
   await visible(page, 'genre-play-all').click();
   await openNowPlaying(page);
@@ -489,7 +490,7 @@ test("Repeat one at a list's end: Next is off, as on the notification; Repeat al
   await openSettings(page);
   await page.getByTestId('autoplay-toggle').click();
   await expect(page.getByTestId('autoplay-toggle')).toHaveAttribute('aria-checked', 'false');
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await visible(page, 'genre-play-all').click();
   await openNowPlaying(page);
@@ -787,7 +788,7 @@ test("Shuffle and Repeat both show on the list's heading, whole, never on Queued
   await page.setViewportSize({ width: 320, height: 800 });
   await start(page);
   // A list: Repeat all keeps its songs (a radio's suggestions would go, R2).
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await visible(page, 'genre-play-all').click();
   await queueRow(page, 2);
@@ -868,7 +869,7 @@ test('after Next twice, Up next still shows the tracks that played above the one
   page,
 }) => {
   await start(page);
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await visible(page, 'genre-play-all').click();
   await openNowPlaying(page);
@@ -1469,7 +1470,7 @@ test('Previous twice, then shuffle on: the playing song goes to the top, every o
 
 test('shuffle on and off from a list started at its 4th song: the list order again, from the playing song (S1, SH1, SH2)', async ({ page }) => {
   await start(page);
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   // The 4th song of the genre: the whole list, with it playing (S1).
   await visible(page, 'track-play').nth(3).click();
@@ -1499,7 +1500,7 @@ test('shuffle on and off from a list started at its 4th song: the list order aga
 
 test('a tap further down the queue plays that song now, and every row stays where it is (J1)', async ({ page }) => {
   await start(page);
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await visible(page, 'genre-play-all').click();
   await openNowPlaying(page);
@@ -1516,7 +1517,7 @@ test('a tap further down the queue plays that song now, and every row stays wher
 
 test('a long press on a queue row opens its menu, as in every list, and plays nothing', async ({ page }) => {
   await start(page);
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await visible(page, 'genre-play-all').click();
   await openNowPlaying(page);
@@ -1669,7 +1670,7 @@ test('a list row whose song also waits under Queued by you offers only Remove fr
   await start(page);
   await visible(page, 'track-play').first().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   await expect(visible(page, 'track-row').nth(5)).toBeVisible();
   await queueRow(page, 5);

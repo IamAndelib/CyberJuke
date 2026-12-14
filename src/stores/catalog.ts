@@ -1,28 +1,32 @@
 /**
  * The whole Jukebox, kept on the phone so it can be searched and ranked locally.
  *
- * Refresh rules (courtesy: someone else's database):
- *  - first launch (nothing cached): one full fetch;
- *  - cache older than 1 hour: fetch only posts newer than the newest cached one, merge;
- *  - cache older than 24 hours: full refetch (fresh save counts, drops deleted posts);
- *  - at most one fetch at a time; no polling (refreshes are triggered by app start,
- *    app resume, coming back online, or a pull-to-refresh).
+ * The whole of it is many pages, which can take minutes to read under the API's limit. So
+ * nothing waits for all of it: the list fills from the newest post down, a part at a time,
+ * in the background, and goes on from there after a failure or a restart.
+ *
+ * Refresh rules (courtesy: someone else's server):
+ *  - nothing on the phone: the newest page at once, then the rest;
+ *  - checked over an hour ago, or a pull to refresh: the newest page (more only if that many are new);
+ *  - over a day ago: the posts of the last 30 days again (fresh save counts, deleted posts go);
+ *  - over a week ago: all of them;
+ *  - no polling (refreshes are triggered by app start, app resume, coming back online, or a
+ *    pull-to-refresh).
  * The cache holds NSFW tracks too; `tracks` applies the setting so toggling it is instant.
  *
  * The Jukebox needs the Cyberspace login: signed out the catalog is empty, and nothing is
  * read or asked for. Signing in or out calls `reset`, which drops the saved one (another
- * account may not see the same posts) and, signed in, fetches it again in full.
+ * account may not see the same posts) and, signed in, reads it again.
  *
  * Saved as two parts: the tracks under the key (in the app, the file
- * cyberjuke/catalog-members.json)
- * and the fetch times under `<key>.meta`
- * (a small Preferences key). The tracks are written only when they changed, so an
+ * cyberjuke/catalog-members.json), and the times and how far the list has been read under
+ * `<key>.meta` (a small Preferences key). The tracks are written only when they changed, so an
  * hourly check that finds nothing new writes a few bytes, not the whole catalog.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { Track } from '../data/model';
 import type { GenreCount } from '../data/search';
-import type { CatalogLoad, TrackSource } from '../data/source';
+import type { Cursor, TrackSource } from '../data/source';
 import { AUTO_RETRY_FIRST_WAIT_MS, AUTO_RETRY_MAX_WAIT_MS } from './feed';
 import { source } from '../data';
 import { auth } from '../data/auth';
@@ -40,23 +44,43 @@ function metaKey(key: string): string {
   return key + '.meta';
 }
 export const INCREMENTAL_AFTER_MS = 60 * 60 * 1000;
-export const FULL_AFTER_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const RECENT_AFTER_MS = DAY_MS;
+/** How far back the daily read goes: what Top picks shows first, and where most posts still change. */
+export const RECENT_MS = 30 * DAY_MS;
+export const FULL_AFTER_MS = 7 * DAY_MS;
+/** Pages read between updates of the list: it doesn't redraw (or save) for each. */
+export const PAGES_AT_ONCE = 10;
 
 type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface CatalogDeps {
-  source: Pick<TrackSource, 'catalog'>;
+  source: Pick<TrackSource, 'catalogPage'>;
   storage: KV;
   showNsfw: () => boolean;
   now?: () => number;
   signedIn: () => boolean;
 }
 
+/** A read of the list from the newest post down to `since`, under way. */
+interface Sweep {
+  since: number;
+  /** Where its next page starts. */
+  cursor: Cursor | null;
+  /** Read down to here (ms): the list is up to date above it. */
+  to: number;
+  done: boolean;
+}
+
 interface Persisted {
-  /** When the last full fetch finished. */
+  /** When the whole list was last read; 0 while it never was. */
   fullAt: number;
-  /** When the last fetch of any kind finished. */
+  /** When its last 30 days were. */
+  recentAt: number;
+  /** When its newest posts were. */
   checkedAt: number;
+  /** A read of the whole list that isn't finished. */
+  whole: Sweep | null;
   tracks: Track[];
 }
 
@@ -67,12 +91,14 @@ interface Catalog {
   all: ReadonlySignal<Track[]>;
   status: ReadonlySignal<CatalogStatus>;
   error: ReadonlySignal<LoadError | null>;
+  /** The whole Jukebox has been read (not only its newest posts so far). */
+  complete: ReadonlySignal<boolean>;
   /**
-   * Bring the catalog up to date following the refresh rules. `force` skips the
-   * 1-hour wait (pull-to-refresh) but still prefers an incremental fetch. `auto`: nobody
-   * asked (the app is back in front, the connection reported again): after a failure it
-   * backs off, as a feed does (Feed.retryFailed).
-   * Never rejects; failures land in `error`/`status`.
+   * Bring the newest posts in following the refresh rules, and read on in the background
+   * what else is due: settles once the newest are in, never waiting for the rest. `force`
+   * skips the 1-hour wait (pull-to-refresh). `auto`: nobody asked (the app is back in
+   * front, the connection reported again): after a failure it backs off, as a feed does
+   * (Feed.retryFailed). Never rejects; failures land in `error`/`status`.
    */
   refresh(opts?: { force?: boolean; auto?: boolean }): Promise<void>;
   /**
@@ -81,8 +107,8 @@ interface Catalog {
    */
   restoreSaved(): Promise<void>;
   /**
-   * Sign-in state changed: drop the catalog, shown and saved, and the result of any fetch
-   * still running; signed in, do a full refresh.
+   * Sign-in state changed: drop the catalog, shown and saved, and whatever is being read;
+   * signed in, read it again.
    */
   reset(): Promise<void>;
 }
@@ -109,13 +135,16 @@ export function mergeById(existing: Track[], incoming: Track[]): Track[] {
   return [...map.values()].sort(byNewest);
 }
 
-/** The saved tracks (`{ v: 1, tracks }`) and their fetch times (none: treated as stale). */
+/** The saved tracks (`{ v: 1, tracks }`), their times (none: treated as stale) and how far they go. */
 function parsePersisted(raw: string | null, meta: string | null): Persisted | null {
   const p = parseJson(raw);
   if (!isObj(p) || p.v !== 1 || !Array.isArray(p.tracks)) return null;
   const m = parseJson(meta);
   const at = (k: string) => (isObj(m) && Number(m[k])) || 0;
-  return { fullAt: at('fullAt'), checkedAt: at('checkedAt'), tracks: p.tracks.filter(isTrackFull) };
+  const w = isObj(m) && isObj(m.whole) ? m.whole : null;
+  const whole = w && typeof w.cursor === 'string' && typeof w.to === 'number' ? { since: -Infinity, cursor: w.cursor, to: w.to, done: false } : null;
+  // 1.8.3 and before read the whole list each time: its last 30 days with it.
+  return { fullAt: at('fullAt'), recentAt: at('recentAt') || at('fullAt'), checkedAt: at('checkedAt'), whole, tracks: p.tracks.filter(isTrackFull) };
 }
 
 function parseJson(text: string | null): unknown {
@@ -131,24 +160,30 @@ async function drop(storage: KV, key: string): Promise<void> {
   await Promise.all([key, metaKey(key)].map((k) => storage.remove(k).catch(() => {})));
 }
 
+const madeAt = (t: Track): number => Date.parse(t.createdAt) || 0;
+/** A read that begins at the newest post. What a pull adds above `list` meanwhile stays. */
+const fromTop = (since: number, list: Track[] = []): Sweep => ({ since, cursor: null, to: list.length ? madeAt(list[0]) + 1 : Infinity, done: false });
+
 export function createCatalog(deps: CatalogDeps): Catalog {
   const now = deps.now ?? (() => Date.now());
   const all = signal<Track[]>([]);
   const status = signal<CatalogStatus>('idle');
   const error = signal<LoadError | null>(null);
+  const complete = signal(false);
   const tracks = computed(() => (deps.showNsfw() ? all.value : all.value.filter((t) => !t.nsfw)));
   let fullAt = 0;
+  let recentAt = 0;
   let checkedAt = 0;
+  let whole: Sweep | null = null;
   let restored: Promise<void> | null = null;
+  /** The newest posts being read, and the rest in the background. */
   let inflight: Promise<void> | null = null;
-  /** Bumped by reset(): a fetch from before it is thrown away. */
-  let gen = 0;
-
-  /** A full fetch that failed part-way: the next goes on from there. */
-  let partial: CatalogLoad | null = null;
-  /** Stops a fetch under way (reset). */
+  let background: Promise<void> | null = null;
+  /** Aborted (and replaced) by reset(): what was being read stops, and is thrown away. */
   let stop = new AbortController();
-  /** The last automatic try after a failure and the wait before the next; null = none since a fetch that worked. */
+  /** Nothing has been read since the last failure. */
+  let failed = false;
+  /** The last automatic try after a failure and the wait before the next; null = none since a read that worked. */
   let autoRetry: { at: number; wait: number } | null = null;
 
   /** The track list last saved (or restored): unchanged lists aren't written again. */
@@ -156,15 +191,15 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 
   function restore(): Promise<void> {
     if (!deps.signedIn()) return Promise.resolve();
-    const g = gen;
+    const { signal: stopped } = stop;
     const get = (x: string) => deps.storage.get(x).catch(() => null);
     restored ??= Promise.all([get(CATALOG_KEY), get(metaKey(CATALOG_KEY))]).then(([raw, meta]) => {
       const p = parsePersisted(raw, meta);
-      if (g !== gen || !p || !p.tracks.length || all.value.length) return;
+      if (stopped.aborted || !p || !p.tracks.length || all.value.length) return;
       all.value = p.tracks.slice().sort(byNewest);
       saved = all.value;
-      fullAt = p.fullAt;
-      checkedAt = p.checkedAt;
+      ({ fullAt, recentAt, checkedAt, whole } = p);
+      complete.value = fullAt > 0;
       status.value = 'ready';
     });
     return restored;
@@ -175,42 +210,111 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       saved = all.value;
       writeJson(deps.storage, CATALOG_KEY, { v: 1, tracks: all.value });
     }
-    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, checkedAt });
+    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, recentAt, checkedAt, whole: whole?.cursor ? { cursor: whole.cursor, to: whole.to } : null });
+  }
+
+  /**
+   * Read the next `pages` pages of `s`: they take the place of what the list had of that
+   * time. A failure part-way changes nothing: the list never has a gap it doesn't know of.
+   */
+  async function read(s: Sweep, pages: number, urgent: boolean): Promise<void> {
+    const { signal: stopped } = stop;
+    const batch: Track[] = [];
+    let { cursor, to } = s;
+    let done = false;
+    for (let i = 0; i < pages && !done; i++) {
+      const p = await deps.source.catalogPage(cursor, { urgent, signal: stopped });
+      if (stopped.aborted) throw stopped.reason;
+      batch.push(...p.tracks);
+      cursor = p.cursor;
+      to = p.oldest ?? to;
+      done = !cursor || to <= s.since;
+    }
+    // Past the last page there is nothing older.
+    const from = cursor ? to : -Infinity;
+    const kept = all.value.filter((t) => madeAt(t) <= from || madeAt(t) >= s.to);
+    const next = mergeById(kept, batch);
+    const had = new Map(all.value.map((x) => [x.id, x]));
+    // The same list stays the same: nothing on screen redraws, and it isn't saved again.
+    if (next.length !== all.value.length || batch.some((x) => JSON.stringify(x) !== JSON.stringify(had.get(x.id)))) all.value = next;
+    Object.assign(s, { cursor, to, done });
+    failed = false;
+    autoRetry = null;
+    if (all.value.length) status.value = 'ready';
+  }
+
+  /** The newest posts, if asked for or due. With nothing on the phone, or a list too old to top up: the first page of the whole list. */
+  async function newest(force: boolean): Promise<void> {
+    const age = now() - checkedAt;
+    if (!all.value.length || age >= FULL_AFTER_MS) {
+      const s = fromTop(-Infinity);
+      await read(s, 1, true);
+      whole = s;
+      // Between that page and what was there, posts may be missing until the read is done.
+      fullAt = 0;
+      complete.value = false;
+    } else if (force || age >= INCREMENTAL_AFTER_MS) await read(fromTop(madeAt(all.value[0])), Infinity, true);
+    else return;
+    checkedAt = now();
+    persist();
+  }
+
+  /** What else is due, read while nobody waits. */
+  async function rest(): Promise<void> {
+    if (!whole && now() - fullAt >= FULL_AFTER_MS) whole = fromTop(-Infinity, all.value);
+    const s = whole ?? (now() - recentAt >= RECENT_AFTER_MS ? fromTop(now() - RECENT_MS, all.value) : null);
+    if (!s) return;
+    try {
+      while (!s.done) {
+        await read(s, PAGES_AT_ONCE, false);
+        if (!s.done) persist();
+      }
+    } catch (e) {
+      // The post its next page starts after may be gone: from the top, next time.
+      const gone = [400, 404].includes((e as { status?: number } | null)?.status ?? 0);
+      if (gone && whole === s) {
+        whole = null;
+        persist();
+      }
+      throw e;
+    }
+    if (whole === s) {
+      whole = null;
+      fullAt = now();
+      complete.value = true;
+    }
+    recentAt = now();
+    persist();
   }
 
   async function run(force: boolean): Promise<void> {
-    const g = gen;
+    const { signal: stopped } = stop;
     await restore();
-    if (g !== gen) return;
-    const have = all.value.length > 0;
-    const age = now() - fullAt;
-    const mode = !have || age >= FULL_AFTER_MS ? 'full' : force || now() - checkedAt >= INCREMENTAL_AFTER_MS ? 'incremental' : null;
-    if (!mode) return;
+    if (stopped.aborted) return;
     try {
-      if (mode === 'full') {
-        partial ??= { tracks: [], cursor: null, signal: stop.signal };
-        const fetched = await deps.source.catalog(undefined, partial);
-        if (g !== gen) return;
-        partial = null;
-        all.value = mergeById([], fetched);
-        fullAt = checkedAt = now();
-      } else {
-        const since = new Date(all.value[0].createdAt);
-        const fresh = await deps.source.catalog(isNaN(since.getTime()) ? undefined : since);
-        if (g !== gen) return;
-        if (fresh.length) all.value = mergeById(all.value, fresh);
-        checkedAt = now();
-      }
+      await newest(force);
       error.value = null;
-      autoRetry = null;
       status.value = 'ready';
-      persist();
     } catch (e) {
-      if (g !== gen) return;
+      if (stopped.aborted) return;
+      failed = true;
       error.value = toLoadError(e, !online.peek());
       // With a cache we keep showing it; only an empty catalog is an error state.
       status.value = all.value.length ? 'ready' : 'error';
+      return;
     }
+    if (background) return;
+    const mine = rest()
+      .catch((e: unknown) => {
+        if (stopped.aborted) return;
+        failed = true;
+        // What is missing may be what someone looks for: that place says so (CatalogPending).
+        if (!complete.value) error.value = toLoadError(e, !online.peek());
+      })
+      .finally(() => {
+        if (background === mine) background = null;
+      });
+    background = mine;
   }
 
   const api: Catalog = {
@@ -218,15 +322,18 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     all,
     status,
     error,
+    complete,
     refresh(opts = {}) {
       if (!deps.signedIn()) return Promise.resolve();
       if (inflight) return inflight;
-      if (opts.auto && error.value) {
+      if (opts.auto && failed) {
         const last = autoRetry;
         if (last && now() - last.at < last.wait) return Promise.resolve();
         autoRetry = { at: now(), wait: last ? Math.min(last.wait * 2, AUTO_RETRY_MAX_WAIT_MS) : AUTO_RETRY_FIRST_WAIT_MS };
       }
       if (!all.value.length) status.value = 'loading';
+      // What isn't there yet is being looked for again, not missing.
+      if (!complete.value) error.value = null;
       const mine = run(!!opts.force).finally(() => {
         if (inflight === mine) inflight = null;
       });
@@ -235,22 +342,21 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     },
     restoreSaved: restore,
     reset() {
-      gen++;
       stop.abort();
       stop = new AbortController();
-      partial = null;
-      autoRetry = null;
-      inflight = null;
+      const { signal: stopped } = stop;
+      whole = background = autoRetry = null;
+      failed = false;
       restored = Promise.resolve();
       saved = null;
       all.value = [];
-      fullAt = checkedAt = 0;
+      fullAt = recentAt = checkedAt = 0;
+      complete.value = false;
       error.value = null;
       status.value = deps.signedIn() ? 'loading' : 'idle';
-      const g = gen;
       // Under way from now: a refresh asked for meanwhile is this one.
       const mine = drop(deps.storage, CATALOG_KEY)
-        .then(() => (g === gen && deps.signedIn() ? run(false) : undefined))
+        .then(() => (!stopped.aborted && deps.signedIn() ? run(false) : undefined))
         .finally(() => {
           if (inflight === mine) inflight = null;
         });
