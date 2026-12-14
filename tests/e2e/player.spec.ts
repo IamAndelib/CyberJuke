@@ -18,6 +18,7 @@ import {
   touchSwipe,
   touchTap,
   waitingForNetwork,
+  openGenres,
 } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
@@ -476,7 +477,7 @@ test('quick taps on the Now Playing heart leave one toast, about the last tap', 
 test('a tapped suggestion plays where it is, and the songs you added stay next (J1, tests/spec/queue-rules.json)', async ({ page }) => {
   await start(page);
   // A genre's list, played to its last song: its suggestions follow (A1).
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   await page.getByTestId('genre-tile').nth(5).click();
   const genre = page.getByTestId('screen-genre');
   await expect(genre.getByTestId('track-row').nth(3)).toBeVisible();

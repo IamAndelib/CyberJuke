@@ -170,9 +170,9 @@ function PlaceResults({ q, ctx, places }: { q: string; ctx: SearchContext; place
   const hits = useMemo(() => (q.trim() ? searchTitles(places, (p) => p.name, q, MAX_PLACES) : all), [places, all, q]);
   const { shown, sentinel, more } = useChunks(hits.length, q.trim() ? null : `search:places:${ctx.label}`);
   const what = ctx.label.toLowerCase();
-  if (!places.length) {
+  if (!places.length || (!hits.length && !catalog.complete.value)) {
     // The genres and artists come from the Jukebox: if it couldn't load, say so (and retry).
-    if (catalog.status.value === 'error') {
+    if (catalog.error.value) {
       return <CatalogError />;
     }
     return <HereLoading text={`Loading ${what}…`} />;
@@ -284,7 +284,6 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
 
 function JukeboxResults({ q }: { q: string }) {
   const tracks = catalog.tracks.value;
-  const status = catalog.status.value;
   // An empty query lists the Jukebox: the index isn't needed (nor built) for that.
   const idx = q.trim() ? index.value : null;
   const genreList = genres.value;
@@ -303,11 +302,13 @@ function JukeboxResults({ q }: { q: string }) {
         }
       />
     );
-  if (!tracks.length) {
+  const none = !!q.trim() && !hits.length && !gHits.length && !aHits.length;
+  // Not in what has been read so far: the rest may have it.
+  if (!tracks.length || (none && !catalog.complete.value)) {
     // Global needs no Jukebox: a typed query can be searched there meanwhile.
     return (
       <>
-        {status === 'error' ? (
+        {catalog.error.value ? (
           <CatalogError />
         ) : (
           <div class="state" data-testid="search-indexing" role="status">
@@ -322,7 +323,7 @@ function JukeboxResults({ q }: { q: string }) {
   // Empty query: the whole Jukebox, newest first.
   if (!q.trim()) return <ChunkedTracks tracks={tracks} ctx={SEARCH_CTX} chunkKey="search:jukebox:" testid="search-latest" first={FIRST_ROWS} />;
 
-  if (!hits.length && !gHits.length && !aHits.length) {
+  if (none) {
     return (
       <>
         <EmptyState title="No matches" testid="search-empty">

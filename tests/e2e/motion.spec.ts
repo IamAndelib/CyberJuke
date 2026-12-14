@@ -20,6 +20,7 @@ import {
   queueState,
   renders,
   resetRenders,
+  openGenres,
 } from '../helpers';
 
 /**
@@ -832,7 +833,7 @@ test('Now Playing says where the music comes from; a list says so, with no count
   await expect(from).toHaveText(`Playing from ${seed} radio`);
   await page.getByTestId('np-close').click();
   // A genre's Play: the list, with no count of its songs (U3).
-  await page.getByTestId('tab-genres').click();
+  await openGenres(page);
   const genre = (await page.getByTestId('genre-tile').nth(5).getAttribute('data-genre'))!;
   await page.getByTestId('genre-tile').nth(5).click();
   await expect(page.locator('[data-testid="track-row"]:visible').nth(1)).toBeVisible();

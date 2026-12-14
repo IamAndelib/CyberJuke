@@ -8,12 +8,13 @@ export interface Page {
   cursor: Cursor | null;
 }
 
-/** A catalog fetch under way: its tracks so far and where its next page starts. */
-export interface CatalogLoad {
+/** A page of the whole Jukebox, newest first. */
+export interface CatalogPage {
   tracks: Track[];
+  /** Where the next page starts; null at the end. */
   cursor: Cursor | null;
-  /** Aborted: the fetch stops (a sign-in or sign-out). */
-  signal?: AbortSignal;
+  /** When its oldest post was made (ms), one the app can't play too; null for a page without posts. */
+  oldest: number | null;
 }
 
 /**
@@ -26,11 +27,10 @@ export interface TrackSource {
   byGenre(genre: string): Promise<Page>;
   shuffle(n: number): Promise<Track[]>;
   /**
-   * The whole catalog, newest first, NSFW included (callers filter). With `since`,
-   * only tracks posted after that instant (for incremental refreshes). `load` holds what
-   * has come so far: given again after a failure, the fetch goes on from there.
+   * One page of the whole Jukebox, NSFW included (callers filter). `urgent`: someone waits
+   * for it; the others leave room for what's on screen.
    */
-  catalog(since?: Date, load?: CatalogLoad): Promise<Track[]>;
+  catalogPage(cursor: Cursor | null, opts?: { urgent?: boolean; signal?: AbortSignal }): Promise<CatalogPage>;
   /** Drop cached results so a pull-to-refresh fetches fresh data. */
   invalidate(): void;
   /** Drop everything cached, including what a refresh keeps (a sign-in or sign-out). */

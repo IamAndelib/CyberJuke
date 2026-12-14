@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Pulling down to refresh no longer spins for minutes: it ends once the newest posts are in, and the rest of the Jukebox is read in the background.
+- After signing in, genres, artists and search fill up as the Jukebox is read, instead of staying empty until all of it is there. Closing the app meanwhile no longer starts it over.
+
 ## [1.8.3] - 2026-12-14
 
 Hotfix: the Jukebox works again, now with a free Cyberspace account. Cyberspace gives apps its Jukebox only through its official API, which needs a login; 1.8.2 and older can no longer load it. [What changed and why](https://github.com/IamAndelib/CyberJuke#why-the-jukebox-needs-an-account).

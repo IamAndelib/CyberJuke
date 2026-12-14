@@ -68,7 +68,7 @@ export function ArtistGrid() {
     <Screen
       testid="screen-artists"
       title="Artists"
-      subtitle={seen && list.length ? `${list.length} artists on the Jukebox` : 'Browse by artist'}
+      subtitle={seen && catalog.complete.value && list.length ? `${list.length} artists on the Jukebox` : 'Browse by artist'}
       onRefresh={refreshCatalog}
       scrollKey={`artists:${sort}`}
       right={isSignedIn.value && <GridSortRail sort={artistsSort} testid="artists-sort" />}

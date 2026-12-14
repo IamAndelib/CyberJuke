@@ -236,7 +236,7 @@ describe('parseEntries', () => {
         data: [
           {
             postId: 'a',
-            createdAt: 't',
+            createdAt: '2026-10-08T12:00:00.000Z',
             title: 5,
             isPublic: 'yes',
             bookmarksCount: 2,
@@ -245,11 +245,14 @@ describe('parseEntries', () => {
           },
           { postId: 'b' },
           4,
-          { createdAt: 't' },
+          { createdAt: '2026-10-08T12:00:00.000Z' },
         ],
         cursor: 'a',
       }),
-    ).toEqual({ entries: [{ postId: 'a', createdAt: 't', bookmarksCount: 2, attachments: [{ type: 'audio', src: 'x' }] }], cursor: 'a' });
+    ).toEqual({
+      entries: [{ postId: 'a', createdAt: '2026-10-08T12:00:00.000Z', bookmarksCount: 2, attachments: [{ type: 'audio', src: 'x' }] }],
+      cursor: 'a',
+    });
   });
   it('no cursor, or one that is no text, is the last page; anything but a list is null', () => {
     expect(parseEntries({ data: [], cursor: null })).toEqual({ entries: [], cursor: null });

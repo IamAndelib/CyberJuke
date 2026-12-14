@@ -9,7 +9,7 @@ import { displayArtist, jukeboxTracksBy } from '../../stores/artists';
 import { toggleFavoriteArtistWithUndo } from '../../stores/undo';
 import { useFavArtist } from '../../ui/useFavs';
 import { useSearchContext, type AlbumRef, openSignIn } from '../../ui/nav';
-import { CatalogError, PlayShuffle, Tracks } from '../../ui/components/TrackList';
+import { CatalogPending, PlayShuffle, Tracks } from '../../ui/components/TrackList';
 import { list as listCtx } from '../../ui/playAll';
 import { SkeletonRows } from '../../ui/components/TrackRow';
 import { Screen } from '../../ui/components/Screen';
@@ -65,7 +65,6 @@ export function ArtistPage({ name: raw }: { name: string }) {
   const key = artistKey(name);
   const jukebox = jukeboxTracksBy(name);
   const catalogReady = catalog.tracks.value.length > 0;
-  const catalogFailed = !catalogReady && catalog.status.value === 'error';
   const ctx = listCtx(name, `artist:${name}`);
   // The newest few, then the rest a tap away ([Show N more]: the list grows in place), so Top songs and the albums aren't buried (Spotify's "Popular").
   const [allJukebox, setAllJukebox] = useState(false);
@@ -74,7 +73,7 @@ export function ArtistPage({ name: raw }: { name: string }) {
   useArtistHere(name, page.feed);
   const meta = page.snap.meta;
   const failed = page.snap.status === 'error';
-  const notFound = catalogReady && !jukebox.length && meta?.resolved === false;
+  const notFound = catalog.complete.value && !jukebox.length && meta?.resolved === false;
   // Offline, the Jukebox's tracks kept on the phone still show (dimmed, as on Home and in Search); only Global's part waits.
   const seen = useSeenOnline();
 
@@ -110,11 +109,9 @@ export function ArtistPage({ name: raw }: { name: string }) {
                     testid="artist-signin"
                   />
                 </ul>
-              ) : catalogFailed ? (
+              ) : !jukebox.length && !catalog.complete.value ? (
                 // P7: a failed catalog says so and offers Retry, instead of an endless skeleton.
-                <CatalogError />
-              ) : !catalogReady ? (
-                <SkeletonRows n={3} />
+                <CatalogPending />
               ) : jukebox.length ? (
                 <>
                   <PlayShuffle tracks={jukebox} ctx={ctx} testid="artist-jukebox" />

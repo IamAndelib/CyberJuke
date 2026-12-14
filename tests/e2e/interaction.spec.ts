@@ -22,6 +22,7 @@ import {
   waitForTracks,
   openLibrary,
   isCatalogQuery,
+  openGenres,
 } from '../helpers';
 
 /**
@@ -179,8 +180,7 @@ test('the playing song tapped in another list starts that list from it, starting
 
 /** The Genres grid in its final order (it reorders once the whole catalog has loaded). */
 async function genresLoaded(page: Page): Promise<void> {
-  await page.getByTestId('tab-genres').click();
-  await expect(page.getByTestId('screen-genres').locator('.topbar-sub')).toContainText('genres on the Jukebox');
+  await openGenres(page);
 }
 
 test('the second tap of a double tap on a tile does not land on the new page (M9)', async ({ page }) => {

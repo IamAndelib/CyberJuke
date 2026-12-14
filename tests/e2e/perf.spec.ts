@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures';
-import { renders, resetRenders, seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
+import { homeSettled, renders, resetRenders, seedStorage, SETTINGS_KEY, start, openLibrary } from '../helpers';
 
 /**
  * Playback must not re-render the screen. Counts Preact renders through the dev/test
@@ -325,9 +325,9 @@ test('opening Search draws about a screen of the Jukebox in its first frame, not
   expect(rows).toBeLessThanOrEqual(15);
 });
 
-test('the first visit to Artists draws about a screen of tiles in its first frame, the rest after', async ({ page }) => {
+test('the first visit to Artists draws about a screen of tiles in its first frame, the rest after', async ({ page, backend }) => {
   await start(page);
-  await expect(page.getByTestId('track-row').first()).toBeVisible();
+  await homeSettled(page, backend);
   const tiles = await page.getByTestId('tab-artists').evaluate(async (el) => {
     (el as HTMLElement).click();
     return new Promise<number>((r) => {

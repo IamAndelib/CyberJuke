@@ -216,7 +216,8 @@ test('a page opened from the keyboard takes focus at its title, and Back gives f
   await page.goto('/');
   await page.getByTestId('tab-genres').click();
   const grid = page.getByTestId('genre-grid');
-  await expect.poll(() => grid.getByTestId('genre-tile').count()).toBeGreaterThan(3);
+  // The whole Jukebox read: the tiles are in their places.
+  await expect(page.getByTestId('screen-genres').locator('.topbar-sub')).toContainText('genres on the Jukebox');
   // Tab to the second tile (past the first tile's star).
   await grid.getByTestId('genre-tile').first().focus();
   await page.keyboard.press('Tab');

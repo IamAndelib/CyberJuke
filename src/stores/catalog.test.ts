@@ -1,13 +1,14 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
-import type { CatalogLoad } from '../data/source';
+import type { CatalogPage } from '../data/source';
 
 vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
 
-const { CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } = await import('./catalog');
+const { CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, PAGES_AT_ONCE, RECENT_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } =
+  await import('./catalog');
 
 function t(id: string, createdAt: string, p: Partial<Track> = {}): Track {
   return {
@@ -38,32 +39,57 @@ function memStorage(initial: Record<string, string> = {}) {
   };
 }
 
-function setup(opts: { tracks?: Track[]; stored?: object; nsfw?: boolean; start?: number } = {}) {
+const PAGE = 50;
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+/** A server's list as the API pages it, and a catalog over it. */
+function setup(opts: { tracks?: Track[]; stored?: object; saved?: Record<string, string>; nsfw?: boolean; start?: number; signedIn?: boolean } = {}) {
   let clock = opts.start ?? Date.UTC(2026, 9, 8);
+  let signedIn = opts.signedIn ?? true;
   let server = opts.tracks ?? [t('a', D(1)), t('b', D(2)), t('c', D(3))];
-  const calls: (Date | undefined)[] = [];
-  let fail: Error | null = null;
+  /** The cursor of each page asked for, and whether somebody waited for it. */
+  const calls: (string | null)[] = [];
+  const urgent: boolean[] = [];
+  let fail: ((cursor: string | null) => Error | null) | null = null;
+  let held: Promise<void> | null = null;
+  let release = () => {};
   const source = {
-    catalog: vi.fn(async (since?: Date) => {
-      calls.push(since);
+    catalogPage: vi.fn(async (cursor: string | null, o?: { urgent?: boolean; signal?: AbortSignal }): Promise<CatalogPage> => {
+      calls.push(cursor);
+      urgent.push(!!o?.urgent);
+      if (held && !o?.urgent) await held;
       await Promise.resolve();
-      if (fail) throw fail;
-      return server.filter((x) => !since || new Date(x.createdAt) > since);
+      if (o?.signal?.aborted) throw o.signal.reason;
+      const e = fail?.(cursor);
+      if (e) throw e;
+      const list = [...server].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      const from = cursor ? list.findIndex((x) => x.id === cursor) + 1 : 0;
+      const tracks = list.slice(from, from + PAGE);
+      const last = tracks.at(-1);
+      return { tracks, cursor: from + PAGE < list.length ? last!.id : null, oldest: last ? Date.parse(last.createdAt) : null };
     }),
   };
-  const { fullAt, checkedAt, ...list } = (opts.stored ?? {}) as Record<string, unknown>;
-  const storage = memStorage(opts.stored ? { [CATALOG_KEY]: JSON.stringify(list), [CATALOG_KEY + '.meta']: JSON.stringify({ fullAt, checkedAt }) } : {});
+  const { fullAt, recentAt, checkedAt, ...list } = (opts.stored ?? {}) as Record<string, unknown>;
+  const storage = memStorage(
+    opts.saved ?? (opts.stored ? { [CATALOG_KEY]: JSON.stringify(list), [CATALOG_KEY + '.meta']: JSON.stringify({ fullAt, recentAt, checkedAt }) } : {}),
+  );
   const nsfw = signal(opts.nsfw ?? false);
-  const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, signedIn: () => true, now: () => clock });
+  const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, signedIn: () => signedIn, now: () => clock });
   return {
     cat,
     source,
     storage,
     calls,
+    urgent,
+    ids: () => cat.all.value.map((x) => x.id),
     tick: (ms: number) => (clock += ms),
     setServer: (x: Track[]) => (server = x),
-    setFail: (e: Error | null) => (fail = e),
+    setFail: (e: Error | null | ((cursor: string | null) => Error | null)) => (fail = typeof e === 'function' ? e : e && (() => e)),
     setNsfw: (v: boolean) => (nsfw.value = v),
+    setSignedIn: (v: boolean) => (signedIn = v),
+    /** Pages nobody waits for don't answer, until `release`. */
+    hold: () => (held = new Promise<void>((r) => (release = () => ((held = null), r())))),
+    release: () => release(),
   };
 }
 
@@ -88,25 +114,89 @@ describe('mergeById', () => {
 });
 
 describe('createCatalog', () => {
-  it('first launch does one full fetch and persists it', async () => {
+  const NOW = Date.UTC(2026, 9, 8);
+  const MINUTE = 60_000;
+  /** `n` posts, a minute apart, newest first: p0, p1… */
+  const many = (n: number, from = NOW) => Array.from({ length: n }, (_, i) => t(`p${i}`, new Date(from - (i + 1) * MINUTE).toISOString()));
+  const meta = (s: ReturnType<typeof setup>) => JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!) as Record<string, unknown>;
+
+  it('first launch reads it all and persists it', async () => {
     const s = setup();
     expect(s.cat.status.value).toBe('idle');
     const p = s.cat.refresh();
     expect(s.cat.status.value).toBe('loading');
     await p;
-    expect(s.calls).toEqual([undefined]);
+    await settle();
+    expect(s.calls).toEqual([null]);
     expect(s.cat.status.value).toBe('ready');
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b', 'a']);
+    expect(s.cat.complete.value).toBe(true);
+    expect(s.ids()).toEqual(['c', 'b', 'a']);
     const saved = JSON.parse(s.storage.data.get(CATALOG_KEY)!);
     expect(saved.v).toBe(1);
     expect(saved.tracks).toHaveLength(3);
-    expect(saved.fullAt).toBe(saved.checkedAt);
+    expect(meta(s)).toEqual({ fullAt: NOW, recentAt: NOW, checkedAt: NOW, whole: null });
+  });
+
+  it('a first load shows the newest page at once and reads the rest in the background, a part at a time', async () => {
+    const s = setup({ tracks: many(PAGE * (PAGES_AT_ONCE + 3)) });
+    s.hold();
+    await s.cat.refresh();
+    expect(s.cat.status.value).toBe('ready');
+    expect(s.ids()).toHaveLength(PAGE);
+    expect(s.cat.complete.value).toBe(false);
+    s.release();
+    await settle();
+    expect(s.ids()).toHaveLength(PAGE * (PAGES_AT_ONCE + 3));
+    expect(s.cat.complete.value).toBe(true);
+    // Only the first page is one somebody waits for; none is read twice.
+    expect(s.urgent.filter(Boolean)).toHaveLength(1);
+    expect(new Set(s.calls).size).toBe(s.calls.length);
+    expect(s.calls).toHaveLength(PAGES_AT_ONCE + 3);
+  });
+
+  it('a pull while the whole list is being read waits only for the newest posts', async () => {
+    const list = many(PAGE * 4);
+    const s = setup({ tracks: list });
+    s.hold();
+    await s.cat.refresh();
+    s.setServer([t('new', new Date(NOW).toISOString()), ...list]);
+    await s.cat.refresh({ force: true });
+    expect(s.ids()[0]).toBe('new');
+    expect(s.ids()).toHaveLength(PAGE + 1);
+    s.release();
+    await settle();
+    expect(s.ids()).toEqual(['new', ...list.map((x) => x.id)]);
+  });
+
+  it('a post a pull brings while the list is read again from the top stays', async () => {
+    const list = many(PAGE * 4);
+    const s = setup({ tracks: list });
+    await s.cat.refresh();
+    await settle();
+    s.tick(RECENT_AFTER_MS);
+    const answered = s.source.catalogPage.getMockImplementation()!;
+    // The background read's first page is answered before the post is made, and arrives after it.
+    let arrive = () => {};
+    const late = new Promise<void>((r) => (arrive = r));
+    s.source.catalogPage.mockImplementation(async (c, o) => {
+      const p = await answered(c, o);
+      if (!o?.urgent) await late;
+      return p;
+    });
+    await s.cat.refresh();
+    await settle();
+    s.setServer([t('new', new Date(NOW + RECENT_AFTER_MS).toISOString()), ...list]);
+    await s.cat.refresh({ force: true });
+    expect(s.ids()[0]).toBe('new');
+    arrive();
+    await settle();
+    expect(s.ids()).toEqual(['new', ...list.map((x) => x.id)]);
   });
 
   it('dedupes concurrent refreshes into one request', async () => {
     const s = setup();
     await Promise.all([s.cat.refresh(), s.cat.refresh(), s.cat.refresh({ force: true })]);
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.calls).toHaveLength(1);
   });
 
   it('does nothing while the cache is younger than an hour (unless forced)', async () => {
@@ -114,95 +204,147 @@ describe('createCatalog', () => {
     await s.cat.refresh();
     s.tick(INCREMENTAL_AFTER_MS - 1);
     await s.cat.refresh();
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.calls).toHaveLength(1);
     await s.cat.refresh({ force: true });
-    expect(s.source.catalog).toHaveBeenCalledTimes(2);
-    expect(s.calls[1]).toEqual(new Date(D(3)));
+    expect(s.calls).toHaveLength(2);
   });
 
-  it('after an hour fetches only newer posts and merges them', async () => {
-    const s = setup();
+  it('after an hour reads only as far as the newest post it has, and merges', async () => {
+    const list = many(PAGE * 4);
+    const s = setup({ tracks: list });
     await s.cat.refresh();
-    s.setServer([t('a', D(1)), t('b', D(2)), t('c', D(3)), t('d', D(4)), t('e', D(5))]);
+    await settle();
+    s.calls.length = 0;
+    s.setServer([
+      ...many(PAGE + 10, NOW + INCREMENTAL_AFTER_MS)
+        .map((x) => ({ ...x, id: 'n' + x.id }))
+        .filter((x) => x.createdAt > list[0].createdAt),
+      ...list,
+    ]);
     s.tick(INCREMENTAL_AFTER_MS);
     await s.cat.refresh();
-    expect(s.calls[1]).toEqual(new Date(D(3)));
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['e', 'd', 'c', 'b', 'a']);
+    await settle();
+    expect(s.calls).toHaveLength(2);
+    expect(s.ids()).toHaveLength(PAGE * 5 + 10);
+    expect(new Set(s.ids()).size).toBe(PAGE * 5 + 10);
   });
 
-  it('incremental overlap is deduped', async () => {
-    const s = setup();
+  it('a top-up that fails part-way leaves no gap: the next one brings all the new posts', async () => {
+    const list = many(PAGE * 2);
+    const s = setup({ tracks: list });
     await s.cat.refresh();
-    // A source that ignores `since` must not create duplicates.
-    s.source.catalog.mockImplementationOnce(async () => [t('c', D(3), { saves: 2 }), t('d', D(4))]);
+    await settle();
+    const newer = many(PAGE + 5, NOW + INCREMENTAL_AFTER_MS).map((x) => ({ ...x, id: 'n' + x.id }));
+    s.setServer([...newer, ...list]);
+    s.tick(INCREMENTAL_AFTER_MS);
+    s.setFail((c) => (c ? new Error('500') : null));
+    await s.cat.refresh({ force: true });
+    expect(s.cat.error.value).not.toBeNull();
+    expect(s.ids()).toEqual(list.map((x) => x.id));
+    s.setFail(null);
+    await s.cat.refresh({ force: true });
+    expect(s.ids()).toEqual([...newer, ...list].map((x) => x.id));
+  });
+
+  it('after a day reads the last 30 days again: save counts change, deleted posts go, older ones stay', async () => {
+    const old = t('old', new Date(NOW - 60 * 24 * 3600_000).toISOString());
+    const s = setup({ tracks: [old, t('a', D(1)), t('b', D(2)), t('c', D(3))] });
+    await s.cat.refresh();
+    await settle();
+    s.setServer([old, t('a', D(1), { saves: 9 }), t('d', D(4))]); // b and c (the newest) deleted
+    s.tick(RECENT_AFTER_MS);
+    await s.cat.refresh();
+    await settle();
+    expect(s.ids()).toEqual(['d', 'a', 'old']);
+    expect(s.cat.all.value[1].saves).toBe(9);
+    expect(meta(s)).toMatchObject({ fullAt: NOW, recentAt: NOW + RECENT_AFTER_MS });
+  });
+
+  it('the daily read stops at 30 days; the weekly one goes to the end', async () => {
+    const days = Array.from({ length: PAGE * 6 }, (_, i) => t(`p${i}`, new Date(NOW - (i + 1) * 12 * 3600_000).toISOString()));
+    const s = setup({ tracks: days });
+    await s.cat.refresh();
+    await settle();
+    s.calls.length = 0;
+    s.tick(RECENT_AFTER_MS);
+    await s.cat.refresh();
+    await settle();
+    expect(s.calls).toEqual([null, null, 'p49']); // the newest, then 30 days of them
+    s.calls.length = 0;
+    s.tick(FULL_AFTER_MS - RECENT_AFTER_MS - INCREMENTAL_AFTER_MS);
+    await s.cat.refresh();
+    await settle();
+    s.calls.length = 0;
     s.tick(INCREMENTAL_AFTER_MS);
     await s.cat.refresh();
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['d', 'c', 'b', 'a']);
-    expect(s.cat.tracks.value[1].saves).toBe(2);
+    await settle();
+    expect(s.calls).toHaveLength(1 + 6);
+    expect(s.ids()).toHaveLength(PAGE * 6);
   });
 
-  it('after 24 hours does a full refetch that drops deleted posts', async () => {
-    const s = setup();
+  it('a list not opened for over a week shows at once and waits for one page, however many are new', async () => {
+    const list = many(PAGE);
+    const s = setup({ tracks: list });
     await s.cat.refresh();
-    s.setServer([t('a', D(1), { saves: 9 }), t('c', D(3)), t('d', D(4))]); // b deleted
+    await settle();
+    const newer = many(PAGE * 5, NOW + FULL_AFTER_MS).map((x) => ({ ...x, id: 'n' + x.id }));
+    s.setServer([...newer, ...list]);
     s.tick(FULL_AFTER_MS);
-    await s.cat.refresh();
-    expect(s.calls[1]).toBeUndefined();
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['d', 'c', 'a']);
-    expect(s.cat.tracks.value[2].saves).toBe(9);
+    s.urgent.length = 0;
+    s.hold();
+    await s.cat.refresh({ force: true });
+    expect(s.urgent.filter(Boolean)).toHaveLength(1);
+    expect(s.ids()).toHaveLength(PAGE * 2);
+    expect(s.cat.complete.value).toBe(false);
+    expect(meta(s)).toMatchObject({ fullAt: 0, whole: { cursor: 'np49' } });
+    s.release();
+    await settle();
+    expect(s.ids()).toEqual([...newer, ...list].map((x) => x.id));
   });
 
-  it('restores from storage and only tops up what is stale', async () => {
-    const now = Date.UTC(2026, 9, 8);
-    const stored = {
-      v: 1,
-      fullAt: now - 2 * INCREMENTAL_AFTER_MS,
-      checkedAt: now - 2 * INCREMENTAL_AFTER_MS,
-      tracks: [t('a', D(1)), t('b', D(2))],
-    };
-    const s = setup({ stored, start: now });
+  it('a list that 1.8.3 saved tops up what is stale', async () => {
+    const at = NOW - 2 * INCREMENTAL_AFTER_MS;
+    const s = setup({ stored: { v: 1, fullAt: at, checkedAt: at, tracks: [t('a', D(1)), t('b', D(2))] }, start: NOW });
     await s.cat.refresh();
-    expect(s.calls).toEqual([new Date(D(2))]);
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b', 'a']);
+    await settle();
+    expect(s.calls).toEqual([null]);
+    expect(s.cat.complete.value).toBe(true);
+    expect(s.ids()).toEqual(['c', 'b', 'a']);
   });
 
   it('a fresh cache is used as-is without any request', async () => {
-    const now = Date.UTC(2026, 9, 8);
-    const s = setup({ stored: { v: 1, fullAt: now - 1000, checkedAt: now - 1000, tracks: [t('a', D(1))] }, start: now });
+    const s = setup({ stored: { v: 1, fullAt: NOW - 1000, checkedAt: NOW - 1000, tracks: [t('a', D(1))] }, start: NOW });
     await s.cat.refresh();
-    expect(s.source.catalog).not.toHaveBeenCalled();
+    await settle();
+    expect(s.calls).toEqual([]);
     expect(s.cat.status.value).toBe('ready');
     expect(s.cat.tracks.value).toHaveLength(1);
   });
 
   it('restoreSaved() shows a saved catalog, even a stale one, without any request', async () => {
-    const now = Date.UTC(2026, 9, 8);
-    const s = setup({
-      stored: { v: 1, fullAt: now - 2 * FULL_AFTER_MS, checkedAt: now - 2 * FULL_AFTER_MS, tracks: [t('a', D(1)), t('b', D(2))] },
-      start: now,
-    });
+    const s = setup({ stored: { v: 1, fullAt: 1, checkedAt: 1, tracks: [t('a', D(1)), t('b', D(2))] }, start: NOW });
     await s.cat.restoreSaved();
-    expect(s.source.catalog).not.toHaveBeenCalled();
+    expect(s.calls).toEqual([]);
     expect(s.cat.status.value).toBe('ready');
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['b', 'a']);
-    // The refresh after it reads nothing twice and fetches what is stale.
+    expect(s.ids()).toEqual(['b', 'a']);
+    // The refresh after it reads the saved one no second time and fetches what is stale.
     await s.cat.refresh();
     expect(s.storage.get).toHaveBeenCalledTimes(2);
-    expect(s.calls).toEqual([undefined]);
+    expect(s.calls).toEqual([null]);
   });
 
   it('restoreSaved() with nothing saved stays idle (no request, no error)', async () => {
     const s = setup();
     await s.cat.restoreSaved();
-    expect(s.source.catalog).not.toHaveBeenCalled();
+    expect(s.calls).toEqual([]);
     expect(s.cat.status.value).toBe('idle');
   });
 
   it('ignores a corrupt or wrong-version cache', async () => {
     const s = setup({ stored: { v: 2, tracks: [t('zz', D(1))] } });
     await s.cat.refresh();
-    expect(s.calls).toEqual([undefined]);
-    expect(s.cat.tracks.value.map((x) => x.id)).not.toContain('zz');
+    expect(s.calls).toEqual([null]);
+    expect(s.ids()).not.toContain('zz');
   });
 
   it('offline with no cache is an error state, and recovers on retry', async () => {
@@ -234,13 +376,47 @@ describe('createCatalog', () => {
   });
 
   it('offline with a cache keeps showing the cache', async () => {
-    const now = Date.UTC(2026, 9, 8);
-    const s = setup({ stored: { v: 1, fullAt: now - FULL_AFTER_MS - 1, checkedAt: 0, tracks: [t('a', D(1))] }, start: now });
+    const s = setup({ stored: { v: 1, fullAt: NOW - FULL_AFTER_MS - 1, checkedAt: 0, tracks: [t('a', D(1))] }, start: NOW });
     s.setFail(Object.assign(new Error('Network unavailable'), { offline: true }));
     await s.cat.refresh();
     expect(s.cat.status.value).toBe('ready');
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['a']);
+    expect(s.ids()).toEqual(['a']);
     expect(s.cat.error.value?.offline).toBe(true);
+  });
+
+  it('a first load cut short goes on from there, after a restart too', async () => {
+    const list = many(PAGE * (PAGES_AT_ONCE + 5));
+    const s = setup({ tracks: list });
+    const stopsAt = `p${PAGE * (PAGES_AT_ONCE + 2) - 1}`;
+    s.setFail((c) => (c === stopsAt ? new Error('offline') : null));
+    await s.cat.refresh();
+    await settle();
+    expect(s.cat.status.value).toBe('ready');
+    expect(s.cat.error.value).toMatchObject({ message: 'offline' }); // for what isn't there yet
+    expect(s.cat.complete.value).toBe(false);
+    const had = s.ids().length;
+    expect(had).toBe(PAGE * (PAGES_AT_ONCE + 1));
+    const again = setup({ tracks: list, saved: Object.fromEntries(s.storage.data) });
+    await again.cat.refresh();
+    await settle();
+    expect(again.calls[0]).toBe(`p${had - 1}`);
+    expect(again.ids()).toEqual(list.map((x) => x.id));
+    expect(again.cat.complete.value).toBe(true);
+    expect(again.cat.error.value).toBeNull();
+  });
+
+  it('when the post its next page starts after is gone, the read starts over', async () => {
+    const s = setup({ tracks: many(PAGE * 3) });
+    s.setFail((c) => (c ? Object.assign(new Error('gone'), { status: 404 }) : null));
+    await s.cat.refresh();
+    await settle();
+    expect(meta(s).whole).toBeNull(); // nor after a restart
+    s.setFail(null);
+    s.calls.length = 0;
+    await s.cat.refresh();
+    await settle();
+    expect(s.calls).toEqual([null, 'p49', 'p99']);
+    expect(s.cat.complete.value).toBe(true);
   });
 
   it('applies the NSFW setting without refetching', async () => {
@@ -252,7 +428,7 @@ describe('createCatalog', () => {
     expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['n', 'a']);
     s.setNsfw(false);
     expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['a']);
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.calls).toHaveLength(1);
     // NSFW posts are still cached, so turning the setting on later works offline.
     expect(JSON.parse(s.storage.data.get(CATALOG_KEY)!).tracks).toHaveLength(2);
   });
@@ -294,94 +470,60 @@ describe('genreCounts', () => {
 });
 
 describe('the catalog and the login', () => {
-  function signedSetup(initialSignedIn: boolean, stored: Record<string, string> = {}) {
-    let signedIn = initialSignedIn;
-    const storage = memStorage(stored);
-    let release: (() => void) | null = null;
-    let hold = false;
-    const source = {
-      catalog: vi.fn(async (_since?: Date, _load?: CatalogLoad) => {
-        if (hold) await new Promise<void>((r) => (release = r));
-        return [t('pub', D(1)), t('mem', D(2), { membersOnly: true })];
-      }),
-    };
-    const cat = createCatalog({ source, storage, showNsfw: () => false, now: () => Date.UTC(2026, 9, 8), signedIn: () => signedIn });
-    return {
-      cat,
-      storage,
-      source,
-      setSignedIn: (v: boolean) => (signedIn = v),
-      hold: () => (hold = true),
-      release: () => {
-        hold = false;
-        release?.();
-      },
-    };
-  }
+  const saved = { [CATALOG_KEY]: JSON.stringify({ v: 1, tracks: [t('mem', D(1))] }) };
 
   it('signed out: nothing is asked for, and a list still on the phone is not shown', async () => {
-    const s = signedSetup(false, { [CATALOG_KEY]: JSON.stringify({ v: 1, tracks: [t('mem', D(1))] }) });
+    const s = setup({ signedIn: false, saved });
     await s.cat.restoreSaved();
     await s.cat.refresh({ force: true });
-    expect(s.source.catalog).not.toHaveBeenCalled();
+    expect(s.calls).toEqual([]);
     expect(s.cat.all.value).toEqual([]);
     expect(s.cat.status.value).toBe('idle');
   });
 
-  it('signing in fetches it in full; signing out takes it off the screen at once and off the phone', async () => {
-    const s = signedSetup(false);
+  it('signing in reads it all; signing out takes it off the screen at once and off the phone', async () => {
+    const s = setup({ signedIn: false });
     s.setSignedIn(true);
     await s.cat.reset();
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
-    expect(s.source.catalog.mock.calls[0][0]).toBeUndefined(); // in full
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
+    await settle();
+    expect(s.calls).toEqual([null]);
+    expect(s.ids()).toEqual(['c', 'b', 'a']);
     expect(s.storage.data.has(CATALOG_KEY)).toBe(true);
     s.setSignedIn(false);
     const out = s.cat.reset();
     expect(s.cat.all.value).toEqual([]);
+    expect(s.cat.complete.value).toBe(false);
     await out;
     expect([...s.storage.data.keys()]).toEqual([]);
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.calls).toHaveLength(1);
   });
 
   it('a refresh asked for while a sign-in clears the old list is that same fetch', async () => {
-    const s = signedSetup(false, { [CATALOG_KEY]: '{}' });
+    const s = setup({ signedIn: false, saved });
     s.setSignedIn(true);
     const into = s.cat.reset();
     expect(s.cat.status.value).toBe('loading');
     await Promise.all([into, s.cat.refresh(), s.cat.refresh()]);
-    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(s.calls).toHaveLength(1);
     expect(s.storage.data.has(CATALOG_KEY + '.meta')).toBe(true);
   });
 
-  it('a full fetch that fails goes on from where it stopped; a sign-out forgets that, and stops one under way', async () => {
-    const s = signedSetup(true);
-    const loads: CatalogLoad[] = [];
-    s.source.catalog.mockImplementation(async (_since, load) => {
-      loads.push(load!);
-      load!.cursor = 'p50';
-      throw new Error('offline');
-    });
-    await s.cat.refresh();
-    await s.cat.refresh();
-    expect(loads[1]).toBe(loads[0]);
-    await s.cat.reset();
-    expect(loads[0].signal!.aborted).toBe(true);
-    expect(loads[2]).not.toBe(loads[0]);
-    expect(loads[2].signal!.aborted).toBe(false);
-  });
-
-  it('a fetch still running at a sign-out is thrown away', async () => {
-    const s = signedSetup(true);
+  it('what is still being read at a sign-out stops, and is thrown away', async () => {
+    const s = setup({ tracks: Array.from({ length: PAGE * 3 }, (_, i) => t(`p${i}`, new Date(Date.UTC(2026, 9, 7) - i * 1000).toISOString())) });
     s.hold();
-    const old = s.cat.refresh();
-    await new Promise((r) => setTimeout(r, 0));
+    await s.cat.refresh();
+    await settle();
+    expect(s.calls).toHaveLength(2);
     s.setSignedIn(false);
     const reset = s.cat.reset();
     s.release();
-    await Promise.all([old, reset]);
+    await reset;
+    await settle();
+    expect(s.calls).toHaveLength(2);
     expect(s.cat.all.value).toEqual([]);
     expect(s.storage.data.has(CATALOG_KEY)).toBe(false);
+    expect(s.storage.data.has(CATALOG_KEY + '.meta')).toBe(false);
   });
 });
 
@@ -412,7 +554,7 @@ describe('saving', () => {
     const trackWrites = () => s.storage.set.mock.calls.filter((c) => c[0] === CATALOG_KEY).length;
     expect(trackWrites()).toBe(1);
     expect(JSON.parse(s.storage.data.get(CATALOG_KEY)!)).toEqual({ v: 1, tracks: expect.any(Array) });
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!)).toEqual({ fullAt: expect.any(Number), checkedAt: expect.any(Number) });
+    expect(Object.keys(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!) as object)).toEqual(['fullAt', 'recentAt', 'checkedAt', 'whole']);
     s.tick(INCREMENTAL_AFTER_MS + 1);
     await s.cat.refresh(); // nothing new
     expect(trackWrites()).toBe(1);

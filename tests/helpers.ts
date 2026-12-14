@@ -27,6 +27,8 @@ const FRESHNESS_LIMIT = 25;
  * check (FRESHNESS_LIMIT): the size tells them apart.
  */
 export const isFeedQuery = (q: Sized): boolean => q?.limit === PAGE_SIZE;
+/** Where the catalog's times are kept (stores/catalog.ts): `fullAt` is set once all of it has been read. */
+export const CATALOG_META = 'CapacitorStorage.catalog.v1.members.meta';
 /** A catalog page, as the idle load asks for. */
 export const isCatalogQuery = (q: Sized): boolean => q?.limit === CATALOG_PAGE_SIZE;
 /** The freshness check's query (the newest tracks, to see if there are new ones). */
@@ -318,13 +320,22 @@ export const fakeYt = (page: Page, action: 'stall' | 'resume' | 'end' | 'error',
   page.evaluate(([a, c]) => (a === 'error' ? window.__cyberjukeYt.error(c) : window.__cyberjukeYt[a]()), [action, code] as const);
 
 /**
- * Home has settled after the start: the catalog's idle load (the 50-row pages that follow the
- * first screen) has been answered and the genre chips are the catalog's 24. Before a test counts
+ * Home has settled after the start: the whole catalog has been read (the 50-row pages that follow
+ * the first screen) and the genre chips are its 24. Before a test counts
  * requests or drops them (`failNext`), and before it reads a chip then taps it.
  */
 export async function homeSettled(page: Page, backend: { queries: { limit?: number }[] }): Promise<void> {
   await expect.poll(() => backend.queries.some(isCatalogQuery)).toBe(true);
+  await expect
+    .poll(() => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '{}') as { fullAt?: number }).fullAt ?? 0, CATALOG_META))
+    .toBeGreaterThan(0);
   await expect(page.getByTestId('genre-chip')).toHaveCount(24);
+}
+
+/** The Genres tab with the whole Jukebox read: every genre has all its tracks, and its tile its place. */
+export async function openGenres(page: Page): Promise<void> {
+  await page.getByTestId('tab-genres').click();
+  await expect(page.getByTestId('screen-genres').locator('.topbar-sub')).toContainText('genres on the Jukebox');
 }
 
 /** What native would report in a `trackError` about the current track (the web player's hook). */

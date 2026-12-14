@@ -28,8 +28,8 @@ export function forgetSeenGenres(): void {
   seenVersion.value++;
 }
 
-/** True once the list comes from the full catalog rather than the seen-so-far pages. */
-export const genresComplete = computed(() => catalog.tracks.value.length > 0);
+/** True once the list comes from the whole Jukebox rather than what has been read so far. */
+export const genresComplete = catalog.complete;
 
 export const genres = computed<GenreCount[]>(() => {
   const all = catalog.tracks.value;

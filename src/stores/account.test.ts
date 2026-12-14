@@ -34,6 +34,7 @@ vi.mock('../data/auth', () => ({ auth: fakeAuth }));
 vi.mock('../data', () => ({ source: { invalidateAll: vi.fn() } }));
 vi.mock('../data/lyrics', () => ({ lyrics: { dropMembersOnly: vi.fn(async () => {}) } }));
 const fakeCatalog = vi.hoisted(() => ({
+  complete: { value: false },
   reset: vi.fn(async () => {}),
   refresh: vi.fn(async () => {}),
   all: { value: [] as { genre: string }[] },
