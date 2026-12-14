@@ -143,7 +143,11 @@ internal object StreamResolver {
                 loudnessAsked.remove(ytId)
                 throw e
             }
-            db?.takeIf { loudness === store }?.let {
+            if (loudness !== store) {
+                loudnessAsked.remove(ytId)
+                return@run
+            }
+            db?.let {
                 store.put(ytId, it)
                 then(it)
             }
