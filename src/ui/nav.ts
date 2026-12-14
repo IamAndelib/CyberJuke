@@ -125,7 +125,7 @@ export function openMenu(track: Track, row: UpItem | null = null, playlist: stri
 export const artistChoice = signal<CreditedArtist[] | null>(null);
 
 /** A question in a confirm sheet (M3): Clear history, Sign out. */
-export interface ConfirmRequest {
+interface ConfirmRequest {
   title: string;
   body?: string;
   /** The confirming button's label, e.g. "Clear 12 tracks". */

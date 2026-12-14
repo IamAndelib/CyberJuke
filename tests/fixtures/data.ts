@@ -56,9 +56,6 @@ export const MP3_POSTS = [
 const mp3Url = (file: string) => `https://latex.gg/share/${file}.mp3`;
 export const coverUrl = (file: string) => `https://bunker.cyberspace.online/uploads/jukebox/fakeUid/${file}.webp`;
 
-/** A post by a banned author: the API never lists it. */
-export const BANNED_POST = { id: 'bannedPost001', title: 'Banned Broadcast', artist: 'Nobody', genre: 'noise', yt: 'Ban00000001', by: 'spammer' };
-
 /** A genre set only on attachments, never as the post's audioAttachmentGenre. */
 export const ATTACHMENT_ONLY_GENRE = 'tape loops';
 interface Attachment {
@@ -527,16 +524,5 @@ export function buildDataset(now = Math.floor(Date.now() / 3_600_000) * 3_600_00
         }),
       ),
     );
-  docs.push(
-    doc({
-      id: BANNED_POST.id,
-      by: BANNED_POST.by,
-      title: BANNED_POST.title,
-      genre: BANNED_POST.genre,
-      createdAt: new Date(now - 20 * 60_000 - 500).toISOString(),
-      attachments: [audio(BANNED_POST.title, BANNED_POST.artist, BANNED_POST.genre, BANNED_POST.yt)],
-      banned: true,
-    }),
-  );
   return { docs };
 }

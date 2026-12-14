@@ -36,7 +36,6 @@ vi.mock('../data/lyrics', () => ({ lyrics: { dropMembersOnly: vi.fn(async () => 
 const fakeCatalog = vi.hoisted(() => ({
   reset: vi.fn(async () => {}),
   refresh: vi.fn(async () => {}),
-  settled: vi.fn(async () => {}),
   all: { value: [] as { genre: string }[] },
   error: { value: null },
 }));
@@ -190,14 +189,12 @@ describe('startAccount', () => {
 });
 
 describe('genre tracks signed in (source.genreTracks)', () => {
-  it('reads the catalog shown, after a sign-in or out has its own, without starting a refresh', async () => {
+  it('reads the catalog, without starting a refresh', async () => {
     await import('./account');
     const { source } = (await import('../data')) as unknown as { source: { genreTracks: (g: string) => Promise<{ genre: string }[]> } };
     fakeCatalog.refresh.mockClear();
-    fakeCatalog.settled.mockClear();
     fakeCatalog.all.value = [{ genre: 'rock' }, { genre: 'pop' }];
     expect(await source.genreTracks('rock')).toEqual([{ genre: 'rock' }]);
-    expect(fakeCatalog.settled).toHaveBeenCalled();
     // A stale catalog refreshes in its own time: a genre doesn't wait for (or start) a download.
     expect(fakeCatalog.refresh).not.toHaveBeenCalled();
     // Nothing to read yet: then it loads it.

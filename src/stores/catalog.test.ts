@@ -7,7 +7,7 @@ vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
 
-const { CATALOG_FORMAT, CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } = await import('./catalog');
+const { CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } = await import('./catalog');
 
 function t(id: string, createdAt: string, p: Partial<Track> = {}): Track {
   return {
@@ -51,7 +51,8 @@ function setup(opts: { tracks?: Track[]; stored?: object; nsfw?: boolean; start?
       return server.filter((x) => !since || new Date(x.createdAt) > since);
     }),
   };
-  const storage = memStorage(opts.stored ? { [CATALOG_KEY]: JSON.stringify(opts.stored) } : {});
+  const { fullAt, checkedAt, ...list } = (opts.stored ?? {}) as Record<string, unknown>;
+  const storage = memStorage(opts.stored ? { [CATALOG_KEY]: JSON.stringify(list), [CATALOG_KEY + '.meta']: JSON.stringify({ fullAt, checkedAt }) } : {});
   const nsfw = signal(opts.nsfw ?? false);
   const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, signedIn: () => true, now: () => clock });
   return {
@@ -155,7 +156,6 @@ describe('createCatalog', () => {
     const now = Date.UTC(2026, 9, 8);
     const stored = {
       v: 1,
-      fmt: CATALOG_FORMAT,
       fullAt: now - 2 * INCREMENTAL_AFTER_MS,
       checkedAt: now - 2 * INCREMENTAL_AFTER_MS,
       tracks: [t('a', D(1)), t('b', D(2))],
@@ -166,33 +166,9 @@ describe('createCatalog', () => {
     expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b', 'a']);
   });
 
-  it('a catalog saved in an older format is refetched in full once, whatever its age', async () => {
-    // 1.2.0 saved no MP3 posts and no format; an incremental fetch only brings posts newer than
-    // its newest one, so an older MP3 post would stay missing until the 24-hour refetch.
-    const now = Date.UTC(2026, 9, 8);
-    const old = { fullAt: now - 2 * INCREMENTAL_AFTER_MS, checkedAt: now - 2 * INCREMENTAL_AFTER_MS };
-    const mp3 = t('m', D(1), { ytId: '', mp3: 'https://latex.gg/share/IZq8cMcx.mp3' });
-    const s = setup({ tracks: [mp3, t('b', D(2)), t('c', D(3))], start: now });
-    s.storage.data.set(CATALOG_KEY, JSON.stringify({ v: 1, tracks: [t('b', D(2)), t('c', D(3))] }));
-    s.storage.data.set(CATALOG_KEY + '.meta', JSON.stringify(old));
-    await s.cat.restoreSaved();
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b']); // shown at once, as saved
-    await s.cat.refresh();
-    expect(s.calls).toEqual([undefined]);
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b', 'm']);
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!).fmt).toBe(CATALOG_FORMAT);
-    // Then the usual rules: nothing within the hour, an incremental fetch after it.
-    s.tick(INCREMENTAL_AFTER_MS - 1);
-    await s.cat.refresh();
-    expect(s.calls).toHaveLength(1);
-    s.tick(1);
-    await s.cat.refresh();
-    expect(s.calls[1]).toEqual(new Date(D(3)));
-  });
-
   it('a fresh cache is used as-is without any request', async () => {
     const now = Date.UTC(2026, 9, 8);
-    const s = setup({ stored: { v: 1, fmt: CATALOG_FORMAT, fullAt: now - 1000, checkedAt: now - 1000, tracks: [t('a', D(1))] }, start: now });
+    const s = setup({ stored: { v: 1, fullAt: now - 1000, checkedAt: now - 1000, tracks: [t('a', D(1))] }, start: now });
     await s.cat.refresh();
     expect(s.source.catalog).not.toHaveBeenCalled();
     expect(s.cat.status.value).toBe('ready');
@@ -368,22 +344,6 @@ describe('the catalog and the login', () => {
     expect(s.source.catalog).toHaveBeenCalledTimes(1);
   });
 
-  it('settled: waits while a sign-in loads its catalog, and only then', async () => {
-    const s = signedSetup(true);
-    await s.cat.settled(); // starts nothing
-    expect(s.source.catalog).not.toHaveBeenCalled();
-    s.hold();
-    const into = s.cat.reset();
-    let done = false;
-    void s.cat.settled().then(() => (done = true));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(done).toBe(false);
-    s.release();
-    await into;
-    await Promise.resolve();
-    expect(done).toBe(true);
-  });
-
   it('a full fetch that fails goes on from where it stopped; a sign-out forgets that, and stops one under way', async () => {
     const s = signedSetup(true);
     const loads: CatalogLoad[] = [];
@@ -442,7 +402,7 @@ describe('saving', () => {
     const trackWrites = () => s.storage.set.mock.calls.filter((c) => c[0] === CATALOG_KEY).length;
     expect(trackWrites()).toBe(1);
     expect(JSON.parse(s.storage.data.get(CATALOG_KEY)!)).toEqual({ v: 1, tracks: expect.any(Array) });
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!)).toEqual({ fullAt: expect.any(Number), checkedAt: expect.any(Number), fmt: CATALOG_FORMAT });
+    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!)).toEqual({ fullAt: expect.any(Number), checkedAt: expect.any(Number) });
     s.tick(INCREMENTAL_AFTER_MS + 1);
     await s.cat.refresh(); // nothing new
     expect(trackWrites()).toBe(1);

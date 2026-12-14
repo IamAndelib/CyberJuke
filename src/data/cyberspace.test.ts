@@ -180,7 +180,8 @@ describe('the page cache', () => {
 
   it('reports the newest post of each first Latest page it fetches', async () => {
     const seen: string[] = [];
-    const src = make(mockFetch(page), { onLatest: (n) => seen.push(n) });
+    const src = make(mockFetch(page));
+    src.onLatest = (n) => seen.push(n);
     const p = await src.latest();
     await src.latest();
     await src.latest('next');
@@ -335,7 +336,6 @@ describe('newerThan() (the freshness check)', () => {
   it("with NSFW hidden doesn't count NSFW posts", async () => {
     const src = make(mockFetch(two));
     expect(await src.newerThan('2026-10-08T11:30:00.000Z')).toEqual({ count: 1, newest: '2026-10-08T12:00:00.500Z' });
-    expect((await src.newerThan('2026-10-08T11:30:00.000Z', { includeNsfw: true })).count).toBe(2);
   });
 
   it("doesn't count posts the app can't show: deleted, or with audio it can't play", async () => {

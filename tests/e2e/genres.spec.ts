@@ -83,7 +83,7 @@ test('a genre page opened before the catalog has loaded fills in by itself', asy
   await expect(genrePage).toBeVisible();
   await expect(genrePage.getByTestId('skeleton')).toBeVisible();
   release();
-  // The genre query finds nothing (the genre is only on the attachments): the catalog does.
+  // The genre is only on the attachments.
   await expect(genrePage.getByTestId('track-row')).toHaveCount(4);
   await expect(genrePage.getByTestId('empty')).toHaveCount(0);
 });

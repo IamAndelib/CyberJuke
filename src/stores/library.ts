@@ -50,7 +50,7 @@ export const CHECK_EVERY_LABELS: Record<CheckEvery, string> = {
   0: 'Only when you refresh',
 };
 
-export interface Settings {
+interface Settings {
   theme: ThemeId;
   showNsfw: boolean;
   quality: Quality;
@@ -131,9 +131,6 @@ const HISTORY_LEGACY_KEYS = ['history', 'recent'] as const;
 const K_SETTINGS = 'settings';
 const K_FAV_GENRES = 'favGenres';
 const K_FAV_ARTISTS = 'favArtists';
-
-/** Theme ids that were renamed or replaced, mapped to their successor. */
-const THEME_MIGRATIONS: Record<string, ThemeId> = { grid: 'brutalist' };
 
 export const liked = signal<Track[]>([]);
 const likedUnreadableSignal = signal(false);
@@ -283,11 +280,8 @@ export async function loadSettings(): Promise<void> {
     artists.push(x.trim());
   }
   favoriteArtists.value = artists;
-  const stored = (s && typeof s === 'object' ? s : {}) as Partial<Settings> & { preferIpv4?: unknown };
-  const { preferIpv4, ...rest } = stored;
+  const rest = (s && typeof s === 'object' ? s : {}) as Partial<Settings>;
   const merged = { ...DEFAULT_SETTINGS, ...rest };
-  const migrated = THEME_MIGRATIONS[merged.theme as string];
-  if (migrated) merged.theme = migrated;
   if (!THEMES.includes(merged.theme)) merged.theme = DEFAULT_SETTINGS.theme;
   const savedVersion = typeof rest.version === 'number' && Number.isInteger(rest.version) && rest.version > 0 ? rest.version : 1;
   // Version 2: 'high' was the default, so a saved 'high' can't be told from a choice: it
@@ -300,8 +294,7 @@ export async function loadSettings(): Promise<void> {
   if (!QUALITIES.includes(merged.quality)) merged.quality = DEFAULT_SETTINGS.quality;
   merged.version = Math.max(savedVersion, SETTINGS_VERSION);
   merged.showNsfw = merged.showNsfw === true;
-  // The old on/off "Prefer IPv4": on is 'always'; off becomes the new default, 'auto'.
-  if (!IPV4_MODES.includes(rest.ipv4 as Ipv4Mode)) merged.ipv4 = preferIpv4 === true ? 'always' : DEFAULT_SETTINGS.ipv4;
+  if (!IPV4_MODES.includes(rest.ipv4 as Ipv4Mode)) merged.ipv4 = DEFAULT_SETTINGS.ipv4;
   merged.autoplay = merged.autoplay !== false;
   merged.checkUpdates = merged.checkUpdates === true;
   if (!CHECK_EVERY_OPTIONS.includes(merged.checkEvery)) merged.checkEvery = DEFAULT_SETTINGS.checkEvery;
@@ -320,10 +313,8 @@ export async function loadSettings(): Promise<void> {
   if (!LOCAL_VIEWS.includes(merged.localView)) merged.localView = DEFAULT_SETTINGS.localView;
   // Saved before Match app icon to theme (or unknown): off.
   merged.matchIcon = merged.matchIcon === true;
-  // Previews had a sort (localSort) where the view now is.
-  delete (merged as { localSort?: unknown }).localSort;
   settings.value = merged;
-  if (migrated || preferIpv4 !== undefined || upgraded) write(K_SETTINGS, merged);
+  if (upgraded) write(K_SETTINGS, merged);
 }
 
 /** Waits before each new attempt at reading a Liked or history file that couldn't be read. */

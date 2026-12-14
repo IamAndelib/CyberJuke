@@ -38,8 +38,6 @@ function setup(state: Partial<PlayerState>, more: Partial<AutoplayDeps> = {}) {
     player,
     catalog: () => catalog,
     history: () => [],
-    showNsfw: () => false,
-    signedIn: () => false,
     blocked: () => false,
     autoplay: () => true,
     radio,
@@ -434,12 +432,11 @@ describe('autoplay', () => {
     expect(new Set(all.added[0][0])).toEqual(new Set(cat.slice(1).map((t) => t.id)));
   });
 
-  it("once a shuffle's whole pool is queued, another round of it, without the song just queued (and no members-only songs signed out)", async () => {
+  it("once a shuffle's whole pool is queued, another round of it, without the song just queued", async () => {
     const rock = Array.from({ length: 5 }, (_, i) => track(`r${i}`, { genre: 'rock' }));
-    const members = track('m0', { genre: 'rock', membersOnly: true });
     const { ap, added } = setup(
       { current: rock[0], seed: rock[0], index: 0, queue: rock, context: { label: shuffleLabel('rock'), mode: 'radio' } },
-      { catalog: () => [...rock, members] },
+      { catalog: () => rock },
     );
     await ap.fill({ left: 0, seedId: 'r0' });
     expect([...added[0][0]].sort()).toEqual(['r0', 'r1', 'r2', 'r3']);

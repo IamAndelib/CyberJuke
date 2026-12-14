@@ -92,34 +92,15 @@ export function GenreDetail({ genre }: { genre: string }) {
   const key = feedKey.genre(genre, nsfw);
   const paged = usePaged(key, () => source.byGenre(genre));
   const all = catalogGenre(genre);
-  const has = paged.tracks.length > 0;
-  // P2: the whole genre (every catalog track in it), of which the pages are the start.
+  // P2: the whole genre, what came since it was opened too.
   const full = () => withRest(paged.tracks, catalogGenre(genre));
-  const count = all.length >= paged.tracks.length ? all.length : null;
   const ctx = listCtx(genre, `genre:${genre}`);
-  // Here: every catalog track in this genre (what the page pages through), or the
-  // pages loaded so far while the catalog is still loading.
-  useSearchContext({
-    label: genre,
-    key: `genre:${genre}`,
-    tracks: () => {
-      const cat = catalogGenre(genre);
-      return cat.length >= paged.tracks.length ? cat : paged.tracks;
-    },
-  });
+  useSearchContext({ label: genre, key: `genre:${genre}`, tracks: () => catalogGenre(genre) });
   return (
     <Screen
       testid="screen-genre"
       title={genre}
-      subtitle={
-        count != null && count > 0
-          ? plural(count, 'track')
-          : has
-            ? paged.hasMore
-              ? `${paged.tracks.length}+ tracks`
-              : plural(paged.tracks.length, 'track')
-            : 'Genre'
-      }
+      subtitle={all.length ? plural(all.length, 'track') : 'Genre'}
       left={<BackButton testid="genre-back" />}
       right={<GenreFavButton genre={genre} />}
       onRefresh={() => refreshCatalog().then(paged.refresh)}
@@ -127,7 +108,7 @@ export function GenreDetail({ genre }: { genre: string }) {
     >
       <OfflineGate>
         <SignInGate>
-          <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!has} playTestid="genre-play-all" />
+          <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!paged.tracks.length} playTestid="genre-play-all" />
           <PagedTracks paged={paged} ctx={ctx} queue={full} hideGenre chunkKey={key} />
         </SignInGate>
       </OfflineGate>

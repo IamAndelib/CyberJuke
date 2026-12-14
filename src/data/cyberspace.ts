@@ -54,7 +54,7 @@ export const REQUEST_TIMEOUT_MS = 15_000;
 /** A request that got no answer at all (fetch threw) is sent once more, this long later. */
 export const RETRY_DELAY_MS = 1000;
 /** The same for one catalog page: it's bigger, and nothing waits on it. */
-export const CATALOG_TIMEOUT_MS = 30_000;
+const CATALOG_TIMEOUT_MS = 30_000;
 
 export function postsUrl(limit: number, cursor: Cursor | null = null): string {
   return `${API_URL}/posts?audio=1&limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
@@ -92,8 +92,6 @@ interface CyberspaceSourceOptions {
   showNsfw?: () => boolean;
   fetch?: typeof fetch;
   now?: () => number;
-  /** Called with the newest createdAt of every first Latest page fetched from the network. */
-  onLatest?: (newest: string) => void;
   /** How long a request may take, the ID token it waits for included. Default REQUEST_TIMEOUT_MS. */
   timeoutMs?: number;
 }
@@ -147,7 +145,6 @@ export class CyberspaceSource implements TrackSource {
   genreTracks: ((genre: string) => Promise<Track[]>) | undefined;
 
   constructor(opts: CyberspaceSourceOptions) {
-    this.onLatest = opts.onLatest;
     this.auth = opts.auth;
     this.timeoutMs = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
     this.showNsfw = opts.showNsfw ?? (() => false);
@@ -203,14 +200,13 @@ export class CyberspaceSource implements TrackSource {
 
   /**
    * The freshness check: how many posts are newer than `since` (an ISO timestamp), at
-   * most FRESHNESS_LIMIT, and the newest one's timestamp, of those the app can show. With
-   * `includeNsfw` false (the setting hides them) NSFW posts don't count. Never cached.
+   * most FRESHNESS_LIMIT, and the newest one's timestamp, of those the app can show (no NSFW
+   * ones while the setting hides them). Never cached.
    */
-  async newerThan(since: string, opts: { includeNsfw?: boolean } = {}): Promise<{ count: number; newest: string | null }> {
-    const includeNsfw = opts.includeNsfw ?? this.showNsfw();
+  async newerThan(since: string): Promise<{ count: number; newest: string | null }> {
     const { entries } = await this.request(postsUrl(FRESHNESS_LIMIT));
     // Compared as times: the API gives milliseconds, a list saved by 1.8.2 or before microseconds.
-    const newer = entries.filter((e) => Date.parse(e.createdAt) > Date.parse(since) && (includeNsfw || !e.isNSFW) && tracksFromEntry(e).length > 0);
+    const newer = entries.filter((e) => Date.parse(e.createdAt) > Date.parse(since) && (this.showNsfw() || !e.isNSFW) && tracksFromEntry(e).length > 0);
     return { count: newer.length, newest: newer[0]?.createdAt ?? null };
   }
 

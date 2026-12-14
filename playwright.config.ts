@@ -8,8 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
  * rule out bots, so no test asks the real one.)
  *
  * In sandboxes the bundled browser may not match, so a system Chromium can be used
- * (PW_CHROMIUM_PATH, or /opt/pw-browsers if present), and HTTPS_PROXY is passed to the
- * browser while localhost bypasses it.
+ * (PW_CHROMIUM_PATH, or /opt/pw-browsers if present).
  */
 const SANDBOX_BROWSERS = '/opt/pw-browsers';
 const sandboxChromium = existsSync(SANDBOX_BROWSERS)
@@ -21,9 +20,6 @@ const sandboxChromium = existsSync(SANDBOX_BROWSERS)
       .find(existsSync)
   : undefined;
 const executablePath = process.env.PW_CHROMIUM_PATH || sandboxChromium;
-const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
-// Playwright's `proxy` option also proxies loopback, so pass Chromium flags directly.
-const args = proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=localhost;127.0.0.1'] : [];
 
 const PORT = 4174;
 // Kept under node_modules: already ignored by git and ESLint, never shipped.
@@ -40,7 +36,7 @@ export default defineConfig({
   use: {
     ...devices['Pixel 7'],
     baseURL: `http://localhost:${PORT}`,
-    launchOptions: { executablePath, args },
+    launchOptions: { executablePath },
     trace: 'retain-on-failure',
   },
   projects: [

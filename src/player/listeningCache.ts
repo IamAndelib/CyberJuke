@@ -14,7 +14,7 @@
  * `window.__cyberjukeCache` so the e2e suite can say what is, and record the calls).
  */
 import { Capacitor } from '@capacitor/core';
-import { effect } from '@preact/signals';
+import { computed, effect } from '@preact/signals';
 import { audioIdOf } from '../core/guards';
 import { whenIdle } from '../core/idle';
 import { online } from '../core/network';
@@ -38,16 +38,7 @@ const fail = (where: string) => (e: unknown) => logError(where, e);
  * MP3): valid, each once, in order, at most BRIDGE_MAX_ITEMS.
  */
 export function audioIdsOf(tracks: readonly Track[]): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const t of tracks) {
-    if (out.length >= BRIDGE_MAX_ITEMS) break;
-    const id = audioIdOf(t);
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  return out;
+  return [...new Set(tracks.map(audioIdOf).filter((id) => !!id))].slice(0, BRIDGE_MAX_ITEMS) as string[];
 }
 
 type LikedPayload = { ytIds: string[]; membersOnly: string[]; covers: Record<string, string> };
@@ -133,21 +124,10 @@ export function startListeningCache(): void {
     cancelKeep = whenIdle(() => void lyrics.keepSaved(saved, ids), 5000, 2000);
   });
 
-  let lastMb: CacheMb | null = null;
-  effect(() => {
-    const mb = settings.value.cacheMb;
-    if (mb === lastMb) return;
-    lastMb = mb;
-    sendLimit(mb);
-  });
-
-  let lastMobileData: boolean | null = null;
-  effect(() => {
-    const on = settings.value.downloadOnMobileData;
-    if (on === lastMobileData) return;
-    lastMobileData = on;
-    sendMobileData(on);
-  });
+  const cacheMb = computed(() => settings.value.cacheMb);
+  effect(() => sendLimit(cacheMb.value));
+  const mobileData = computed(() => settings.value.downloadOnMobileData);
+  effect(() => sendMobileData(mobileData.value));
 
   // Signed out (or starting signed out), the members-only tracks just left Liked: native hears
   // the new Liked first, at once, then drops all members-only audio.

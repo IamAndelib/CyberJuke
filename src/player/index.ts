@@ -273,8 +273,6 @@ function startAutoplay(): Autoplay {
     player,
     catalog: () => catalog.tracks.peek(),
     history: () => recent.peek(),
-    showNsfw: () => showNsfw.peek(),
-    signedIn: () => auth.signedIn(),
     blocked: () => block.blocked.peek() != null,
     autoplay: () => settings.peek().autoplay,
     removed: () => removed,
@@ -301,13 +299,9 @@ export function startPlayerPrefs(): void {
   // player calls read (its state) isn't.
   const follow = <T>(pick: (s: ReturnType<typeof settings.peek>) => T, send: (v: T) => Promise<void>): void => {
     const value = computed(() => pick(settings.value));
-    let last: T | undefined;
     effect(() => {
       const v = value.value;
-      if (v !== last) {
-        last = v;
-        untracked(() => void send(v));
-      }
+      untracked(() => void send(v));
     });
   };
   startAutoplay();

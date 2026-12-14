@@ -67,7 +67,6 @@ interface Freshness {
    * different posts). The next Latest page sets a new baseline.
    */
   reset(): void;
-  readonly lastCheckAt: number;
 }
 
 export function createFreshness(deps: FreshnessDeps): Freshness {
@@ -181,9 +180,6 @@ export function createFreshness(deps: FreshnessDeps): Freshness {
       running = null;
       shown = held = null;
       pending.value = null;
-    },
-    get lastCheckAt() {
-      return lastCheckAt;
     },
   };
 }

@@ -31,15 +31,12 @@ export interface TrackSource {
    * has come so far: given again after a failure, the fetch goes on from there.
    */
   catalog(since?: Date, load?: CatalogLoad): Promise<Track[]>;
-  /** Optional: drop cached results so a pull-to-refresh fetches fresh data. */
-  invalidate?(): void;
-
-  // Optional, for a source that can do them (CyberspaceSource does); without them the app
-  // simply has no new-tracks check.
+  /** Drop cached results so a pull-to-refresh fetches fresh data. */
+  invalidate(): void;
   /** Drop everything cached, including what a refresh keeps (a sign-in or sign-out). */
-  invalidateAll?(): void;
+  invalidateAll(): void;
   /** How many posts are newer than `since`, and the newest one's time (the new-tracks check). */
-  newerThan?(since: string, opts?: { includeNsfw?: boolean }): Promise<{ count: number; newest: string | null }>;
+  newerThan(since: string): Promise<{ count: number; newest: string | null }>;
   /** Told the newest post's time whenever the first Latest page loads. */
   onLatest?: ((newest: string) => void) | undefined;
   /** A genre's tracks from the catalog, which the app has anyway: no request per genre. */

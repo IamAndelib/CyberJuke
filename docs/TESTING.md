@@ -6,7 +6,7 @@ Install **CyberJuke Preview** from <https://github.com/IamAndelib/CyberJuke/rele
 
 ## Install
 - [ ] It installs next to the regular CyberJuke (if you have it) and shows as **CyberJuke Preview**, with its icon.
-- [ ] The first start shows Home with tracks within a few seconds.
+- [ ] The first start shows Home with the sign-in card; signed in, tracks come within a few seconds.
 - [ ] Opening the app shows the jukebox (on Android 12 and newer in your theme's colours, before 12 on black; never a plain or white icon), then Home, with no black or empty screen in between. With Settings → Theme **Light**, close the app completely and open it: after the jukebox, Home shows in the light theme at once, with no black flash. The jukebox never stays more than a couple of seconds, even on a slow connection.
 
 ## Playback
@@ -203,7 +203,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Set a sleep timer: the widget shows zZ and the time left, counting down by itself, at the right end of the artist line (one row from 4×1, the card) or on the cover's top-right corner (squares), with the cover still centred; at 3×1 zZ alone. Paused, a minutes timer keeps counting; **End of track** holds still. Pause, lock the phone past 0:00 and unlock: the chip is gone, never a count below zero. Turned off, run out, or the app swiped away: no chip.
 - [ ] Pause and swipe CyberJuke away, or restart the phone: the widget still shows the last song, its cover and where it stopped, with **▶**. ▶ plays it where it stopped; any other tap opens the app on Now Playing. Clear the queue: NOTHING PLAYING.
 
-## Account (if you use Cyberspace sign-in)
+## Account
 - [ ] Signed out, Account shows **[+] Sign in to Cyberspace**; it opens the email and password form in place, ready to type, and a second tap (**[-]**) folds it away. TalkBack says whether it's expanded or collapsed.
 - [ ] Signed out, Home shows the sign-in card and what plays without an account; each row opens, and Back returns. Genres, Artists and Search → Jukebox ask to sign in. The card opens the form; Back returns to Home.
 - [ ] Sign in from Home's card: back on Home, the Jukebox loads (Latest at once, Genres and Artists within seconds).
@@ -217,7 +217,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 
 ## Rough conditions
 - [ ] Airplane mode on Home: the top bar reads "[ offline ] no carrier · connect to play", and the rows stay, fading to dim; nothing disappears. Airplane mode off: they're bright again.
-- [ ] Close the app, turn on airplane mode, open it: Home, the Genres and Artists tabs and Search show **[ NO CARRIER ]** (on Genres and Artists in the middle of the screen, with no intro line). Airplane mode off: the lists load by themselves.
+- [ ] Close the app, turn on airplane mode, open it: signed in, Home and Search show the saved Jukebox (only saved liked tracks are bright), and the Genres and Artists tabs **[ NO CARRIER ]** in the middle of the screen; signed out, Home shows it too. Airplane mode off: the lists load by themselves.
 - [ ] With the app open, switch between Wi-Fi and mobile data (turn Wi-Fi off, then on): no offline bar, and no list disappears or dims.
 - [ ] Airplane mode, then tap a track in Library (its rows are dimmed), Play, or Shuffle the Jukebox: "No carrier. Connect to play.", and nothing starts. The mini player's Play does the same; Pause still works.
 - [ ] Airplane mode with no liked tracks saved: a genre's **Play** and **Shuffle** and Home's **Shuffle** are dimmed like the rows. With TalkBack, touching one reads it as disabled and then "no carrier · connect to play"; a double-tap still says "No carrier. Connect to play.", and nothing starts.

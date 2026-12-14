@@ -12,7 +12,6 @@ import {
   seedStorage,
   setOffline,
   start,
-  waitForTracks,
   openLibrary,
 } from '../helpers';
 
@@ -496,18 +495,6 @@ test('Here: a song found in an album plays the album from it, as a tap on the al
   await expect(repeat).toHaveAttribute('data-mode', 'one');
   await repeat.click();
   await expect(repeat).toHaveAttribute('data-mode', 'off');
-});
-
-test('the members-only and banned posts never show signed out', async ({ page }) => {
-  await page.goto('/');
-  await openSearch(page);
-  for (const q of ['Velvet Underground Hours', 'Banned Broadcast']) {
-    await page.getByTestId('search-input').fill(q);
-    await expect(page.getByTestId('search-results').or(page.getByTestId('search-empty'))).toBeVisible();
-    await expect(page.getByTestId('search').getByTestId('track-title').getByText(q, { exact: true })).toHaveCount(0);
-  }
-  await page.getByTestId('search-close').click();
-  await waitForTracks(page);
 });
 
 test('Here on the Genres tab finds genres by name, typos included; a tap opens the genre', async ({ page }) => {

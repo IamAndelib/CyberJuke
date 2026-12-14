@@ -29,8 +29,6 @@ function track(p: Partial<Track> & { artist: string }): Track {
 const opts = (seed: Track, more: Partial<SimilarOptions> = {}): SimilarOptions => ({
   seed,
   count: 10,
-  showNsfw: false,
-  signedIn: false,
   rng: seeded(7),
   now: Date.parse('2026-10-08T00:00:00Z'),
   ...more,
@@ -178,23 +176,6 @@ describe('similarTracks: exclusions and filters', () => {
     expect(picks).toContain('b');
     expect(picks.filter((id) => id === 'a' || id === 'a-repost')).toHaveLength(1);
     expect(picks).not.toContain('seed-mp3');
-  });
-
-  it('hides NSFW tracks unless shown, members-only tracks unless signed in', () => {
-    n = 0;
-    const seed = track({ id: 'seed', artist: 'S', genre: 'jazz' });
-    const tracks = [
-      seed,
-      track({ id: 'nsfw', artist: 'A', genre: 'jazz', nsfw: true }),
-      track({ id: 'mem', artist: 'B', genre: 'jazz', membersOnly: true }),
-      track({ id: 'ok', artist: 'C', genre: 'jazz' }),
-    ];
-    expect(similarTracks(tracks, opts(seed)).map((t) => t.id)).toEqual(['ok']);
-    expect(
-      similarTracks(tracks, opts(seed, { showNsfw: true, signedIn: true }))
-        .map((t) => t.id)
-        .sort(),
-    ).toEqual(['mem', 'nsfw', 'ok']);
   });
 });
 

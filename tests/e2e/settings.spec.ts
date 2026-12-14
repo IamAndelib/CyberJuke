@@ -153,15 +153,6 @@ test('changing a setting other than the theme leaves the theme alone (no restyle
   expect(await page.evaluate(() => (window as unknown as { __themeWrites: number }).__themeWrites)).toBe(0);
 });
 
-test('a saved GRiD theme migrates to Brutalist', async ({ page }) => {
-  await seedStorage(page, { [SETTINGS_KEY]: { theme: 'grid', showNsfw: false, quality: 'high' } });
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'brutalist');
-  expect(await cssVar(page, '--color-bg')).toBe('#080810');
-  await openSettings(page);
-  await expect(page.getByTestId('theme-brutalist')).toHaveAttribute('aria-pressed', 'true');
-});
-
 test('NSFW is hidden by default and the toggle persists', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
@@ -330,13 +321,6 @@ test('a saved High (the old default) becomes Auto; a saved Low stays', async ({ 
   await page.reload();
   await openSettings(page);
   await expect(page.getByTestId('quality-low')).toHaveAttribute('aria-checked', 'true');
-});
-
-test('an old "Prefer IPv4: on" becomes Always', async ({ page }) => {
-  await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', preferIpv4: true } });
-  await page.goto('/');
-  await openSettings(page);
-  await expect(page.getByTestId('ipv4-always')).toHaveAttribute('aria-checked', 'true');
 });
 
 test('the connection line shows how YouTube is reached, for bug reports', async ({ page }) => {

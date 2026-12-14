@@ -53,12 +53,8 @@ const SHUFFLE_SIZE = AUTOPLAY_BATCH;
  * off, so the next album you play isn't shuffled too.
  */
 async function shuffleJukebox(genre: string | null): Promise<void> {
-  const all = genre ? catalogGenre(genre) : catalog.tracks.value;
-  const tracks = all.length
-    ? shuffled(all).slice(0, SHUFFLE_SIZE)
-    : genre
-      ? shuffled((await source.byGenre(genre)).tracks).slice(0, SHUFFLE_SIZE)
-      : await source.shuffle(SHUFFLE_SIZE);
+  const all = genre ? (await source.byGenre(genre)).tracks : catalog.tracks.value;
+  const tracks = all.length || genre ? shuffled(all).slice(0, SHUFFLE_SIZE) : await source.shuffle(SHUFFLE_SIZE);
   if (!tracks.length) throw new Error('No tracks found');
   await playAll(tracks, { shuffle: false, ctx: radio(shuffleLabel(genre)) });
 }
@@ -208,7 +204,7 @@ function MostSaved({ genre }: { genre: string | null }) {
 
 /** The saved Jukebox as it first showed (each genre cut from it), and for which NSFW setting. */
 interface Saved {
-  as: string;
+  nsfw: boolean;
   all: Track[];
   byGenre: Map<string, Track[]>;
 }
@@ -219,7 +215,7 @@ interface Saved {
  * list that loses the connection keeps its rows. Back online it stays that list, as it was (its
  * rows light up, your place stays, nothing arrives on its own): its newest post counts as seen,
  * so **N new tracks** says what's new, and the pill or a pull brings the live one (`fromStore`,
- * a snapshot per genre). Changing Show NSFW tracks (`seenAs`) lets it go too. With nothing saved, the offline state.
+ * a snapshot per genre). Changing Show NSFW tracks lets it go too. With nothing saved, the offline state.
  */
 function LatestOrSaved({
   sort,
@@ -228,7 +224,7 @@ function LatestOrSaved({
   queue,
   chunkKey,
   fromStore,
-  seenAs,
+  nsfw,
 }: {
   sort: 'latest' | 'saved';
   genre: string | null;
@@ -236,7 +232,7 @@ function LatestOrSaved({
   queue: () => Track[];
   chunkKey: string;
   fromStore: { current: Saved | null };
-  seenAs: string;
+  nsfw: boolean;
 }) {
   const seen = useSeenOnline();
   const ctx = radio(genre == null ? 'Home · Latest' : `Home · ${genre}`);
@@ -248,12 +244,12 @@ function LatestOrSaved({
       </OfflineGate>
     );
   const stored = genre == null ? catalog.tracks.value : catalogGenre(genre);
-  if (fromStore.current && fromStore.current.as !== seenAs) {
+  if (fromStore.current && fromStore.current.nsfw !== nsfw) {
     fromStore.current = null;
     freshness.release();
   }
   if (!seen && stored.length && !fromStore.current) {
-    fromStore.current = { as: seenAs, all: catalog.tracks.value, byGenre: new Map() };
+    fromStore.current = { nsfw, all: catalog.tracks.value, byGenre: new Map() };
     // What's new is what came after this list: the pill counts from its newest post.
     const newest = catalog.tracks.value[0]?.createdAt;
     if (newest) freshness.hold(newest);
@@ -321,7 +317,7 @@ export function Home() {
       <ShuffleHero />
       <GenreChips />
       <SortRail />
-      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} seenAs={feedKey.home(null, nsfw)} />
+      <LatestOrSaved sort={sort} genre={g} paged={paged} queue={queue} chunkKey={key} fromStore={fromStore} nsfw={nsfw} />
     </Screen>
   );
 }

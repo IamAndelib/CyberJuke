@@ -70,7 +70,7 @@ test('a genre chip filters the list', async ({ page }) => {
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a genre of several words fills its chip too (Cyberspace queries it by its slug)', async ({ page }) => {
+test('a genre of several words fills its chip too', async ({ page }) => {
   await start(page);
   const genre = (await page.locator('[data-testid="genre-chip"][data-genre*=" "]').first().getAttribute('data-genre'))!;
   // By name: the chips may reorder as the catalog loads.

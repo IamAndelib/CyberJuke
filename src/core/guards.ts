@@ -177,13 +177,7 @@ export function parseMusicItem(x: unknown): MusicItem | null {
 }
 
 export function parseMusicItems(x: unknown): MusicItem[] {
-  if (!Array.isArray(x)) return [];
-  const out: MusicItem[] = [];
-  for (const it of x) {
-    const m = parseMusicItem(it);
-    if (m) out.push(m);
-  }
-  return out;
+  return Array.isArray(x) ? x.map(parseMusicItem).filter((m) => m !== null) : [];
 }
 
 /** A page of items with an optional opaque paging token. */
@@ -286,13 +280,7 @@ export function asTrack(x: unknown): Track | null {
 
 /** A stored list of tracks: repaired, invalid ones dropped. */
 export function asTracks(x: unknown): Track[] {
-  if (!Array.isArray(x)) return [];
-  const out: Track[] = [];
-  for (const it of x) {
-    const t = asTrack(it);
-    if (t) out.push(t);
-  }
-  return out;
+  return Array.isArray(x) ? x.map(asTrack).filter((t) => t !== null) : [];
 }
 
 // ---- Local music (data/local) ------------------------------------------------------------

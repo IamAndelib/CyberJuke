@@ -1,6 +1,6 @@
 import { openExternal } from '../../ui/links';
 
-/** Where the code and the releases are (opened in the browser; github.com is allowlisted). */
+/** A link out of the app (opened in the browser; its host is one of links.ts's). */
 export function A({ href, children }: { href: string; children: string }) {
   return (
     <a

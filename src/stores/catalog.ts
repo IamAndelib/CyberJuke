@@ -14,14 +14,10 @@
  * account may not see the same posts) and, signed in, fetches it again in full.
  *
  * Saved as two parts: the tracks under the key (in the app, the file
- * cyberjuke/catalog-members.json, migrated once from the Preferences key of the same name)
+ * cyberjuke/catalog-members.json)
  * and the fetch times under `<key>.meta`
  * (a small Preferences key). The tracks are written only when they changed, so an
  * hourly check that finds nothing new writes a few bytes, not the whole catalog.
- *
- * The meta also holds the catalog's format (CATALOG_FORMAT). A catalog saved by an older
- * format lacks posts the app now shows (1.2.0's has no MP3 posts) that an incremental
- * fetch would never bring, being older than its newest post: it gets one full refetch.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { Track } from '../data/model';
@@ -33,7 +29,7 @@ import { auth } from '../data/auth';
 import { toLoadError, type LoadError } from '../core/errors';
 import { online } from '../core/network';
 import { isObj, isTrackFull } from '../core/guards';
-import { kv, textFile, writeJson, type TextFile } from '../core/storage';
+import { kv, textFile, writeJson, type KV, type TextFile } from '../core/storage';
 import { showNsfw } from './library';
 
 export const CATALOG_KEY = 'catalog.v1.members';
@@ -43,32 +39,20 @@ const PUBLIC_CATALOG_KEY = 'catalog.v1';
 function metaKey(key: string): string {
   return key + '.meta';
 }
-/**
- * What a saved catalog holds; a lower (or missing) one is refetched in full. 2: Jukebox MP3
- * posts are in it.
- */
-export const CATALOG_FORMAT = 2;
 export const INCREMENTAL_AFTER_MS = 60 * 60 * 1000;
 export const FULL_AFTER_MS = 24 * 60 * 60 * 1000;
 
 type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-interface CatalogStorage {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string): Promise<void>;
-  remove(key: string): Promise<void>;
-}
-
 interface CatalogDeps {
   source: Pick<TrackSource, 'catalog'>;
-  storage: CatalogStorage;
+  storage: KV;
   showNsfw: () => boolean;
   now?: () => number;
   signedIn: () => boolean;
 }
 
 interface Persisted {
-  v: 1;
   /** When the last full fetch finished. */
   fullAt: number;
   /** When the last fetch of any kind finished. */
@@ -76,7 +60,7 @@ interface Persisted {
   tracks: Track[];
 }
 
-export interface Catalog {
+interface Catalog {
   /** Every known track, newest first, with the NSFW setting applied. */
   tracks: ReadonlySignal<Track[]>;
   /** Every known track, NSFW ones too. */
@@ -101,8 +85,6 @@ export interface Catalog {
    * still running; signed in, do a full refresh.
    */
   reset(): Promise<void>;
-  /** Settles once the catalog is the signed-in account's: at once, but while reset's refresh runs. */
-  settled(): Promise<void>;
 }
 
 /** A track's post and its place in it (`<post>-<n>` for a post with several songs, data/model). */
@@ -127,34 +109,25 @@ export function mergeById(existing: Track[], incoming: Track[]): Track[] {
   return [...map.values()].sort(byNewest);
 }
 
-/** The saved tracks (`{ v: 1, tracks }`; older saves also carry the times). */
+/** The saved tracks (`{ v: 1, tracks }`) and their fetch times (none: treated as stale). */
 function parsePersisted(raw: string | null, meta: string | null): Persisted | null {
-  if (!raw) return null;
+  const p = parseJson(raw);
+  if (!isObj(p) || p.v !== 1 || !Array.isArray(p.tracks)) return null;
+  const m = parseJson(meta);
+  const at = (k: string) => (isObj(m) && Number(m[k])) || 0;
+  return { fullAt: at('fullAt'), checkedAt: at('checkedAt'), tracks: p.tracks.filter(isTrackFull) };
+}
+
+function parseJson(text: string | null): unknown {
   try {
-    const p = JSON.parse(raw) as unknown;
-    if (!isObj(p) || p.v !== 1 || !Array.isArray(p.tracks)) return null;
-    let m: Record<string, unknown> = p;
-    try {
-      const parsed = meta ? (JSON.parse(meta) as unknown) : null;
-      if (isObj(parsed)) m = parsed;
-    } catch {
-      /* no times: treated as stale */
-    }
-    const current = (Number(m.fmt) || 0) >= CATALOG_FORMAT;
-    return {
-      v: 1,
-      // An older format's full fetch doesn't count: the next refresh is a full one.
-      fullAt: current ? Number(m.fullAt) || 0 : 0,
-      checkedAt: Number(m.checkedAt) || 0,
-      tracks: p.tracks.filter(isTrackFull),
-    };
+    return text ? JSON.parse(text) : null;
   } catch {
     return null;
   }
 }
 
 /** Delete a saved catalog and its fetch times. Never rejects. */
-async function drop(storage: CatalogStorage, key: string): Promise<void> {
+async function drop(storage: KV, key: string): Promise<void> {
   await Promise.all([key, metaKey(key)].map((k) => storage.remove(k).catch(() => {})));
 }
 
@@ -170,8 +143,6 @@ export function createCatalog(deps: CatalogDeps): Catalog {
   let inflight: Promise<void> | null = null;
   /** Bumped by reset(): a fetch from before it is thrown away. */
   let gen = 0;
-  /** The last reset's removals and full refresh (settled). */
-  let switching: Promise<void> = Promise.resolve();
 
   /** A full fetch that failed part-way: the next goes on from there. */
   let partial: CatalogLoad | null = null;
@@ -204,7 +175,7 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       saved = all.value;
       writeJson(deps.storage, CATALOG_KEY, { v: 1, tracks: all.value });
     }
-    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, checkedAt, fmt: CATALOG_FORMAT });
+    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, checkedAt });
   }
 
   async function run(force: boolean): Promise<void> {
@@ -262,9 +233,7 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       inflight = mine;
       return mine;
     },
-    restoreSaved() {
-      return restore();
-    },
+    restoreSaved: restore,
     reset() {
       gen++;
       stop.abort();
@@ -278,9 +247,8 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       fullAt = checkedAt = 0;
       error.value = null;
       status.value = 'idle';
-      return (switching = drop(deps.storage, CATALOG_KEY).then(() => api.refresh()));
+      return drop(deps.storage, CATALOG_KEY).then(() => api.refresh());
     },
-    settled: () => switching,
   };
   return api;
 }
@@ -312,11 +280,11 @@ export function genreCounts(tracks: Track[]): GenreCount[] {
 
 /** The track lists are files; everything else (the times) small keys. */
 const CATALOG_FILES: Record<string, TextFile> = {
-  [CATALOG_KEY]: textFile('data', 'catalog-members', { legacyKeys: [CATALOG_KEY] }),
-  [PUBLIC_CATALOG_KEY]: textFile('data', 'catalog-public', { legacyKeys: [PUBLIC_CATALOG_KEY] }),
+  [CATALOG_KEY]: textFile('data', 'catalog-members'),
+  [PUBLIC_CATALOG_KEY]: textFile('data', 'catalog-public'),
 };
 
-const appStorage: CatalogStorage = {
+const appStorage: KV = {
   get: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].read() : kv.get(key)),
   set: (key, value) => (CATALOG_FILES[key] ? CATALOG_FILES[key].write(value) : kv.set(key, value)),
   remove: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].remove() : kv.remove(key)),

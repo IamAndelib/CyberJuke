@@ -14,9 +14,11 @@ The parts of the app, the limits it lives with, and how it's built and released.
 | **Update check** | Asks github.com which release is the latest (one request from the app's Android side): at most once a day while the app is open, only if you turn it on (Settings → Updates; off by default), or when you tap Check now. Never for installs from F-Droid. |
 | **Sign-in** | Needed for the Jukebox; everything else works without it. `src/data/auth.ts` signs in through Cyberspace's API (email and password). Details in [PRIVACY.md](PRIVACY.md#signing-in). |
 
-## Unofficial data access
+## Cyberspace's API
 
-CyberJuke reads Cyberspace's public post data directly, because the official API needs supporter access. This can break if the site changes, and Cyberspace may ask for it to stop. Requests are kept light: lists load 24 posts a page with a 5-minute cache; the full catalog behind search, genres and artists is read in 300-post pages, kept on the phone and only topped up (new posts hourly at most, a full re-read daily); the new-tracks check runs every 15 minutes only while the app is open (adjustable, or off); nothing runs in the background. If the official API becomes available to CyberJuke, it will switch.
+The Jukebox comes from Cyberspace's [official API](https://api.cyberspace.online/docs), as the signed-in member; [why it needs a login](../README.md#why-the-jukebox-needs-an-account). Requests are kept light: Home loads 24 posts a page with a 5-minute cache; the full list behind search, genres and artists is read in pages of 50, kept on the phone and only topped up (new posts hourly at most, a full re-read daily), and goes on from where it stopped if interrupted; the new-tracks check runs every 15 minutes only while the app is open (adjustable, or off); nothing runs in the background. All of it together stays at 40 requests a minute or fewer (the API allows 45), and stops for a minute if the API says it is too many.
+
+The API's terms rule out bots and AI, so no test and no tool calls it: live checks are done by hand, in the app.
 
 ## YouTube
 

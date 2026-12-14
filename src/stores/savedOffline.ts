@@ -6,6 +6,7 @@
  */
 import { computed, signal } from '@preact/signals';
 import { audioIdOf, isLocalTrack, isAudioId } from '../core/guards';
+import { keepSet } from '../core/unique';
 import type { Track } from '../data/model';
 import { likedShown } from './library';
 
@@ -14,10 +15,7 @@ export const savedOffline = signal<ReadonlySet<string>>(new Set());
 
 /** What native reports; the signal changes only when the set does. */
 export function setSavedOffline(audioIds: readonly unknown[]): void {
-  const next = new Set(audioIds.filter(isAudioId));
-  const cur = savedOffline.peek();
-  if (next.size === cur.size && [...next].every((id) => cur.has(id))) return;
-  savedOffline.value = next;
+  savedOffline.value = keepSet(savedOffline.peek(), audioIds.filter(isAudioId));
 }
 
 /** The liked songs that play offline, in Liked's order (those Liked shows: hidden NSFW songs aren't offered). */
@@ -46,11 +44,5 @@ export function savedTracks(tracks: readonly Track[], saved: ReadonlySet<string>
  */
 export function savedQueue(tracks: readonly Track[], start: number, saved: ReadonlySet<string>): { tracks: Track[]; start: number } | null {
   if (!isSaved(tracks[start], saved)) return null;
-  const out: Track[] = [];
-  let at = 0;
-  tracks.forEach((t, i) => {
-    if (i === start) at = out.length;
-    if (isSaved(t, saved)) out.push(t);
-  });
-  return { tracks: out, start: at };
+  return { tracks: savedTracks(tracks, saved), start: savedTracks(tracks.slice(0, start), saved).length };
 }

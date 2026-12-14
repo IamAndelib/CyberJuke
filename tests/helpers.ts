@@ -41,6 +41,7 @@ export const newerPosts = (n: number, nsfw = 0) => ({
     postId: `new${i}`,
     createdAt: new Date(Date.now() + 3600_000 - i * 1000).toISOString(),
     isNSFW: i >= n - nsfw,
+    attachments: [{ type: 'audio', origin: 'youtube', src: `https://youtu.be/new${String(i).padStart(8, '0')}` }],
   })),
   cursor: null,
 });

@@ -197,8 +197,7 @@ async function boot(): Promise<void> {
   setOpenLibrary(openLibrary);
   // Sign-ins and sign-outs are followed from here on (restore() may already be refreshing the login).
   startAccount(stored, openSignIn);
-  // Home's first page is asked for now, not after the first render: the login decides
-  // the query, and Home's list gets this same request when it mounts (the source shares
+  // Home's first page is asked for now, not after the first render, and Home's list gets this same request when it mounts (the source shares
   // a load in progress). Always from the network: nothing of Latest is kept on disk.
   const firstPage = auth.signedIn() ? source.latest(null) : Promise.resolve();
   firstPage.catch(() => {

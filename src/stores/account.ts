@@ -26,7 +26,6 @@ import { dropToastActions, toast } from './toast';
  * to load just after signing in.
  */
 async function catalogGenreTracks(genre: string): Promise<Track[]> {
-  await catalog.settled();
   if (!catalog.all.value.length) await catalog.refresh();
   const all = catalog.all.value;
   const err = catalog.error.value;
@@ -38,7 +37,7 @@ source.genreTracks = catalogGenreTracks;
 
 /** Forget everything loaded in the other sign-in state and load the catalog again. */
 async function resetForSignIn(): Promise<void> {
-  source.invalidateAll?.();
+  source.invalidateAll();
   feeds.deletePrefix(...JUKEBOX_FEED_PREFIXES);
   forgetSeenGenres();
   freshness.reset();

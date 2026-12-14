@@ -21,7 +21,7 @@ import { stubYouTube } from './youtube';
 
 export { expect };
 export { POSTS_URL, apiJson, fakeToken, postsQuery, type PostsQuery } from './backend';
-export { ATTACHMENT_ONLY_GENRE, AUTH_USER, AUTH_USER_B, BANNED_POST, LISTENER, MEMBERS_POSTS, MP3_POSTS, coverUrl, newPost } from './data';
+export { ATTACHMENT_ONLY_GENRE, AUTH_USER, AUTH_USER_B, LISTENER, MEMBERS_POSTS, MP3_POSTS, coverUrl, newPost } from './data';
 export { FAKE_MP3_SECONDS } from './latex';
 export { musicFolder, type FakeLocalFolder } from './local';
 

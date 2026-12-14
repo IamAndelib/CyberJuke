@@ -139,7 +139,7 @@ interface AuthDeps {
   clearTimer?: (id: unknown) => void;
 }
 
-export interface Auth {
+interface Auth {
   state: ReadonlySignal<AuthState>;
   signedIn(): boolean;
   /**

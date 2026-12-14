@@ -5,6 +5,8 @@ import {
   bufferedAhead,
   expectStable,
   isFeedQuery,
+  laterPages,
+  toNextPage,
   opened,
   openNowPlaying,
   openSearch,
@@ -462,19 +464,13 @@ test('a page that fails to load more waits for Retry instead of asking again and
   const home = page.getByTestId('screen-home');
   const rows = home.getByTestId('track-row');
   const retry = home.getByRole('button', { name: 'Retry loading more' });
-  const laterPages = () => backend.queries.filter((q) => isFeedQuery(q) && q.cursor).length;
   backend.failPages = true;
-  await expect
-    .poll(async () => {
-      await scrollTo(page, 'screen-home', 1e6);
-      return laterPages();
-    })
-    .toBeGreaterThan(0);
+  await toNextPage(page, backend);
   await expect(retry).toBeVisible();
   // The end of the list stays in view, and the failed page isn't asked for again by itself.
-  const asked = laterPages();
+  const asked = laterPages(backend);
   await page.waitForTimeout(3000);
-  expect(laterPages()).toBe(asked);
+  expect(laterPages(backend)).toBe(asked);
   await expect(retry).toBeVisible();
   backend.failPages = false;
   const shown = await rows.count();

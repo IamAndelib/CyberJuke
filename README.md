@@ -114,7 +114,7 @@ Everything that's stored and sent, and how signing in works: **[docs/PRIVACY.md]
 This was Cyberspace's decision, not CyberJuke's.
 
 - **Before:** CyberJuke read the Jukebox's public posts straight from the database behind Cyberspace's website, so it worked without an account. The official API was open only to supporters and accounts given access.
-- **What Cyberspace changed:** it [opened its API to every account](https://api.cyberspace.online/changelog) with a verified email. On 14 December 2026 it closed the direct way in, which was meant only for its own website, and asked CyberJuke to use the API. It also added audio and genre filters to the API, which make that possible.
+- **What Cyberspace changed:** it [opened its API to every account](https://api.cyberspace.online/changelog) with a verified email. On 14 December 2026 it closed the direct way in and asked CyberJuke to use the API. It also added audio and genre filters to the API, which make that possible.
 - **What that means:** the API answers only signed-in members, so the Jukebox needs a login. 1.8.2 and older can't load it any more; update to 1.8.3 or newer.
 
 | | Without an account | Signed in |
