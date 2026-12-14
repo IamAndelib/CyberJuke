@@ -2,8 +2,15 @@
 
 ## [Unreleased]
 
+## [1.8.4] - 2026-12-14
+
+Hotfix: pulling down to refresh no longer spins for minutes.
+
+### Changed
+- Save counts, and tracks deleted on Cyberspace, are brought up to date daily for the last 30 days and weekly for older ones.
+
 ### Fixed
-- Pulling down to refresh no longer spins for minutes: it ends once the newest posts are in, and the rest of the Jukebox is read in the background.
+- Pulling down to refresh ends once the newest posts are in, on every page; the rest of the Jukebox is read in the background.
 - After signing in, genres, artists and search fill up as the Jukebox is read, instead of staying empty until all of it is there. Closing the app meanwhile no longer starts it over.
 
 ## [1.8.3] - 2026-12-14

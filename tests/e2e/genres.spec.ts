@@ -104,6 +104,7 @@ for (const kind of ['genres', 'artists'] as const) {
     const tile = kind === 'genres' ? 'genre-tile' : 'artist-tile';
     const attr = kind === 'genres' ? 'data-genre' : 'data-artist';
     const total = page.getByTestId(`screen-${kind}`).locator('.topbar-sub');
+    await expect(total).toHaveText(/\d/); // the whole Jukebox read
     const n = Number(/\d+/.exec((await total.textContent())!)![0]);
     await expect(grid.getByTestId(tile)).toHaveCount(n); // every chunk rendered
     const letters = await heads.evaluateAll((els) => els.map((e) => e.getAttribute('data-letter')!));
