@@ -1,4 +1,4 @@
-import { expect, test } from '../fixtures';
+import { expect, test, POSTS_URL, apiJson, postsQuery } from '../fixtures';
 import {
   box,
   isFeedQuery,
@@ -14,6 +14,7 @@ import {
   waitForTracks,
   queueState,
   isFreshnessQuery,
+  newerPosts,
 } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
@@ -69,7 +70,7 @@ test('a genre chip filters the list', async ({ page }) => {
   await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a genre of several words fills its chip too (Cyberspace queries it by its slug)', async ({ page }) => {
+test('a genre of several words fills its chip too', async ({ page }) => {
   await start(page);
   const genre = (await page.locator('[data-testid="genre-chip"][data-genre*=" "]').first().getAttribute('data-genre'))!;
   // By name: the chips may reorder as the catalog loads.
@@ -151,26 +152,12 @@ test('the search button sits above the tab bar, then above the mini player; hidd
 });
 
 test('the new-tracks pill appears when there are newer posts; tapping it refreshes and scrolls to the top', async ({ page, backend }) => {
-  const future = Date.now() + 3600_000;
   let latestFetches = 0;
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fallback();
-    const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    const fields: string[] = q.select?.fields?.map((f: { fieldPath: string }) => f.fieldPath) ?? [];
-    if (fields[0] === 'createdAt' && isFreshnessQuery(q)) {
-      // The freshness check: createdAt (and, NSFW hidden, isNSFW) mask, createdAt > newest.
-      expect(fields).toEqual(['createdAt', 'isNSFW']);
-      expect(JSON.stringify(q.where)).toContain('GREATER_THAN');
-      const rows = [0, 1, 2, 3].map((i) => ({
-        document: {
-          name: `projects/p/databases/(default)/documents/posts/new${i}`,
-          fields: { createdAt: { timestampValue: new Date(future - i * 1000).toISOString() }, isNSFW: { booleanValue: i === 3 } },
-        },
-        readTime: new Date().toISOString(),
-      }));
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
-    }
-    if (isFeedQuery(q) && !q.startAt && q.where.compositeFilter.filters.length === 5) latestFetches++;
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
+    // The freshness check: the newest 25, counted from the newest one shown.
+    if (isFreshnessQuery(q)) return route.fulfill(apiJson(200, newerPosts(4, 1)));
+    if (isFeedQuery(q) && !q?.cursor) latestFetches++;
     return route.fallback();
   });
   await start(page);
@@ -211,22 +198,9 @@ test('the new-tracks pill appears when there are newer posts; tapping it refresh
 });
 
 test('the new-tracks pill on Top picks or a genre chip shows Latest from every genre, where the new posts are', async ({ page }) => {
-  const future = Date.now() + 3600_000;
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fallback();
-    const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && isFreshnessQuery(q)) {
-      const rows = [
-        {
-          document: {
-            name: 'projects/p/databases/(default)/documents/posts/new0',
-            fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } },
-          },
-          readTime: new Date().toISOString(),
-        },
-      ];
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
-    }
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
+    if (isFreshnessQuery(q)) return route.fulfill(apiJson(200, newerPosts(1)));
     return route.fallback();
   });
   await start(page);
@@ -250,22 +224,9 @@ test('the new-tracks pill on Top picks or a genre chip shows Latest from every g
 test('pulling to refresh refreshes what you see, a genre or Top picks, also while new posts are waiting; the pill still takes you to them', async ({
   page,
 }) => {
-  const future = Date.now() + 3600_000;
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fallback();
-    const q = JSON.parse(route.request().postData() ?? '{}').structuredQuery;
-    if (q.select?.fields?.[0]?.fieldPath === 'createdAt' && isFreshnessQuery(q)) {
-      const rows = [
-        {
-          document: {
-            name: 'projects/p/databases/(default)/documents/posts/new0',
-            fields: { createdAt: { timestampValue: new Date(future).toISOString() }, isNSFW: { booleanValue: false } },
-          },
-          readTime: new Date().toISOString(),
-        },
-      ];
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
-    }
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
+    if (isFreshnessQuery(q)) return route.fulfill(apiJson(200, newerPosts(1)));
     return route.fallback();
   });
   await start(page);

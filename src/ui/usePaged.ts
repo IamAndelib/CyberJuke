@@ -57,7 +57,7 @@ export function usePaged(key: string, loader: (cursor: Cursor | null) => Promise
     () => ({
       loadMore: () => feed.loadMore(),
       refresh: async () => {
-        source.invalidate?.();
+        source.invalidate();
         sayRefreshFailed(await feed.refresh());
       },
       retry: () => feed.retry(),

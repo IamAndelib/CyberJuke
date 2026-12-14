@@ -1,13 +1,13 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import type { Track } from '../data/model';
+import type { CatalogLoad } from '../data/source';
 
 vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
 
-const { CATALOG_FORMAT, CATALOG_KEY, CATALOG_MEMBERS_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, catalogKey, createCatalog, genreCounts, mergeById, mostSaved } =
-  await import('./catalog');
+const { CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } = await import('./catalog');
 
 function t(id: string, createdAt: string, p: Partial<Track> = {}): Track {
   return {
@@ -34,6 +34,7 @@ function memStorage(initial: Record<string, string> = {}) {
     data,
     get: vi.fn(async (k: string) => data.get(k) ?? null),
     set: vi.fn(async (k: string, v: string) => void data.set(k, v)),
+    remove: vi.fn(async (k: string) => void data.delete(k)),
   };
 }
 
@@ -50,9 +51,10 @@ function setup(opts: { tracks?: Track[]; stored?: object; nsfw?: boolean; start?
       return server.filter((x) => !since || new Date(x.createdAt) > since);
     }),
   };
-  const storage = memStorage(opts.stored ? { [CATALOG_KEY]: JSON.stringify(opts.stored) } : {});
+  const { fullAt, checkedAt, ...list } = (opts.stored ?? {}) as Record<string, unknown>;
+  const storage = memStorage(opts.stored ? { [CATALOG_KEY]: JSON.stringify(list), [CATALOG_KEY + '.meta']: JSON.stringify({ fullAt, checkedAt }) } : {});
   const nsfw = signal(opts.nsfw ?? false);
-  const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, now: () => clock });
+  const cat = createCatalog({ source, storage, showNsfw: () => nsfw.value, signedIn: () => true, now: () => clock });
   return {
     cat,
     source,
@@ -154,7 +156,6 @@ describe('createCatalog', () => {
     const now = Date.UTC(2026, 9, 8);
     const stored = {
       v: 1,
-      fmt: CATALOG_FORMAT,
       fullAt: now - 2 * INCREMENTAL_AFTER_MS,
       checkedAt: now - 2 * INCREMENTAL_AFTER_MS,
       tracks: [t('a', D(1)), t('b', D(2))],
@@ -165,33 +166,9 @@ describe('createCatalog', () => {
     expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b', 'a']);
   });
 
-  it('a catalog saved in an older format is refetched in full once, whatever its age', async () => {
-    // 1.2.0 saved no MP3 posts and no format; an incremental fetch only brings posts newer than
-    // its newest one, so an older MP3 post would stay missing until the 24-hour refetch.
-    const now = Date.UTC(2026, 9, 8);
-    const old = { fullAt: now - 2 * INCREMENTAL_AFTER_MS, checkedAt: now - 2 * INCREMENTAL_AFTER_MS };
-    const mp3 = t('m', D(1), { ytId: '', mp3: 'https://latex.gg/share/IZq8cMcx.mp3' });
-    const s = setup({ tracks: [mp3, t('b', D(2)), t('c', D(3))], start: now });
-    s.storage.data.set(CATALOG_KEY, JSON.stringify({ v: 1, tracks: [t('b', D(2)), t('c', D(3))] }));
-    s.storage.data.set(CATALOG_KEY + '.meta', JSON.stringify(old));
-    await s.cat.restoreSaved();
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b']); // shown at once, as saved
-    await s.cat.refresh();
-    expect(s.calls).toEqual([undefined]);
-    expect(s.cat.tracks.value.map((x) => x.id)).toEqual(['c', 'b', 'm']);
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!).fmt).toBe(CATALOG_FORMAT);
-    // Then the usual rules: nothing within the hour, an incremental fetch after it.
-    s.tick(INCREMENTAL_AFTER_MS - 1);
-    await s.cat.refresh();
-    expect(s.calls).toHaveLength(1);
-    s.tick(1);
-    await s.cat.refresh();
-    expect(s.calls[1]).toEqual(new Date(D(3)));
-  });
-
   it('a fresh cache is used as-is without any request', async () => {
     const now = Date.UTC(2026, 9, 8);
-    const s = setup({ stored: { v: 1, fmt: CATALOG_FORMAT, fullAt: now - 1000, checkedAt: now - 1000, tracks: [t('a', D(1))] }, start: now });
+    const s = setup({ stored: { v: 1, fullAt: now - 1000, checkedAt: now - 1000, tracks: [t('a', D(1))] }, start: now });
     await s.cat.refresh();
     expect(s.source.catalog).not.toHaveBeenCalled();
     expect(s.cat.status.value).toBe('ready');
@@ -316,27 +293,19 @@ describe('genreCounts', () => {
   });
 });
 
-describe('catalog per sign-in state', () => {
+describe('the catalog and the login', () => {
   function signedSetup(initialSignedIn: boolean, stored: Record<string, string> = {}) {
     let signedIn = initialSignedIn;
-    let clock = Date.UTC(2026, 9, 8);
-    const data = new Map(Object.entries(stored));
-    const storage = {
-      data,
-      get: vi.fn(async (k: string) => data.get(k) ?? null),
-      set: vi.fn(async (k: string, v: string) => void data.set(k, v)),
-      remove: vi.fn(async (k: string) => void data.delete(k)),
-    };
+    const storage = memStorage(stored);
     let release: (() => void) | null = null;
     let hold = false;
     const source = {
-      catalog: vi.fn(async (since?: Date) => {
-        const mode = signedIn;
+      catalog: vi.fn(async (_since?: Date, _load?: CatalogLoad) => {
         if (hold) await new Promise<void>((r) => (release = r));
-        return mode ? [t('pub', D(1)), t('mem', D(2), { membersOnly: true })].filter((x) => !since || new Date(x.createdAt) > since) : [t('pub', D(1))];
+        return [t('pub', D(1)), t('mem', D(2), { membersOnly: true })];
       }),
     };
-    const cat = createCatalog({ source, storage, showNsfw: () => false, now: () => clock, storageKey: () => catalogKey(signedIn) });
+    const cat = createCatalog({ source, storage, showNsfw: () => false, now: () => Date.UTC(2026, 9, 8), signedIn: () => signedIn });
     return {
       cat,
       storage,
@@ -347,122 +316,92 @@ describe('catalog per sign-in state', () => {
         hold = false;
         release?.();
       },
-      tick: (ms: number) => (clock += ms),
     };
   }
 
-  it('keys the saved catalog by sign-in state', async () => {
-    expect(catalogKey(false)).toBe(CATALOG_KEY);
-    expect(catalogKey(true)).toBe(CATALOG_MEMBERS_KEY);
-    const s = signedSetup(true);
-    await s.cat.refresh();
-    expect(s.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(true);
-    expect(s.storage.data.has(CATALOG_KEY)).toBe(false);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-  });
-
-  it('restores only the catalog of the current state', async () => {
-    const saved = (ids: string[]) =>
-      JSON.stringify({ v: 1, fmt: CATALOG_FORMAT, fullAt: Date.UTC(2026, 9, 8), checkedAt: Date.UTC(2026, 9, 8), tracks: ids.map((id) => t(id, D(1))) });
-    const s = signedSetup(false, { [CATALOG_KEY]: saved(['public-one']), [CATALOG_MEMBERS_KEY]: saved(['members-one']) });
-    await s.cat.refresh();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['public-one']);
+  it('signed out: nothing is asked for, and a list still on the phone is not shown', async () => {
+    const s = signedSetup(false, { [CATALOG_KEY]: JSON.stringify({ v: 1, tracks: [t('mem', D(1))] }) });
+    await s.cat.restoreSaved();
+    await s.cat.refresh({ force: true });
     expect(s.source.catalog).not.toHaveBeenCalled();
+    expect(s.cat.all.value).toEqual([]);
+    expect(s.cat.status.value).toBe('idle');
   });
 
-  it('reset (sign in or out) clears the members-only catalog, then does a full refresh', async () => {
+  it('signing in fetches it in full; signing out takes it off the screen at once and off the phone', async () => {
     const s = signedSetup(false);
-    await s.cat.refresh();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
     s.setSignedIn(true);
     await s.cat.reset();
-    expect(s.storage.remove).not.toHaveBeenCalledWith(CATALOG_KEY);
-    expect(s.storage.remove).toHaveBeenCalledWith(CATALOG_MEMBERS_KEY);
-    expect(s.source.catalog).toHaveBeenCalledTimes(2);
-    expect(s.source.catalog.mock.calls[1][0]).toBeUndefined(); // full, not incremental
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-    // The public catalog never holds a members-only post.
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY)!).tracks.map((x: Track) => x.id)).toEqual(['pub']);
-    expect(JSON.parse(s.storage.data.get(CATALOG_MEMBERS_KEY)!).tracks).toHaveLength(2);
-    // Signing out drops the members-only posts from the phone.
-    s.setSignedIn(false);
-    await s.cat.reset();
-    expect(s.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(false);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-  });
-
-  it('signing out offline keeps the public Jukebox list on the phone for the next start', async () => {
-    const s = signedSetup(false);
-    await s.cat.refresh();
-    s.setSignedIn(true);
-    await s.cat.reset();
-    s.setSignedIn(false);
-    s.source.catalog.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    await s.cat.reset();
-    const next = signedSetup(false, Object.fromEntries(s.storage.data));
-    await next.cat.restoreSaved();
-    expect(next.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    expect(next.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(false);
-  });
-
-  it("while the new state's catalog comes in, the old one shows on, without its members-only posts", async () => {
-    const s = signedSetup(true);
-    await s.cat.refresh();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-    // Signing out: the members-only post goes at once; the rest stays while the fetch runs.
-    s.setSignedIn(false);
-    s.hold();
-    const out = s.cat.reset();
-    await Promise.resolve();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    expect(s.cat.status.value).toBe('ready');
-    s.release();
-    await out;
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    // Signing in: the public catalog shows until the members one comes.
-    s.setSignedIn(true);
-    s.hold();
-    const into = s.cat.reset();
-    await Promise.resolve();
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    s.release();
-    await into;
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
-  });
-
-  it('settled: waits while a sign-in or out loads its catalog, and only then', async () => {
-    const s = signedSetup(false);
-    await s.cat.refresh();
-    s.tick(2 * 24 * 60 * 60 * 1000); // stale, but settled starts nothing
-    await s.cat.settled();
     expect(s.source.catalog).toHaveBeenCalledTimes(1);
-    s.setSignedIn(true);
-    s.hold();
-    const into = s.cat.reset();
-    let done = false;
-    void s.cat.settled().then(() => (done = true));
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(done).toBe(false);
-    s.release();
-    await into;
-    await Promise.resolve();
-    expect(done).toBe(true);
+    expect(s.source.catalog.mock.calls[0][0]).toBeUndefined(); // in full
     expect(s.cat.all.value.map((x) => x.id)).toEqual(['mem', 'pub']);
+    expect(s.storage.data.has(CATALOG_KEY)).toBe(true);
+    s.setSignedIn(false);
+    const out = s.cat.reset();
+    expect(s.cat.all.value).toEqual([]);
+    await out;
+    expect([...s.storage.data.keys()]).toEqual([]);
+    expect(s.source.catalog).toHaveBeenCalledTimes(1);
   });
 
-  it('a fetch still running when the state changes is thrown away', async () => {
+  it('a refresh asked for while a sign-in clears the old list is that same fetch', async () => {
+    const s = signedSetup(false, { [CATALOG_KEY]: '{}' });
+    s.setSignedIn(true);
+    const into = s.cat.reset();
+    expect(s.cat.status.value).toBe('loading');
+    await Promise.all([into, s.cat.refresh(), s.cat.refresh()]);
+    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.storage.data.has(CATALOG_KEY + '.meta')).toBe(true);
+  });
+
+  it('a full fetch that fails goes on from where it stopped; a sign-out forgets that, and stops one under way', async () => {
+    const s = signedSetup(true);
+    const loads: CatalogLoad[] = [];
+    s.source.catalog.mockImplementation(async (_since, load) => {
+      loads.push(load!);
+      load!.cursor = 'p50';
+      throw new Error('offline');
+    });
+    await s.cat.refresh();
+    await s.cat.refresh();
+    expect(loads[1]).toBe(loads[0]);
+    await s.cat.reset();
+    expect(loads[0].signal!.aborted).toBe(true);
+    expect(loads[2]).not.toBe(loads[0]);
+    expect(loads[2].signal!.aborted).toBe(false);
+  });
+
+  it('a fetch still running at a sign-out is thrown away', async () => {
     const s = signedSetup(true);
     s.hold();
-    const old = s.cat.refresh(); // members fetch, held
-    await Promise.resolve();
+    const old = s.cat.refresh();
+    await new Promise((r) => setTimeout(r, 0));
     s.setSignedIn(false);
     const reset = s.cat.reset();
-    await Promise.resolve();
     s.release();
     await Promise.all([old, reset]);
-    expect(s.cat.all.value.map((x) => x.id)).toEqual(['pub']);
-    expect(s.storage.data.has(CATALOG_MEMBERS_KEY)).toBe(false);
+    expect(s.cat.all.value).toEqual([]);
+    expect(s.storage.data.has(CATALOG_KEY)).toBe(false);
+  });
+});
+
+describe('after a failure', () => {
+  it('a refresh nobody asked for backs off; Retry and a pull go at once', async () => {
+    const s = setup();
+    s.setFail(new Error('500'));
+    await s.cat.refresh({ auto: true });
+    // "Connected" reported every second for a minute: at once, then after 2, 4, 8, 16 and 32 s.
+    for (let i = 0; i < 60; i++) {
+      await s.cat.refresh({ auto: true });
+      s.tick(1000);
+    }
+    expect(s.calls).toHaveLength(6);
+    await s.cat.refresh();
+    await s.cat.refresh({ force: true });
+    expect(s.calls).toHaveLength(8);
+    s.setFail(null);
+    await s.cat.refresh();
+    expect(s.cat.status.value).toBe('ready');
   });
 });
 
@@ -473,7 +412,7 @@ describe('saving', () => {
     const trackWrites = () => s.storage.set.mock.calls.filter((c) => c[0] === CATALOG_KEY).length;
     expect(trackWrites()).toBe(1);
     expect(JSON.parse(s.storage.data.get(CATALOG_KEY)!)).toEqual({ v: 1, tracks: expect.any(Array) });
-    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!)).toEqual({ fullAt: expect.any(Number), checkedAt: expect.any(Number), fmt: CATALOG_FORMAT });
+    expect(JSON.parse(s.storage.data.get(CATALOG_KEY + '.meta')!)).toEqual({ fullAt: expect.any(Number), checkedAt: expect.any(Number) });
     s.tick(INCREMENTAL_AFTER_MS + 1);
     await s.cat.refresh(); // nothing new
     expect(trackWrites()).toBe(1);
@@ -481,21 +420,5 @@ describe('saving', () => {
     s.tick(INCREMENTAL_AFTER_MS + 1);
     await s.cat.refresh();
     expect(trackWrites()).toBe(2);
-  });
-
-  it('a run saves under the key it started with', async () => {
-    let signedIn = false;
-    const data = new Map<string, string>();
-    const storage = { get: async (k: string) => data.get(k) ?? null, set: vi.fn(async (k: string, v: string) => void data.set(k, v)) };
-    let release!: () => void;
-    const source = { catalog: vi.fn(() => new Promise<Track[]>((r) => (release = () => r([t('a', D(1))])))) };
-    const cat = createCatalog({ source, storage, showNsfw: () => false, storageKey: () => catalogKey(signedIn) });
-    const run = cat.refresh();
-    await new Promise((r) => setTimeout(r, 0));
-    signedIn = true; // the key would now be the members one
-    release();
-    await run;
-    expect(data.has(CATALOG_KEY)).toBe(true);
-    expect(data.has(CATALOG_MEMBERS_KEY)).toBe(false);
   });
 });

@@ -196,6 +196,17 @@ describe('writes', () => {
     expect(fs.data.get('data:cyberjuke/history.json')).toBe('["one"]');
   });
 
+  it('once removed, a file that could not be read is written again', async () => {
+    const fs = memFiles();
+    fs.data.set('data:cyberjuke/x.json', 'old');
+    vi.mocked(fs.read).mockRejectedValueOnce(new Error('EIO'));
+    const f = textFile('data', 'x', { backend: fs, kv: memKV() });
+    await f.read();
+    await f.remove();
+    await f.write('new');
+    expect(fs.data.get('data:cyberjuke/x.json')).toBe('new');
+  });
+
   it('a missing file is not a read error', async () => {
     const fs = memFiles();
     const f = textFile('data', 'x', { backend: fs, kv: memKV() });

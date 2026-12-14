@@ -15,7 +15,7 @@ import { block } from '../stores/block';
 import { offlinePlays } from '../stores/local';
 import { catalog } from '../stores/catalog';
 import { toast } from '../stores/toast';
-import { auth } from '../data/auth';
+import { auth, isSignedIn } from '../data/auth';
 import { music, musicTracks } from '../data/ytmusic';
 import { hasAudio } from '../core/guards';
 import { logError } from '../core/log';
@@ -164,7 +164,8 @@ const seedOrCurrent = computed(() => state.value.seed ?? state.value.current);
 
 /**
  * Autoplay on would bring more after the list (Up next's [Turn on]): not for a station or Home's Shuffle (more comes
- * anyway), a song of the phone's own, offline, while YouTube is limiting requests, or with Repeat on.
+ * anyway), a song of the phone's own, offline, signed out (but after a Global song), while YouTube is limiting
+ * requests, or with Repeat on.
  */
 export const autoplayWouldHelp = computed(
   () =>
@@ -176,6 +177,7 @@ export const autoplayWouldHelp = computed(
       autoplay: true,
       online: online.value,
       blocked: block.blocked.value != null,
+      signedIn: isSignedIn.value,
     }),
 );
 
@@ -191,6 +193,7 @@ export const queueView = computed<QueueView>(() => {
     autoplay: settings.value.autoplay,
     online: online.value,
     blocked: block.blocked.value != null,
+    signedIn: isSignedIn.value,
   });
   return (lastView = reuse(
     lastView,
@@ -270,8 +273,6 @@ function startAutoplay(): Autoplay {
     player,
     catalog: () => catalog.tracks.peek(),
     history: () => recent.peek(),
-    showNsfw: () => showNsfw.peek(),
-    signedIn: () => auth.signedIn(),
     blocked: () => block.blocked.peek() != null,
     autoplay: () => settings.peek().autoplay,
     removed: () => removed,
@@ -298,13 +299,9 @@ export function startPlayerPrefs(): void {
   // player calls read (its state) isn't.
   const follow = <T>(pick: (s: ReturnType<typeof settings.peek>) => T, send: (v: T) => Promise<void>): void => {
     const value = computed(() => pick(settings.value));
-    let last: T | undefined;
     effect(() => {
       const v = value.value;
-      if (v !== last) {
-        last = v;
-        untracked(() => void send(v));
-      }
+      untracked(() => void send(v));
     });
   };
   startAutoplay();
@@ -348,7 +345,8 @@ export function startQueuePurge(): void {
   // Signed out: members-only tracks leave the queue (K5, S8). With them queued: on signing out, and at startup (the app
   // reopens on the last session, which may be from before a sign-out).
   effect(() => {
-    if (auth.state.value.status === 'signedOut' && queuedMembersOnly.value) untracked(() => void dropFromQueue(player, (t) => t.membersOnly === true));
+    if (auth.state.value.status === 'signedOut' && !auth.loginUnread() && queuedMembersOnly.value)
+      untracked(() => void dropFromQueue(player, (t) => t.membersOnly === true));
   });
   let nsfwWas = showNsfw.peek();
   effect(() => {

@@ -1,24 +1,23 @@
 /**
- * Optional "Sign in to Cyberspace": Cyberspace's own Firebase Auth login (email and
- * password), so members see members-only Jukebox posts like they do on the site.
+ * "Sign in to Cyberspace": the API's own login (email and password). The Jukebox needs it;
+ * the rest of the app doesn't.
  *
- * - The password goes only to Google's identitytoolkit endpoint that the site's own
- *   login uses. It is never stored, logged or kept after the request.
+ * - The password goes only to the API's login endpoint. It is never stored, logged or kept
+ *   after the request.
  * - What is kept: the refresh token, the user id and the display name, in the
  *   SecureStore (Android Keystore-encrypted; memory only in the browser build).
  * - The ID token (1 hour) lives in memory. It is refreshed REFRESH_EARLY_MS before it
- *   expires (a timer, and on use), and again when Firestore answers 401.
- * - A refresh token the server rejects (expired, revoked, account disabled) signs out.
+ *   expires (a timer, and on use), and again when the API answers 401.
+ * - A refresh token the server rejects (expired, revoked, account banned or deleted) signs out.
  */
-import { signal, type ReadonlySignal } from '@preact/signals';
-import { API_KEY, PROJECT } from './firestore';
+import { computed, signal, type ReadonlySignal } from '@preact/signals';
+import { isObj } from '../core/guards';
+import { API_URL, REQUEST_TIMEOUT_MS, apiErrorCode } from './cyberspace';
 import { secureStore, type SecureStorePlugin } from './secureStore';
 
-export const SIGN_IN_URL = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`;
-export const REFRESH_URL = `https://securetoken.googleapis.com/v1/token?key=${API_KEY}`;
-export function userDocUrl(uid: string): string {
-  return `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/users/${encodeURIComponent(uid)}?mask.fieldPaths=username&key=${API_KEY}`;
-}
+export const SIGN_IN_URL = `${API_URL}/auth/login`;
+export const REFRESH_URL = `${API_URL}/auth/refresh`;
+export const ME_URL = `${API_URL}/users/me`;
 /** Where new accounts are made (the site's own sign-up). */
 export const SIGN_UP_URL = 'https://cyberspace.online/?signup=1';
 
@@ -26,22 +25,16 @@ export const SIGN_UP_URL = 'https://cyberspace.online/?signup=1';
 export const SESSION_KEY = 'cyberspace.session';
 /** Refresh the ID token this long before it expires. */
 export const REFRESH_EARLY_MS = 5 * 60 * 1000;
-/** Used when the server doesn't say how long a token lasts. */
+/** Used when a token doesn't say how long it lasts. */
 const DEFAULT_TTL_S = 3600;
+/** A token is taken to last at least and at most this long, so a strange one can't set off refresh after refresh. */
+const MIN_TTL_MS = 10 * 60 * 1000;
+const MAX_TTL_MS = 24 * 60 * 60 * 1000;
 
 // ---- Errors ---------------------------------------------------------------------------
 
 type AuthErrorCode =
-  | 'BAD_CREDENTIALS'
-  | 'WRONG_PASSWORD'
-  | 'USER_NOT_FOUND'
-  | 'TOO_MANY_ATTEMPTS'
-  | 'USER_DISABLED'
-  | 'INVALID_EMAIL'
-  | 'MISSING_FIELDS'
-  | 'NETWORK'
-  | 'SESSION_EXPIRED'
-  | 'UNKNOWN';
+  'BAD_CREDENTIALS' | 'NOT_VERIFIED' | 'TOO_MANY_ATTEMPTS' | 'USER_DISABLED' | 'USER_DELETED' | 'MISSING_FIELDS' | 'NETWORK' | 'SESSION_EXPIRED' | 'UNKNOWN';
 
 export class AuthError extends Error {
   constructor(
@@ -56,38 +49,13 @@ export class AuthError extends Error {
   }
 }
 
-/**
- * Firebase's error message ("INVALID_PASSWORD", "TOO_MANY_ATTEMPTS_TRY_LATER : Access
- * to this account…") to a code.
- */
-export function authErrorCode(message: string | undefined): AuthErrorCode {
-  const m = (message ?? '').split(':')[0].trim().toUpperCase();
-  switch (m) {
-    case 'INVALID_LOGIN_CREDENTIALS':
-      return 'BAD_CREDENTIALS';
-    case 'INVALID_PASSWORD':
-      return 'WRONG_PASSWORD';
-    case 'EMAIL_NOT_FOUND':
-    case 'USER_NOT_FOUND':
-      return 'USER_NOT_FOUND';
-    case 'TOO_MANY_ATTEMPTS_TRY_LATER':
-      return 'TOO_MANY_ATTEMPTS';
-    case 'USER_DISABLED':
-      return 'USER_DISABLED';
-    case 'INVALID_EMAIL':
-      return 'INVALID_EMAIL';
-    case 'MISSING_PASSWORD':
-    case 'MISSING_EMAIL':
-      return 'MISSING_FIELDS';
-    case 'TOKEN_EXPIRED':
-    case 'INVALID_REFRESH_TOKEN':
-    case 'INVALID_GRANT_TYPE':
-    case 'MISSING_REFRESH_TOKEN':
-    case 'INVALID_ID_TOKEN':
-      return 'SESSION_EXPIRED';
-    default:
-      return 'UNKNOWN';
-  }
+/** Why the API refused a login: its error code says which 403 it is, the status the rest. */
+export function authErrorCode(status: number, code?: string): AuthErrorCode {
+  if (code === 'EMAIL_NOT_VERIFIED') return 'NOT_VERIFIED';
+  if (code === 'BANNED') return 'USER_DISABLED';
+  if (code === 'FORBIDDEN') return 'USER_DELETED';
+  if (status === 429) return 'TOO_MANY_ATTEMPTS';
+  return status === 400 || status === 401 || status === 404 ? 'BAD_CREDENTIALS' : 'UNKNOWN';
 }
 
 /** What the sign-in form shows. */
@@ -95,16 +63,14 @@ export function authErrorText(code: AuthErrorCode): string {
   switch (code) {
     case 'BAD_CREDENTIALS':
       return 'Wrong email or password.';
-    case 'WRONG_PASSWORD':
-      return 'Wrong password. Try again.';
-    case 'USER_NOT_FOUND':
-      return 'No Cyberspace account uses that email.';
+    case 'NOT_VERIFIED':
+      return 'Verify your email first: open the link Cyberspace sent you, then sign in.';
     case 'TOO_MANY_ATTEMPTS':
       return 'Too many attempts. Wait a few minutes, then try again.';
     case 'USER_DISABLED':
       return 'This Cyberspace account has been disabled.';
-    case 'INVALID_EMAIL':
-      return "That doesn't look like an email address.";
+    case 'USER_DELETED':
+      return 'This Cyberspace account was deleted.';
     case 'MISSING_FIELDS':
       return 'Enter your email and password.';
     case 'NETWORK':
@@ -114,6 +80,21 @@ export function authErrorText(code: AuthErrorCode): string {
     default:
       return "Couldn't sign in right now. Try again later.";
   }
+}
+
+/** Who an ID token (a JWT) is for and how long it lasts; its signature is the server's business. */
+function claimsOf(idToken: string): { uid: string | null; ttlMs: number } {
+  let c: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (isObj(parsed)) c = parsed;
+  } catch {
+    /* not a JWT: no id, the default lifetime */
+  }
+  const uid = c.user_id ?? c.sub;
+  // Its own two times, not this phone's clock, which can be wrong.
+  const ttl = Number(c.exp) - Number(c.iat);
+  return { uid: typeof uid === 'string' && uid ? uid : null, ttlMs: Math.min(Math.max((ttl > 0 ? ttl : DEFAULT_TTL_S) * 1000, MIN_TTL_MS), MAX_TTL_MS) };
 }
 
 // ---- State ----------------------------------------------------------------------------
@@ -158,7 +139,7 @@ interface AuthDeps {
   clearTimer?: (id: unknown) => void;
 }
 
-export interface Auth {
+interface Auth {
   state: ReadonlySignal<AuthState>;
   signedIn(): boolean;
   /**
@@ -180,21 +161,18 @@ export interface Auth {
   signOut(): Promise<void>;
   /** A valid ID token (refreshed first when it's about to expire), or null when signed out. */
   token(): Promise<string | null>;
-  /** Refresh now (Firestore said 401). Null when signed out (or the session ended). */
-  refreshNow(): Promise<string | null>;
+  /**
+   * Refresh now: the API turned `rejected` down. Another request may have had it replaced
+   * already: that one, then. Null when signed out (or the session ended).
+   */
+  refreshNow(rejected?: string): Promise<string | null>;
   /** Called after every sign-in and sign-out (including an expired session). */
   onChange(fn: (signedIn: boolean, reason: AuthChangeReason) => void): () => void;
 }
 
-interface FirebaseErrorBody {
-  error?: { message?: string } | string;
-}
-
-function firebaseErrorMessage(json: unknown): string | undefined {
-  const b = json as FirebaseErrorBody | null;
-  if (!b) return undefined;
-  if (typeof b.error === 'string') return b.error;
-  return b.error?.message;
+/** An API answer's `data`, or an empty object. */
+function dataOf(json: unknown): Record<string, unknown> {
+  return isObj(json) && isObj(json.data) ? json.data : {};
 }
 
 export function createAuth(deps: AuthDeps): Auth {
@@ -274,21 +252,32 @@ export function createAuth(deps: AuthDeps): Auth {
     if (had) emit(false, reason);
   };
 
-  async function post(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; json: unknown }> {
+  async function ask(url: string, init: RequestInit): Promise<{ ok: boolean; status: number; json: unknown }> {
+    // One that never answers would hold every request that waits for the token.
+    const ctl = new AbortController();
+    const timer = setTimer(() => ctl.abort(), REQUEST_TIMEOUT_MS);
     let res: Response;
+    let text: string;
     try {
-      res = await fetchFn(url, init);
+      const lost = new Promise<never>((_, reject) => ctl.signal.addEventListener('abort', () => reject(ctl.signal.reason)));
+      // Never kept in the WebView's cache, nor sent on to another address.
+      res = await Promise.race([fetchFn(url, { ...init, cache: 'no-store', redirect: 'error', signal: ctl.signal }), lost]);
+      text = await Promise.race([res.text(), lost]);
     } catch {
       throw new AuthError('NETWORK');
+    } finally {
+      clearTimer(timer);
     }
     let json: unknown = null;
     try {
-      json = await res.json();
+      json = JSON.parse(text);
     } catch {
       /* empty or not JSON */
     }
     return { ok: res.ok, status: res.status, json };
   }
+
+  const post = (url: string, body: object) => ask(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
   function refresh(): Promise<string | null> {
     if (!session) return Promise.resolve(null);
@@ -296,29 +285,21 @@ export function createAuth(deps: AuthDeps): Auth {
     const mine = epoch;
     const rt = session.refreshToken;
     refreshing = (async () => {
-      const r = await post(REFRESH_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: rt }).toString(),
-      });
+      const r = await post(REFRESH_URL, { refreshToken: rt });
       if (mine !== epoch || !session) return null;
-      const j = r.json as { id_token?: string; refresh_token?: string; expires_in?: string | number; user_id?: string } | null;
-      if (!r.ok || !j?.id_token) {
-        const code = authErrorCode(firebaseErrorMessage(r.json));
-        // The server rejected the login itself: sign out. Anything else (a 5xx, a 400
-        // without one of these codes, a proxy's error page) is retried later.
-        if (code === 'SESSION_EXPIRED' || code === 'USER_DISABLED' || code === 'USER_NOT_FOUND') {
+      const { idToken } = dataOf(r.json);
+      if (!r.ok || typeof idToken !== 'string') {
+        // The API itself turned the login down (one of its own errors, not a proxy's page):
+        // sign out. Anything else (a 5xx, too many requests) is retried later.
+        if ([400, 401, 403].includes(r.status) && apiErrorCode(r.json)) {
           await end('expired');
           return null;
         }
-        throw new AuthError(code === 'UNKNOWN' ? 'NETWORK' : code);
+        // An answer did come: not offline.
+        throw new AuthError(r.status === 429 ? 'TOO_MANY_ATTEMPTS' : 'UNKNOWN');
       }
-      session.idToken = j.id_token;
-      session.expiresAt = now() + (Number(j.expires_in) || DEFAULT_TTL_S) * 1000;
-      if (j.refresh_token && j.refresh_token !== session.refreshToken) {
-        session.refreshToken = j.refresh_token;
-        void save(session);
-      }
+      session.idToken = idToken;
+      session.expiresAt = now() + claimsOf(idToken).ttlMs;
       schedule();
       return session.idToken;
     })().finally(() => {
@@ -327,17 +308,12 @@ export function createAuth(deps: AuthDeps): Auth {
     return refreshing;
   }
 
-  /** "@username" from users/{uid}, or null when it can't be read. */
-  async function username(uid: string, idToken: string): Promise<string | null> {
-    try {
-      const res = await fetchFn(userDocUrl(uid), { headers: { Authorization: `Bearer ${idToken}` } });
-      if (!res.ok) return null;
-      const doc = (await res.json()) as { fields?: { username?: { stringValue?: string } } };
-      const u = doc?.fields?.username?.stringValue?.trim();
-      return u ? '@' + u.replace(/^@/, '') : null;
-    } catch {
-      return null;
-    }
+  /** "@username", or null when it can't be read. An account the API won't serve yet (its email not verified) can't sign in. */
+  async function username(idToken: string): Promise<string | null> {
+    const r = await ask(ME_URL, { headers: { Authorization: `Bearer ${idToken}` } }).catch(() => null);
+    if (r && authErrorCode(r.status, apiErrorCode(r.json)) === 'NOT_VERIFIED') throw new AuthError('NOT_VERIFIED');
+    const u = r ? dataOf(r.json).username : null;
+    return typeof u === 'string' && u.trim() ? '@' + u.trim().replace(/^@/, '') : null;
   }
 
   return {
@@ -377,26 +353,17 @@ export function createAuth(deps: AuthDeps): Auth {
     async signIn(email, password) {
       const e = email.trim();
       if (!e || !password) throw new AuthError('MISSING_FIELDS');
-      const r = await post(SIGN_IN_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: e, password, returnSecureToken: true }),
-      });
-      const j = r.json as { idToken?: string; refreshToken?: string; expiresIn?: string; localId?: string; email?: string } | null;
-      if (!r.ok || !j?.idToken || !j.refreshToken || !j.localId) {
-        throw new AuthError(r.ok ? 'UNKNOWN' : authErrorCode(firebaseErrorMessage(r.json)));
-      }
-      const name = (await username(j.localId, j.idToken)) ?? j.email ?? e;
+      const r = await post(SIGN_IN_URL, { email: e, password });
+      const { idToken, refreshToken } = dataOf(r.json);
+      if (!r.ok) throw new AuthError(authErrorCode(r.status, apiErrorCode(r.json)));
+      if (typeof idToken !== 'string' || typeof refreshToken !== 'string') throw new AuthError('UNKNOWN');
+      const { uid, ttlMs } = claimsOf(idToken);
+      if (!uid) throw new AuthError('UNKNOWN');
+      const name = (await username(idToken)) ?? e;
       epoch++;
       refreshing = null;
       unread = false;
-      session = {
-        uid: j.localId,
-        name,
-        refreshToken: j.refreshToken,
-        idToken: j.idToken,
-        expiresAt: now() + (Number(j.expiresIn) || DEFAULT_TTL_S) * 1000,
-      };
+      session = { uid, name, refreshToken, idToken, expiresAt: now() + ttlMs };
       // Can't be stored (Keystore unavailable): signed in until the app closes.
       const saved = await save(session);
       if (!saved) await forget();
@@ -414,8 +381,9 @@ export function createAuth(deps: AuthDeps): Auth {
       return refresh();
     },
 
-    async refreshNow() {
+    async refreshNow(rejected) {
       if (!session) return null;
+      if (rejected && session.idToken && session.idToken !== rejected) return session.idToken;
       // A refresh already running (started after the failed request) is good enough.
       if (refreshing) return refreshing;
       session.idToken = null;
@@ -432,3 +400,4 @@ export function createAuth(deps: AuthDeps): Auth {
 
 /** The app's Cyberspace login. */
 export const auth = createAuth({ store: secureStore });
+export const isSignedIn = computed(() => auth.state.value.status === 'signedIn');

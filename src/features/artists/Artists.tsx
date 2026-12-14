@@ -10,6 +10,8 @@ import { openArtistPage, useSearchContext, type Place } from '../../ui/nav';
 import { ErrorState } from '../../ui/components/TrackList';
 import { Screen } from '../../ui/components/Screen';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
+import { SignInState } from '../../ui/components/SignIn';
+import { isSignedIn } from '../../data/auth';
 import { refreshCatalog } from '../../ui/refresh';
 import { GridSortRail, TileGrid, TileSkeleton } from '../../ui/components/GridSort';
 import type { Artist } from '../../data/artists';
@@ -49,15 +51,14 @@ const NO_TRACKS: never[] = [];
 // With their track count, as Here's genre rows have (the one their page shows).
 const artistPlaces = computed(() => artistIndex.value.artists.map((a): Place => ({ name: a.name, kind: 'artist', count: a.count })));
 
+/** In the middle of the screen, or under the starred artists (it follows them, not the whole grid). */
+const ArtistsSignIn = () => <SignInState fill={!favoriteArtists.value.length} />;
+
 /** The Artists tab's root: Favourites, then everyone on the Jukebox (Popular or A–Z). */
 export function ArtistGrid() {
   const list = artistIndex.value.artists;
   // Here on this tab finds artists by name.
-  useSearchContext({
-    label: 'Artists',
-    tracks: () => NO_TRACKS,
-    places: artistPlaces,
-  });
+  useSearchContext(isSignedIn.value ? { label: 'Artists', tracks: () => NO_TRACKS, places: artistPlaces } : null);
   const status = catalog.status.value;
   const sort = artistsSort.value;
   // No count over the offline state's "Connect to load".
@@ -70,13 +71,16 @@ export function ArtistGrid() {
       subtitle={seen && list.length ? `${list.length} artists on the Jukebox` : 'Browse by artist'}
       onRefresh={refreshCatalog}
       scrollKey={`artists:${sort}`}
-      right={<GridSortRail sort={artistsSort} testid="artists-sort" />}
+      right={isSignedIn.value && <GridSortRail sort={artistsSort} testid="artists-sort" />}
       azScroller={sort === 'az' && list.length > 0}
     >
       <OfflineGate fill seen={seen}>
+        {/* Their pages open signed out too (Global's half). */}
         <FavArtists />
-        {status === 'error' && !list.length ? (
-          <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load artists" onRetry={() => void catalog.refresh()} />
+        {!isSignedIn.value ? (
+          <ArtistsSignIn />
+        ) : status === 'error' && !list.length ? (
+          <ErrorState error={catalog.error.value} title="Couldn't load artists" onRetry={() => void catalog.refresh()} />
         ) : !list.length ? (
           <TileSkeleton testid="artist-skeleton" />
         ) : (

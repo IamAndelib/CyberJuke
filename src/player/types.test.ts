@@ -50,7 +50,7 @@ describe('moreCanCome (an empty Up next says "Loading…" only then)', () => {
   const jukebox = { id: 'post1' } as Track;
   const global = { source: 'ytmusic' } as Track;
   const local = { source: 'local' } as Track;
-  const ok = { seed: jukebox, repeat: 'off', ctx: LIST, autoplay: true, online: true, blocked: false } as const;
+  const ok = { seed: jukebox, repeat: 'off', ctx: LIST, autoplay: true, online: true, blocked: false, signedIn: true } as const;
 
   it("while Autoplay is on, or on a station or Home's Shuffle whatever the setting", () => {
     expect(moreCanCome(ok)).toBe(true);
@@ -70,6 +70,17 @@ describe('moreCanCome (an empty Up next says "Loading…" only then)', () => {
     expect(moreCanCome({ ...ok, seed: global, blocked: true })).toBe(false);
     // The Jukebox's picks come from the catalog on the phone: a limit doesn't stop them.
     expect(moreCanCome({ ...ok, blocked: true })).toBe(true);
+  });
+
+  it("signed out, only after a Global song or on a station: the Jukebox's picks need the login", () => {
+    const out = { ...ok, signedIn: false };
+    const signal = { source: 'signal' } as Track;
+    expect(moreCanCome(out)).toBe(false);
+    expect(moreCanCome({ ...out, ctx: SONG })).toBe(false);
+    expect(moreCanCome({ ...out, ctx: STATION })).toBe(false); // Home's Shuffle
+    expect(moreCanCome({ ...out, seed: global })).toBe(true);
+    expect(moreCanCome({ ...out, seed: signal, ctx: STATION, autoplay: false })).toBe(true);
+    expect(moreCanCome({ ...out, seed: signal })).toBe(false); // a station's song in Liked
   });
 });
 

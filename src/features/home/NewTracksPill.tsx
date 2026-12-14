@@ -8,7 +8,7 @@
  */
 import { useRef, useState } from 'preact/hooks';
 import { freshness, refreshLatest } from '../../stores/newTracks';
-import { FRESHNESS_LIMIT } from '../../data/firestore';
+import { FRESHNESS_LIMIT } from '../../data/cyberspace';
 import { SMOOTH_SCROLL_MS, scrollAnimating } from '../../ui/clickGuard';
 import { online } from '../../core/network';
 import { Icon } from '../../ui/icons';

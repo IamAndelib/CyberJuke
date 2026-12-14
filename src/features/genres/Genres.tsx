@@ -1,6 +1,5 @@
 import { computed } from '@preact/signals';
 import { source } from '../../data';
-import { PAGE_SIZE } from '../../data/firestore';
 import { catalog } from '../../stores/catalog';
 import { catalogGenre, genres, genresComplete } from '../../stores/genres';
 import { favoriteGenres, showNsfw } from '../../stores/library';
@@ -11,13 +10,14 @@ import { openGenrePage, useSearchContext, type Place } from '../../ui/nav';
 import { ErrorState, PagedTracks, PlayShuffle } from '../../ui/components/TrackList';
 import { Screen } from '../../ui/components/Screen';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
+import { SignInGate } from '../../ui/components/SignIn';
 import { refreshCatalog } from '../../ui/refresh';
 import { GridSortRail, TileGrid, TileSkeleton } from '../../ui/components/GridSort';
 import type { GenreCount } from '../../data/search';
 import { genresSort, type GridSort } from '../../stores/prefs';
-import { usePaged, type Paged } from '../../ui/usePaged';
+import { usePaged } from '../../ui/usePaged';
 import { feedKey } from '../../stores/feed';
-import { auth } from '../../data/auth';
+import { isSignedIn } from '../../data/auth';
 import { list as listCtx, withRest } from '../../ui/playAll';
 import { plural } from '../../core/text';
 import { BackButton } from '../../ui/components/BackButton';
@@ -36,11 +36,7 @@ const genrePlaces = computed(() => genres.value.map((g): Place => ({ name: g.nam
 export function GenreGrid() {
   const list = genres.value;
   // Here on this tab finds genres by name.
-  useSearchContext({
-    label: 'Genres',
-    tracks: () => NO_TRACKS,
-    places: genrePlaces,
-  });
+  useSearchContext(isSignedIn.value ? { label: 'Genres', tracks: () => NO_TRACKS, places: genrePlaces } : null);
   const status = catalog.status.value;
   const complete = genresComplete.value;
   const sort = genresSort.value;
@@ -54,16 +50,16 @@ export function GenreGrid() {
       subtitle={seen && complete ? `${list.length} genres on the Jukebox` : 'Browse by genre'}
       onRefresh={refreshCatalog}
       scrollKey={`genres:${sort}`}
-      right={<GridSortRail sort={genresSort} testid="genres-sort" />}
+      right={isSignedIn.value && <GridSortRail sort={genresSort} testid="genres-sort" />}
       azScroller={sort === 'az' && list.length > 0}
     >
       <OfflineGate fill seen={seen}>
-        <FavGenres />
-        {/* The catalog failed: said so even over the genres seen on Home meanwhile (a part). */}
-        {status === 'error' && !complete && (
-          <ErrorState offline={!!catalog.error.value?.offline} title="Couldn't load genres" onRetry={() => void catalog.refresh()} />
-        )}
-        {list.length ? <GenreTiles list={list} sort={sort} /> : status !== 'error' ? <TileSkeleton testid="genre-skeleton" /> : null}
+        <SignInGate fill>
+          <FavGenres />
+          {/* The catalog failed: said so even over the genres seen on Home meanwhile (a part). */}
+          {status === 'error' && !complete && <ErrorState error={catalog.error.value} title="Couldn't load genres" onRetry={() => void catalog.refresh()} />}
+          {list.length ? <GenreTiles list={list} sort={sort} /> : status !== 'error' ? <TileSkeleton testid="genre-skeleton" /> : null}
+        </SignInGate>
       </OfflineGate>
     </Screen>
   );
@@ -93,62 +89,28 @@ const genreTile = (g: GenreCount) => <GenreTile key={g.name} name={g.name} inGri
 /** One genre's tracks, opened in place on the current tab. */
 export function GenreDetail({ genre }: { genre: string }) {
   const nsfw = showNsfw.value;
-  const key = feedKey.genre(auth.state.value.status === 'signedIn', genre, nsfw);
-  const paged = usePaged(key, async (c) => {
-    const p = await source.byGenre(genre, c);
-    // A genre the query doesn't find (a post with no genre of its own, or a slug other
-    // than genreSlug's): fall back to the local catalog rather than showing it empty. Opened
-    // before the catalog has loaded, it waits for it, so the page fills in by itself.
-    if (!c && !p.tracks.length) {
-      if (!catalog.tracks.value.length) await catalog.refresh();
-      return { tracks: catalog.tracks.value.filter((t) => t.genre === genre), cursor: null };
-    }
-    return p;
-  });
+  const key = feedKey.genre(genre, nsfw);
+  const paged = usePaged(key, () => source.byGenre(genre));
   const all = catalogGenre(genre);
-  // While the first page loads, or if it fails, the newest of this genre already on the phone
-  // (the local catalog): rows at once, not a skeleton, and not an error in their place (Retry
-  // goes under them). Cyberspace's page takes over when it comes.
-  const seeded = (paged.status === 'loading' || paged.status === 'error') && all.length > 0;
-  const shown: Paged = seeded
-    ? { ...paged, status: 'ready', tracks: all.slice(0, PAGE_SIZE), hasMore: true, loadMore: paged.status === 'error' ? paged.retry : paged.loadMore }
-    : paged;
-  const has = shown.tracks.length > 0;
-  // P2: the whole genre (every catalog track in it), of which the pages are the start.
+  // P2: the whole genre, what came since it was opened too.
   const full = () => withRest(paged.tracks, catalogGenre(genre));
-  const count = all.length >= paged.tracks.length ? all.length : null;
   const ctx = listCtx(genre, `genre:${genre}`);
-  // Here: every catalog track in this genre (what the page pages through), or the
-  // pages loaded so far while the catalog is still loading.
-  useSearchContext({
-    label: genre,
-    key: `genre:${genre}`,
-    tracks: () => {
-      const cat = catalogGenre(genre);
-      return cat.length >= paged.tracks.length ? cat : paged.tracks;
-    },
-  });
+  useSearchContext({ label: genre, key: `genre:${genre}`, tracks: () => catalogGenre(genre) });
   return (
     <Screen
       testid="screen-genre"
       title={genre}
-      subtitle={
-        count != null && count > 0
-          ? plural(count, 'track')
-          : has
-            ? paged.hasMore
-              ? `${paged.tracks.length}+ tracks`
-              : plural(paged.tracks.length, 'track')
-            : 'Genre'
-      }
+      subtitle={all.length ? plural(all.length, 'track') : 'Genre'}
       left={<BackButton testid="genre-back" />}
       right={<GenreFavButton genre={genre} />}
-      onRefresh={paged.refresh}
+      onRefresh={() => refreshCatalog().then(paged.refresh)}
       scrollKey={`genre:${genre}`}
     >
       <OfflineGate>
-        <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!has} playTestid="genre-play-all" />
-        <PagedTracks paged={shown} ctx={ctx} queue={full} hideGenre chunkKey={key} />
+        <SignInGate>
+          <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!paged.tracks.length} playTestid="genre-play-all" />
+          <PagedTracks paged={paged} ctx={ctx} queue={full} hideGenre chunkKey={key} />
+        </SignInGate>
       </OfflineGate>
     </Screen>
   );

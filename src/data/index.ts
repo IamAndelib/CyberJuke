@@ -1,8 +1,7 @@
 /**
  * The one place that picks the TrackSource implementation.
- * Swap FirestoreSource for an official-API source here.
  */
-import { FirestoreSource } from './firestore';
+import { CyberspaceSource } from './cyberspace';
 import type { TrackSource } from './source';
 import { showNsfw } from '../stores/library';
 import { TEST_HOOKS } from '../core/testHooks';
@@ -17,4 +16,4 @@ declare global {
 
 const testTimeout = TEST_HOOKS && typeof window !== 'undefined' ? window.__cyberjukeRequestTimeoutMs : undefined;
 
-export const source: TrackSource = new FirestoreSource({ showNsfw: () => showNsfw.value, auth, ...(testTimeout && { timeoutMs: testTimeout }) });
+export const source: TrackSource = new CyberspaceSource({ showNsfw: () => showNsfw.value, auth, ...(testTimeout && { timeoutMs: testTimeout }) });

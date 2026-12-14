@@ -9,7 +9,7 @@ import {
   parseMusicItem,
   parseMusicPage,
   parseNativeState,
-  parseRunQueryRows,
+  parseEntries,
   parseLocalFolders,
   parseLocalSongs,
   parseTrackArtists,
@@ -229,16 +229,32 @@ describe('parseTrackArtists', () => {
   });
 });
 
-describe('parseRunQueryRows', () => {
-  it('keeps rows, dropping documents without a name', () => {
-    const rows = parseRunQueryRows([
-      { document: { name: 'n', fields: { a: { stringValue: 'x' } } }, readTime: 't' },
-      { document: { fields: {} } },
-      4,
-      { done: true },
-    ]);
-    expect(rows).toEqual([{ document: { name: 'n', fields: { a: { stringValue: 'x' } } } }, {}, {}]);
-    expect(parseRunQueryRows({ error: 1 })).toBeNull();
+describe('parseEntries', () => {
+  it('keeps entries with an id and a date, and only fields of the right type', () => {
+    expect(
+      parseEntries({
+        data: [
+          {
+            postId: 'a',
+            createdAt: 't',
+            title: 5,
+            isPublic: 'yes',
+            bookmarksCount: 2,
+            attachments: [{ type: 'audio', src: 'x', width: 3 }, 'junk'],
+            content: 'not read',
+          },
+          { postId: 'b' },
+          4,
+          { createdAt: 't' },
+        ],
+        cursor: 'a',
+      }),
+    ).toEqual({ entries: [{ postId: 'a', createdAt: 't', bookmarksCount: 2, attachments: [{ type: 'audio', src: 'x' }] }], cursor: 'a' });
+  });
+  it('no cursor, or one that is no text, is the last page; anything but a list is null', () => {
+    expect(parseEntries({ data: [], cursor: null })).toEqual({ entries: [], cursor: null });
+    expect(parseEntries({ data: [], cursor: 9 })!.cursor).toBeNull();
+    for (const x of [{ error: { code: 'X' } }, [], null, 'x']) expect(parseEntries(x)).toBeNull();
   });
 });
 

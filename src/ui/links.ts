@@ -14,6 +14,8 @@ const EXTERNAL_HOSTS: ReadonlySet<string> = new Set([
   'openfontlicense.org',
   'music.youtube.com',
   'ko-fi.com',
+  'musicbrainz.org',
+  'listenbrainz.org',
 ]);
 
 function parse(url: string): URL | null {

@@ -1,13 +1,13 @@
 /**
- * Track model and parsing of Firestore REST documents into Tracks.
+ * Track model and parsing of Cyberspace API entries into Tracks.
  * Pure functions only: no network, no globals. Unit-tested against
- * real fixtures in __fixtures__/runquery-sample.json.
+ * real posts in __fixtures__/entries-sample.json.
  */
 import { audioIdOf, MP3_URL_RE, YT_ID_RE } from '../core/guards';
 import { tidy, UNKNOWN_ARTIST, UNTITLED } from '../core/text';
 
 export interface Track {
-  /** Firestore doc id, plus `-<attachmentIndex>` when the post has several audio attachments. */
+  /** The post id, plus `-<attachmentIndex>` when the post has several audio attachments. */
   id: string;
   /** The YouTube video id; '' for a Jukebox MP3 (and for placeholders). */
   ytId: string;
@@ -40,7 +40,7 @@ export interface Track {
    */
   source?: TrackOrigin;
   /**
-   * A members-only post (isPublic false): only seen when signed in with Cyberspace,
+   * A members-only post (not marked public): only seen when signed in with Cyberspace,
    * and its post link needs a login on the site. Missing means public.
    */
   membersOnly?: boolean;
@@ -172,126 +172,60 @@ function postUrl(username: string, slug: string): string {
   return `${SITE_ORIGIN}/${encodeURIComponent(username)}/${encodeURIComponent(slug)}`;
 }
 
-// ---- Firestore REST value decoding -------------------------------------------------
+// ---- Cyberspace API entries ----------------------------------------------------------
 
-/** A Firestore REST `Value`. Only the shapes we read are typed. */
-type FsValue =
-  | { stringValue: string }
-  | { booleanValue: boolean }
-  | { integerValue: string }
-  | { doubleValue: number }
-  | { timestampValue: string }
-  | { referenceValue: string }
-  | { nullValue: null }
-  | { arrayValue: { values?: FsValue[] } }
-  | { mapValue: { fields?: Record<string, FsValue> } };
-
-export interface FsDocument {
-  name: string;
-  fields?: Record<string, FsValue>;
-  createTime?: string;
+/** What an audio attachment holds of what we read (the API's `Attachment`). */
+interface ApiAttachment {
+  type?: string;
+  src?: string;
+  origin?: string;
+  cover?: string;
+  artist?: string;
+  title?: string;
+  genre?: string;
 }
 
-/** A runQuery result row; rows without a document (readTime, done) carry nothing we read. */
-export interface FsRunQueryRow {
-  document?: FsDocument;
+/** An entry as `GET /v1/posts` lists it (its `Entry`): only the fields we read. */
+export interface ApiEntry {
+  postId: string;
+  createdAt: string;
+  authorUsername?: string;
+  slug?: string;
+  title?: string;
+  attachments?: ApiAttachment[];
+  audioAttachmentGenre?: string;
+  isPublic?: boolean;
+  isNSFW?: boolean;
+  deleted?: boolean;
+  bookmarksCount?: number;
+  repliesCount?: number;
 }
 
-function str(v: FsValue | undefined): string {
-  if (v && 'stringValue' in v && typeof v.stringValue === 'string') return v.stringValue;
-  return '';
-}
-
-export function bool(v: FsValue | undefined): boolean {
-  return !!(v && 'booleanValue' in v && v.booleanValue === true);
-}
-
-export function ts(v: FsValue | undefined): string {
-  if (v && 'timestampValue' in v && typeof v.timestampValue === 'string') return v.timestampValue;
-  return '';
-}
-
-/** Firestore integers arrive as strings; anything else (or missing) is undefined. */
-function int(v: FsValue | undefined): number | undefined {
-  if (v && 'integerValue' in v) {
-    const n = Number(v.integerValue);
-    return Number.isFinite(n) ? n : undefined;
-  }
-  if (v && 'doubleValue' in v && Number.isFinite(v.doubleValue)) return Math.round(v.doubleValue);
-  return undefined;
-}
-
-function docId(name: string): string {
-  const i = name.lastIndexOf('/');
-  return i >= 0 ? name.slice(i + 1) : name;
-}
-
-function mapFields(v: FsValue | undefined): Record<string, FsValue> | null {
-  if (v && 'mapValue' in v) return v.mapValue.fields ?? {};
-  return null;
-}
-
-function arrayValues(v: FsValue | undefined): FsValue[] {
-  if (v && 'arrayValue' in v) return v.arrayValue.values ?? [];
-  return [];
-}
-
-/**
- * A post the site hides from everyone: by a banned or shadow-banned author. The public
- * query filters these out on the server; the members query doesn't, so we do.
- */
-export function isHiddenDoc(doc: FsDocument): boolean {
-  const f = doc.fields ?? {};
-  return bool(f.isBanned) || bool(f.isShadowBanned);
-}
-
-/** Members-only: isPublic is present and false (public-query rows never have it false). */
-export function isMembersOnlyDoc(doc: FsDocument): boolean {
-  const v = doc.fields?.isPublic;
-  return !!v && 'booleanValue' in v && v.booleanValue === false;
-}
-
-/** Turn one post document into zero or more Tracks (one per playable audio attachment: YouTube or a latex.gg MP3). */
-export function tracksFromDocument(doc: FsDocument): Track[] {
-  if (isHiddenDoc(doc)) return [];
-  const f = doc.fields ?? {};
-  const membersOnly = isMembersOnlyDoc(doc);
-  const id = docId(doc.name);
-  const by = tidy(str(f.authorUsername));
-  const slug = str(f.slug);
-  const createdAt = ts(f.createdAt) || doc.createTime || '';
-  const nsfw = bool(f.isNSFW);
-  const postTitle = tidy(str(f.title));
-  const url = by && slug ? postUrl(by, slug) : SITE_ORIGIN + '/jukebox';
-  const saves = int(f.bookmarksCount);
-  const replies = int(f.repliesCount);
-
-  const audio: { index: number; fields: Record<string, FsValue> }[] = [];
-  arrayValues(f.attachments).forEach((a, index) => {
-    const fields = mapFields(a);
-    if (!fields) return;
-    if (str(fields.type) !== 'audio') return;
-    audio.push({ index, fields });
-  });
-
+/** Turn one entry into zero or more Tracks (one per playable audio attachment: YouTube or a latex.gg MP3). */
+export function tracksFromEntry(e: ApiEntry): Track[] {
+  if (e.deleted) return [];
+  const by = tidy(e.authorUsername ?? '');
+  const postTitle = tidy(e.title ?? '');
+  const audio = (e.attachments ?? []).map((a, index) => ({ a, index })).filter((x) => x.a.type === 'audio');
   const out: Track[] = [];
-  for (const { index, fields } of audio) {
-    const source = audioOf(fields);
+  for (const { a, index } of audio) {
+    const source = audioOf(a);
     if (!source) continue;
     out.push({
-      id: audio.length > 1 ? `${id}-${index}` : id,
+      id: audio.length > 1 ? `${e.postId}-${index}` : e.postId,
       ...source,
-      title: tidy(str(fields.title)) || UNTITLED,
-      artist: tidy(str(fields.artist)) || UNKNOWN_ARTIST,
-      genre: tidy(str(fields.genre) || str(f.audioAttachmentGenre)),
+      title: tidy(a.title ?? '') || UNTITLED,
+      artist: tidy(a.artist ?? '') || UNKNOWN_ARTIST,
+      genre: tidy(a.genre || e.audioAttachmentGenre || ''),
       by,
       postTitle,
-      postUrl: url,
-      createdAt,
-      nsfw,
-      ...(saves !== undefined && { saves }),
-      ...(replies !== undefined && { replies }),
-      ...(membersOnly && { membersOnly: true }),
+      postUrl: by && e.slug ? postUrl(by, e.slug) : SITE_ORIGIN + '/jukebox',
+      createdAt: e.createdAt,
+      nsfw: e.isNSFW === true,
+      ...(e.bookmarksCount !== undefined && { saves: e.bookmarksCount }),
+      ...(e.repliesCount !== undefined && { replies: e.repliesCount }),
+      // Only a post marked public may be seen without a login; anything else leaves the phone at a sign-out.
+      ...(e.isPublic !== true && { membersOnly: true }),
     });
   }
   return out;
@@ -301,21 +235,14 @@ export function tracksFromDocument(doc: FsDocument): Track[] {
  * What an audio attachment plays: a YouTube video (origin `youtube`, or none in older
  * posts) or a latex.gg MP3 (origin `latex`, with its own cover). Null for anything else.
  */
-function audioOf(fields: Record<string, FsValue>): Pick<Track, 'ytId' | 'mp3' | 'artworkUrl'> | null {
-  const origin = str(fields.origin);
-  const src = str(fields.src).trim();
-  if (origin === 'latex') {
+function audioOf(a: ApiAttachment): Pick<Track, 'ytId' | 'mp3' | 'artworkUrl'> | null {
+  const src = (a.src ?? '').trim();
+  if (a.origin === 'latex') {
     if (!MP3_URL_RE.test(src)) return null;
-    const cover = str(fields.cover).trim();
+    const cover = (a.cover ?? '').trim();
     return { ytId: '', mp3: src, artworkUrl: isCoverUrl(cover) ? cover : '' };
   }
-  if (origin && origin !== 'youtube') return null;
+  if (a.origin && a.origin !== 'youtube') return null;
   const ytId = parseYouTubeId(src);
   return ytId ? { ytId, artworkUrl: artworkUrl(ytId) } : null;
-}
-
-export function tracksFromRows(rows: FsRunQueryRow[]): Track[] {
-  const out: Track[] = [];
-  for (const r of rows) if (r.document) out.push(...tracksFromDocument(r.document));
-  return out;
 }

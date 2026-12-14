@@ -1,3 +1,4 @@
+import { isSignedIn } from '../../data/auth';
 import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from '../../ui/icons';
 import { openSearch, pageSearchContext, tab } from '../../ui/nav';
@@ -56,7 +57,12 @@ export function SearchFab() {
 
   return (
     <div class="fab" ref={dock}>
-      <button class="pixel-btn" aria-label={ctx ? `Search in ${ctx.label}` : 'Search the Jukebox'} onClick={() => openSearch(ctx)} data-testid="search-fab">
+      <button
+        class="pixel-btn"
+        aria-label={ctx ? `Search in ${ctx.label}` : isSignedIn.value ? 'Search the Jukebox' : 'Search Global'}
+        onClick={() => openSearch(ctx, isSignedIn.value ? 'jukebox' : 'global')}
+        data-testid="search-fab"
+      >
         <Icon name="search" size={28} />
       </button>
       <div class="pixel-shadow" aria-hidden="true" />

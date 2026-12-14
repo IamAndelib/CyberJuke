@@ -125,7 +125,7 @@ export function openMenu(track: Track, row: UpItem | null = null, playlist: stri
 export const artistChoice = signal<CreditedArtist[] | null>(null);
 
 /** A question in a confirm sheet (M3): Clear history, Sign out. */
-export interface ConfirmRequest {
+interface ConfirmRequest {
   title: string;
   body?: string;
   /** The confirming button's label, e.g. "Clear 12 tracks". */
@@ -528,6 +528,7 @@ let settingsOpener: HTMLElement | null = null;
  * no tab is highlighted while it shows.
  */
 export function openSettings(): void {
+  signingIn = false;
   closeOverlays();
   if (tab.value !== 'settings') {
     settingsFrom = tab.value;
@@ -536,13 +537,34 @@ export function openSettings(): void {
   tab.value = 'settings';
 }
 
+/** Settings → Account's sign-in form is unfolded. */
+export const signInOpen = signal(false);
+/** Settings was opened to sign in. */
+let signingIn = false;
+
+/** The sign-in form in Settings → Account (a prompt's Sign in); Back returns to the prompt. */
+export function openSignIn(): void {
+  openSettings();
+  signingIn = true;
+  signInOpen.value = true;
+}
+
+/** The sign-in form was asked for by a prompt: ready to type. */
+export const openedToSignIn = (): boolean => signingIn;
+
+/** Signed in: the form folds away, and a prompt that led to it shows its page again. */
+export function signInDone(): void {
+  signInOpen.value = false;
+  if (signingIn && tab.value === 'settings') closeSettings();
+  signingIn = false;
+}
+
 /** Leave Settings for where it was opened from (its Back arrow, Back, Escape). */
 export function closeSettings(): void {
   tab.value = settingsFrom;
-  // Once that tab shows again (TalkBack, a keyboard); not if it has gone (a message's button).
-  const opener = settingsOpener;
+  // Once that tab shows again (TalkBack, a keyboard): its page's title if it has gone (a prompt, once signed in).
+  focusPage(settingsFrom, settingsOpener);
   settingsOpener = null;
-  if (opener) requestAnimationFrame(() => opener.isConnected && opener.focus({ preventScroll: true }));
 }
 
 /** "See all" grid of one shelf, over the artist page. */
@@ -620,7 +642,7 @@ export const pageSearchContext = computed<SearchContext | null>(() => contexts.v
 /** Context of the open Search (null: no Here scope). Set by `openSearch`. */
 export const searchContext = signal<SearchContext | null>(null);
 export type SearchMode = 'here' | 'jukebox' | 'global';
-/** Search scope; set on every open (Here when there is a context, else Jukebox). */
+/** Search scope; set on every open (Here when there is a context, else Jukebox, or Global while signed out). */
 export const searchMode = signal<SearchMode>('jukebox');
 
 /** What's typed in Search; kept so reopening Search shows (and selects) the last query. */
@@ -631,14 +653,14 @@ let lastHereLabel: string | null = null;
 /**
  * Open Search on top of the current page. With a context, Search adds the Here scope
  * and opens on it; without one (Home, the Genres/Artists grids) it opens on
- * Jukebox. P9: the last query comes back (selected, so typing replaces it), except
+ * `scope` (Global while signed out: it needs no login). P9: the last query comes back (selected, so typing replaces it), except
  * that a Here scope other than the last one starts empty.
  */
-export function openSearch(ctx: SearchContext | null = pageSearchContext.value): void {
+export function openSearch(ctx: SearchContext | null = pageSearchContext.value, scope: 'jukebox' | 'global' = 'jukebox'): void {
   if (ctx && ctx.label !== lastHereLabel) searchQuery.value = '';
   if (ctx) lastHereLabel = ctx.label;
   searchContext.value = ctx;
-  searchMode.value = ctx ? 'here' : 'jukebox';
+  searchMode.value = ctx ? 'here' : scope;
   pushPage({ kind: 'search' });
 }
 

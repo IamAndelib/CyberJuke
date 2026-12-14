@@ -17,14 +17,14 @@ export async function waitForTracks(page: Page): Promise<void> {
 }
 
 type Sized = { limit?: number } | null | undefined;
-// firestore.ts's PAGE_SIZE, CATALOG_PAGE_SIZE and FRESHNESS_LIMIT. Not imported: that module reads
+// data/cyberspace.ts's PAGE_SIZE, CATALOG_PAGE_SIZE and FRESHNESS_LIMIT. Not imported: that module reads
 // import.meta.env through its imports, which Playwright's Node doesn't have.
 const PAGE_SIZE = 24;
-const CATALOG_PAGE_SIZE = 300;
+const CATALOG_PAGE_SIZE = 50;
 const FRESHNESS_LIMIT = 25;
 /**
- * A Latest or genre page (PAGE_SIZE rows), not a catalog page (CATALOG_PAGE_SIZE) or the
- * freshness check (FRESHNESS_LIMIT). All three send a field mask, so the size tells them apart.
+ * A Latest page (PAGE_SIZE rows), not a catalog page (CATALOG_PAGE_SIZE) or the freshness
+ * check (FRESHNESS_LIMIT): the size tells them apart.
  */
 export const isFeedQuery = (q: Sized): boolean => q?.limit === PAGE_SIZE;
 /** A catalog page, as the idle load asks for. */
@@ -35,9 +35,16 @@ export const isFreshnessQuery = (q: Sized): boolean => q?.limit === FRESHNESS_LI
 /** The key a local file has in the browser build's localStorage (the app files' stand-in), e.g. `data/cyberjuke/liked.json`. */
 export const fileKey = (path: string): string => `${LOCAL_FILE_PREFIX}${path}`;
 
-/** The feed requests (PAGE_SIZE rows) the fake backend got for a genre, by name. */
-export const requestsFor = (backend: { queries: { limit?: number; where?: unknown }[] }, genre: string): number =>
-  backend.queries.filter((q) => isFeedQuery(q) && JSON.stringify(q.where).includes(`"${genre}"`)).length;
+/** An answer to the freshness check: `n` posts newer than any other, `nsfw` of them NSFW. */
+export const newerPosts = (n: number, nsfw = 0) => ({
+  data: Array.from({ length: n }, (_, i) => ({
+    postId: `new${i}`,
+    createdAt: new Date(Date.now() + 3600_000 - i * 1000).toISOString(),
+    isNSFW: i >= n - nsfw,
+    attachments: [{ type: 'audio', origin: 'youtube', src: `https://youtu.be/new${String(i).padStart(8, '0')}` }],
+  })),
+  cursor: null,
+});
 
 /**
  * Up next's rows of what is next, in play order, of one heading's run if given ('list', 'queued', 'autoplay'): Queued
@@ -311,21 +318,13 @@ export const fakeYt = (page: Page, action: 'stall' | 'resume' | 'end' | 'error',
   page.evaluate(([a, c]) => (a === 'error' ? window.__cyberjukeYt.error(c) : window.__cyberjukeYt[a]()), [action, code] as const);
 
 /**
- * Home has settled after the start: the catalog's idle load (the 300-row pages that follow the
+ * Home has settled after the start: the catalog's idle load (the 50-row pages that follow the
  * first screen) has been answered and the genre chips are the catalog's 24. Before a test counts
  * requests or drops them (`failNext`), and before it reads a chip then taps it.
  */
 export async function homeSettled(page: Page, backend: { queries: { limit?: number }[] }): Promise<void> {
   await expect.poll(() => backend.queries.some(isCatalogQuery)).toBe(true);
   await expect(page.getByTestId('genre-chip')).toHaveCount(24);
-}
-
-/** Tap Home's i-th genre chip and return the genre it stands for (read off the pressed chip). */
-export async function pickGenre(page: Page, i: number): Promise<string> {
-  await page.getByTestId('genre-chip').nth(i).click();
-  const pressed = page.locator('[data-testid="genre-chip"][aria-pressed="true"]');
-  await expect(pressed).toHaveCount(1);
-  return (await pressed.getAttribute('data-genre'))!;
 }
 
 /** What native would report in a `trackError` about the current track (the web player's hook). */
@@ -465,4 +464,19 @@ export async function dragHandle(row: Locator, dy: number, held = true): Promise
   for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (dy * i) / 12, id: 1 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
+}
+
+/** The requests for Latest's pages after the first. */
+export const laterPages = (backend: { queries: { limit?: number; cursor?: string | null }[] }): number =>
+  backend.queries.filter((q) => isFeedQuery(q) && q.cursor).length;
+
+/** Scroll Home's Latest to its end until it has asked for its next page. */
+export async function toNextPage(page: Page, backend: Parameters<typeof laterPages>[0]): Promise<void> {
+  const asked = laterPages(backend);
+  await expect
+    .poll(async () => {
+      await scrollTo(page, 'screen-home', 1e6);
+      return laterPages(backend);
+    })
+    .toBeGreaterThan(asked);
 }

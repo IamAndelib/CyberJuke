@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { isGlobal, isLocal, type Track } from '../data/model';
+import { isGlobal, isLocal, isSignal, type Track } from '../data/model';
 import type { CrossfadeMs, Ipv4Mode, Quality } from '../stores/library';
 import type { RepeatMode } from './native';
 import { UP_NEXT_MAX } from '../core/guards';
@@ -95,9 +95,12 @@ export function moreCanCome(o: {
   autoplay: boolean;
   online: boolean;
   blocked: boolean;
+  signedIn: boolean;
 }): boolean {
   const s = o.seed;
   if (!s || o.repeat !== 'off' || isLocal(s) || !o.online || (isGlobal(s) && o.blocked)) return false;
+  // All but a Global song's radio and a station's next round come from the Jukebox, which needs the login.
+  if (!o.signedIn && !isGlobal(s) && !(isSignal(s) && o.ctx?.mode === 'radio')) return false;
   return o.autoplay || o.ctx?.mode === 'radio';
 }
 

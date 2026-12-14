@@ -385,7 +385,7 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
   return client;
 }
 
-const cacheFile = textFile('cache', 'lyrics', { legacyKeys: [LYRICS_CACHE_KEY] });
+const cacheFile = textFile('cache', 'lyrics');
 const keptFile = textFile('data', 'lyrics-saved');
 
 /** One cache file; the key is kept in the interface for tests. */

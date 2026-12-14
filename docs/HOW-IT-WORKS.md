@@ -7,16 +7,18 @@ The parts of the app, the limits it lives with, and how it's built and released.
 | Part | What it does |
 |---|---|
 | **UI** | Preact and TypeScript (`src/`) in a [Capacitor](https://capacitorjs.com) WebView, in layers that only import downward: `app/` (boot, shell) → `features/` (one folder per screen) → `ui/` (shared components and hooks) → `player/` → `stores/` → `data/` → `core/` (storage, cache, errors, guards). ESLint enforces the direction. Stores (`src/stores/`) hold the catalog, library, history and settings as signals. |
-| **Track list** | Reads the same public post data the Cyberspace website shows on its Jukebox page, through `src/data/firestore.ts`. All data access goes through the `TrackSource` interface in `src/data/source.ts`, so it can be swapped for the [official Cyberspace API](https://api.cyberspace.online) by changing one file. |
+| **Track list** | Read from [Cyberspace's API](https://api.cyberspace.online/docs) as the signed-in member, through `src/data/cyberspace.ts`. All data access goes through the `TrackSource` interface in `src/data/source.ts`. |
 | **Playback** | Jukebox tracks are YouTube links, and since Cyberspace 4.0 some are MP3 files on [latex.gg](https://latex.gg), played as they are. A native Android player (`android/app/src/main/java/.../playback/`; Capacitor plugins in `bridge/`, YouTube code in `yt/`, lyrics in `lyrics/`, HTTP and back-off in `net/`) resolves the audio stream with [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) and plays it with Media3/ExoPlayer in a media session. The queue lives in that native service, which is what keeps music going with the screen off. The web side talks to it through a Capacitor plugin (`src/player/native.ts`). |
 | **Global search, artist pages** | YouTube Music data, read on the phone through the `JukeMusic` plugin (`src/data/ytmusic.ts` on the web side): the artist's own page for top tracks and the discography, NewPipeExtractor for search, albums and playlists. Results are cached for 10 minutes. |
 | **Lyrics** | Looked up on [LRCLIB](https://lrclib.net) when the lyrics panel is open, else the lyrics YouTube Music shows (from LyricFind), and cached on the phone. Those of liked tracks saved on the phone are kept with them, looked up once in the background if need be, so they show offline. |
 | **Update check** | Asks github.com which release is the latest (one request from the app's Android side): at most once a day while the app is open, only if you turn it on (Settings → Updates; off by default), or when you tap Check now. Never for installs from F-Droid. |
-| **Sign-in** | Optional. `src/data/auth.ts` signs in with Cyberspace's own login (Firebase Auth, email and password, over plain HTTPS; no Firebase SDK). Signed in, requests carry your login token and use the same query the site uses for members. |
+| **Sign-in** | Needed for the Jukebox; everything else works without it. `src/data/auth.ts` signs in through Cyberspace's API (email and password). Details in [PRIVACY.md](PRIVACY.md#signing-in). |
 
-## Unofficial data access
+## Cyberspace's API
 
-CyberJuke reads Cyberspace's public post data directly, because the official API needs supporter access. This can break if the site changes, and Cyberspace may ask for it to stop. Requests are kept light: lists load 24 posts a page with a 5-minute cache; the full catalog behind search, genres and artists is read in 300-post pages, kept on the phone and only topped up (new posts hourly at most, a full re-read daily); the new-tracks check runs every 15 minutes only while the app is open (adjustable, or off); nothing runs in the background. If the official API becomes available to CyberJuke, it will switch.
+The Jukebox comes from Cyberspace's [official API](https://api.cyberspace.online/docs), as the signed-in member; [why it needs a login](../README.md#why-the-jukebox-needs-an-account). Requests are kept light: Home loads 24 posts a page with a 5-minute cache; the full list behind search, genres and artists is read in pages of 50, kept on the phone and only topped up (new posts hourly at most, a full re-read daily), and goes on from where it stopped if interrupted; the new-tracks check runs every 15 minutes only while the app is open (adjustable, or off); nothing runs in the background. All of it together stays at 40 requests a minute or fewer (the API allows 45), and stops for a minute if the API says it is too many.
+
+The API's terms rule out bots and AI, so no test and no tool calls it: live checks are done by hand, in the app.
 
 ## YouTube
 

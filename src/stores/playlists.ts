@@ -15,7 +15,7 @@ import { asTrack } from '../core/guards';
 import { jsonFile, type JsonFile } from '../core/storage';
 import { localHere, putBack, removedFrom, showNsfw, type Removed } from './library';
 
-export interface Playlist {
+interface Playlist {
   id: string;
   name: string;
   created: number;

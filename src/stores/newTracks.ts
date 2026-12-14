@@ -1,5 +1,5 @@
 /**
- * The app's new-tracks check (see ./freshness), wired to the Firestore source, the
+ * The app's new-tracks check (see ./freshness), wired to the Cyberspace source, the
  * catalog, the Home feeds and the "Check for new tracks" setting.
  */
 import { effect } from '@preact/signals';
@@ -8,12 +8,11 @@ import { source } from '../data';
 import { JUKEBOX_FEED_PREFIXES, feeds } from './feed';
 import { catalog } from './catalog';
 import { createFreshness } from './freshness';
-import { settings, showNsfw } from './library';
+import { settings } from './library';
 import { online, onReconnect } from '../core/network';
 
 export const freshness = createFreshness({
-  // While NSFW is hidden, NSFW posts don't count as new.
-  newerThan: (since) => source.newerThan?.(since, { includeNsfw: showNsfw.value }) ?? Promise.resolve({ count: 0, newest: null }),
+  newerThan: (since) => source.newerThan(since),
   fallbackBaseline: () => catalog.all.value[0]?.createdAt ?? null,
   // New posts show up everywhere: the catalog (search, Artists, Top picks) adds them.
   onFound: () => void catalog.refresh({ force: true }),
@@ -30,7 +29,7 @@ source.onLatest = (newest) => freshness.seen(newest);
  */
 export async function refreshLatest(): Promise<void> {
   freshness.dismiss();
-  source.invalidateAll?.();
+  source.invalidateAll();
   const jobs: Promise<unknown>[] = [];
   for (const prefix of JUKEBOX_FEED_PREFIXES)
     for (const [key, feed] of feeds.entries(prefix)) {

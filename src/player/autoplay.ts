@@ -54,12 +54,10 @@ export const autoplayFilling: ReadonlySignal<boolean> = filling;
 
 export interface AutoplayDeps {
   player: Player;
-  /** The cached Jukebox catalog (NSFW setting applied). */
+  /** The cached Jukebox catalog (NSFW setting applied; empty signed out). */
   catalog: () => readonly Track[];
   /** Recently played, newest first. */
   history: () => readonly Track[];
-  showNsfw: () => boolean;
-  signedIn: () => boolean;
   /** YouTube is backing us off (Y1): no Global requests. */
   blocked: () => boolean;
   /** The Autoplay setting: a list's suggestions and a song's radio come only while it is on (A1, D28). */
@@ -184,7 +182,7 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
     const usable = catalog.every(playable) ? catalog : catalog.filter(playable);
     // A Jukebox shuffle plays on like a station: random songs from its pool not yet queued,
     // then, once every one is, another round of it (but the song just queued).
-    const pool = shufflePool(s.context?.label, usable)?.filter((t) => !t.membersOnly || deps.signedIn());
+    const pool = shufflePool(s.context?.label, usable);
     if (pool) {
       const fresh = pool.filter((t) => !inQueue.has(t.id));
       const from = fresh.length ? fresh : pool.filter((t) => t.id !== last?.id);
@@ -201,8 +199,6 @@ export function createAutoplay(deps: AutoplayDeps): Autoplay {
       exclude: inQueue,
       before: [s.current, ...s.upNext.map((u) => u.track), ...lagging],
       count: AUTOPLAY_BATCH,
-      showNsfw: deps.showNsfw(),
-      signedIn: deps.signedIn(),
       rng: deps.rng,
     });
     if (picks.length) await add(picks);

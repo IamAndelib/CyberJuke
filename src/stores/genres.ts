@@ -22,6 +22,12 @@ export function recordTracks(tracks: Track[]): void {
   if (changed) seenVersion.value++;
 }
 
+/** A sign-in or sign-out: another account sees other posts. */
+export function forgetSeenGenres(): void {
+  seen.clear();
+  seenVersion.value++;
+}
+
 /** True once the list comes from the full catalog rather than the seen-so-far pages. */
 export const genresComplete = computed(() => catalog.tracks.value.length > 0);
 

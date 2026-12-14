@@ -1,14 +1,14 @@
 /**
  * Dev/test only: startup timings as performance marks, each set once (the first time it
  * happens), read as `window.__cyberjukeMarks()` (ms since navigation, by name). The e2e
- * and @live specs use them to check the startup order and to measure it. In a
+ * specs use them to check the startup order and to measure it. In a
  * production build TEST_HOOKS is false and nothing is marked.
  */
 import { TEST_HOOKS, exposeForTests } from './testHooks';
 
 /**
  * boot: the app's code starts. storage: what the first screen needs is read. request: the
- * first Firestore query is sent. response: its answer is read. render: the first render
+ * first Jukebox request starts (its login token first). response: its answer is read. render: the first render
  * is done. first-row: a list's first rows are on screen.
  */
 type StartupMark = 'boot' | 'storage' | 'request' | 'response' | 'render' | 'first-row';

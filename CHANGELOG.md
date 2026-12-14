@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+- **The Jukebox now needs a Cyberspace account** (free, with a verified email). Cyberspace closed the direct way in that CyberJuke used and asked it to use the official API, which needs a login. 1.8.2 and older can no longer load the Jukebox. [What changed and why](README.md#why-the-jukebox-needs-an-account).
+- Signed out, Home shows the way in and what plays without an account: Signal Radio, Global search and Local music. Your likes and playlists stay.
+- Pulling down a genre brings its new tracks too.
+- Tracks no longer carry the [members] tag.
+
+### Fixed
+- If the phone couldn't read your saved login, or lost it, your members-only likes wait for your account; before, they could be removed or go to the next account that signed in.
+- A list no longer stops at "Loading more…" when every track on a page is hidden.
+- The MusicBrainz and ListenBrainz links in Settings → About open.
+
 ## [1.8.2] - 2026-12-11
 
 ### Added

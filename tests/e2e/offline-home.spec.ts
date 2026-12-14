@@ -11,7 +11,7 @@ import { openSearch, openSettings, playerCalls, saved, seedStorage, setOffline, 
 /** Reopens the app with the device offline from the start (navigator.onLine, as core/network.ts reads it on the web). */
 async function relaunchOffline(page: Page, backend: { offline: boolean }) {
   // The Jukebox is kept on the phone first (it loads in idle time after the first list).
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-members.json'))).toBe(true);
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false });
   });
@@ -159,7 +159,7 @@ test("offline with no liked tracks saved, Home's Shuffle looks off (aria-disable
 
 test('opened offline and scrolled down the saved Jukebox, Home keeps your place when the connection comes back', async ({ page, backend }) => {
   await start(page);
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-members.json'))).toBe(true);
   await page.addInitScript(() => {
     const w = window as unknown as { __netUp: boolean };
     w.__netUp = false;
@@ -203,8 +203,8 @@ const NEW = { id: 'newPost0001', title: 'Brand New Signal', artist: 'Fresh Voice
  */
 async function savedThenOnline(page: Page, backend: { offline: boolean; posts: unknown[] }): Promise<string | null> {
   await start(page);
-  const meta = 'CapacitorStorage.catalog.v1.meta';
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-public.json'))).toBe(true);
+  const meta = 'CapacitorStorage.catalog.v1.members.meta';
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, fileKey('data/cyberjuke/catalog-members.json'))).toBe(true);
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) != null, meta)).toBe(true);
   await page.evaluate((k) => {
     const m = JSON.parse(localStorage.getItem(k) ?? '{}') as { checkedAt: number };
@@ -230,7 +230,7 @@ async function savedThenOnline(page: Page, backend: { offline: boolean; posts: u
   });
   await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   await expect
-    .poll(() => page.evaluate(([k, title]) => localStorage.getItem(k)?.includes(title) ?? false, [fileKey('data/cyberjuke/catalog-public.json'), NEW.title]))
+    .poll(() => page.evaluate(([k, title]) => localStorage.getItem(k)?.includes(title) ?? false, [fileKey('data/cyberjuke/catalog-members.json'), NEW.title]))
     .toBe(true);
   return first;
 }
@@ -262,9 +262,12 @@ test('the new-tracks pill on the saved Jukebox brings the live Latest, the new p
   await expect.poll(() => home.evaluate((el) => el.scrollTop)).toBeLessThan(5);
 });
 
-test('the held saved Jukebox gives way when you sign in: Home shows the live Latest with the members-only posts', async ({ page, backend }) => {
+test('the held saved Jukebox gives way when another account signs in: Home shows the live Latest with the members-only posts', async ({ page, backend }) => {
   await savedThenOnline(page, backend);
+  // Another account: out, then in.
   await openSettings(page);
+  await page.getByTestId('signout').click();
+  await page.getByTestId('confirm-ok').click();
   const open = page.getByTestId('signin-open');
   if ((await open.getAttribute('aria-expanded')) === 'false') await open.click();
   await page.getByTestId('signin-email').fill(AUTH_USER.email);

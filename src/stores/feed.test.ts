@@ -5,7 +5,6 @@ import {
   Feed,
   FeedCache,
   JUKEBOX_FEED_PREFIXES,
-  authScope,
   fillFeed,
   isFilling,
   loadAll,
@@ -142,13 +141,11 @@ describe('FeedCache (usePaged cache)', () => {
   });
 });
 
-describe('feed keys per sign-in state', () => {
-  it('scopes Jukebox lists by sign-in state and drops them all on a change', () => {
-    expect(authScope(true)).toBe('m');
-    expect(authScope(false)).toBe('p');
+describe('the Jukebox lists', () => {
+  it('are dropped together, as a sign-in or sign-out does', () => {
     const cache = new FeedCache();
     const loader = pages();
-    for (const k of ['home:p::false', 'home:m:rock:false', 'genre:p:rock:false', 'artistpage:queen', 'album:x']) cache.get(k, loader);
+    for (const k of ['home::false', 'home:rock:false', 'genre:rock:false', 'artistpage:queen', 'album:x']) cache.get(k, loader);
     cache.deletePrefix(...JUKEBOX_FEED_PREFIXES);
     expect(cache.entries().map(([k]) => k)).toEqual(['artistpage:queen', 'album:x']);
   });

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AuthError, REFRESH_EARLY_MS, REFRESH_URL, SESSION_KEY, SIGN_IN_URL, authErrorCode, authErrorText, createAuth, userDocUrl } from './auth';
+import { AuthError, ME_URL, REFRESH_EARLY_MS, REFRESH_URL, SESSION_KEY, SIGN_IN_URL, authErrorCode, authErrorText, createAuth } from './auth';
+import { REQUEST_TIMEOUT_MS } from './cyberspace';
 import { memorySecureStore } from './secureStore';
 
 const HOUR = 3600_000;
@@ -8,10 +9,16 @@ function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
+/** An ID token as Firebase issues it: a JWT for `uid-1`, an hour long, told apart by `id`. */
+const jwt = (id: string, claims: object = { user_id: 'uid-1', iat: 1000, exp: 4600 }) => `h.${btoa(JSON.stringify(claims)).replace(/=+$/, '')}.${id}`;
+/** The API's error answer. */
+const refused = (status: number, code: string) => json(status, { error: { code, message: code } });
+
 interface Opts {
   username?: string | null;
   signIn?: (body: { email: string; password: string }) => Response;
-  refresh?: (n: number, form: URLSearchParams) => Response | Promise<Response>;
+  refresh?: (n: number) => Response | Promise<Response>;
+  me?: () => Response;
   storeSetFails?: boolean;
   storeGetFails?: boolean;
 }
@@ -29,17 +36,15 @@ function setup(o: Opts = {}) {
     if (u === SIGN_IN_URL) {
       const body = JSON.parse(String(init!.body));
       if (o.signIn) return o.signIn(body);
-      return json(200, { idToken: 'id-1', refreshToken: 'rt-1', expiresIn: '3600', localId: 'uid-1', email: body.email });
+      return json(200, { data: { idToken: jwt('id-1'), refreshToken: 'rt-1' } });
     }
     if (u === REFRESH_URL) {
       refreshes++;
-      const form = new URLSearchParams(String(init!.body));
-      if (o.refresh) return o.refresh(refreshes, form);
-      return json(200, { id_token: `id-r${refreshes}`, refresh_token: 'rt-1', expires_in: '3600', user_id: 'uid-1' });
+      return o.refresh ? o.refresh(refreshes) : json(200, { data: { idToken: jwt(`id-r${refreshes}`) } });
     }
-    if (u.startsWith(userDocUrl('uid-1').split('?')[0])) {
-      if (o.username === null) return json(403, { error: { message: 'PERMISSION_DENIED' } });
-      return json(200, { fields: { username: { stringValue: o.username ?? 'nightowl' } } });
+    if (u === ME_URL) {
+      if (o.me) return o.me();
+      return o.username === null ? refused(500, 'INTERNAL_ERROR') : json(200, { data: { username: o.username ?? 'nightowl' } });
     }
     throw new Error('unexpected ' + u);
   });
@@ -66,6 +71,7 @@ function setup(o: Opts = {}) {
     set,
     changes,
     timers,
+    now: () => clock,
     refreshCount: () => refreshes,
     tick: async (ms: number) => {
       clock += ms;
@@ -87,18 +93,18 @@ describe('auth: sign in', () => {
     expect(user).toEqual({ uid: 'uid-1', name: '@nightowl', saved: true });
     expect(s.auth.state.value).toEqual({ status: 'signedIn', user: { uid: 'uid-1', name: '@nightowl' } });
     expect(s.changes).toEqual([[true, 'signIn']]);
-    // The request: email trimmed, returnSecureToken.
+    // The request: email trimmed.
     const body = JSON.parse(String(s.fetch.mock.calls[0][1]!.body));
-    expect(body).toEqual({ email: 'me@example.com', password: 'hunter2-secret', returnSecureToken: true });
-    // The users doc is read with the token.
-    expect((s.fetch.mock.calls[1][1]!.headers as Record<string, string>).Authorization).toBe('Bearer id-1');
+    expect(body).toEqual({ email: 'me@example.com', password: 'hunter2-secret' });
+    // The profile is read with the token.
+    expect((s.fetch.mock.calls[1][1]!.headers as Record<string, string>).Authorization).toBe(`Bearer ${jwt('id-1')}`);
     // Stored: no password, no ID token.
     const { value } = await s.store.get({ key: SESSION_KEY });
     expect(JSON.parse(value!)).toEqual({ v: 1, uid: 'uid-1', name: '@nightowl', refreshToken: 'rt-1' });
     expect(value).not.toContain('hunter2');
-    expect(value).not.toContain('"id-1"');
+    expect(value).not.toContain(jwt('id-1'));
     expect(value).not.toContain('idToken');
-    expect(await s.auth.token()).toBe('id-1');
+    expect(await s.auth.token()).toBe(jwt('id-1'));
   });
 
   it('falls back to the email when the username cannot be read', async () => {
@@ -114,23 +120,38 @@ describe('auth: sign in', () => {
     expect((await s.store.get({ key: SESSION_KEY })).value).toBeNull();
   });
 
-  it('maps Firebase errors to friendly text', async () => {
-    const cases: [string, string][] = [
-      ['INVALID_LOGIN_CREDENTIALS', 'Wrong email or password.'],
-      ['INVALID_PASSWORD', 'Wrong password. Try again.'],
-      ['EMAIL_NOT_FOUND', 'No Cyberspace account uses that email.'],
-      ['TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account has been temporarily disabled', 'Too many attempts. Wait a few minutes, then try again.'],
-      ['USER_DISABLED', 'This Cyberspace account has been disabled.'],
-      ['INVALID_EMAIL', "That doesn't look like an email address."],
-      ['SOMETHING_NEW', "Couldn't sign in right now. Try again later."],
+  it("maps the API's errors to friendly text", async () => {
+    const cases: [number, string, string][] = [
+      [401, 'UNAUTHORIZED', 'Wrong email or password.'],
+      [400, 'VALIDATION_ERROR', 'Wrong email or password.'],
+      [429, 'RATE_LIMITED', 'Too many attempts. Wait a few minutes, then try again.'],
+      [403, 'BANNED', 'This Cyberspace account has been disabled.'],
+      [403, 'FORBIDDEN', 'This Cyberspace account was deleted.'],
+      [403, 'EMAIL_NOT_VERIFIED', 'Verify your email first: open the link Cyberspace sent you, then sign in.'],
+      [500, 'INTERNAL_ERROR', "Couldn't sign in right now. Try again later."],
     ];
-    for (const [message, text] of cases) {
-      const s = setup({ signIn: () => json(400, { error: { code: 400, message } }) });
+    for (const [status, code, text] of cases) {
+      const s = setup({ signIn: () => refused(status, code) });
       const err = await s.auth.signIn('a@b.c', 'pw').catch((e) => e);
       expect(err).toBeInstanceOf(AuthError);
       expect(err.message).toBe(text);
       expect(s.auth.signedIn()).toBe(false);
       expect(s.changes).toEqual([]);
+    }
+  });
+
+  it("an email not verified yet can't sign in, though the login itself answers: nothing is kept", async () => {
+    const s = setup({ me: () => refused(403, 'EMAIL_NOT_VERIFIED') });
+    await expect(s.auth.signIn('a@b.c', 'pw')).rejects.toMatchObject({ code: 'NOT_VERIFIED' });
+    expect(s.auth.signedIn()).toBe(false);
+    expect((await s.store.get({ key: SESSION_KEY })).value).toBeNull();
+  });
+
+  it('an answer without tokens, or with a token for no one, is no sign-in', async () => {
+    for (const data of [{}, { idToken: jwt('x') }, { idToken: 'junk', refreshToken: 'r' }, { idToken: jwt('x', {}), refreshToken: 'r' }]) {
+      const s = setup({ signIn: () => json(200, { data }) });
+      await expect(s.auth.signIn('a@b.c', 'pw')).rejects.toMatchObject({ code: 'UNKNOWN' });
+      expect(s.auth.signedIn()).toBe(false);
     }
   });
 
@@ -153,10 +174,10 @@ describe('auth: sign in', () => {
     expect(s.fetch).not.toHaveBeenCalled();
   });
 
-  it('authErrorCode reads the code before the colon', () => {
-    expect(authErrorCode('TOO_MANY_ATTEMPTS_TRY_LATER : x')).toBe('TOO_MANY_ATTEMPTS');
-    expect(authErrorCode('TOKEN_EXPIRED')).toBe('SESSION_EXPIRED');
-    expect(authErrorCode(undefined)).toBe('UNKNOWN');
+  it('authErrorCode goes by the code for a 403, else by the status', () => {
+    expect(authErrorCode(403, 'BANNED')).toBe('USER_DISABLED');
+    expect(authErrorCode(403)).toBe('UNKNOWN');
+    expect(authErrorCode(401)).toBe('BAD_CREDENTIALS');
   });
 });
 
@@ -168,41 +189,30 @@ describe('auth: token refresh', () => {
     expect(s.timers).toHaveLength(1);
     await s.tick(HOUR - REFRESH_EARLY_MS - 1);
     expect(s.refreshCount()).toBe(0);
-    expect(await s.auth.token()).toBe('id-1');
+    expect(await s.auth.token()).toBe(jwt('id-1'));
     await s.tick(1);
     expect(s.refreshCount()).toBe(1);
-    expect(await s.auth.token()).toBe('id-r1');
-    // Refresh form: grant_type=refresh_token.
-    const form = new URLSearchParams(String(s.fetch.mock.calls.find((c) => c[0] === REFRESH_URL)![1]!.body));
-    expect(form.get('grant_type')).toBe('refresh_token');
-    expect(form.get('refresh_token')).toBe('rt-1');
+    expect(await s.auth.token()).toBe(jwt('id-r1'));
+    expect(JSON.parse(String(s.fetch.mock.calls.find((c) => c[0] === REFRESH_URL)![1]!.body))).toEqual({ refreshToken: 'rt-1' });
     // The next timer follows the new token.
     expect(s.timers).toHaveLength(1);
     // With timers paused (app in background), token() refreshes on use past the margin.
     s.timers.length = 0;
     await s.tick(HOUR - REFRESH_EARLY_MS + 10);
-    expect(await s.auth.token()).toBe('id-r2');
+    expect(await s.auth.token()).toBe(jwt('id-r2'));
   });
 
   it('refreshNow (after a 401) gets a new token; concurrent refreshes share one request', async () => {
     const s = setup();
     await s.auth.signIn('a@b.c', 'pw');
     const [a, b] = await Promise.all([s.auth.refreshNow(), s.auth.refreshNow()]);
-    expect(a).toBe('id-r1');
-    expect(b).toBe('id-r1');
+    expect(a).toBe(jwt('id-r1'));
+    expect(b).toBe(jwt('id-r1'));
     expect(s.refreshCount()).toBe(1);
   });
 
-  it('saves a rotated refresh token', async () => {
-    const s = setup({ refresh: () => json(200, { id_token: 'id-x', refresh_token: 'rt-2', expires_in: '3600' }) });
-    await s.auth.signIn('a@b.c', 'pw');
-    await s.auth.refreshNow();
-    await Promise.resolve();
-    expect(JSON.parse((await s.store.get({ key: SESSION_KEY })).value!).refreshToken).toBe('rt-2');
-  });
-
   it('a rejected refresh token signs out (expired) and clears the store', async () => {
-    const s = setup({ refresh: () => json(400, { error: { message: 'TOKEN_EXPIRED' } }) });
+    const s = setup({ refresh: () => refused(401, 'UNAUTHORIZED') });
     await s.auth.signIn('a@b.c', 'pw');
     expect(await s.auth.refreshNow()).toBeNull();
     expect(s.auth.signedIn()).toBe(false);
@@ -213,15 +223,59 @@ describe('auth: token refresh', () => {
     expect((await s.store.get({ key: SESSION_KEY })).value).toBeNull();
   });
 
-  it('a 400 without an auth error code keeps the session (retried later)', async () => {
-    const s = setup({ refresh: () => json(400, { error: { message: 'SOMETHING_ELSE' } }) });
+  it('an account banned or deleted since, or a token the API no longer takes, signs out too', async () => {
+    for (const [status, code] of [
+      [403, 'BANNED'],
+      [403, 'FORBIDDEN'],
+      [400, 'VALIDATION_ERROR'],
+    ] as const) {
+      const s = setup({ refresh: () => refused(status, code) });
+      await s.auth.signIn('a@b.c', 'pw');
+      expect(await s.auth.refreshNow()).toBeNull();
+      expect(s.changes.at(-1)).toEqual([false, 'expired']);
+    }
+  });
+
+  it("a server error, a limit or a proxy's page keeps the session (retried later)", async () => {
+    for (const answer of [
+      () => refused(500, 'INTERNAL_ERROR'),
+      () => refused(429, 'RATE_LIMITED'),
+      () => new Response('<html>bad gateway</html>', { status: 400 }),
+    ]) {
+      const s = setup({ refresh: answer });
+      await s.auth.signIn('a@b.c', 'pw');
+      await expect(s.auth.refreshNow()).rejects.toMatchObject({ offline: false });
+      expect(s.auth.signedIn()).toBe(true);
+    }
+  });
+
+  it('a refresh that is never answered gives up in time, and the next use sends another', async () => {
+    const s = setup({ refresh: (n) => (n === 1 ? new Promise<Response>(() => {}) : json(200, { data: { idToken: jwt('id-2') } })) });
     await s.auth.signIn('a@b.c', 'pw');
-    await expect(s.auth.refreshNow()).rejects.toMatchObject({ code: 'NETWORK' });
-    expect(s.auth.signedIn()).toBe(true);
-    const html = setup({ refresh: () => new Response('<html>bad gateway</html>', { status: 400 }) });
-    await html.auth.signIn('a@b.c', 'pw');
-    await expect(html.auth.refreshNow()).rejects.toBeTruthy();
-    expect(html.auth.signedIn()).toBe(true);
+    const hung = expect(s.auth.refreshNow()).rejects.toMatchObject({ code: 'NETWORK' });
+    await s.tick(REQUEST_TIMEOUT_MS);
+    await hung;
+    expect(await s.auth.refreshNow()).toBe(jwt('id-2'));
+    expect(s.refreshCount()).toBe(2);
+  });
+
+  it('two requests turned down with one token: the second gets the token the first had made, not another refresh', async () => {
+    const s = setup();
+    await s.auth.signIn('a@b.c', 'pw');
+    expect(await s.auth.refreshNow(jwt('id-1'))).toBe(jwt('id-r1'));
+    expect(await s.auth.refreshNow(jwt('id-1'))).toBe(jwt('id-r1'));
+    expect(s.refreshCount()).toBe(1);
+  });
+
+  it.each([
+    ['very short', 60],
+    ['absurdly long', 3e7],
+  ])("a token that says it lasts %s doesn't set off refresh after refresh", async (_, seconds) => {
+    const s = setup({ refresh: () => json(200, { data: { idToken: jwt('odd', { user_id: 'uid-1', iat: 0, exp: seconds }) } }) });
+    await s.auth.signIn('a@b.c', 'pw');
+    await s.auth.refreshNow();
+    expect(s.timers[0].at - s.now()).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(s.timers[0].at - s.now()).toBeLessThan(2 ** 31);
   });
 
   it('a refresh that fails offline keeps the session', async () => {
@@ -250,15 +304,15 @@ describe('auth: restore and sign out', () => {
     await new Promise((r) => setTimeout(r, 0));
     // The first request shares it rather than sending a second refresh after it.
     expect(s.refreshCount()).toBe(1);
-    release(json(200, { id_token: 'id-r1', refresh_token: 'rt-1', expires_in: '3600', user_id: 'uid-1' }));
-    expect(await token).toBe('id-r1');
+    release(json(200, { data: { idToken: jwt('id-r1') } }));
+    expect(await token).toBe(jwt('id-r1'));
     expect(s.refreshCount()).toBe(1);
     // The ID token stays in memory: only the refresh token is saved.
     expect((await s.store.get({ key: SESSION_KEY })).value).not.toContain('id-r1');
   });
 
   it('restores a session whose login has expired: the background refresh signs out (expired)', async () => {
-    const s = setup({ refresh: () => json(400, { error: { message: 'TOKEN_EXPIRED' } }) });
+    const s = setup({ refresh: () => refused(401, 'UNAUTHORIZED') });
     await s.store.set({ key: SESSION_KEY, value: JSON.stringify({ v: 1, uid: 'uid-1', name: '@nightowl', refreshToken: 'rt-1' }) });
     await s.auth.restore();
     await vi.waitFor(() => expect(s.changes).toEqual([[false, 'expired']]));
@@ -270,14 +324,14 @@ describe('auth: restore and sign out', () => {
     const s = setup({
       refresh: (n) => {
         if (n === 1) throw new TypeError('Failed to fetch');
-        return json(200, { id_token: 'id-r2', refresh_token: 'rt-1', expires_in: '3600', user_id: 'uid-1' });
+        return json(200, { data: { idToken: jwt('id-r2') } });
       },
     });
     await s.store.set({ key: SESSION_KEY, value: JSON.stringify({ v: 1, uid: 'uid-1', name: '@nightowl', refreshToken: 'rt-1' }) });
     await s.auth.restore();
     await new Promise((r) => setTimeout(r, 0));
     expect(s.auth.signedIn()).toBe(true);
-    expect(await s.auth.token()).toBe('id-r2');
+    expect(await s.auth.token()).toBe(jwt('id-r2'));
   });
 
   it('restores nothing when signed out: no request', async () => {
@@ -342,7 +396,7 @@ describe('auth: restore and sign out', () => {
     const p = s.auth.refreshNow();
     await new Promise((r) => setTimeout(r, 0));
     await s.auth.signOut();
-    release(json(200, { id_token: 'late', expires_in: '3600' }));
+    release(json(200, { data: { idToken: jwt('late') } }));
     expect(await p).toBeNull();
     expect(s.auth.signedIn()).toBe(false);
   });

@@ -5,23 +5,21 @@
     <!--
       Content Security Policy: only the app's own scripts and styles run; images come
       from the app, the video host's image servers and Cyberspace's (Jukebox MP3 covers);
-      requests go only to the paths the app calls: Cyberspace's database (its one project),
-      and its sign-in and token refresh.
+      requests go only to Cyberspace's API.
       Audio elements may load latex.gg MP3s and the app's own files (the browser build's
       player, and the test build's local songs; on the phone the native player plays all of
       them, and the page loads no audio itself). Styles set from
-      code (style properties) are not affected. The two preconnects below only open the
-      connections Home is about to use (its first query, the cover art) a little sooner:
-      hosts already allowed here, nothing sent.
+      code (style properties) are not affected. The preconnect below only opens the
+      connection the cover art is about to use a little sooner: a host already allowed here,
+      nothing sent.
     -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data: https://*.ytimg.com https://*.googleusercontent.com https://*.ggpht.com https://bunker.cyberspace.online; connect-src 'self' https://firestore.googleapis.com/v1/projects/cyberspace-cyberspace/ https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword https://securetoken.googleapis.com/v1/token; style-src 'self'; font-src 'self'; media-src 'self' https://latex.gg; worker-src 'none'; manifest-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data: https://*.ytimg.com https://*.googleusercontent.com https://*.ggpht.com https://bunker.cyberspace.online; connect-src 'self' https://api.cyberspace.online/v1/; style-src 'self'; font-src 'self'; media-src 'self' https://latex.gg; worker-src 'none'; manifest-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Unofficial player for the Cyberspace Jukebox" />
     <title>CyberJuke</title>
-    <!-- The query is a CORS fetch (crossorigin); the cover art is plain <img> (no crossorigin), each its own connection pool. -->
-    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <!-- A plain <img> connection (no crossorigin). -->
     <link rel="preconnect" href="https://i.ytimg.com" />
     <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />

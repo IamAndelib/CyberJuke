@@ -9,73 +9,50 @@
  *    app resume, coming back online, or a pull-to-refresh).
  * The cache holds NSFW tracks too; `tracks` applies the setting so toggling it is instant.
  *
- * Signed in with Cyberspace the catalog also holds members-only posts, so it is kept
- * under its own key (CATALOG_MEMBERS_KEY). Signing in or out calls `reset`: the saved
- * members-only catalog is dropped (the public one stays: it opens offline) and the next
- * refresh is a full one. Until it lands, the
- * catalog shown stays, less its members-only posts, so the chips, Top picks and search
- * don't empty out or jump about meanwhile.
+ * The Jukebox needs the Cyberspace login: signed out the catalog is empty, and nothing is
+ * read or asked for. Signing in or out calls `reset`, which drops the saved one (another
+ * account may not see the same posts) and, signed in, fetches it again in full.
  *
- * Saved as two parts: the tracks under the key (in the app, the files
- * cyberjuke/catalog-public.json and cyberjuke/catalog-members.json, migrated once
- * from the Preferences keys of the same name) and the fetch times under `<key>.meta`
+ * Saved as two parts: the tracks under the key (in the app, the file
+ * cyberjuke/catalog-members.json)
+ * and the fetch times under `<key>.meta`
  * (a small Preferences key). The tracks are written only when they changed, so an
  * hourly check that finds nothing new writes a few bytes, not the whole catalog.
- *
- * The meta also holds the catalog's format (CATALOG_FORMAT). A catalog saved by an older
- * format lacks posts the app now shows (1.2.0's has no MP3 posts) that an incremental
- * fetch would never bring, being older than its newest post: it gets one full refetch.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { Track } from '../data/model';
 import type { GenreCount } from '../data/search';
-import type { TrackSource } from '../data/source';
+import type { CatalogLoad, TrackSource } from '../data/source';
+import { AUTO_RETRY_FIRST_WAIT_MS, AUTO_RETRY_MAX_WAIT_MS } from './feed';
 import { source } from '../data';
 import { auth } from '../data/auth';
 import { toLoadError, type LoadError } from '../core/errors';
 import { online } from '../core/network';
 import { isObj, isTrackFull } from '../core/guards';
-import { kv, textFile, writeJson, type TextFile } from '../core/storage';
+import { kv, textFile, writeJson, type KV, type TextFile } from '../core/storage';
 import { showNsfw } from './library';
 
-export const CATALOG_KEY = 'catalog.v1';
-/** The signed-in catalog (members-only posts included). */
-export const CATALOG_MEMBERS_KEY = 'catalog.v1.members';
-/** Storage key for the catalog of one sign-in state. */
-export function catalogKey(signedIn: boolean): string {
-  return signedIn ? CATALOG_MEMBERS_KEY : CATALOG_KEY;
-}
+export const CATALOG_KEY = 'catalog.v1.members';
+/** The public posts 1.8.2 and before also kept, for when signed out: removed at the first start (dropPublicCatalog). */
+const PUBLIC_CATALOG_KEY = 'catalog.v1';
 /** Where a catalog's fetch times are kept. */
 function metaKey(key: string): string {
   return key + '.meta';
 }
-/**
- * What a saved catalog holds; a lower (or missing) one is refetched in full. 2: Jukebox MP3
- * posts are in it.
- */
-export const CATALOG_FORMAT = 2;
 export const INCREMENTAL_AFTER_MS = 60 * 60 * 1000;
 export const FULL_AFTER_MS = 24 * 60 * 60 * 1000;
 
 type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
 
-interface CatalogStorage {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string): Promise<void>;
-  remove?(key: string): Promise<void>;
-}
-
 interface CatalogDeps {
   source: Pick<TrackSource, 'catalog'>;
-  storage: CatalogStorage;
+  storage: KV;
   showNsfw: () => boolean;
   now?: () => number;
-  /** Storage key, read on every restore/save (per sign-in state). Default CATALOG_KEY. */
-  storageKey?: () => string;
+  signedIn: () => boolean;
 }
 
 interface Persisted {
-  v: 1;
   /** When the last full fetch finished. */
   fullAt: number;
   /** When the last fetch of any kind finished. */
@@ -83,7 +60,7 @@ interface Persisted {
   tracks: Track[];
 }
 
-export interface Catalog {
+interface Catalog {
   /** Every known track, newest first, with the NSFW setting applied. */
   tracks: ReadonlySignal<Track[]>;
   /** Every known track, NSFW ones too. */
@@ -92,22 +69,22 @@ export interface Catalog {
   error: ReadonlySignal<LoadError | null>;
   /**
    * Bring the catalog up to date following the refresh rules. `force` skips the
-   * 1-hour wait (pull-to-refresh) but still prefers an incremental fetch.
+   * 1-hour wait (pull-to-refresh) but still prefers an incremental fetch. `auto`: nobody
+   * asked (the app is back in front, the connection reported again): after a failure it
+   * backs off, as a feed does (Feed.retryFailed).
    * Never rejects; failures land in `error`/`status`.
    */
-  refresh(opts?: { force?: boolean }): Promise<void>;
+  refresh(opts?: { force?: boolean; auto?: boolean }): Promise<void>;
   /**
    * Show the saved catalog, if there is one, without any request (refresh() reads it
    * too, first). Never rejects.
    */
   restoreSaved(): Promise<void>;
   /**
-   * Sign-in state changed: drop the saved members-only catalog and the members-only posts, drop the
-   * result of any fetch still running, and do a full refresh (the rest shows meanwhile).
+   * Sign-in state changed: drop the catalog, shown and saved, and the result of any fetch
+   * still running; signed in, do a full refresh.
    */
   reset(): Promise<void>;
-  /** Settles once the catalog is the current sign-in state's: at once, but while reset's refresh runs. */
-  settled(): Promise<void>;
 }
 
 /** A track's post and its place in it (`<post>-<n>` for a post with several songs, data/model). */
@@ -132,30 +109,26 @@ export function mergeById(existing: Track[], incoming: Track[]): Track[] {
   return [...map.values()].sort(byNewest);
 }
 
-/** The saved tracks (`{ v: 1, tracks }`; older saves also carry the times). */
+/** The saved tracks (`{ v: 1, tracks }`) and their fetch times (none: treated as stale). */
 function parsePersisted(raw: string | null, meta: string | null): Persisted | null {
-  if (!raw) return null;
+  const p = parseJson(raw);
+  if (!isObj(p) || p.v !== 1 || !Array.isArray(p.tracks)) return null;
+  const m = parseJson(meta);
+  const at = (k: string) => (isObj(m) && Number(m[k])) || 0;
+  return { fullAt: at('fullAt'), checkedAt: at('checkedAt'), tracks: p.tracks.filter(isTrackFull) };
+}
+
+function parseJson(text: string | null): unknown {
   try {
-    const p = JSON.parse(raw) as unknown;
-    if (!isObj(p) || p.v !== 1 || !Array.isArray(p.tracks)) return null;
-    let m: Record<string, unknown> = p;
-    try {
-      const parsed = meta ? (JSON.parse(meta) as unknown) : null;
-      if (isObj(parsed)) m = parsed;
-    } catch {
-      /* no times: treated as stale */
-    }
-    const current = (Number(m.fmt) || 0) >= CATALOG_FORMAT;
-    return {
-      v: 1,
-      // An older format's full fetch doesn't count: the next refresh is a full one.
-      fullAt: current ? Number(m.fullAt) || 0 : 0,
-      checkedAt: Number(m.checkedAt) || 0,
-      tracks: p.tracks.filter(isTrackFull),
-    };
+    return text ? JSON.parse(text) : null;
   } catch {
     return null;
   }
+}
+
+/** Delete a saved catalog and its fetch times. Never rejects. */
+async function drop(storage: KV, key: string): Promise<void> {
+  await Promise.all([key, metaKey(key)].map((k) => storage.remove(k).catch(() => {})));
 }
 
 export function createCatalog(deps: CatalogDeps): Catalog {
@@ -170,17 +143,22 @@ export function createCatalog(deps: CatalogDeps): Catalog {
   let inflight: Promise<void> | null = null;
   /** Bumped by reset(): a fetch from before it is thrown away. */
   let gen = 0;
-  /** The last reset's removals and full refresh (settled). */
-  let switching: Promise<void> = Promise.resolve();
-  const key = deps.storageKey ?? (() => CATALOG_KEY);
+
+  /** A full fetch that failed part-way: the next goes on from there. */
+  let partial: CatalogLoad | null = null;
+  /** Stops a fetch under way (reset). */
+  let stop = new AbortController();
+  /** The last automatic try after a failure and the wait before the next; null = none since a fetch that worked. */
+  let autoRetry: { at: number; wait: number } | null = null;
 
   /** The track list last saved (or restored): unchanged lists aren't written again. */
   let saved: Track[] | null = null;
 
-  function restore(k: string): Promise<void> {
+  function restore(): Promise<void> {
+    if (!deps.signedIn()) return Promise.resolve();
     const g = gen;
     const get = (x: string) => deps.storage.get(x).catch(() => null);
-    restored ??= Promise.all([get(k), get(metaKey(k))]).then(([raw, meta]) => {
+    restored ??= Promise.all([get(CATALOG_KEY), get(metaKey(CATALOG_KEY))]).then(([raw, meta]) => {
       const p = parsePersisted(raw, meta);
       if (g !== gen || !p || !p.tracks.length || all.value.length) return;
       all.value = p.tracks.slice().sort(byNewest);
@@ -192,20 +170,17 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     return restored;
   }
 
-  /** Save under `k`: the key of the sign-in state the fetch was made in. */
-  function persist(k: string): void {
+  function persist(): void {
     if (saved !== all.value) {
       saved = all.value;
-      writeJson(deps.storage, k, { v: 1, tracks: all.value });
+      writeJson(deps.storage, CATALOG_KEY, { v: 1, tracks: all.value });
     }
-    writeJson(deps.storage, metaKey(k), { fullAt, checkedAt, fmt: CATALOG_FORMAT });
+    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, checkedAt });
   }
 
   async function run(force: boolean): Promise<void> {
     const g = gen;
-    // Captured now: a sign-in during the fetch bumps `gen`, and the result is dropped.
-    const k = key();
-    await restore(k);
+    await restore();
     if (g !== gen) return;
     const have = all.value.length > 0;
     const age = now() - fullAt;
@@ -213,8 +188,10 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     if (!mode) return;
     try {
       if (mode === 'full') {
-        const fetched = await deps.source.catalog();
+        partial ??= { tracks: [], cursor: null, signal: stop.signal };
+        const fetched = await deps.source.catalog(undefined, partial);
         if (g !== gen) return;
+        partial = null;
         all.value = mergeById([], fetched);
         fullAt = checkedAt = now();
       } else {
@@ -225,8 +202,9 @@ export function createCatalog(deps: CatalogDeps): Catalog {
         checkedAt = now();
       }
       error.value = null;
+      autoRetry = null;
       status.value = 'ready';
-      persist(k);
+      persist();
     } catch (e) {
       if (g !== gen) return;
       error.value = toLoadError(e, !online.peek());
@@ -241,7 +219,13 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     status,
     error,
     refresh(opts = {}) {
+      if (!deps.signedIn()) return Promise.resolve();
       if (inflight) return inflight;
+      if (opts.auto && error.value) {
+        const last = autoRetry;
+        if (last && now() - last.at < last.wait) return Promise.resolve();
+        autoRetry = { at: now(), wait: last ? Math.min(last.wait * 2, AUTO_RETRY_MAX_WAIT_MS) : AUTO_RETRY_FIRST_WAIT_MS };
+      }
       if (!all.value.length) status.value = 'loading';
       const mine = run(!!opts.force).finally(() => {
         if (inflight === mine) inflight = null;
@@ -249,25 +233,29 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       inflight = mine;
       return mine;
     },
-    restoreSaved() {
-      return restore(key());
-    },
+    restoreSaved: restore,
     reset() {
       gen++;
+      stop.abort();
+      stop = new AbortController();
+      partial = null;
+      autoRetry = null;
       inflight = null;
       restored = Promise.resolve();
       saved = null;
-      all.value = all.value.filter((t) => !t.membersOnly);
+      all.value = [];
       fullAt = checkedAt = 0;
       error.value = null;
-      if (!all.value.length) status.value = 'idle';
-      // Only the members-only catalog goes: the public one never holds a members-only post, and
-      // kept, it still opens offline after signing out offline.
-      const keys = [CATALOG_MEMBERS_KEY, metaKey(CATALOG_MEMBERS_KEY)];
-      const removed = Promise.all(keys.map((k) => (deps.storage.remove ? deps.storage.remove(k) : deps.storage.set(k, '')).catch(() => {})));
-      return (switching = removed.then(() => api.refresh()));
+      status.value = deps.signedIn() ? 'loading' : 'idle';
+      const g = gen;
+      // Under way from now: a refresh asked for meanwhile is this one.
+      const mine = drop(deps.storage, CATALOG_KEY)
+        .then(() => (g === gen && deps.signedIn() ? run(false) : undefined))
+        .finally(() => {
+          if (inflight === mine) inflight = null;
+        });
+      return (inflight = mine);
     },
-    settled: () => switching,
   };
   return api;
 }
@@ -297,13 +285,13 @@ export function genreCounts(tracks: Track[]): GenreCount[] {
 
 // ---- App instance --------------------------------------------------------------------
 
-/** The catalogs' track lists are files; everything else (the times) small keys. */
+/** The track lists are files; everything else (the times) small keys. */
 const CATALOG_FILES: Record<string, TextFile> = {
-  [CATALOG_KEY]: textFile('data', 'catalog-public', { legacyKeys: [CATALOG_KEY] }),
-  [CATALOG_MEMBERS_KEY]: textFile('data', 'catalog-members', { legacyKeys: [CATALOG_MEMBERS_KEY] }),
+  [CATALOG_KEY]: textFile('data', 'catalog-members'),
+  [PUBLIC_CATALOG_KEY]: textFile('data', 'catalog-public'),
 };
 
-const appStorage: CatalogStorage = {
+const appStorage: KV = {
   get: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].read() : kv.get(key)),
   set: (key, value) => (CATALOG_FILES[key] ? CATALOG_FILES[key].write(value) : kv.set(key, value)),
   remove: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].remove() : kv.remove(key)),
@@ -314,5 +302,7 @@ export const catalog = createCatalog({
   source,
   storage: appStorage,
   showNsfw: () => showNsfw.value,
-  storageKey: () => catalogKey(auth.signedIn()),
+  signedIn: () => auth.signedIn(),
 });
+
+export const dropPublicCatalog = (): Promise<void> => drop(appStorage, PUBLIC_CATALOG_KEY);

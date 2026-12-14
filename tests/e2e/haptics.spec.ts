@@ -64,6 +64,8 @@ test('dragging the A–Z scroller ticks once each time the letter changes', asyn
   await page.getByTestId('tab-artists').click();
   await page.getByTestId('grid-sort-az').click();
   const screen = page.getByTestId('screen-artists');
+  // The whole Jukebox has loaded.
+  await expect(screen.locator('.topbar-sub')).toHaveText(/^\d+ artists/);
   const n = Number(/\d+/.exec((await screen.locator('.topbar-sub').textContent())!)![0]);
   await expect(screen.getByTestId('artist-tile')).toHaveCount(n);
   // Scrolling past letters, not dragging the scroller: no tick.

@@ -72,3 +72,8 @@
   background: var(--color-accent, var(--color-fg));
   border: 2px solid var(--color-bg);
 }
+
+/* Signed out: "No account? [Create one]" under the sign-in card. */
+.signin-new {
+  padding: 12px var(--gutter) 0;
+}

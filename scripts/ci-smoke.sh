@@ -4,13 +4,13 @@
 # Usage: scripts/ci-smoke.sh <apk file or directory containing it> [output dir]
 #
 # 1. installs the APK (no POST_NOTIFICATIONS: the media notification doesn't need it)
-# 2. launches the app (.MainActivity, its launcher alias) with `--es autoplay latest` (web UI plays the latest track)
+# 2. launches the app (.MainActivity, its launcher alias) with `--es autoplay latest` (signed out, as here, the web UI plays a Signal Radio station)
 # 3. waits up to SMOKE_TIMEOUT seconds for the media session to report PLAYING (state=3)
 # 4. screenshots, presses HOME, waits 30s, checks it is still PLAYING, screenshots the
 #    notification shade
 # 5. dumps logcat (full + filtered) into <output dir>/logs
 #
-# Phase 1 plays the latest live track (a YouTube bot check on the runner IP, or YouTube saying that
+# Phase 1 plays a live Signal Radio track (a YouTube bot check on the runner IP, or YouTube saying that
 # video is unavailable, is only a warning).
 # Phase 2 plays a bundled test tone (debug builds) and must reach PLAYING and keep playing in
 # the background; otherwise the exit code is non-zero.
@@ -248,13 +248,13 @@ if [[ $live != "pass" ]]; then
     summary "### :robot: Live YouTube: bot check (runner IP), not verified"
     grep -E "resolve\(|BOT_CHECK" "$P1" | head -n 3 | sed 's/^/    /'
   elif grep -qE "TRACK_ERROR .*UNAVAILABLE: Got error (UNPLAYABLE|ERROR)" "$P1"; then
-    # YouTube's own answer for that video (its playabilityStatus): the newest Jukebox post is
+    # YouTube's own answer for that video (its playabilityStatus): the station's track is
     # gone or blocked there. The extractor reached YouTube and read the reply; the app showed
     # "Can't play", as it should for a song that won't play. Phase 2 still checks the player.
     live="unavailable"
-    msg="YouTube says the newest Jukebox post is not available, so live playback could not be verified here. The web -> native -> resolver path did run (see logs)."
+    msg="YouTube says the station's track is not available, so live playback could not be verified here. The web -> native -> resolver path did run (see logs)."
     echo "::warning title=Live YouTube playback not verified::$msg"
-    summary "### :no_entry: Live YouTube: the newest post is unavailable there, not verified"
+    summary "### :no_entry: Live YouTube: the station's track is unavailable there, not verified"
     grep -E "TRACK_ERROR" "$P1" | head -n 3 | sed 's/^/    /'
   else
     diagnostics

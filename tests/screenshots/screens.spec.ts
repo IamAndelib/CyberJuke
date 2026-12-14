@@ -1,4 +1,4 @@
-import { AUTH_USER, expect, MEMBERS_POSTS, musicFolder, test } from '../fixtures';
+import { AUTH_USER, expect, MEMBERS_POSTS, musicFolder, test, POSTS_URL, apiJson, postsQuery } from '../fixtures';
 import type { Page } from '@playwright/test';
 import { settle, THEMES } from './shared';
 import {
@@ -11,6 +11,7 @@ import {
   toastsGone,
   openLibrary,
   isFreshnessQuery,
+  newerPosts,
   fileKey,
   pastOpenGuard,
 } from '../helpers';
@@ -226,15 +227,9 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
       playedAt: at(i < 3 ? 0 : i < 5 ? 1 : 3, 20 - i),
     })),
   });
-  const future = Date.now() + 3600_000;
-  await page.route(/firestore\.googleapis\.com\/.*:runQuery/, async (route) => {
-    const q = route.request().method() === 'POST' ? JSON.parse(route.request().postData() ?? '{}').structuredQuery : null;
-    if (isFreshnessQuery(q) && q.select?.fields?.[0]?.fieldPath === 'createdAt') {
-      const rows = [0, 1, 2].map((i) => ({
-        document: { name: `p/new${i}`, fields: { createdAt: { timestampValue: new Date(future - i * 1000).toISOString() } } },
-      }));
-      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(rows) });
-    }
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
+    if (isFreshnessQuery(q)) return route.fulfill(apiJson(200, newerPosts(3)));
     return route.fallback();
   });
   await page.setViewportSize({ width: 412, height: 915 });

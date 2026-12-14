@@ -153,15 +153,6 @@ test('changing a setting other than the theme leaves the theme alone (no restyle
   expect(await page.evaluate(() => (window as unknown as { __themeWrites: number }).__themeWrites)).toBe(0);
 });
 
-test('a saved GRiD theme migrates to Brutalist', async ({ page }) => {
-  await seedStorage(page, { [SETTINGS_KEY]: { theme: 'grid', showNsfw: false, quality: 'high' } });
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'brutalist');
-  expect(await cssVar(page, '--color-bg')).toBe('#080810');
-  await openSettings(page);
-  await expect(page.getByTestId('theme-brutalist')).toHaveAttribute('aria-pressed', 'true');
-});
-
 test('NSFW is hidden by default and the toggle persists', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
@@ -332,13 +323,6 @@ test('a saved High (the old default) becomes Auto; a saved Low stays', async ({ 
   await expect(page.getByTestId('quality-low')).toHaveAttribute('aria-checked', 'true');
 });
 
-test('an old "Prefer IPv4: on" becomes Always', async ({ page }) => {
-  await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', preferIpv4: true } });
-  await page.goto('/');
-  await openSettings(page);
-  await expect(page.getByTestId('ipv4-always')).toHaveAttribute('aria-checked', 'true');
-});
-
 test('the connection line shows how YouTube is reached, for bug reports', async ({ page }) => {
   await page.addInitScript(() => {
     window.__cyberjukeNetStatus = {
@@ -372,7 +356,7 @@ test('the connection line is fresh each time Settings is shown (Auto may switch 
   await expect(page.getByTestId('net-status')).toHaveText('Connection: IPv4 (switched by Auto) · no limits so far');
 });
 
-test('Account is the first card and says "members-only tracks"', async ({ page }) => {
+test('Account is the first card; How it works says what is read', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
   const settings = page.getByTestId('screen-settings');
@@ -397,19 +381,17 @@ test('Account is the first card and says "members-only tracks"', async ({ page }
   await expect(card('Network').locator('.setting-name')).toHaveText(['IPv4']);
   const account = page.getByTestId('account');
   expect((await account.boundingBox())!.y).toBeLessThan((await page.getByTestId('theme-picker').boundingBox())!.y);
-  await account.getByTestId('signin-open').click();
-  await expect(account.locator('.signin-lead')).toHaveText('Shows members-only tracks too, marked [members].');
-  await expect(settings).not.toContainText('members-only posts');
+  await expect(account).toContainText('Plays the Jukebox, members-only tracks included.');
   // About is one line, with How it works and Credits folded away until opened.
   const about = page.getByTestId('about');
   await expect(about).toContainText('unofficial player for the Cyberspace Jukebox');
-  await expect(about.getByText('Signing in adds members-only tracks.')).toBeHidden();
+  await expect(about.getByText('read from Cyberspace with your account')).toBeHidden();
   await expect(about.getByTestId('about-signal')).toBeHidden();
   // Their [+] and [-] are for the eye; a screen reader hears whether they are open.
   await expect(about.getByTestId('about-how').locator('summary')).toHaveAccessibleName('How it works');
   await expect(about.getByTestId('about-credits').locator('summary')).toHaveAccessibleName('Credits');
   await about.getByTestId('about-how').locator('summary').click();
-  await expect(about.getByText('Signing in adds members-only tracks.')).toBeVisible();
+  await expect(about.getByText('read from Cyberspace with your account')).toBeVisible();
   await about.getByTestId('about-credits').locator('summary').click();
   await expect(about.getByTestId('about-signal')).toContainText('SIGNAL by hyphen8d (MIT)');
   await expect(about.getByTestId('about-musicbrainz')).toContainText('MusicBrainz and ListenBrainz (CC0)');
@@ -616,31 +598,35 @@ test('a click with no press (keyboard, TalkBack) opens Settings at once', async 
   await expect(page.getByTestId('screen-settings')).toBeVisible();
 });
 
-test('a focused switch segment shows its ring inside, where the frame does not clip it; text fields have a border you can see', async ({ page }) => {
-  await start(page);
-  await openSettings(page);
-  const seg = page.locator('.seg-grid button.on').first();
-  // As with a keyboard: a key first, so the focus shows its ring.
-  await page.keyboard.press('Shift');
-  await seg.focus();
-  expect(await seg.evaluate((el) => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineOffset) < 0)).toBe(true);
-  // The field's border is the dim text colour (readable), not the faint border colour.
-  await page.getByTestId('signin-open').click();
-  // Unfocused: the form opens with focus in the email field, once it has, take it away.
-  await expect(page.getByTestId('signin-email')).toBeFocused();
-  await page.getByTestId('signin-email').blur();
-  const [border, dim] = await page
-    .locator('.field-input')
-    .first()
-    .evaluate((el) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--color-fg-dim)';
-      document.body.append(probe);
-      const dim = getComputedStyle(probe).color;
-      probe.remove();
-      return [getComputedStyle(el).borderTopColor, dim];
-    });
-  expect(border).toBe(dim);
+test.describe('signed out', () => {
+  test.use({ signedIn: false });
+
+  test('a focused switch segment shows its ring inside, where the frame does not clip it; text fields have a border you can see', async ({ page }) => {
+    await page.goto('/');
+    await openSettings(page);
+    const seg = page.locator('.seg-grid button.on').first();
+    // As with a keyboard: a key first, so the focus shows its ring.
+    await page.keyboard.press('Shift');
+    await seg.focus();
+    expect(await seg.evaluate((el) => el.matches(':focus-visible') && parseFloat(getComputedStyle(el).outlineOffset) < 0)).toBe(true);
+    // The field's border is the dim text colour (readable), not the faint border colour.
+    await page.getByTestId('signin-open').click();
+    // Unfocused: the form opens with focus in the email field, once it has, take it away.
+    await expect(page.getByTestId('signin-email')).toBeFocused();
+    await page.getByTestId('signin-email').blur();
+    const [border, dim] = await page
+      .locator('.field-input')
+      .first()
+      .evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--color-fg-dim)';
+        document.body.append(probe);
+        const dim = getComputedStyle(probe).color;
+        probe.remove();
+        return [getComputedStyle(el).borderTopColor, dim];
+      });
+    expect(border).toBe(dim);
+  });
 });
 
 test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page }) => {
@@ -667,7 +653,7 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
 });
 
 test.describe('with local music on', () => {
-  test.use({ localOptions: { folders: [musicFolder()] } });
+  test.use({ signedIn: false, localOptions: { folders: [musicFolder()] } });
   test('Settings buttons follow one width rule: a primary action fills its card, an outlined one keeps its own width at the left', async ({ page }) => {
     await seedStorage(page, { [SETTINGS_KEY]: { theme: 'dark', localMusic: true, version: 3 } });
     await page.goto('/');

@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import fixture from './__fixtures__/runquery-sample.json';
-import {
-  artworkUrl,
-  audioKey,
-  isHiddenDoc,
-  isMembersOnlyDoc,
-  parseYouTubeId,
-  smallArtworkUrl,
-  tracksFromDocument,
-  tracksFromRows,
-  type FsDocument,
-  type FsRunQueryRow,
-} from './model';
+import fixture from './__fixtures__/entries-sample.json';
+import { artworkUrl, audioKey, parseYouTubeId, smallArtworkUrl, tracksFromEntry, type ApiEntry } from './model';
 
-const rows = fixture as unknown as FsRunQueryRow[];
+const entries = fixture.data as ApiEntry[];
 
 describe('parseYouTubeId', () => {
   const cases: [string, string | null][] = [
@@ -50,11 +39,11 @@ describe('parseYouTubeId', () => {
   });
 });
 
-describe('tracksFromRows with live fixtures', () => {
-  const tracks = tracksFromRows(rows);
+describe('tracksFromEntry with real posts', () => {
+  const tracks = entries.flatMap(tracksFromEntry);
 
-  it('parses every fixture document into exactly one track', () => {
-    expect(rows.length).toBe(12);
+  it('parses every post into exactly one track', () => {
+    expect(entries.length).toBe(12);
     expect(tracks.length).toBe(12);
   });
 
@@ -94,14 +83,7 @@ describe('tracksFromRows with live fixtures', () => {
   });
 
   it('leaves saves/replies undefined when the counts are missing', () => {
-    const [t] = tracksFromDocument({
-      name: 'projects/p/databases/(default)/documents/posts/x',
-      fields: {
-        attachments: {
-          arrayValue: { values: [{ mapValue: { fields: { type: { stringValue: 'audio' }, src: { stringValue: 'https://youtu.be/VgUy-Mazsbw' } } } }] },
-        },
-      },
-    });
+    const [t] = tracksFromEntry({ postId: 'x', createdAt: '', attachments: [{ type: 'audio', src: 'https://youtu.be/VgUy-Mazsbw' }] });
     expect(t.saves).toBeUndefined();
     expect(t.replies).toBeUndefined();
     expect('saves' in t).toBe(false);
@@ -135,34 +117,29 @@ describe('tracksFromRows with live fixtures', () => {
   });
 });
 
-describe('tracksFromDocument edge cases', () => {
-  const base = rows[0].document!;
-  const withAttachments = (values: unknown[]): FsDocument => ({
-    ...base,
-    fields: { ...base.fields, attachments: { arrayValue: { values: values as never } } },
-  });
-  const att = (src: string, extra: Record<string, string> = {}) => ({
-    mapValue: {
-      fields: Object.fromEntries(
-        Object.entries({ type: 'audio', origin: 'youtube', src, artist: 'A', title: 'T', genre: 'rock', ...extra }).map(([k, v]) => [k, { stringValue: v }]),
-      ),
-    },
+describe('tracksFromEntry edge cases', () => {
+  type Attachment = NonNullable<ApiEntry['attachments']>[number];
+  const withAttachments = (attachments: Attachment[]): ApiEntry => ({ ...entries[0], attachments });
+  const att = (src: string, extra: Attachment = {}): Attachment => ({
+    type: 'audio',
+    origin: 'youtube',
+    src,
+    artist: 'A',
+    title: 'T',
+    genre: 'rock',
+    ...extra,
   });
 
   it('tidies the text of a post: one line, a few hundred characters at most', () => {
     const doc = withAttachments([att('https://youtu.be/aaaaaaaaaaa', { artist: 'Earth,' + ' '.repeat(50_000) + 'Wind & Fire', title: 'x'.repeat(5000) })]);
-    const [t] = tracksFromDocument(doc);
+    const [t] = tracksFromEntry(doc);
     expect(t!.artist).toBe('Earth, Wind & Fire');
     expect(t!.title.length).toBeLessThanOrEqual(300);
   });
 
   it('suffixes ids with the attachment index when a post has several audio attachments', () => {
-    const doc = withAttachments([
-      { mapValue: { fields: { type: { stringValue: 'image' }, src: { stringValue: 'x.png' } } } },
-      att('https://youtu.be/aaaaaaaaaaa'),
-      att('https://youtu.be/bbbbbbbbbbb'),
-    ]);
-    expect(tracksFromDocument(doc).map((t) => t.id)).toEqual(['zxQ91atgkGA6lzKlLobH-1', 'zxQ91atgkGA6lzKlLobH-2']);
+    const doc = withAttachments([{ type: 'image', src: 'x.png' }, att('https://youtu.be/aaaaaaaaaaa'), att('https://youtu.be/bbbbbbbbbbb')]);
+    expect(tracksFromEntry(doc).map((t) => t.id)).toEqual(['zxQ91atgkGA6lzKlLobH-1', 'zxQ91atgkGA6lzKlLobH-2']);
   });
 
   it('skips unparseable and non-youtube attachments', () => {
@@ -171,18 +148,18 @@ describe('tracksFromDocument edge cases', () => {
       att('https://youtube.com/watch?v=bad'),
       att('https://youtu.be/ccccccccccc'),
     ]);
-    const t = tracksFromDocument(doc);
+    const t = tracksFromEntry(doc);
     expect(t.map((x) => x.ytId)).toEqual(['ccccccccccc']);
     expect(t[0].id).toBe('zxQ91atgkGA6lzKlLobH-2');
   });
 
   // Cyberspace 4.0: an MP3 attachment, exactly as the site stores it.
   const COVER = 'https://bunker.cyberspace.online/uploads/jukebox/Q7qxDvsvrvUsGoFQ3AUbsCQtkyx1/1792922249462-97625ca1611e2070.jpg';
-  const mp3 = (src: string, extra: Record<string, string> = {}) =>
+  const mp3 = (src: string, extra: Attachment = {}) =>
     att(src, { origin: 'latex', cover: COVER, artist: 'Mephisztoe', title: 'Träume', genre: 'hip hop', ...extra });
 
   it('reads a latex.gg MP3 attachment, with its cover', () => {
-    const [t] = tracksFromDocument(withAttachments([mp3('https://latex.gg/share/IZq8cMcx.mp3')]));
+    const [t] = tracksFromEntry(withAttachments([mp3('https://latex.gg/share/IZq8cMcx.mp3')]));
     expect(t).toMatchObject({
       id: 'zxQ91atgkGA6lzKlLobH',
       ytId: '',
@@ -205,7 +182,7 @@ describe('tracksFromDocument edge cases', () => {
       'https://latex.gg/share/IZq8cMcx.mp3?x=1',
       'https://youtu.be/ccccccccccc',
     ];
-    for (const src of bad) expect(tracksFromDocument(withAttachments([mp3(src)])), src).toEqual([]);
+    for (const src of bad) expect(tracksFromEntry(withAttachments([mp3(src)])), src).toEqual([]);
   });
 
   it('keeps an MP3 without a usable cover, with no artwork', () => {
@@ -217,13 +194,13 @@ describe('tracksFromDocument edge cases', () => {
       'https://bunker.cyberspace.online/uploads/%2e%2e/x.jpg',
       'https://bunker.cyberspace.online/uploads/x.jpg?go=1',
     ]) {
-      const [t] = tracksFromDocument(withAttachments([mp3('https://latex.gg/share/IZq8cMcx.mp3', { cover })]));
+      const [t] = tracksFromEntry(withAttachments([mp3('https://latex.gg/share/IZq8cMcx.mp3', { cover })]));
       expect(t.artworkUrl, cover).toBe('');
     }
   });
 
   it('reads a post that mixes a YouTube and an MP3 attachment', () => {
-    const t = tracksFromDocument(withAttachments([att('https://youtu.be/ccccccccccc'), mp3('https://latex.gg/share/IZq8cMcx.mp3')]));
+    const t = tracksFromEntry(withAttachments([att('https://youtu.be/ccccccccccc'), mp3('https://latex.gg/share/IZq8cMcx.mp3')]));
     expect(t.map((x) => [x.id, x.ytId, x.mp3])).toEqual([
       ['zxQ91atgkGA6lzKlLobH-0', 'ccccccccccc', undefined],
       ['zxQ91atgkGA6lzKlLobH-1', '', 'https://latex.gg/share/IZq8cMcx.mp3'],
@@ -231,32 +208,25 @@ describe('tracksFromDocument edge cases', () => {
   });
 
   it('returns nothing for a post without attachments', () => {
-    expect(tracksFromDocument({ name: 'a/b/posts/x', fields: {} })).toEqual([]);
+    expect(tracksFromEntry({ postId: 'x', createdAt: '' })).toEqual([]);
   });
 
   it('falls back to placeholder title/artist', () => {
-    const [t] = tracksFromDocument(withAttachments([att('https://youtu.be/ccccccccccc', { title: ' ', artist: '' })]));
+    const [t] = tracksFromEntry(withAttachments([att('https://youtu.be/ccccccccccc', { title: ' ', artist: '' })]));
     expect(t.title).toBe('Unknown track');
     expect(t.artist).toBe('Unknown artist');
   });
 });
 
-describe('members-only and hidden posts', () => {
-  const base = (fields: Record<string, unknown>): FsDocument => {
-    const d = structuredClone((fixture as unknown as FsRunQueryRow[])[0].document!);
-    d.fields = { ...d.fields, ...(fields as object) };
-    return d;
-  };
-  it('marks isPublic == false as members-only; public and unknown are not', () => {
-    expect(tracksFromDocument(base({ isPublic: { booleanValue: false } }))[0].membersOnly).toBe(true);
-    expect(tracksFromDocument(base({ isPublic: { booleanValue: true } }))[0].membersOnly).toBeUndefined();
-    expect(isMembersOnlyDoc(base({}))).toBe(false);
+describe('members-only and deleted posts', () => {
+  it('only a post marked public is public: false or missing is members-only', () => {
+    const { isPublic: _, ...unmarked } = entries[0];
+    expect(tracksFromEntry({ ...unmarked, isPublic: true })[0].membersOnly).toBeUndefined();
+    expect(tracksFromEntry({ ...unmarked, isPublic: false })[0].membersOnly).toBe(true);
+    expect(tracksFromEntry(unmarked)[0].membersOnly).toBe(true);
   });
-  it('drops posts by banned or shadow-banned authors', () => {
-    expect(isHiddenDoc(base({ isBanned: { booleanValue: true } }))).toBe(true);
-    expect(tracksFromDocument(base({ isBanned: { booleanValue: true } }))).toEqual([]);
-    expect(tracksFromDocument(base({ isShadowBanned: { booleanValue: true } }))).toEqual([]);
-    expect(tracksFromDocument(base({ isBanned: { booleanValue: false }, isShadowBanned: { booleanValue: false } }))).not.toEqual([]);
+  it('drops a deleted post', () => {
+    expect(tracksFromEntry({ ...entries[0], deleted: true })).toEqual([]);
   });
 });
 

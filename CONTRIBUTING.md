@@ -22,7 +22,6 @@ npm run check        # typecheck + Prettier + ESLint + unit tests: run before ev
 npm run format       # lays out the code with Prettier (TS, TSX, JS, CSS)
 npm run lint -- --fix   # fixes what ESLint can fix by itself
 npm run e2e          # Playwright e2e tests on a phone-sized Chromium
-npm run e2e:live     # only the @live e2e tests, against the real Cyberspace backend
 npm run screenshots  # renders every screen into test-results/screenshots/ (not committed)
 npm run media        # regenerates the README and store images in media/ and fastlane/
 npm run sync         # build the web app and copy it into android/
@@ -34,7 +33,7 @@ cd android && ./gradlew assembleDebug       # debug APK in android/app/build/out
 
 - **Prettier** lays out the code (`.prettierrc.json`: 160 characters, single quotes), pinned to one version because each release can change its output. Data, docs, workflows and the Android project are left as they are (`.prettierignore`). The commit that first applied it is listed in `.git-blame-ignore-revs`: GitHub's blame skips it, and `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes local `git blame` skip it too.
 - **ESLint** allows no warnings (`--max-warnings=0`). Where a rule has to be switched off for a line, the `eslint-disable` comment says why after `--`.
-- **e2e tests** run against the production build plus its test hooks (`vite build --mode test`) with Firestore, the native player and sign-in stubbed by a shared fixture, so they work offline and give the same results every run. Tests tagged `@live` talk to the real Cyberspace backend; CI leaves them out.
+- **e2e tests** run against the production build plus its test hooks (`vite build --mode test`) with Cyberspace's API, the native player and sign-in stubbed by a shared fixture, so they work offline and give the same results every run. No test asks the real API: its [terms](https://api.cyberspace.online/docs) rule out bots.
 - **Journeys** (`tests/e2e/journeys/`) are e2e tests shaped like a day with the app: a commute through a tunnel, an album left playing, a night of Liked, an hour with the screen locked. They run hours of listening on Playwright's faked clock (`clockStart`, `runFor`, `playOn` in `tests/helpers.ts`) and play the network through the stub backend (`delay`, `failNext`, `offline`), so they take seconds and always tell the same story.
 - **Kotlin tests** are plain JVM tests under `android/app/src/test/`. The YouTube canary (`-Pcanary=true`) needs the network and is run daily by CI, not by default.
 - **Wording**: every label, message and screen-reader name follows [docs/STYLE.md](docs/STYLE.md), the app's words for each thing and how its messages are written.

@@ -256,8 +256,6 @@ export interface SimilarOptions {
   /** What plays just before the picks, oldest first (the variety rules look at it). */
   before?: readonly Track[];
   count: number;
-  showNsfw: boolean;
-  signedIn: boolean;
   rng?: () => number;
   now?: number;
 }
@@ -300,8 +298,6 @@ export function similarTracks(catalog: readonly Track[], o: SimilarOptions): Tra
     const t = f.track;
     const key = audioKey(t);
     if (isGlobal(t) || out.has(t.id) || out.has(key) || seen.has(key)) continue;
-    if (t.nsfw && !o.showNsfw) continue;
-    if (t.membersOnly && !o.signedIn) continue;
     seen.add(key);
     const toSeed = pairScore(idx, seed, f);
     const like = drift.length ? SEED_SHARE * toSeed + (1 - SEED_SHARE) * mean(drift.map((d) => pairScore(idx, d, f))) : toSeed;

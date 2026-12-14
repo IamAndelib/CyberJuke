@@ -34,7 +34,7 @@ import { AlbumPage } from '../features/artists/Album';
 import { ArtistPage } from '../features/artists/Artist';
 import { ArtistGrid } from '../features/artists/Artists';
 import { GenreDetail, GenreGrid } from '../features/genres/Genres';
-import { Home } from '../features/home/Home';
+import { HomeTab } from '../features/home/Home';
 import { Radio } from '../features/radio/Radio';
 import { Library, LikedPage, RecentPage } from '../features/library/Library';
 import { LocalAlbumPage, LocalArtistAlbumsPage, LocalArtistPage, LocalPage } from '../features/library/Local';
@@ -116,7 +116,7 @@ function TabBar() {
 function TabRoot({ t }: { t: Tab }) {
   switch (t) {
     case 'home':
-      return <Home />;
+      return <HomeTab />;
     case 'radio':
       return <Radio />;
     case 'genres':

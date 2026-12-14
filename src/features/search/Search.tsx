@@ -39,6 +39,8 @@ import { Screen } from '../../ui/components/Screen';
 import { BackButton } from '../../ui/components/BackButton';
 import { afterPress } from '../../ui/press';
 import { OfflineGate } from '../../ui/components/OfflineGate';
+import { SignInState } from '../../ui/components/SignIn';
+import { isSignedIn } from '../../data/auth';
 import { online } from '../../core/network';
 import { CoverRow, GlobalError, LoadMore, MusicRow } from '../../ui/components/Music';
 import { MUSIC_ITEM_OPTS, searchLoader } from '../../ui/musicFeeds';
@@ -102,6 +104,9 @@ function Bridge({ q, to = 'global' }: { q: string; to?: 'jukebox' | 'global' }) 
     </div>
   );
 }
+
+/** Where Here leads on to: the Jukebox, or Global while signed out. */
+const widerThanHere = () => (isSignedIn.value ? 'jukebox' : 'global');
 
 /** Whether the Jukebox has anything for `q` (tracks, artists or genres): Global's empty state offers it only then. */
 function jukeboxHas(q: string): boolean {
@@ -178,7 +183,7 @@ function PlaceResults({ q, ctx, places }: { q: string; ctx: SearchContext; place
         <EmptyState title="No matches" testid="here-empty">
           No {what} match “{q.trim()}”.
         </EmptyState>
-        <Bridge q={q} to="jukebox" />
+        <Bridge q={q} to={widerThanHere()} />
       </>
     );
   }
@@ -196,7 +201,7 @@ function PlaceResults({ q, ctx, places }: { q: string; ctx: SearchContext; place
         ))}
       </ul>
       {more && <div ref={sentinel} class="list-foot" aria-hidden="true" />}
-      {q.trim() && hits.length < BRIDGE_BELOW && <Bridge q={q} to="jukebox" />}
+      {q.trim() && hits.length < BRIDGE_BELOW && <Bridge q={q} to={widerThanHere()} />}
     </div>
   );
 }
@@ -245,7 +250,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
         <EmptyState title="No matches" testid="here-empty">
           Nothing in {ctx.label} matches “{q.trim()}”.
         </EmptyState>
-        <Bridge q={q} to="jukebox" />
+        <Bridge q={q} to={widerThanHere()} />
       </>
     );
   }
@@ -272,7 +277,7 @@ function TrackHereResults({ q, ctx }: { q: string; ctx: SearchContext }) {
         </>
       )}
       {!hits.length && loading && <HereLoading />}
-      {!loading && hits.length < BRIDGE_BELOW && <Bridge q={q} to="jukebox" />}
+      {!loading && hits.length < BRIDGE_BELOW && <Bridge q={q} to={widerThanHere()} />}
     </div>
   );
 }
@@ -288,6 +293,16 @@ function JukeboxResults({ q }: { q: string }) {
   const gHits = useMemo(() => (q.trim() ? searchGenres(genreList, q) : []), [genreList, q]);
   const artistList = q.trim() ? artistIndex.value.artists : null;
   const aHits = useMemo(() => (artistList ? searchTitles(artistList, (a) => a.name, q) : []), [artistList, q]);
+  if (!isSignedIn.value)
+    return (
+      <SignInState
+        more={
+          <button class="link-btn" onClick={(e) => afterPress(e.currentTarget, () => (searchMode.value = 'global'))} data-testid="search-global-instead">
+            [Search Global instead]
+          </button>
+        }
+      />
+    );
   if (!tracks.length) {
     // Global needs no Jukebox: a typed query can be searched there meanwhile.
     return (
@@ -529,7 +544,7 @@ export function Search() {
     el?.select();
     void loadRecentSearches();
     // Make sure the index is (being) built even if startup loading failed.
-    void catalog.refresh();
+    void catalog.refresh({ auto: true });
   }, []);
 
   const modes: RailItem<SearchMode>[] = [

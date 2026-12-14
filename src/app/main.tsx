@@ -25,13 +25,14 @@ import { describeError } from '../core/errors';
 import { logError } from '../core/log';
 import { TEST_HOOKS } from '../core/testHooks';
 import { mark } from '../core/marks';
+import { STATIONS } from '../player/radio';
 import { loadLists, loadSettings, settings } from '../stores/library';
 import { onReconnect, online, watchNetwork } from '../core/network';
-import { catalog } from '../stores/catalog';
+import { catalog, dropPublicCatalog } from '../stores/catalog';
 import { startFreshness } from '../stores/newTracks';
 import { startAccount } from '../stores/account';
 import { auth } from '../data/auth';
-import { openLibrary, openNowPlayingWhen, openSettings } from '../ui/nav';
+import { openLibrary, openNowPlayingWhen, openSignIn } from '../ui/nav';
 import { retryWatchedFeeds } from '../stores/feed';
 import { JukePlayer } from '../player/native';
 import { hasCurrent, setOpenLibrary, startPlayerPrefs, startQueuePurge } from '../player';
@@ -40,7 +41,7 @@ import { loadPlaylists } from '../stores/playlists';
 import { loadAlbumRefs } from '../ui/albumRefs';
 import { startListeningCache } from '../player/listeningCache';
 import { startUpdates } from '../stores/updates';
-import { playFrom, radio } from '../ui/playAll';
+import { playFrom, radio, tuneStation } from '../ui/playAll';
 import { startBlockEvents } from '../player/blockEvents';
 import { source } from '../data';
 import { App, Overlays } from './App';
@@ -98,7 +99,7 @@ function wireNotificationTap(): void {
 }
 
 /**
- * CI hook: start playing the newest track on launch. Native honours the launch extra
+ * CI hook: start playing the newest track (signed out, a station) on launch. Native honours the launch extra
  * only on debuggable builds; the browser's ?autoplay=latest exists in dev/test builds only.
  */
 async function maybeAutoplay(): Promise<void> {
@@ -109,6 +110,8 @@ async function maybeAutoplay(): Promise<void> {
     want = new URLSearchParams(location.search).get('autoplay') ?? undefined;
   }
   if (want !== 'latest') return;
+  // Signed out (the emulator test is): a station's song, from YouTube as the Jukebox's are.
+  if (!auth.signedIn()) return tuneStation(STATIONS[0]);
   const page = await source.latest();
   if (page.tracks.length) await playFrom(page.tracks, 0, radio('Home · Latest'));
 }
@@ -141,9 +144,9 @@ function afterFirstPage(first: Promise<unknown>, fn: () => void): void {
  * (at most hourly) or nothing.
  */
 function startCatalog(firstPage: Promise<unknown>): void {
-  whenIdle(() => void catalog.restoreSaved(), 1500, 300);
+  whenIdle(() => void catalog.restoreSaved().then(dropPublicCatalog), 1500, 300);
   afterFirstPage(firstPage, () => {
-    const kick = () => void catalog.refresh();
+    const kick = () => void catalog.refresh({ auto: true });
     whenIdle(kick, 1500, 300);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') kick();
@@ -193,11 +196,10 @@ async function boot(): Promise<void> {
   void stored.then(startListeningCache);
   setOpenLibrary(openLibrary);
   // Sign-ins and sign-outs are followed from here on (restore() may already be refreshing the login).
-  startAccount(stored, openSettings);
-  // Home's first page is asked for now, not after the first render: the login decides
-  // the query, and Home's list gets this same request when it mounts (the source shares
+  startAccount(stored, openSignIn);
+  // Home's first page is asked for now, not after the first render, and Home's list gets this same request when it mounts (the source shares
   // a load in progress). Always from the network: nothing of Latest is kept on disk.
-  const firstPage = source.latest(null);
+  const firstPage = auth.signedIn() ? source.latest(null) : Promise.resolve();
   firstPage.catch(() => {
     /* Home's list shows the failure */
   });

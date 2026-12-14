@@ -19,8 +19,9 @@ const fakeAuth = vi.hoisted(() => {
       a.unread = false;
       listeners.clear();
     },
-    emit(signedIn: boolean, reason: string) {
-      a.uid = signedIn ? 'u1' : null;
+    emit(signedIn: boolean, reason: string, uid = 'u1') {
+      a.uid = signedIn ? uid : null;
+      a.unread = false;
       for (const fn of listeners) fn(signedIn, reason);
     },
   };
@@ -35,12 +36,12 @@ vi.mock('../data/lyrics', () => ({ lyrics: { dropMembersOnly: vi.fn(async () => 
 const fakeCatalog = vi.hoisted(() => ({
   reset: vi.fn(async () => {}),
   refresh: vi.fn(async () => {}),
-  settled: vi.fn(async () => {}),
   all: { value: [] as { genre: string }[] },
   error: { value: null },
 }));
 vi.mock('./catalog', () => ({ catalog: fakeCatalog }));
 vi.mock('./feed', () => ({ feeds: { deletePrefix: vi.fn() }, JUKEBOX_FEED_PREFIXES: [] }));
+vi.mock('./genres', () => ({ forgetSeenGenres: vi.fn() }));
 vi.mock('./newTracks', () => ({ freshness: { reset: vi.fn() } }));
 vi.mock('./toast', () => ({ toast: vi.fn(), dropToastActions: vi.fn() }));
 vi.mock('./library', () => ({
@@ -48,7 +49,16 @@ vi.mock('./library', () => ({
   returnMembersOnly: async (uid: string) => void calls.push(`return:${uid}`),
 }));
 
+/** The file that says whose members-only tracks the lists hold. */
+const owner = vi.hoisted(() => ({ uid: null as string | null }));
+vi.mock('../core/storage', () => ({
+  kv: { get: async () => null, set: async () => {}, remove: async () => {} },
+  textFile: () => ({ read: async () => owner.uid, write: async (v: string) => void (owner.uid = v), remove: async () => void (owner.uid = null) }),
+}));
+
 beforeEach(() => {
+  owner.uid = null;
+  fakeCatalog.reset.mockClear();
   vi.resetModules();
   calls.length = 0;
   fakeAuth.reset();
@@ -70,16 +80,16 @@ describe('startAccount', () => {
     await vi.waitFor(() => expect(calls).toEqual(['return:u1', 'drop:u1']));
   });
 
-  it('the expired-login message has a Settings button that opens Settings (the app hands in how)', async () => {
+  it('the expired-login message has a Sign in button that opens the form (the app hands in how)', async () => {
     const { startAccount } = await import('./account');
     const { toast } = await import('./toast');
-    const openSettings = vi.fn();
-    startAccount(Promise.resolve(), openSettings);
+    const openSignIn = vi.fn();
+    startAccount(Promise.resolve(), openSignIn);
     fakeAuth.emit(false, 'expired');
     const action = vi.mocked(toast).mock.calls.at(-1)?.[2];
-    expect(action?.label).toBe('Settings');
+    expect(action?.label).toBe('Sign in');
     action?.run();
-    expect(openSettings).toHaveBeenCalledOnce();
+    expect(openSignIn).toHaveBeenCalledOnce();
   });
 
   it('an expired login is kept for Settings → Account until a sign-in or Dismiss', async () => {
@@ -108,6 +118,28 @@ describe('startAccount', () => {
     expect(calls).toEqual([]);
     read();
     await vi.waitFor(() => expect(calls).toEqual(['drop:null']));
+  });
+
+  it("no login at startup, though none was signed out (its key is gone): the likes are kept for the account they're from", async () => {
+    owner.uid = 'u1';
+    fakeAuth.uid = null;
+    const { startAccount } = await import('./account');
+    startAccount();
+    await vi.waitFor(() => expect(calls).toEqual(['drop:u1']));
+    expect(owner.uid).toBeNull();
+    // And the list of a sign-out the app didn't live to finish goes.
+    expect(fakeCatalog.reset).toHaveBeenCalled();
+  });
+
+  it("a login that couldn't be read, then another account signs in: the first one's likes are put away for it, not handed over", async () => {
+    owner.uid = 'u1';
+    fakeAuth.uid = null;
+    fakeAuth.unread = true;
+    const { startAccount } = await import('./account');
+    startAccount();
+    fakeAuth.emit(true, 'signIn', 'u2');
+    await vi.waitFor(() => expect(calls).toEqual(['drop:u1', 'return:u2']));
+    expect(owner.uid).toBe('u2');
   });
 
   it('signed out at startup: the lyrics cache drops members-only lyrics once the page is idle, not during startup', async () => {
@@ -157,14 +189,12 @@ describe('startAccount', () => {
 });
 
 describe('genre tracks signed in (source.genreTracks)', () => {
-  it('reads the catalog shown, after a sign-in or out has its own, without starting a refresh', async () => {
+  it('reads the catalog, without starting a refresh', async () => {
     await import('./account');
     const { source } = (await import('../data')) as unknown as { source: { genreTracks: (g: string) => Promise<{ genre: string }[]> } };
     fakeCatalog.refresh.mockClear();
-    fakeCatalog.settled.mockClear();
     fakeCatalog.all.value = [{ genre: 'rock' }, { genre: 'pop' }];
     expect(await source.genreTracks('rock')).toEqual([{ genre: 'rock' }]);
-    expect(fakeCatalog.settled).toHaveBeenCalled();
     // A stale catalog refreshes in its own time: a genre doesn't wait for (or start) a download.
     expect(fakeCatalog.refresh).not.toHaveBeenCalled();
     // Nothing to read yet: then it loads it.

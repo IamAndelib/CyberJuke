@@ -1,6 +1,6 @@
 import { AUTH_USER, expect, MEMBERS_POSTS, test } from '../../fixtures';
 import type { Page } from '@playwright/test';
-import { openSettings, playerCalls, saved, setOffline, start, toastsGone, waitForTracks, openLibrary } from '../../helpers';
+import { openSettings, playerCalls, saved, setOffline, toastsGone, waitForTracks, openLibrary } from '../../helpers';
 
 /**
  * Signed in, a members-only track is liked and played; the listening cache is still saving it
@@ -18,11 +18,13 @@ const homeRow = (page: Page, title: string) =>
     .getByTestId('track-row')
     .filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
 
+test.use({ signedIn: false });
+
 test('signing out while a members-only like is being saved: Liked is sent first, then signedOut; the track is gone everywhere, quietly', async ({
   page,
   backend,
 }) => {
-  await start(page);
+  await page.goto('/');
   await openSettings(page);
   await page.getByTestId('signin-open').click();
   await page.getByTestId('signin-email').fill(AUTH_USER.email);
@@ -67,7 +69,6 @@ test('signing out while a members-only like is being saved: Liked is sent first,
   await openLibrary(page, 'recent');
   await expect(page.getByTestId('recent-list').getByText(members.title)).toHaveCount(0);
   await toastsGone(page);
-  expect(backend.calls.members).toBeGreaterThan(0);
 
   // On the train home, offline: the public like still plays; nothing remembers the other one.
   await setOffline(page, backend, true);

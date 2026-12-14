@@ -71,7 +71,7 @@ test('Home keeps its loaded pages and scroll position across tab switches', asyn
   });
   // Let a page that was already on its way land.
   const count = await expectStable(() => rows.count(), 800);
-  const firstPages = () => backend.queries.filter((q) => !q.startAt && isFeedQuery(q)).length;
+  const firstPages = () => backend.queries.filter((q) => !q.cursor && isFeedQuery(q)).length;
   const fetched = firstPages();
   await page.getByTestId('tab-library').click();
   await expect(page.getByTestId('screen-library')).toBeVisible();
@@ -358,6 +358,8 @@ test('A–Z letter: a letter whose genres are all in Favourites is skipped, not 
   await page.getByTestId('tab-genres').click();
   await page.getByTestId('grid-sort-az').click();
   const screen = page.getByTestId('screen-genres');
+  // The whole Jukebox has loaded: no genre joins a letter later.
+  await expect(screen.locator('.topbar-sub')).toContainText('genres on the Jukebox');
   const sections = screen.getByTestId('az-section');
   await expect(sections.nth(2)).toBeVisible();
   const [first, second] = [(await sections.nth(0).getAttribute('data-letter'))!, (await sections.nth(1).getAttribute('data-letter'))!];

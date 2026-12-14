@@ -1,7 +1,6 @@
 /**
  * The shared Playwright fixture. Every test gets, by default:
- * - the fake Cyberspace backend (Firestore runQuery over a synthetic Jukebox, and the
- *   Firebase login): `backend`, configured with `test.use({ backendOptions })`;
+ * - the fake Cyberspace API (a synthetic Jukebox, and the login): `backend`, configured with `test.use({ backendOptions })`;
  * - the fake JukeMusic plugin (Global search, artist pages, lyrics):
  *   `test.use({ musicOptions })`, or `musicOptions: false` for none;
  * - stand-ins for YouTube thumbnails and the IFrame player, and for Jukebox MP3s on
@@ -10,17 +9,19 @@
  * - no handover grace: a lost connection counts as offline at once;
  * - `window.__cyberjukeVisibility(state)` to fake the page going to the background and back;
  * - checks after the test: no CSP violation and no uncaught page error.
- * `test.use({ live: true })` (only in @live tests) talks to the real Firestore instead.
+ * Signed in as LISTENER from the start; `test.use({ signedIn: false })` starts signed out.
  */
 import { test as base, expect } from '@playwright/test';
 import { stubBackend, type Backend, type BackendOptions } from './backend';
+import { LISTENER } from './data';
 import { stubMusic, type MusicStubOptions } from './music';
 import { stubLatex } from './latex';
 import { stubLocal, type LocalStubOptions } from './local';
 import { stubYouTube } from './youtube';
 
 export { expect };
-export { ATTACHMENT_ONLY_GENRE, AUTH_USER, AUTH_USER_B, BANNED_POST, MEMBERS_POSTS, MP3_POSTS, coverUrl, newPost } from './data';
+export { POSTS_URL, apiJson, fakeToken, postsQuery, type PostsQuery } from './backend';
+export { ATTACHMENT_ONLY_GENRE, AUTH_USER, AUTH_USER_B, LISTENER, MEMBERS_POSTS, MP3_POSTS, coverUrl, newPost } from './data';
 export { FAKE_MP3_SECONDS } from './latex';
 export { musicFolder, type FakeLocalFolder } from './local';
 
@@ -29,7 +30,8 @@ interface Options {
   musicOptions: MusicStubOptions | false;
   /** A fake JukeLocal (local music), off unless a test sets it. */
   localOptions: LocalStubOptions | false;
-  live: boolean;
+  /** Signed in as LISTENER when the app loads. */
+  signedIn: boolean;
   /** Uncaught page errors matching these are tolerated (a test that causes one on purpose). */
   allowPageErrors: RegExp[];
 }
@@ -46,7 +48,7 @@ export const test = base.extend<Options & Fixtures>({
   backendOptions: [{}, { option: true }],
   musicOptions: [{}, { option: true }],
   localOptions: [false, { option: true }],
-  live: [false, { option: true }],
+  signedIn: [true, { option: true }],
   allowPageErrors: [[], { option: true }],
 
   csp: [
@@ -82,8 +84,13 @@ export const test = base.extend<Options & Fixtures>({
   ],
 
   backend: [
-    async ({ page, live, backendOptions }, use) => {
-      await use(live ? (null as unknown as Backend) : await stubBackend(page, backendOptions));
+    async ({ page, signedIn, backendOptions }, use) => {
+      if (signedIn)
+        await page.addInitScript(
+          (login) => (window.__cyberjukeSecure = { 'cyberspace.session': login }),
+          JSON.stringify({ v: 1, uid: LISTENER.uid, name: `@${LISTENER.username}`, refreshToken: LISTENER.refreshToken }),
+        );
+      await use(await stubBackend(page, backendOptions));
     },
     { auto: true },
   ],

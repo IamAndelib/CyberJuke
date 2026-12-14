@@ -20,6 +20,8 @@ describe('links', () => {
   });
 
   it('outside links: https and known hosts only', () => {
+    // Every site Settings links to.
+    for (const host of ['github.com', 'musicbrainz.org', 'listenbrainz.org', 'ko-fi.com']) expect(isExternalUrl(`https://${host}/x`), host).toBe(true);
     expect(isExternalUrl('https://cyberspace.online/?signup=1')).toBe(true);
     expect(isExternalUrl('https://github.com/IamAndelib/CyberJuke/releases')).toBe(true);
     expect(isExternalUrl('https://ko-fi.com/iamandelib')).toBe(true);
