@@ -49,20 +49,23 @@ internal class BlockState {
     private var reason: BlockReason? = null
     private var unproven = false   // tripped, and nothing succeeded since
 
+    /** Never longer than the top of the ladder: a back-off that looks longer began before the phone's clock was put back, and is over. */
+    private fun running(now: Long): Boolean = now < until && until - now <= LADDER_MIN.last() * 60_000L
+
     /** Tests only. */
     @Synchronized
     fun snapshot(): Snapshot = Snapshot(until, reason, level)
 
     @Synchronized
-    fun isBlocked(now: Long): Boolean = now < until
+    fun isBlocked(now: Long): Boolean = running(now)
 
     /** Blocked, or the back-off ran out but nothing has succeeded since (no prefetching then). */
     @Synchronized
-    fun isQuiet(now: Long): Boolean = now < until || unproven
+    fun isQuiet(now: Long): Boolean = running(now) || unproven
 
     /** The active back-off end (epoch ms) and reason, or (0, null) when not blocked. */
     @Synchronized
-    fun active(now: Long): Pair<Long, BlockReason?> = if (now < until) until to reason else 0L to null
+    fun active(now: Long): Pair<Long, BlockReason?> = if (running(now)) until to reason else 0L to null
 
     /**
      * Records a block. Returns the new `until` when a back-off started (the caller announces
@@ -70,9 +73,9 @@ internal class BlockState {
      */
     @Synchronized
     fun trip(reason: BlockReason, now: Long): Long? {
-        if (now < until) return null
+        if (running(now)) return null
         if (level > 0 && until > 0L) {
-            level = maxOf(0, level - ((now - until) / DECAY_MS).toInt())
+            level = maxOf(0, level - ((now - until) / DECAY_MS).toInt().coerceAtLeast(0))
         }
         val step = LADDER_MIN[minOf(level, LADDER_MIN.size - 1)]
         level = minOf(level + 1, LADDER_MIN.size - 1)
@@ -85,7 +88,7 @@ internal class BlockState {
     /** YouTube answered. Returns true if that ends an unproven state (the caller announces it). */
     @Synchronized
     fun success(now: Long): Boolean {
-        if (now < until) return false
+        if (running(now)) return false
         if (!unproven) return false
         unproven = false
         return true
@@ -97,7 +100,7 @@ internal class BlockState {
      */
     @Synchronized
     fun reset(now: Long, keepLevel: Boolean): Boolean {
-        val was = now < until
+        val was = running(now)
         if (was) until = now
         if (!keepLevel) level = 0
         return was

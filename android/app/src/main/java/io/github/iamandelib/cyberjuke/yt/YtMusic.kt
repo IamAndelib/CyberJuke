@@ -69,12 +69,13 @@ internal object YtMusic {
     data class Credit(val name: String, val channelId: String)
 
     /**
-     * Opaque continuation: the NewPipe [Page] plus what produced it. Callers only store it
-     * and hand it back to [more].
+     * Opaque continuation: the NewPipe [Page] plus what produced it (never the extractor: it
+     * holds the whole first answer, and up to 50 of these are kept). Callers only store it and
+     * hand it back to [more].
      */
     class Continuation internal constructor(
         internal val page: Page,
-        internal val searchExtractor: SearchExtractor?,
+        internal val query: String?,
         internal val filter: Filter?,
         internal val playlistUrl: String?,
     )
@@ -91,16 +92,19 @@ internal object YtMusic {
 
     fun search(query: String, filter: Filter): Result {
         YtCompat.ensureInit()
-        val extractor = ServiceList.YouTube.getSearchExtractor(query, listOf(filter.contentFilter), "")
+        val extractor = extractorOf(query, filter)
         extractor.fetchPage()
-        return searchResult(extractor.initialPage, extractor, filter)
+        return searchResult(extractor.initialPage, query, filter)
     }
+
+    private fun extractorOf(query: String, filter: Filter): SearchExtractor =
+        ServiceList.YouTube.getSearchExtractor(query, listOf(filter.contentFilter), "")
 
     fun more(next: Continuation): Result {
         YtCompat.ensureInit()
-        val ex = next.searchExtractor
-        if (ex != null) {
-            return searchResult(ex.getPage(next.page), ex, next.filter ?: Filter.SONGS)
+        if (next.query != null) {
+            val filter = next.filter ?: Filter.SONGS
+            return searchResult(extractorOf(next.query, filter).getPage(next.page), next.query, filter)
         }
         val url = next.playlistUrl ?: throw IllegalStateException("bad continuation")
         val page = PlaylistInfo.getMoreItems(ServiceList.YouTube, url, next.page)
@@ -292,10 +296,10 @@ internal object YtMusic {
 
     // ---- mapping ------------------------------------------------------------------------
 
-    private fun searchResult(page: InfoItemsPage<InfoItem>, ex: SearchExtractor, filter: Filter) =
+    private fun searchResult(page: InfoItemsPage<InfoItem>, query: String, filter: Filter) =
         Result(
             page.items.mapNotNull { mapItem(it, filter) },
-            continuation(page.nextPage) { Continuation(it, ex, filter, null) },
+            continuation(page.nextPage) { Continuation(it, query, filter, null) },
         )
 
     private inline fun continuation(page: Page?, make: (Page) -> Continuation): Continuation? =

@@ -784,7 +784,8 @@ class PlaybackService : MediaSessionService() {
             override fun onTracksChanged(tracks: Tracks) {
                 val db = loudnessOf(exo, tracks)
                 gain.setLoudness(exo, db)
-                if (db == null) learnLoudness(exo)
+                // Empty while the next one loads: a streamed track's loudness comes with that.
+                if (db == null && !tracks.isEmpty) learnLoudness(exo)
             }
         })
         return Built(exo, loadControl)

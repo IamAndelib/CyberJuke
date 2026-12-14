@@ -46,20 +46,33 @@ internal class LocalIndex(private val dir: File) {
 
     private val file get() = File(dir, "index.json")
 
+    /** The file is there but can't be read (or is a newer version's): nothing of it is thrown away for that. */
+    var unreadable = false
+        private set
+
     fun artFile(id: String): File = File(dir, "art/${id.removePrefix("loc:")}.jpg")
 
     fun load() {
         folders.clear()
         entries.clear()
-        val text = try {
-            file.takeIf { it.isFile }?.readText() ?: return
-        } catch (_: Exception) {
+        unreadable = false
+        if (!file.isFile) return
+        val (f, e) = try { decode(file.readText()) } catch (_: Exception) { null } ?: run {
+            unreadable = true
             return
         }
-        decode(text)?.let { (f, e) ->
-            folders += f
-            e.forEach { entries[it.id] = it }
-        }
+        folders += f
+        e.forEach { entries[it.id] = it }
+    }
+
+    /**
+     * Keeps what's in memory: written down, or with nothing chosen any more, everything goes. Nothing in memory
+     * because the file couldn't be read is neither: it stays for the next start.
+     */
+    fun store(): Boolean = when {
+        folders.isNotEmpty() || entries.isNotEmpty() -> save()
+        unreadable -> true
+        else -> true.also { clear() }
     }
 
     /** Writes the file; false when it can't be (a full disk): what's in memory stays as it is. */
@@ -70,13 +83,14 @@ internal class LocalIndex(private val dir: File) {
             it.write(encode(folders, entries.values).toByteArray())
             it.fd.sync()
         }
-        tmp.renameTo(file) || (file.delete() && tmp.renameTo(file))
+        (tmp.renameTo(file) || (file.delete() && tmp.renameTo(file))).also { if (it) unreadable = false }
     } catch (_: Exception) {
         false
     }
 
     /** Deletes every cover no song has (one written while its folder was being removed, a half-written one). */
     fun dropStrayArt() {
+        if (unreadable) return
         val kept = entries.values.filter { it.cover }.map { artFile(it.id).name }.toSet()
         File(dir, "art").listFiles()?.forEach { if (it.name !in kept) it.delete() }
     }
@@ -92,6 +106,7 @@ internal class LocalIndex(private val dir: File) {
     fun clear() {
         folders.clear()
         entries.clear()
+        unreadable = false
         dir.deleteRecursively()
     }
 

@@ -126,6 +126,16 @@ internal object StreamResolver {
         store.get(ytId)?.let { return then(it) }
         if (NetBlock.isQuiet() || !loudnessAsked.add(ytId)) return
         Background.run("loudness") {
+            // Normalise turned off meanwhile: the store was cleared, and nothing goes back into it.
+            if (loudness !== store) {
+                loudnessAsked.remove(ytId)
+                return@run
+            }
+            // Learnt meanwhile by the track's own request.
+            store.get(ytId)?.let {
+                then(it)
+                return@run
+            }
             val db = try {
                 NetBlock.check()
                 YtGuard.run(Surface.PLAYBACK) { YtCompat.extract(ytId) }.loudnessDb
@@ -133,7 +143,7 @@ internal object StreamResolver {
                 loudnessAsked.remove(ytId)
                 throw e
             }
-            db?.let {
+            db?.takeIf { loudness === store }?.let {
                 store.put(ytId, it)
                 then(it)
             }

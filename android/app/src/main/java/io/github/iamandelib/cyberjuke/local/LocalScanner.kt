@@ -35,6 +35,11 @@ internal class LocalScanner(private val context: Context) {
         val authority = tree.authority ?: return null
         val out = HashMap<String, LocalIndex.Entry>()
         val pending = ArrayList<Pending>()
+        var said = 0
+        // Only a count that moved.
+        fun say() {
+            if (out.size != said) found(out.size.also { said = it })
+        }
         try {
             val rootId = DocumentsContract.getTreeDocumentId(tree)
             val dirs = ArrayDeque<Pair<String, Int>>().apply { add(rootId to 0) }
@@ -62,7 +67,7 @@ internal class LocalScanner(private val context: Context) {
                         out[id] = old!!.copy(folder = folder.id, uri = uri)
                     }
                 }
-                found(out.size)
+                say()
             }
         } catch (e: Exception) {
             // No access any more (a card taken out, access taken back in Android), or a provider that failed.
@@ -72,18 +77,19 @@ internal class LocalScanner(private val context: Context) {
         if (pending.isNotEmpty()) {
             val pool = Executors.newFixedThreadPool(READERS) { r -> Thread(r, "JukeLocalTags").apply { isDaemon = true } }
             try {
-                val jobs = pending.map { p -> Callable { if (cancelled) null else read(p, folder.id, artFile(p.id)) } }
-                for (f in pool.invokeAll(jobs)) {
+                val jobs = pending.map { p -> pool.submit(Callable { if (cancelled) null else read(p, folder.id, artFile(p.id)) }) }
+                // In order, each as it's done: the count moves while they are read.
+                for (f in jobs) {
                     val e = try { f.get() } catch (_: Exception) { null } ?: continue
                     out[e.id] = e
-                    if (out.size % PROGRESS_EVERY == 0) found(out.size)
+                    if (out.size % PROGRESS_EVERY == 0) say()
                 }
             } finally {
                 pool.shutdownNow()
             }
             if (cancelled) return null
         }
-        found(out.size)
+        say()
         return out
     }
 
@@ -201,6 +207,10 @@ internal class LocalScanner(private val context: Context) {
             tmp.renameTo(art)
         } catch (e: Exception) {
             Log.i(TAG, "cover unreadable: ${e.javaClass.simpleName}")
+            art.delete()
+            false
+        } catch (_: OutOfMemoryError) {
+            // A huge picture: the song does without (as the widget does).
             art.delete()
             false
         }
