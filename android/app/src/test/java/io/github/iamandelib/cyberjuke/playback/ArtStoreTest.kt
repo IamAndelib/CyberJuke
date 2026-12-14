@@ -125,7 +125,7 @@ class ArtStoreTest {
         for (name in listOf("$id-hq.jpg", "$id-mq.jpg", "$other-hq.jpg", "$other-hq.jpg.part")) dir.resolve(name).writeText("x")
         store.keepOnly(setOf(id))
         assertEquals(setOf("$id-hq.jpg", "$id-mq.jpg"), dir.list()!!.toSet())
-        store.remove(id)
+        store.signedOut(listOf(id), null)
         assertFalse(dir.resolve("$id-hq.jpg").exists())
         dir.deleteRecursively()
     }
