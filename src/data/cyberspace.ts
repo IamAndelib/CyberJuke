@@ -238,19 +238,24 @@ export class CyberspaceSource implements TrackSource {
     );
   }
 
-  /** Waits until fewer than `most` lists were asked for in the last minute. */
-  private async turn(most: number, signal?: AbortSignal): Promise<void> {
+  /** Waits until fewer than `most` lists were asked for in the last minute; `take`: and counts this one. */
+  private async turn(most: number, signal?: AbortSignal, take = false): Promise<void> {
     for (;;) {
       const now = this.now();
       this.sent = this.sent.filter((t) => t > now - MINUTE_MS);
-      if (this.sent.length < most) return;
-      await delay(this.sent[this.sent.length - most] + MINUTE_MS - now, signal);
+      if (this.sent.length < most) {
+        if (take) this.sent.push(now);
+        return;
+      }
+      const wait = this.sent[this.sent.length - most] + MINUTE_MS - now;
+      // Longer than a request may take: said at once, not after a skeleton.
+      if (take && wait >= this.timeoutMs) throw new CyberspaceError('Too many requests', 429, false, 'RATE_LIMITED');
+      await delay(wait, signal);
     }
   }
 
   private async get(url: string, token: string, signal: AbortSignal): Promise<{ res: Response; json: unknown }> {
-    await this.turn(LISTS_PER_MIN, signal);
-    this.sent.push(this.now());
+    await this.turn(LISTS_PER_MIN, signal, true);
     let res: Response;
     try {
       // Never from or to the WebView's cache (the address is the same for every account), nor on to another address.
@@ -263,6 +268,8 @@ export class CyberspaceSource implements TrackSource {
     try {
       return { res, json: await untilAborted(res.json() as Promise<unknown>, signal) };
     } catch {
+      // An error's status says enough (a 401 with no body still means a new token).
+      if (!res.ok && !signal.aborted) return { res, json: null };
       throw new CyberspaceError(`Bad response (${res.status})`, res.status);
     }
   }

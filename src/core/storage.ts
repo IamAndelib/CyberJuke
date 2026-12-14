@@ -255,9 +255,13 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
       writing = null;
       last = null;
       return queue(async () => {
-        await backend()
-          .remove(area, path)
-          .catch((e) => logError(`storage.remove ${path}`, e));
+        try {
+          await backend().remove(area, path);
+          // Nothing unread is left to protect from a write.
+          unreadable = false;
+        } catch (e) {
+          logError(`storage.remove ${path}`, e);
+        }
         await dropLegacy();
       });
     },
