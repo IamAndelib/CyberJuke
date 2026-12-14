@@ -67,6 +67,13 @@ export function dismissLoginExpired(): void {
  */
 const ownerFile = textFile('data', 'account-owner');
 
+/** They are `uid`'s now, whatever the file held (or couldn't be read). */
+const own = (uid: string): Promise<void> =>
+  ownerFile
+    .remove()
+    .then(() => ownerFile.write(uid))
+    .catch(() => {});
+
 let started = false;
 
 /**
@@ -88,7 +95,7 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
     .catch(() => {});
   /** Whose members-only tracks are in the lists: at a sign-out, they are kept for that account. */
   let uid = auth.state.value.user?.uid ?? null;
-  const owner = uid ? ownerFile.write(uid) : ownerFile.read().then((o) => void (uid ??= o || null));
+  const owner = uid ? own(uid) : ownerFile.read().then((o) => void (uid ??= o || null));
   const ready = Promise.allSettled([libraryRead, owner]);
   const afterRead = (fn: () => unknown) => void ready.then(fn);
   // Signed out because the saved login couldn't be read: it is still there (the next start reads it), so its
@@ -122,7 +129,7 @@ export function startAccount(libraryRead: Promise<unknown> = Promise.resolve(), 
           // After a start that couldn't read the login, they may still be another account's.
           if (uid && uid !== now) putAway();
           uid = now;
-          ownerFile.write(now).catch(() => {});
+          void own(now);
           return returnMembersOnly(now);
         });
     }

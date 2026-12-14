@@ -246,8 +246,15 @@ export function createCatalog(deps: CatalogDeps): Catalog {
       all.value = [];
       fullAt = checkedAt = 0;
       error.value = null;
-      status.value = 'idle';
-      return drop(deps.storage, CATALOG_KEY).then(() => api.refresh());
+      status.value = deps.signedIn() ? 'loading' : 'idle';
+      const g = gen;
+      // Under way from now: a refresh asked for meanwhile is this one.
+      const mine = drop(deps.storage, CATALOG_KEY)
+        .then(() => (g === gen && deps.signedIn() ? run(false) : undefined))
+        .finally(() => {
+          if (inflight === mine) inflight = null;
+        });
+      return (inflight = mine);
     },
   };
   return api;

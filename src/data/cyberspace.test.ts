@@ -95,6 +95,15 @@ describe('the requests', () => {
     expect(f.mock.calls.map(bearer)).toEqual(['Bearer tok-1', 'Bearer tok-2']);
   });
 
+  it('a 401 without a body refreshes the token too', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockImplementation(mockFetch(page));
+    expect((await make(f).latest()).tracks.length).toBeGreaterThan(0);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
   it('a second 401 is an error (only one retry)', async () => {
     const f = mockFetch({ error: { code: 'UNAUTHORIZED', message: 'x' } }, 401);
     await expect(make(f).latest()).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
@@ -262,6 +271,21 @@ describe('the limit on lists', () => {
       await vi.advanceTimersByTimeAsync(1_000);
       await next;
       expect(f).toHaveBeenCalledTimes(LISTS_PER_MIN + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('holds for lists asked for all at once', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = mockFetch(page);
+      const src = make(f);
+      const all = Promise.allSettled(Array.from({ length: LISTS_PER_MIN + 10 }, (_, i) => src.latest(`c${i}`)));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(f).toHaveBeenCalledTimes(LISTS_PER_MIN);
+      // The rest would wait longer than a request may take: they say so at once.
+      expect((await all).filter((r) => r.status === 'rejected').map((r) => (r as PromiseRejectedResult).reason.code)).toEqual(Array(10).fill('RATE_LIMITED'));
     } finally {
       vi.useRealTimers();
     }

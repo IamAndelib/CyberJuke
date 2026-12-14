@@ -344,6 +344,16 @@ describe('the catalog and the login', () => {
     expect(s.source.catalog).toHaveBeenCalledTimes(1);
   });
 
+  it('a refresh asked for while a sign-in clears the old list is that same fetch', async () => {
+    const s = signedSetup(false, { [CATALOG_KEY]: '{}' });
+    s.setSignedIn(true);
+    const into = s.cat.reset();
+    expect(s.cat.status.value).toBe('loading');
+    await Promise.all([into, s.cat.refresh(), s.cat.refresh()]);
+    expect(s.source.catalog).toHaveBeenCalledTimes(1);
+    expect(s.storage.data.has(CATALOG_KEY + '.meta')).toBe(true);
+  });
+
   it('a full fetch that fails goes on from where it stopped; a sign-out forgets that, and stops one under way', async () => {
     const s = signedSetup(true);
     const loads: CatalogLoad[] = [];
