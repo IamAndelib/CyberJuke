@@ -1,0 +1,6 @@
+Hotfix: the Jukebox works again, now with a free Cyberspace account.
+
+- Cyberspace gives apps its Jukebox only through its official API, which needs a login. 1.8.2 and older can't load it any more.
+- Signed out, Home shows how to sign in and what plays without an account: Signal Radio, Global search and Local music.
+- Your likes and playlists stay.
+- Fixes for lyrics, Local music and Normalise volume.
