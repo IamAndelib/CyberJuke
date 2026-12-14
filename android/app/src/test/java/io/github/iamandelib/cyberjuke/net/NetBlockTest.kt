@@ -283,4 +283,18 @@ class NetBlockTest {
         })
         return events
     }
+
+    @Test
+    fun aBackOffFromBeforeTheClockWasPutBackIsOver() {
+        val s = BlockState()
+        val day = 24 * 60 * min
+        s.trip(BlockReason.BOT_CHECK, 2 * day)
+        // The phone's clock was a day ahead, and is corrected.
+        assertFalse(s.isBlocked(day))
+        assertEquals(0L to null, s.active(day))
+        // Still as careful as after any back-off, and the next one starts at once, a step up.
+        assertTrue(s.isQuiet(day))
+        assertEquals(day + 3 * min, s.trip(BlockReason.BOT_CHECK, day)!!)
+        assertTrue(s.isBlocked(day + min))
+    }
 }

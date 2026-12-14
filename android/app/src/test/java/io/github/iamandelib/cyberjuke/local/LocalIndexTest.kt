@@ -111,4 +111,32 @@ class LocalIndexTest {
         i.dropStrayArt()
         assertEquals(listOf("0000000000000002.jpg"), File(d, "art").list()!!.sorted())
     }
+
+    @Test
+    fun aFileThatCannotBeReadIsLeftForTheNextStart() {
+        val d = dir()
+        val newer = """{"version":99,"folders":[{"id":"tree-a","name":"Music"}],"songs":[]}"""
+        val file = File(d, "index.json").apply { writeText(newer) }
+        val cover = File(d, "art/1.jpg").apply { parentFile!!.mkdirs(); writeText("x") }
+        val i = LocalIndex(d).apply { load() }
+        assertTrue(i.unreadable)
+        // What a start does with nothing in the list.
+        i.dropStrayArt()
+        assertTrue(i.store())
+        assertEquals(newer, file.readText())
+        assertTrue(cover.exists())
+        // A folder chosen now is written down, in its place.
+        i.folders += LocalIndex.Folder("tree-b", "New")
+        assertTrue(i.store())
+        assertFalse(i.unreadable)
+        assertEquals(listOf(LocalIndex.Folder("tree-b", "New")), LocalIndex(d).apply { load() }.folders)
+        // The last one removed: everything goes.
+        i.removeFolder("tree-b")
+        i.store()
+        assertFalse(file.exists())
+        // Turned off with an unreadable file: that goes too.
+        File(d.apply { mkdirs() }, "index.json").writeText("garbage")
+        LocalIndex(d).apply { load() }.clear()
+        assertFalse(file.exists())
+    }
 }

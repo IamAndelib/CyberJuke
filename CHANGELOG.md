@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+- One odd entry in the lyrics database no longer stops lyrics until the app restarts.
+- Signing out removes the saved covers of members-only MP3s too.
+- If your Local music list can't be read once, your folders are still there the next time.
+- Adding a big music folder is quicker, and its track count moves as it goes.
+- With **Normalise volume** on, skipping through tracks asks YouTube for less.
+- If your phone's clock was wrong, a pause for YouTube's limits ends when it should.
+
 ## [1.8.2] - 2026-12-11
 
 ### Added

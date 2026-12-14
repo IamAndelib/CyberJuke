@@ -105,9 +105,13 @@ internal object ArtStore {
             dir.listFiles()?.forEach { if (it.name !in keep && (known || !it.name.startsWith(COVER_PREFIX) || it.name.endsWith(".part"))) it.delete() }
         }
 
-        /** [audioId]'s covers go. */
-        fun remove(audioId: String) {
-            coversOf(audioId).mapNotNull { nameFor(it) }.forEach { File(dir, it).delete() }
+        /**
+         * Signed out: the covers of [gone], the members-only songs, go. An MP3's is known by the page's list, which
+         * no longer has them by now: with [liked], the songs still liked (null until the page has said), only theirs stay.
+         */
+        fun signedOut(gone: Collection<String>, liked: Set<String>?) {
+            gone.flatMap { coversOf(it) }.mapNotNull { nameFor(it) }.forEach { File(dir, it).delete() }
+            liked?.let { keepOnly(it) }
         }
     }
 }
