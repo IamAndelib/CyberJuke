@@ -796,7 +796,7 @@ test("Shuffle and Repeat both show on the list's heading, whole, never on Queued
   await page.getByTestId('np-shuffle').click();
   await page.getByTestId('np-repeat').click();
   const up = page.getByTestId('up-next');
-  await expect(up.locator('.upnext-label').first()).toHaveText('Queued by you');
+  await expect(up.locator('.upnext-title').first()).toHaveText('Queued by you');
   const list = page.getByTestId('upnext-list-label');
   await expect(list.locator('.upnext-title')).toHaveText(/^Next from .+ · Shuffled · Repeat all$/);
   await expect(page.getByTestId('upnext-modes')).toHaveText('· Shuffled · Repeat all');
@@ -986,6 +986,119 @@ test('a tap on a later row plays it and the songs you queued stay next; a tap on
   await expect(page.getByTestId('np-title')).toHaveText(titles[6]);
   await expect(queued.locator('.row-title')).toHaveText([titles[5]]);
   await expect(nextRows(page).first()).toHaveAttribute('data-section', 'queued');
+});
+
+test('[Clear] beside Queued by you takes the queued songs only; Undo puts them all back, until another song starts (QB9)', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  for (const i of [3, 4, 5]) await queueRow(page, i);
+  await openNowPlaying(page);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  const rest = page.locator('[data-testid="upnext-row"]:not([data-section="queued"]) .row-title');
+  const label = page.getByTestId('upnext-queued-label');
+  const clear = label.getByRole('button', { name: 'Clear queue' });
+  const toast = page.getByTestId('toast').filter({ hasText: 'Queue cleared' });
+  const [waiting, others] = [await queued.locator('.row-title').allTextContents(), await rest.allTextContents()];
+  const playing = (await page.getByTestId('np-title').textContent())!;
+  expect(waiting).toHaveLength(3);
+  // At the heading's right end, as Autoplay's [Turn off] is.
+  await expect(clear).toHaveText('[Clear]');
+  const [b, l] = [(await clear.boundingBox())!, (await label.boundingBox())!];
+  expect(Math.abs(b.x + b.width - (l.x + l.width))).toBeLessThan(24);
+  await clear.click();
+  // At once, without a question: the heading goes with its songs, everything else stays.
+  await expect(label).toHaveCount(0);
+  await expect(queued).toHaveCount(0);
+  await expect(rest).toHaveText(others);
+  await expect(page.getByTestId('np-title')).toHaveText(playing);
+  await expect(page.getByTestId('np-title')).toBeFocused();
+  await toast.getByTestId('toast-action').click();
+  await expect(queued.locator('.row-title')).toHaveText(waiting);
+  await expect(rest).toHaveText(others);
+  // The first queued song plays: it stays as the others are cleared, and alone there is nothing to clear.
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).toHaveText(waiting[0]);
+  await clear.click();
+  await expect(queued).toHaveCount(0);
+  await expect(label).toBeVisible();
+  await expect(clear).toHaveCount(0);
+  await expect(page.getByTestId('np-title')).toHaveText(waiting[0]);
+  await expect(toast.getByTestId('toast-action')).toBeVisible();
+  // Another song starts: the Undo goes.
+  await page.getByTestId('np-next').click();
+  await expect(toast.getByTestId('toast-action')).toHaveCount(0);
+});
+
+test('Queued by you folds to its heading, which says how many wait; the playing one, the list below and [Clear] stay (QB10)', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  for (const i of [3, 4, 5]) await queueRow(page, i);
+  await openNowPlaying(page);
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  const rest = page.locator('[data-testid="upnext-row"]:not([data-section="queued"]) .row-title');
+  const fold = page.getByTestId('upnext-fold');
+  const waiting = await queued.locator('.row-title').allTextContents();
+  const others = await rest.allTextContents();
+  await expect(fold).toHaveText('Queued by you');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(fold).toHaveText('Queued by you · 3');
+  await expect(fold).toBeFocused();
+  await expect(queued).toHaveCount(0);
+  await expect(rest).toHaveText(others);
+  // Folded, they still play next: the one playing shows in its row, and the count is of those waiting.
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('np-title')).toHaveText(waiting[0]);
+  await expect(page.getByTestId('upnext-playing')).toHaveAttribute('data-section', 'queued');
+  await expect(fold).toHaveText('Queued by you · 2');
+  await expect(queued).toHaveCount(0);
+  // Cleared folded, then put back: folded as before.
+  await page.getByTestId('upnext-clear').click();
+  await expect(fold).toHaveCount(0);
+  await page.getByTestId('toast').filter({ hasText: 'Queue cleared' }).getByTestId('toast-action').click();
+  await expect(fold).toHaveText('Queued by you · 2');
+  // Closed and opened again: as it was left. Then [+] shows them.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await openNowPlaying(page);
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await fold.click();
+  await expect(queued.locator('.row-title')).toHaveText(waiting.slice(1));
+  await expect(fold).toHaveText('Queued by you');
+});
+
+test("a second quick tap on [Clear] doesn't turn off Autoplay, whose button moves into its place (QB9)", async ({ page }) => {
+  await start(page);
+  await page.locator('[data-testid="track-play"]:visible').first().click();
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await queueRow(page, 3);
+  await openNowPlaying(page);
+  const off = page.getByTestId('upnext-list-label').getByTestId('upnext-autoplay-off');
+  await expect(off).toBeVisible();
+  await page.getByTestId('upnext-clear').scrollIntoViewIfNeeded();
+  // The second tap lands the moment Autoplay's button is where [Clear] was (in the page: no round trips between them).
+  await page.evaluate(async () => {
+    const clear = document.querySelector<HTMLElement>('[data-testid="upnext-clear"]')!;
+    const b = clear.getBoundingClientRect();
+    clear.click();
+    for (;;) {
+      await new Promise(requestAnimationFrame);
+      const there = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) as HTMLElement;
+      if (there.dataset.testid === 'upnext-autoplay-off') return there.click();
+    }
+  });
+  await expect(page.getByTestId('upnext-queued-label')).toHaveCount(0);
+  await expect(off).toBeVisible();
+  // Folded, the two headings follow each other: their buttons don't overlap.
+  await page.getByTestId('toast').filter({ hasText: 'Queue cleared' }).getByTestId('toast-action').click();
+  await page.getByTestId('upnext-fold').click();
+  const [above, below] = [(await page.getByTestId('upnext-clear').boundingBox())!, (await off.boundingBox())!];
+  expect(above.y + above.height).toBeLessThanOrEqual(below.y + 1);
+  // A moment later it works.
+  await pastOpenGuard(page);
+  await off.click();
+  await expect(off).toHaveCount(0);
 });
 
 test('a queued song moves within Queued by you only, shuffled too; ✕ and Undo keep it in the run; shuffled, other rows have only ✕ (QB5, D18, D27)', async ({

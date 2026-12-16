@@ -261,6 +261,8 @@ export interface Player {
   move(from: number, to: number, expectId?: string): Promise<void>;
   /** ✕ (J2); the playing track too, then the next one takes its place. Resolves with an Undo token for restore, 0 for none. */
   remove(index: number, expectId?: string): Promise<number>;
+  /** Clear (QB9): every song under Queued by you still to come; the playing one stays. Resolves with one Undo token for all of them, 0 for none. */
+  clearQueued(): Promise<number>;
   /** Remove every item with one of these ids (signing out: members-only tracks, K5); with `autoOnly`, only the autoplay ones. */
   removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void>;
   /**
@@ -270,7 +272,7 @@ export interface Player {
    */
   addToQueue(tracks: Track[]): Promise<void>;
   /**
-   * Undo a remove (J2) by the token `remove` gave: back at its places, and the same track
+   * Undo a remove (J2) or a clear (QB9) by the token it gave: back at its places, and the same track
    * playing if nothing moved on since. Nothing for an unknown token (a new queue started).
    */
   restore(removal: number): Promise<void>;

@@ -22,6 +22,7 @@ const fake = vi.hoisted(() => {
       getState: vi.fn((): Promise<unknown> => new Promise(() => {})),
       setQueue: cmd(),
       skipToIndex: cmd(),
+      clearQueued: vi.fn((): Promise<unknown> => Promise.resolve({ removal: 1 })),
       removeItem: vi.fn((_o?: any): Promise<unknown> => Promise.resolve({ removal: 1 })),
       moveItem: cmd(),
       restore: cmd(),
@@ -51,6 +52,7 @@ const { NativePlayer, bridgeWindow, toNative } = await import('./nativePlayer');
 const { catalog } = await import('../stores/catalog');
 const lib = await import('../stores/library');
 const { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING } = await import('./native');
+const { UP_NEXT_MAX } = await import('../core/guards');
 const { toasts } = await import('../stores/toast');
 const autoplayFilling = (await import('./autoplay')).autoplayFilling as Signal<boolean>;
 
@@ -570,6 +572,54 @@ describe('NativePlayer: edits (K2)', () => {
     expect(await p.remove(1, 'B')).toBe(0);
     await p.restore(0);
     expect(fake.plugin.restore).toHaveBeenCalledTimes(1);
+  });
+
+  it('Clear shows the queued songs gone at once, the playing one kept, and gives one Undo token (QB9)', async () => {
+    const p = new NativePlayer();
+    emit(
+      'state',
+      state({
+        queueIds: ['A', 'O', 'Q', 'R', 'B'],
+        queueKinds: 'loqql',
+        index: 1,
+        trackId: 'O',
+        upNextIds: ['Q', 'R', 'B'],
+        upNextKinds: 'qql',
+        upNextIndex: [2, 3, 4],
+      }),
+    );
+    let answer: (r: unknown) => void = () => {};
+    fake.plugin.clearQueued.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const done = p.clearQueued();
+    expect(p.state.value.queue.map((t) => t.id)).toEqual(['A', 'O', 'B']);
+    expect(p.state.value.queueKinds).toEqual(['l', 'o', 'l']);
+    expect(p.state.value.index).toBe(1);
+    expect(rows(p)).toEqual([['B', 2]]);
+    answer({ removal: 9 });
+    expect(await done).toBe(9);
+  });
+
+  it('Clear with more songs queued than native names as next shows the songs after them, not an empty Up next', async () => {
+    const p = new NativePlayer();
+    const queued = Array.from({ length: UP_NEXT_MAX + 5 }, (_, k) => `Q${k}`);
+    const ids = ['A', ...queued, 'B', 'C'];
+    const next = ids.slice(1, 1 + UP_NEXT_MAX);
+    emit(
+      'state',
+      state({
+        queueIds: ids,
+        queueKinds: 'l' + 'q'.repeat(queued.length) + 'la',
+        upNextIds: next,
+        upNextKinds: 'q'.repeat(next.length),
+        upNextIndex: next.map((_, k) => k + 1),
+      }),
+    );
+    void p.clearQueued();
+    expect(rows(p)).toEqual([
+      ['B', 1],
+      ['C', 2],
+    ]);
+    expect(p.state.value.upNext.map((u) => u.auto)).toEqual([undefined, true]);
   });
 
   it('removeIds sends at most BRIDGE_MAX_ITEMS ids a call (K5, K6), and autoOnly with each', async () => {

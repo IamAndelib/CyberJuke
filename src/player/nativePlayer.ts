@@ -443,14 +443,26 @@ export class NativePlayer implements Player {
     );
   }
 
-  async remove(index: number, expectId?: string): Promise<number> {
-    let removal = 0;
-    await this.edit(
-      async () => {
-        removal = Number((await JukePlayer.removeItem({ index, ...(expectId != null && { expectId }) }))?.removal) || 0;
-      },
+  remove(index: number, expectId?: string): Promise<number> {
+    return this.removing(
+      () => JukePlayer.removeItem({ index, ...(expectId != null && { expectId }) }),
       () => this.showRemoved(index, expectId),
     );
+  }
+
+  clearQueued(): Promise<number> {
+    return this.removing(
+      () => JukePlayer.clearQueued(),
+      () => this.showWithout((j) => this.s.value.queueKinds[j] === 'q'),
+    );
+  }
+
+  /** An edit that takes songs out, resolved with native's Undo token, 0 for none. */
+  private async removing(send: () => Promise<{ removal: number }>, local: () => void): Promise<number> {
+    let removal = 0;
+    await this.edit(async () => {
+      removal = Number((await send())?.removal) || 0;
+    }, local);
     return removal;
   }
 
@@ -468,15 +480,7 @@ export class NativePlayer implements Player {
       order = order.filter((j) => s.queueKinds[j] !== 'q');
       order.splice(order.indexOf(s.index) + 1, 0, ...queued);
     }
-    const at = (j: number) => order.indexOf(j);
-    const index = at(s.index);
-    const upNext = s.upNext.map((u) => ({ ...u, index: at(u.index) })).filter((u) => u.index > index);
-    this.show(
-      order.map((j) => s.queue[j]),
-      order.map((j) => s.queueKinds[j]),
-      index,
-      upNext.sort((a, b) => a.index - b.index),
-    );
+    this.show(order);
   }
 
   /** A remove of an Up next row, shown now. */
@@ -484,19 +488,26 @@ export class NativePlayer implements Player {
     const s = this.s.value;
     if (index < 0 || index >= s.queue.length || index === s.index) return;
     if (expectId != null && s.queue[index].id !== expectId) return;
-    const queue = s.queue.filter((_, j) => j !== index);
-    const map = (j: number) => (j > index ? j - 1 : j);
-    this.show(
-      queue,
-      s.queueKinds.filter((_, j) => j !== index),
-      map(s.index),
-      s.upNext.filter((u) => u.index !== index).map((u) => ({ ...u, index: map(u.index) })),
-    );
+    this.showWithout((j) => j === index);
   }
 
-  private show(queue: Track[], queueKinds: QueueKind[], index: number, upNext: UpNextItem[]): void {
+  /** The queue without the rows at the places `gone` names, never the playing one's. */
+  private showWithout(gone: (index: number) => boolean): void {
+    this.show([...this.s.value.queue.keys()].filter((j) => !gone(j)));
+  }
+
+  /** The queue as `order`, its places now in their new order (those left out are gone), with what is next worked out from it. */
+  private show(order: number[]): void {
+    const s = this.s.value;
+    const queue = order.map((j) => s.queue[j]);
+    const queueKinds = order.map((j) => s.queueKinds[j]);
+    const index = order.indexOf(s.index);
+    const upNext = queue.slice(index + 1, index + 1 + UP_NEXT_MAX).map((track, k): UpNextItem => {
+      const kind = queueKinds[index + 1 + k];
+      return { track, index: index + 1 + k, ...(kind === 'a' && { auto: true }), ...(kind === 'q' && { queued: true }) };
+    });
     this.builtFrom = '';
-    this.s.value = { ...this.s.value, queue, queueKinds, index, current: queue[index] ?? null, upNext };
+    this.s.value = { ...s, queue, queueKinds, index, current: queue[index] ?? null, upNext };
   }
 
   async removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void> {

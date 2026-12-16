@@ -231,7 +231,25 @@ export function removeWithUndo(it: UpItem): void {
   });
 }
 
-/** Taps on the ✕ column are ignored until then, after a removal (REMOVE_GUARD_MS). */
+/**
+ * [Clear] in Queued by you's heading (QB9): its songs still to come go at once, the playing one and everything else
+ * stay. One Undo puts them all back; it goes as ✕'s does, once a new list or another track starts.
+ */
+function clearQueue(): void {
+  const { queue, queueKinds } = player.state.peek();
+  const songs = queue.filter((_, j) => queueKinds[j] === 'q');
+  if (!songs.length) return;
+  const [ctx0, id0] = [playContext.peek(), currentId.peek()];
+  const removal = player.clearQueued();
+  toast('Queue cleared', undefined, {
+    label: 'Undo',
+    run: () => void removal.then((r) => player.restore(r)),
+    stale: () => playContext.value !== ctx0 || currentId.value !== id0,
+    ...(songs.some((t) => t.membersOnly) && { membersOnly: true }),
+  });
+}
+
+/** Taps on the ✕ column, and on a heading's [Turn off] (it moves to where [Clear] was), are ignored until then, after a removal (REMOVE_GUARD_MS). */
 let guardUntil = 0;
 /** A drag under way: it ends where it started once Up next changes under it (a song started, rows came or went). */
 let cancelDrag: () => void = () => {};
@@ -346,7 +364,8 @@ function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | und
  * heading (AP1). Under Repeat all, the list's end closes with the song the wrap plays. A row's handle
  * (⋮⋮, after ✕) moves it under its heading, past the playing row too, which moves as well (a queued one within Queued by you,
  * QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys; a tap on it opens the row's menu, with Move
- * up and Move down (TalkBack). ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
+ * up and Move down (TalkBack). Queued by you folds to its heading ([-]/[+], QB10), only when you fold it, and the playing
+ * row in it stays. ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
  * from Up next (any other row) (U3, J2); both offer Undo. Nothing scrolls by itself.
  */
 export function UpNext() {
@@ -385,11 +404,18 @@ export function UpNext() {
   );
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
   // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
-  const { shown, sentinel, more } = useChunks(total, null);
+  const folded = settings.value.queueFolded;
+  const runs = view.runs.map((r) => (folded && r.heading === 'queued' ? { ...r, rows: r.rows.filter((x) => x.playing) } : r));
+  const { shown, sentinel, more } = useChunks(
+    runs.reduce((n, r) => n + r.rows.length, 0),
+    null,
+  );
+  // Queued songs still to come: not the one of them playing.
+  const waiting = view.runs.find((r) => r.heading === 'queued')?.rows.filter((x) => !x.playing).length ?? 0;
   // The list's run (the one with the playing track's list): its heading says Shuffle and Repeat.
   const listRun = view.runs.findIndex((r) => r.heading === 'list');
   // Each run's first row's place in the list as shown.
-  const starts = view.runs.map((_, k) => view.runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
+  const starts = runs.map((_, k) => runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
   // Each run keyed by its heading and how many came before it, so Queued by you showing or going doesn't remount the list.
   const keys = view.runs.map((r, k) => `${r.heading}:${view.runs.slice(0, k).filter((x) => x.heading === r.heading).length}`);
   return (
@@ -402,7 +428,7 @@ export function UpNext() {
         </button>
       )}
       <ol class="list compact">
-        {view.runs.map(
+        {runs.map(
           (r, k) =>
             starts[k] < shown && (
               <Fragment key={keys[k]}>
@@ -413,6 +439,7 @@ export function UpNext() {
                       class="link-btn upnext-turn"
                       aria-label="Turn off Autoplay"
                       onClick={() => {
+                        if (performance.now() < guardUntil) return;
                         updateSettings({ autoplay: false });
                         focusTitle();
                       }}
@@ -422,9 +449,32 @@ export function UpNext() {
                       {r.heading === 'autoplay' ? '[Turn off]' : '[Turn off Autoplay]'}
                     </button>
                   )}
+                  {/* Not over the playing one alone: nothing of it waits. */}
+                  {r.heading === 'queued' && waiting > 0 && (
+                    <button
+                      class="link-btn upnext-turn"
+                      aria-label="Clear queue"
+                      onClick={(e) =>
+                        afterPress(e.currentTarget, () => {
+                          guardUntil = performance.now() + REMOVE_GUARD_MS;
+                          clearQueue();
+                          focusTitle();
+                        })
+                      }
+                      data-testid="upnext-clear"
+                    >
+                      [Clear]
+                    </button>
+                  )}
                   {/* The heading's words, without the button: its title, and on the list's the modes. */}
                   <span class="upnext-title">
-                    {titles[r.heading]}
+                    {r.heading === 'queued' && waiting > 0 ? (
+                      <button class="disclosure" aria-expanded={!folded} onClick={() => updateSettings({ queueFolded: !folded })} data-testid="upnext-fold">
+                        {titles.queued + (folded ? ` · ${waiting}` : '')}
+                      </button>
+                    ) : (
+                      titles[r.heading]
+                    )}
                     {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
                     {/* The space goes before the span: one starting an inline-block collapses. */}
                     {k === listRun && (shuffle || repeat !== 'off') && (

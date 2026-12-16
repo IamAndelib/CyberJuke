@@ -49,7 +49,10 @@ internal object QueueCommands {
     /** Removes every item whose id is in [ARG_IDS] (K5, sign-out); with [ARG_AUTO_ONLY], only the autoplay ones (NSFW off). */
     const val ACTION_REMOVE_IDS = "io.github.iamandelib.cyberjuke.REMOVE_IDS"
 
-    /** Undo of a removal (J2): [ARG_REMOVAL], the token REMOVE gave. */
+    /** Clear (QB9): removes the queued songs still to come; the result's extras carry [ARG_REMOVAL]. */
+    const val ACTION_CLEAR_QUEUED = "io.github.iamandelib.cyberjuke.CLEAR_QUEUED"
+
+    /** Undo of a removal (J2, QB9): [ARG_REMOVAL], the token REMOVE or CLEAR_QUEUED gave. */
     const val ACTION_RESTORE = "io.github.iamandelib.cyberjuke.RESTORE"
 
     /** The NativeTrack[] JSON. */
@@ -71,7 +74,7 @@ internal object QueueCommands {
     /** A Shuffle button's start (SH1). */
     const val ARG_SHUFFLE = "shuffle"
 
-    /** An Undo token (Long), [NativeQueue.remove]'s. */
+    /** An Undo token (Long), [NativeQueue.remove]'s or [NativeQueue.clearQueued]'s. */
     const val ARG_REMOVAL = "removal"
     const val ARG_MS = "ms"
     const val ARG_MINUTES = "minutes"
@@ -97,12 +100,13 @@ internal object QueueCommands {
     val REMOVE = SessionCommand(ACTION_REMOVE, Bundle.EMPTY)
     val MOVE = SessionCommand(ACTION_MOVE, Bundle.EMPTY)
     val REMOVE_IDS = SessionCommand(ACTION_REMOVE_IDS, Bundle.EMPTY)
+    val CLEAR_QUEUED = SessionCommand(ACTION_CLEAR_QUEUED, Bundle.EMPTY)
     val RESTORE = SessionCommand(ACTION_RESTORE, Bundle.EMPTY)
     val SET_CROSSFADE = SessionCommand(ACTION_SET_CROSSFADE, Bundle.EMPTY)
     val SET_GAPLESS = SessionCommand(ACTION_SET_GAPLESS, Bundle.EMPTY)
     val SET_NORMALISE = SessionCommand(ACTION_SET_NORMALISE, Bundle.EMPTY)
     val SET_SLEEP = SessionCommand(ACTION_SET_SLEEP, Bundle.EMPTY)
-    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, RESTORE, SET_CROSSFADE, SET_GAPLESS, SET_NORMALISE, SET_SLEEP)
+    val ALL = listOf(ADD_TO_QUEUE, SET_LIST, ADD_AUTOPLAY, SET_AUTOPLAY, SKIP_TO, REMOVE, MOVE, REMOVE_IDS, CLEAR_QUEUED, RESTORE, SET_CROSSFADE, SET_GAPLESS, SET_NORMALISE, SET_SLEEP)
 
     /** Played autoplay items kept behind the current one, or played items of any kind on an endless queue (older ones are trimmed). */
     const val KEEP_PLAYED_AUTO = 50

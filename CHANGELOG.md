@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- **Clear the queue:** [Clear] beside Queued by you takes out every track you queued. Undo puts them back.
+- **Fold the queue:** tap Queued by you to fold it to one line ([-]) and reach the list below it sooner, and again to open it ([+]). It stays as you left it.
+
 ## [1.8.4] - 2026-12-14
 
 Hotfix: pulling down to refresh no longer spins for minutes.

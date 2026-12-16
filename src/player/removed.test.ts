@@ -15,9 +15,17 @@ function setup() {
     playList: (tracks: Track[]) => Promise.resolve(void (state.value = { ...state.value, queue: tracks, index: 0 })),
     remove: (index: number) =>
       Promise.resolve(void (state.value = { ...state.value, queue: state.value.queue.filter((_, j) => j !== index) })).then(() => ++token),
+    clearQueued: () =>
+      Promise.resolve(
+        void (state.value = {
+          ...state.value,
+          queue: state.value.queue.filter((_, j) => state.value.queueKinds[j] !== 'q'),
+          queueKinds: state.value.queueKinds.filter((k) => k !== 'q'),
+        }),
+      ).then(() => ++token),
     restore: () => Promise.resolve(),
   } as unknown as Player;
-  return withRemoved(inner);
+  return { ...withRemoved(inner), state };
 }
 
 describe('withRemoved', () => {
@@ -25,6 +33,15 @@ describe('withRemoved', () => {
     const { player, removed } = setup();
     const removal = await player.remove(1, 'b');
     expect([...removed]).toEqual(['b']);
+    await player.restore(removal);
+    expect([...removed]).toEqual([]);
+  });
+
+  it('cleared songs stay out of autoplay, until Undo puts them all back (QB9)', async () => {
+    const { player, removed, state } = setup();
+    state.value = { ...state.value, queue: [tr('a'), tr('x'), tr('y'), tr('b')], queueKinds: ['l', 'q', 'q', 'l'] };
+    const removal = await player.clearQueued();
+    expect([...removed]).toEqual(['x', 'y']);
     await player.restore(removal);
     expect([...removed]).toEqual([]);
   });

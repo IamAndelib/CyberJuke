@@ -18,7 +18,7 @@ How the app's words are written: labels, messages, screen-reader names and store
 
 The Jukebox is the centrepiece: it is named first, and Global is the extra.
 
-**Remove from queue** is for a track you queued; **Remove from Up next** for any other row of Up next. The toasts follow: "Removed from queue", "Removed from Up next".
+**Remove from queue** is for a track you queued; **Remove from Up next** for any other row of Up next. The toasts follow: "Removed from queue", "Removed from Up next". **[Clear]** beside Queued by you takes out all you queued: "Queue cleared".
 
 ## 2. Case
 

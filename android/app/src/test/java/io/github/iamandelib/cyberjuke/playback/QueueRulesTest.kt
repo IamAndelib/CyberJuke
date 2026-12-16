@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 13) { "queue-rules.json is version ${spec.getInt("version")}, not 13" }
+            check(spec.getInt("version") == 14) { "queue-rules.json is version ${spec.getInt("version")}, not 14" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -94,6 +94,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                     token = q.removeAt(at(s.getString("id")))
                     assertTrue("a token in $where", token > 0L)
                 }
+                "clearQueued" -> token = q.clearQueued()
                 "undo" -> q.restore(token)
                 "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet(), s.optBoolean("autoOnly", false))
                 "next" -> d.next()
@@ -138,6 +139,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                     token = q.remove(at(s.getString("id")))
                     assertTrue("a token in $where", token > 0L)
                 }
+                "clearQueued" -> token = q.clearQueued()
                 "undo" -> q.restore(token)
                 "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet(), s.optBoolean("autoOnly", false))
                 "next" -> p.next()
