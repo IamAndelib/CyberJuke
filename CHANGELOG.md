@@ -7,6 +7,7 @@
 - **Fold the queue:** tap Queued by you to fold it to one line ([-]) and reach the list below it sooner, and again to open it ([+]). It stays as you left it.
 
 ### Changed
+- **Adding to the queue leaves your list as it is:** queue a track, or the whole playlist you are playing, and the playlist goes on where it was once the queue has played. Before, the tracks left the playlist for the queue.
 - Once a list has nothing left to play, Up next says "From" it, not "Next from".
 
 ## [1.8.4] - 2026-12-14

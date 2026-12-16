@@ -815,7 +815,7 @@ test("Shuffle and Repeat both show on the list's heading, whole, never on Queued
   expect(gap.gap).toBeGreaterThan(3);
 });
 
-test('Add to queue says "Added to queue"; a song ahead in the list moves into Queued by you, leaving its place (QB2), and the list goes on after them (QB6)', async ({
+test('Add to queue says "Added to queue"; a song ahead in the list is under Queued by you too, and the list stays whole (QB2), going on after them (QB6)', async ({
   page,
 }) => {
   await start(page);
@@ -831,10 +831,8 @@ test('Add to queue says "Added to queue"; a song ahead in the list moves into Qu
   await expect(added()).toHaveText('Added to queue');
   const q = await queueState(page);
   expect(q.queued.map((t) => t.id)).toEqual([a.id, b.id]);
-  // Moved, not copied: the list goes on without them, and each is in the queue as often as before.
-  expect(q.list.map((t) => t.id)).toEqual(before.list.filter((t) => t !== a && t !== b).map((t) => t.id));
-  const count = (ids: string[], id: string) => ids.filter((x) => x === id).length;
-  expect([count(q.queue, a.id), count(q.queue, b.id)]).toEqual([count(before.queue, a.id), count(before.queue, b.id)]);
+  // Copied, not moved: the list is as it was.
+  expect(q.list.map((t) => t.id)).toEqual(before.list.map((t) => t.id));
   await openNowPlaying(page);
   // The headings in order, as Spotify's: Queued by you on top, the genre's list whole (its first song playing), Autoplay.
   const labels = page.locator('[data-testid="up-next"] li.upnext-label .upnext-title');
@@ -1884,7 +1882,7 @@ test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus
     const row = list.nth(3);
     const after = (await list.nth(4).getAttribute('data-track-id'))!;
     await row.scrollIntoViewIfNeeded();
-    // The row has focus (TalkBack is on it) when it's held; Add to queue (it moves into Queued by you, QB2) and Remove both re-render it.
+    // The row has focus (TalkBack is on it) when it's held; Add to queue (the rows below Queued by you shift) and Remove both re-render it.
     await row.locator('.row-main').focus();
     const b = (await row.locator('.row-main').boundingBox())!;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + 40, y: b.y + b.height / 2, id: 1 }] });
@@ -1896,6 +1894,31 @@ test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus
     await expect.poll(focused, { message: action }).toBe(after);
   }
   await cdp.detach();
+});
+
+test('a queued song that is next in the list too: its ✕ from the keyboard, then Add to queue on its row, keep focus in Up next', async ({ page }) => {
+  await start(page);
+  const before = await playGenre(page);
+  await queueRow(page, 1);
+  await openNowPlaying(page);
+  const id = before.list[0].id;
+  const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
+  await expect(queued).toHaveAttribute('data-track-id', id);
+  const focused = () =>
+    page.evaluate(() => {
+      const li = document.activeElement?.closest<HTMLElement>('li');
+      return `${li?.dataset.section}:${li?.dataset.trackId}`;
+    });
+  // Its copy in the list slides into the very place of the one removed.
+  await queued.getByTestId('upnext-remove').focus();
+  await page.keyboard.press('Enter');
+  await expect(queued).toHaveCount(0);
+  await expect.poll(focused).toBe(`list:${id}`);
+  // And the other way: the queued copy takes the place its list row had.
+  await page.locator(`[data-testid="upnext-row"][data-track-id="${id}"]`).getByTestId('upnext-drag').click();
+  await page.getByTestId('menu-add-queue').click();
+  await expect(queued).toHaveCount(1);
+  await expect.poll(focused).toBe(`list:${before.list[1].id}`);
 });
 
 test("with no row left but the playing one, ✕ or the menu's Remove from queue puts focus on the song's title, which does nothing on a double tap", async ({

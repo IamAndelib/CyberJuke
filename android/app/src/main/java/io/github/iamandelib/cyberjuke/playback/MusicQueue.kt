@@ -109,8 +109,9 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * QB1, QB2: at the bottom of the queued songs, in their order. The first upcoming copy of a song moves there, any
-     * other song is added; with nothing playing they start a list (Q3). A copy this call queued is never moved again (D21): the
+     * QB1, QB2: at the bottom of the queued songs, in their order. The list stays whole: a song in it is added as a new
+     * entry, and plays again when the list gets there. A copy already waiting, or a suggestion, moves there instead (the
+     * first one). With nothing playing they start a list (Q3). A copy this call queued is never moved again (D21): the
      * same song twice in one call is queued twice. Returns the index the first song landed at, or -1 for none.
      */
     fun addToQueue(items: List<T>): Int {
@@ -121,7 +122,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         var first = -1L
         val ahead = entries.drop(currentIndex + 1).toMutableList()
         for (item in items) {
-            val k = ahead.indexOfFirst { idOf(it.item) == idOf(item) }
+            val k = ahead.indexOfFirst { it.kind != Kind.LIST && idOf(it.item) == idOf(item) }
             val e = if (k >= 0) ahead.removeAt(k).copy(kind = Kind.QUEUED) else entry(item, Kind.QUEUED)
             // To the end of both lists: keepQueuedNext then puts it last of the queued ones.
             fun last(xs: List<Entry<T>>) = xs.filterNot { it.key == e.key } + e

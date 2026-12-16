@@ -53,8 +53,8 @@ interface Refocus {
   near?: number;
   /** Its button: this one, else Remove; or the row itself. */
   button: RowButton | 'main';
-  /** Not before this row (the one removed: id and index) has gone. */
-  gone?: [string, number];
+  /** Not before this row (the one removed: id, index and section, as its copy in the list may take its place) has gone. */
+  gone?: [string, number, string | undefined];
   /** Given up after this (the player didn't follow). */
   until: number;
 }
@@ -65,7 +65,8 @@ let refocus: Refocus | null = null;
 
 type RowButton = 'grip' | 'remove';
 
-const rowAt = (id: string, index: number) => `li[data-section][data-track-id="${CSS.escape(id)}"][data-index="${index}"]`;
+const rowAt = (id: string, index: number, kind?: string) =>
+  `li[data-section${kind ? `="${kind}"` : ''}][data-track-id="${CSS.escape(id)}"][data-index="${index}"]`;
 
 function focusRow(root: HTMLElement, r: Refocus): boolean {
   // Not while a menu still holds Now Playing inert: focus can't land there yet.
@@ -114,8 +115,8 @@ function focusTitle(): true {
  * it once Up next shows the change, as after ✕, or with none left to the song's title.
  */
 export function refocusAfterMenu(it: UpItem): void {
-  const li = document.querySelector(rowAt(it.track.id, it.index));
-  if (li) refocus = { ...neighbour(li), index: null, button: 'main', gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
+  const li = document.querySelector<HTMLElement>(rowAt(it.track.id, it.index));
+  if (li) refocus = { ...neighbour(li), index: null, button: 'main', gone: [it.track.id, it.index, li.dataset.section], until: performance.now() + REFOCUS_MS };
 }
 
 /**
@@ -136,7 +137,8 @@ export function movesOf(view: QueueView, shuffled: boolean, it: UpItem): { kind:
  */
 export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | null): void {
   // Near `to`, not at it: the queued songs stay right after the playing one (QB3), so a move past it may land a place off.
-  if (button) refocus = { id: it.track.id, kind, index: null, near: to.index, button, gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
+  if (button)
+    refocus = { id: it.track.id, kind, index: null, near: to.index, button, gone: [it.track.id, it.index, kind], until: performance.now() + REFOCUS_MS };
   glowRow('queue', it.track.id, to.index);
   void player.move(it.index, to.index, it.track.id);
 }
@@ -259,12 +261,15 @@ let cancelDrag: () => void = () => {};
  * playing row, the song's title, which names the song now playing.
  */
 function onRemove(b: HTMLButtonElement, it: QueueRow): void {
-  const to = it.playing ? { id: null } : neighbour(b.closest('li')!);
+  const li = b.closest('li')!;
+  const section = li.dataset.section;
+  const to = it.playing ? { id: null } : neighbour(li);
   afterPress(b, () => {
     if (performance.now() < guardUntil) return;
     guardUntil = performance.now() + REMOVE_GUARD_MS;
     removeWithUndo(it);
-    if (document.activeElement === b) refocus = { ...to, index: null, button: 'remove', gone: [it.track.id, it.index], until: performance.now() + REFOCUS_MS };
+    if (document.activeElement === b)
+      refocus = { ...to, index: null, button: 'remove', gone: [it.track.id, it.index, section], until: performance.now() + REFOCUS_MS };
   });
 }
 

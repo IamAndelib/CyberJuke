@@ -133,7 +133,7 @@ interface JukePlayerPlugin {
   setAutoplay(o: { enabled: boolean }): Promise<void>;
   /**
    * Add to queue (QB1, QB2): at the bottom of Queued by you, right after the current song and the songs queued
-   * before; the first upcoming copy of a song moves there, any other song is added. With nothing loaded, a list (Q3).
+   * before. The list stays whole; a copy already queued, or a suggestion, moves there instead of being added. With nothing loaded, a list (Q3).
    */
   addToQueue(o: { tracks: NativeTrack[] }): Promise<void>;
   /**

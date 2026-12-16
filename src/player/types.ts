@@ -267,7 +267,7 @@ export interface Player {
   removeIds(ids: string[], opts?: { autoOnly?: boolean }): Promise<void>;
   /**
    * "Add to queue" (QB1, QB2), the one way to queue a song (QB8): at the bottom of Queued by you, after the
-   * playing song and the songs queued before, in their order; a song already ahead moves there. With nothing
+   * playing song and the songs queued before, in their order. The list stays whole; a song already queued, or a suggestion, moves there. With nothing
    * playing, plays them (Q3).
    */
   addToQueue(tracks: Track[]): Promise<void>;
