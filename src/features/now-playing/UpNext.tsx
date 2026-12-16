@@ -473,8 +473,8 @@ export function UpNext() {
                         {titles.queued + (folded ? ` · ${waiting}` : '')}
                       </button>
                     ) : repeat !== 'all' && r.rows.every((x) => x.index < playing) ? (
-                      // Nothing of it is still to come (its playing song stays behind as the rest is queued, QB2).
-                      titles[r.heading].replace(/^Next/, 'Played')
+                      // Nothing of it is still to come, so not "Next"; nor "Played", started further down.
+                      titles[r.heading].replace(/^Next from/, 'From')
                     ) : (
                       titles[r.heading]
                     )}

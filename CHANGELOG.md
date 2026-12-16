@@ -7,7 +7,7 @@
 - **Fold the queue:** tap Queued by you to fold it to one line ([-]) and reach the list below it sooner, and again to open it ([+]). It stays as you left it.
 
 ### Changed
-- Up next says "Played from" instead of "Next from" over a list with nothing left to play.
+- Once a list has nothing left to play, Up next says "From" it, not "Next from".
 
 ## [1.8.4] - 2026-12-14
 

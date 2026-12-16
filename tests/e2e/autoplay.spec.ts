@@ -1068,7 +1068,7 @@ test('Queued by you folds to its heading, which says how many wait; the playing 
   await expect(fold).toHaveText('Queued by you');
 });
 
-test('a list with nothing left to come says "Played from", not "Next from"; under Repeat all it comes round again', async ({ page }) => {
+test('a list with nothing left to come says "From", not "Next from"; under Repeat all it comes round again', async ({ page }) => {
   await start(page);
   await playGenre(page);
   await openNowPlaying(page);
@@ -1078,7 +1078,7 @@ test('a list with nothing left to come says "Played from", not "Next from"; unde
   await expect(title).toHaveText(/^Next from /);
   const name = (await title.textContent())!.replace('Next from ', '');
   await page.getByTestId('np-next').click();
-  await expect(title).toHaveText(`Played from ${name}`);
+  await expect(title).toHaveText(`From ${name}`);
   await page.getByTestId('np-repeat').click();
   await expect(title).toHaveText(`Next from ${name} · Repeat all`);
 });

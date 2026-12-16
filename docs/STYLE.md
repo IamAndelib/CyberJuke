@@ -70,7 +70,7 @@ Never "YouTube Music" in the UI: that content is Global ("Global search", "Searc
 
 ### Where a track plays from
 
-"Playing from …" and Up next's "Next from …" ("Played from …" once nothing of it is left to play) use one label for each source: Home · Latest, Home · <genre>, Home · Top picks, Jukebox search, Global search, Shuffle the Jukebox, Signal Radio · <CALLSIGN>, or the list's own name (Liked, an album, a playlist).
+"Playing from …" and Up next's "Next from …" ("From …" once nothing of it is left to play) use one label for each source: Home · Latest, Home · <genre>, Home · Top picks, Jukebox search, Global search, Shuffle the Jukebox, Signal Radio · <CALLSIGN>, or the list's own name (Liked, an album, a playlist).
 
 ## For translators
 
