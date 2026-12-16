@@ -87,6 +87,8 @@ interface Settings {
   localMusic: boolean;
   /** What Library → Local shows: its songs, albums or artists. */
   localView: LocalView;
+  /** Up next's Queued by you shows its heading only ([+]/[-] there, QB10). */
+  queueFolded: boolean;
   /** Settings → Theme: the home-screen icon in the theme's colours (off: today's Dark icon). Native only. */
   matchIcon: boolean;
   /** The saved format's version: each migration below runs once. */
@@ -120,6 +122,7 @@ const DEFAULT_SETTINGS: Settings = {
   downloadOnMobileData: false,
   localMusic: false,
   localView: 'songs',
+  queueFolded: false,
   matchIcon: false,
   version: SETTINGS_VERSION,
 };
@@ -311,6 +314,8 @@ export async function loadSettings(): Promise<void> {
   // Saved before Local music (or unknown): off, showing its songs.
   merged.localMusic = merged.localMusic === true;
   if (!LOCAL_VIEWS.includes(merged.localView)) merged.localView = DEFAULT_SETTINGS.localView;
+  // Saved before Queued by you could fold (or unknown): open.
+  merged.queueFolded = merged.queueFolded === true;
   // Saved before Match app icon to theme (or unknown): off.
   merged.matchIcon = merged.matchIcon === true;
   settings.value = merged;

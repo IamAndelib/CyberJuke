@@ -128,7 +128,7 @@ export function TrackMenu() {
     // From a handle: so does a row that started or stopped playing, whose menu is another now (D29).
     if (open && ((held && !playing && !row) || (opened.current.waiting && !waiting) || (held && fromGrip && gripRow?.playing !== held.playing))) close();
   });
-  // The held Up next row moves or goes: focus follows to the row next to it, as after ✕.
+  // The held Up next row goes, or is queued (a suggestion moves, a list song's row shifts down): focus follows to the row next to it, as after ✕.
   const leaves = (it: UpItem) => {
     if (it === row) refocusAfterMenu(it);
   };

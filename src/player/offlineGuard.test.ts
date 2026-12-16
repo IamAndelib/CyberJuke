@@ -26,6 +26,7 @@ function setup(state: Partial<PlayerState> = {}, saved: string[] = [], liked: st
     setRepeat: cmd(),
     move: cmd(),
     remove: vi.fn((..._a: unknown[]): Promise<number> => Promise.resolve(0)),
+    clearQueued: vi.fn((): Promise<number> => Promise.resolve(0)),
     removeIds: cmd(),
     addToQueue: cmd(),
     restore: cmd(),

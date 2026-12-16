@@ -72,7 +72,7 @@ import kotlin.math.roundToInt
  *   setCanGoBack (Android back then comes as the `backbutton` document event),
  *   getAppInfo, latestRelease, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
  *   setGestureExclusion, setTheme, firstScreenShown, addAutoplay, setAutoplay, restore,
- *   removeIds, setLikedIds,
+ *   removeIds, clearQueued, setLikedIds,
  *   setCacheLimit, setDownloadOnMobileData, clearCache, signedOut, signedIn, cachedIds; events 'state', 'trackError',
  *   'blocked', 'unblocked', 'extractorBroken', 'queueLow', 'tracks', 'openNowPlaying',
  *   'cacheChanged'.
@@ -104,6 +104,8 @@ import kotlin.math.roundToInt
  *   the player itself, whose count the MediaController's may lag.
  * - removeItem resolves { removal }, an Undo token; restore({ removal }) puts the song back
  *   (J2, [io.github.iamandelib.cyberjuke.playback.NativeQueue.restore]).
+ * - clearQueued resolves { removal } too: the songs of Queued by you still to come go, and one
+ *   restore puts them all back (QB9).
  * - removeIds({ ids, autoOnly? }) (K5): removes every item with one of these ids (with autoOnly,
  *   only the autoplay ones); if the current one goes, the next one that stays plays, or playback
  *   pauses when none is left.
@@ -643,10 +645,17 @@ class JukePlayerPlugin : Plugin() {
             putInt(QueueCommands.ARG_INDEX, index)
             putExpect(expectId)
         }
-        withController(call) { c ->
-            sendCommand(call, c, QueueCommands.REMOVE, args) { _, result ->
-                call.resolve(JSObject().apply { put("removal", result.extras.getLong(QueueCommands.ARG_REMOVAL, 0L)) })
-            }
+        sendRemoval(call, QueueCommands.REMOVE, args)
+    }
+
+    /** `clearQueued()` -> `{ removal }`: the songs of Queued by you still to come go (QB9). */
+    @PluginMethod
+    fun clearQueued(call: PluginCall) = sendRemoval(call, QueueCommands.CLEAR_QUEUED, Bundle.EMPTY)
+
+    /** A command that removes songs, resolved with its Undo token: `{ removal }`. */
+    private fun sendRemoval(call: PluginCall, command: SessionCommand, args: Bundle) = withController(call) { c ->
+        sendCommand(call, c, command, args) { _, result ->
+            call.resolve(JSObject().apply { put("removal", result.extras.getLong(QueueCommands.ARG_REMOVAL, 0L)) })
         }
     }
 
@@ -665,7 +674,7 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /**
-     * `restore({ removal })`: Undo of a removeItem by its token (J2): back at its places, and the
+     * `restore({ removal })`: Undo of a removeItem (J2) or clearQueued (QB9) by its token: back at its places, and the
      * same track playing if nothing moved on since. An unknown token does nothing.
      */
     @PluginMethod

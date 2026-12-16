@@ -64,6 +64,10 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     private val removals = LinkedHashMap<Long, Removal<T>>()
     private var nextToken = 1L
 
+    /** The songs the last Clear took (QB9) and its Undo token. They go back after the current song, so no places are kept. */
+    private class Cleared<T>(val token: Long, val items: List<T>)
+    private var cleared: Cleared<T>? = null
+
     private val current get() = entries.getOrNull(currentIndex)
 
     private fun entry(item: T, kind: Kind) = Entry(nextKey++, item, kind)
@@ -85,6 +89,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         val queued = if (keepQueued) entries.filter { it.queued && idOf(it.item) != startId } else emptyList()
         val list = items.map { entry(it, Kind.LIST) }
         removals.clear()
+        cleared = null
         entries = if (at < 0) list else list.take(at + 1) + queued + list.drop(at + 1)
         original = entries
         isShuffled = false
@@ -104,8 +109,9 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     }
 
     /**
-     * QB1, QB2: at the bottom of the queued songs, in their order. The first upcoming copy of a song moves there, any
-     * other song is added; with nothing playing they start a list (Q3). A copy this call queued is never moved again (D21): the
+     * QB1, QB2: at the bottom of the queued songs, in their order. The list stays whole: a song in it is added as a new
+     * entry, and plays again when the list gets there. A copy already waiting, or a suggestion, moves there instead (the
+     * first one). With nothing playing they start a list (Q3). A copy this call queued is never moved again (D21): the
      * same song twice in one call is queued twice. Returns the index the first song landed at, or -1 for none.
      */
     fun addToQueue(items: List<T>): Int {
@@ -116,7 +122,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         var first = -1L
         val ahead = entries.drop(currentIndex + 1).toMutableList()
         for (item in items) {
-            val k = ahead.indexOfFirst { idOf(it.item) == idOf(item) }
+            val k = ahead.indexOfFirst { it.kind != Kind.LIST && idOf(it.item) == idOf(item) }
             val e = if (k >= 0) ahead.removeAt(k).copy(kind = Kind.QUEUED) else entry(item, Kind.QUEUED)
             // To the end of both lists: keepQueuedNext then puts it last of the queued ones.
             fun last(xs: List<Entry<T>>) = xs.filterNot { it.key == e.key } + e
@@ -285,6 +291,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      * song's radio's similar song with Autoplay off, D28).
      */
     fun restore(token: Long, autoplay: Boolean = true, list: Boolean = true): Boolean {
+        cleared?.let { if (it.token == token) return restoreCleared(it.items) }
         val r = removals.remove(token) ?: return false
         if ((r.kind == Kind.AUTO && (!autoplay || repeatAll)) || (r.kind == Kind.LIST && !list)) return false
         val e = entry(r.item, r.kind)
@@ -310,6 +317,23 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
         return true
     }
 
+    /** QB9: every queued song still to come goes, the playing one stays. Returns an Undo token for all of them, or 0. */
+    fun clearQueued(): Long {
+        val queued = entries.filter { it.queued }
+        if (dropEntries(queued) == 0) return 0L
+        return nextToken++.also { token -> cleared = Cleared(token, queued.map { it.item }) }
+    }
+
+    /** QB9: Undo of Clear. First of the queued songs; [keepQueuedNext] does the list order. */
+    private fun restoreCleared(items: List<T>): Boolean {
+        cleared = null
+        if (current == null) return false
+        val next = currentIndex + 1
+        entries = entries.take(next) + items.map { entry(it, Kind.QUEUED) } + entries.drop(next)
+        keepQueuedNext()
+        return true
+    }
+
     /**
      * Our addition: the same song from another source (a fresh link, its manifest) keeps its places
      * in both lists, so an Undo or shuffle off brings back the new source, not the stale one.
@@ -328,6 +352,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
     fun removeIds(ids: Set<String>, autoOnly: Boolean = false): Int {
         fun hit(item: T, kind: Kind) = idOf(item) in ids && (!autoOnly || kind == Kind.AUTO)
         removals.values.removeAll { hit(it.item, it.kind) }
+        cleared = cleared?.let { c -> Cleared(c.token, c.items.filterNot { hit(it, Kind.QUEUED) }) }
         return dropEntries(entries.filter { hit(it.item, it.kind) })
     }
 
@@ -351,6 +376,7 @@ internal class MusicQueue<T>(private val idOf: (T) -> String, private val random
      */
     fun restoreState(saved: List<Entry<T>>, current: Int, shuffled: Boolean, originalKeys: List<Long>?) {
         removals.clear()
+        cleared = null
         val byKey = saved.associateBy { it.key }
         val unique = byKey.size == saved.size
         entries = if (unique) saved.toList() else saved.map { it.copy(key = nextKey++) }

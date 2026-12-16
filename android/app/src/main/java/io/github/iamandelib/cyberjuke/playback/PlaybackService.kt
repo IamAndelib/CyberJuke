@@ -2104,9 +2104,9 @@ class PlaybackService : MediaSessionService() {
                     QueueCommands.ACTION_REMOVE -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         refuse(index)?.let { return it }
-                        val removal = Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, queue.remove(index)) }
-                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, removal))
+                        return removed(queue.remove(index))
                     }
+                    QueueCommands.ACTION_CLEAR_QUEUED -> return removed(queue.clearQueued())
                     QueueCommands.ACTION_MOVE -> {
                         val from = args.getInt(QueueCommands.ARG_FROM, -1)
                         val to = args.getInt(QueueCommands.ARG_TO, -1)
@@ -2155,6 +2155,10 @@ class PlaybackService : MediaSessionService() {
             return Futures.immediateFuture(restored)
         }
     }
+
+    /** A removal's result: its Undo token ([QueueCommands.ARG_REMOVAL]). */
+    private fun removed(token: Long): ListenableFuture<SessionResult> =
+        Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, token) }))
 
     /** A failed custom command whose [QueueCommands.RESULT_CODE] the plugin rejects with. */
     private fun failure(code: String): ListenableFuture<SessionResult> = Futures.immediateFuture(

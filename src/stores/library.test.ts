@@ -267,6 +267,21 @@ describe('download using mobile data setting', () => {
   });
 });
 
+describe('Queued by you folded', () => {
+  it('is open unless folded, and stays as it was left', async () => {
+    store.set('settings', JSON.stringify({ theme: 'vt320', version: 3 }));
+    await lib.loadLibrary();
+    expect(lib.settings.value.queueFolded).toBe(false);
+    lib.updateSettings({ queueFolded: true });
+    await flush();
+    await lib.loadLibrary();
+    expect(lib.settings.value.queueFolded).toBe(true);
+    store.set('settings', JSON.stringify({ queueFolded: 'yes', version: 3 }));
+    await lib.loadLibrary();
+    expect(lib.settings.value.queueFolded).toBe(false);
+  });
+});
+
 describe('local music settings', () => {
   it('is off and shows songs unless chosen, also in settings saved before them; only a known view is kept', async () => {
     store.set('settings', JSON.stringify({ theme: 'vt320', version: 3 }));

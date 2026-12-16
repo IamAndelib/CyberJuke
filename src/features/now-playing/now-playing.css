@@ -730,7 +730,23 @@ button.lyr-line {
 .upnext-label::before {
   content: '// ' / '';
 }
-/* Autoplay's [Turn off], at the heading's right end, in the link buttons' own type. */
+/* Queued by you's fold: the heading's own type, its [+]/[-] in place of the //, tall enough to tap without taller rows. */
+.upnext-label:has(.disclosure)::before {
+  content: none;
+}
+.upnext-label .disclosure {
+  display: inline-flex;
+  margin: -14px 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+/* Folded, the next heading follows at once: room between their buttons, so a tap on [Clear] can't land on [Turn off Autoplay]. */
+.upnext-label:has([aria-expanded='false']) {
+  padding-bottom: 18px;
+}
+/* Autoplay's [Turn off] and Queued by you's [Clear], at the heading's right end, in the link buttons' own type. */
 .upnext-turn {
   float: right;
   margin: -14px 0 -14px 8px;

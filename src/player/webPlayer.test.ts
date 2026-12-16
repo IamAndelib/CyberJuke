@@ -13,6 +13,17 @@ const tr = (id: string) => ({ id, ytId: id.padEnd(11, '_'), title: id, artist: '
 const ids = (p: InstanceType<typeof WebPlayer>) => p.state.peek().queue.map((t) => t.id);
 
 describe('WebPlayer', () => {
+  it('Clear takes the queued songs and shows it, with one Undo for all of them (QB9)', async () => {
+    const p = new WebPlayer();
+    await p.playList([tr('a'), tr('b')], 0);
+    await p.addToQueue([tr('x'), tr('y')]);
+    const removal = await p.clearQueued();
+    expect(ids(p)).toEqual(['a', 'b']);
+    await p.restore(removal);
+    expect(ids(p)).toEqual(['a', 'x', 'y', 'b']);
+    expect(p.state.peek().queueKinds).toEqual(['l', 'q', 'q', 'l']);
+  });
+
   it('Undo brings no suggestion back while Autoplay is off; a list song comes back', async () => {
     const p = new WebPlayer();
     await p.playList([tr('a'), tr('b'), tr('c')], 0);

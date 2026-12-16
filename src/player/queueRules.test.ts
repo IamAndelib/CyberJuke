@@ -53,6 +53,9 @@ function run(c: Case, seed: number) {
         token = q.remove(at(s.id));
         expect(token).toBeGreaterThan(0);
         break;
+      case 'clearQueued':
+        token = q.clearQueued();
+        break;
       case 'undo':
         q.restore(token);
         break;
@@ -114,7 +117,7 @@ function run(c: Case, seed: number) {
 }
 
 describe('Queue rules (tests/spec/queue-rules.json)', () => {
-  it('is version 13', () => expect(rules.version).toBe(13));
+  it('is version 15', () => expect(rules.version).toBe(15));
   it('runs each seed with its own order: the model shuffles with the random numbers it is given', () => {
     const order = (seed: number) => {
       const q = new MusicQueue<{ id: string }>(seeded(seed));

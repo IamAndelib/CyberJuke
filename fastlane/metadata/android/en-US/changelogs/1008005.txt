@@ -1,0 +1,3 @@
+- Clear the queue: [Clear] beside Queued by you in Up next takes out every track you queued. Undo puts them back.
+- Fold the queue: tap Queued by you to fold it to one line, and again to open it. It stays as you left it.
+- Adding to the queue leaves your list as it is: the playlist goes on where it was once the queue has played. A track in both plays in both.

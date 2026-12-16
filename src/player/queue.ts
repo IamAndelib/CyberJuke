@@ -75,6 +75,8 @@ export class MusicQueue<T extends { id: string }> {
   private rep: RepeatMode = 'off';
   /** Undo tokens of this queue (Metrolist's undoIdentity): setList clears them. */
   private removals = new Map<number, Removal<T>>();
+  /** The songs the last Clear took (QB9) and its Undo token. They go back after the current song, so no places are kept. */
+  private cleared: { token: number; items: T[] } | null = null;
   private nextToken = 1;
 
   constructor(private readonly rand: () => number = Math.random) {}
@@ -137,6 +139,7 @@ export class MusicQueue<T extends { id: string }> {
     const queued = this.entries.filter((e) => e.kind === 'queued' && e.item.id !== items[this.i]?.id);
     const list = items.map((x) => this.entry(x, 'list'));
     this.removals.clear();
+    this.cleared = null;
     this.original = this.entries = this.i < 0 ? list : [...list.slice(0, this.i + 1), ...queued, ...list.slice(this.i + 1)];
     this.shuf = false;
     if (opts?.shuffled) this.toggleShuffle();
@@ -155,9 +158,10 @@ export class MusicQueue<T extends { id: string }> {
   }
 
   /**
-   * QB1, QB2: at the bottom of the queued songs, in their order. The first upcoming copy of a song moves there,
-   * any other song is added; with nothing playing they start a list (Q3). A copy this call queued is never moved
-   * again (D21): the same song twice in one call is queued twice.
+   * QB1, QB2: at the bottom of the queued songs, in their order. The list stays whole: a song in it is added as a new
+   * entry, and plays again when the list gets there. A copy already waiting, or a suggestion, moves there instead (the
+   * first one). With nothing playing they start a list (Q3). A copy this call queued is never moved again (D21): the
+   * same song twice in one call is queued twice.
    */
   addToQueue(items: T[]): void {
     if (!this.current) {
@@ -166,7 +170,7 @@ export class MusicQueue<T extends { id: string }> {
     }
     const ahead = this.entries.slice(this.i + 1);
     for (const item of items) {
-      const k = ahead.findIndex((x) => x.item.id === item.id);
+      const k = ahead.findIndex((x) => x.kind !== 'list' && x.item.id === item.id);
       const e = k >= 0 ? ahead.splice(k, 1)[0] : this.entry(item, 'queued');
       e.kind = 'queued';
       // To the end of both lists: keepQueuedNext then puts it last of the queued ones.
@@ -356,6 +360,7 @@ export class MusicQueue<T extends { id: string }> {
    * similar song with Autoplay off, D28).
    */
   restore(token: number, autoplay = true, list = true): boolean {
+    if (token && token === this.cleared?.token) return this.restoreCleared(this.cleared.items);
     const r = this.removals.get(token);
     if (!r) return false;
     this.removals.delete(token);
@@ -385,6 +390,24 @@ export class MusicQueue<T extends { id: string }> {
     return true;
   }
 
+  /** QB9: every queued song still to come goes, the playing one stays. Returns an Undo token for all of them, or 0. */
+  clearQueued(): number {
+    const queued = this.entries.filter((e) => e.kind === 'queued');
+    if (!this.drop(queued)) return 0;
+    this.cleared = { token: this.nextToken++, items: queued.map((e) => e.item) };
+    return this.cleared.token;
+  }
+
+  /** QB9: Undo of Clear. First of the queued songs; keepQueuedNext does the list order. */
+  private restoreCleared(items: T[]): boolean {
+    this.cleared = null;
+    if (!this.current) return false;
+    const next = this.i + 1;
+    this.entries = [...this.entries.slice(0, next), ...items.map((x) => this.entry(x, 'queued')), ...this.entries.slice(next)];
+    this.keepQueuedNext();
+    return true;
+  }
+
   /**
    * Every entry with one of these ids goes (with `autoOnly`, every autoplay one), the current one too (then the next
    * slides in), and so does a pending Undo of one. Callers send the ids still queued: a ✕'d song with no copy left keeps
@@ -394,6 +417,7 @@ export class MusicQueue<T extends { id: string }> {
     const current = this.entries[this.i];
     const hit = (e: { item: T; kind: Kind }) => ids.has(e.item.id) && (!autoOnly || e.kind === 'auto');
     for (const [token, r] of this.removals) if (hit(r)) this.removals.delete(token);
+    if (this.cleared) this.cleared.items = this.cleared.items.filter((item) => !hit({ item, kind: 'queued' }));
     this.drop(this.entries.filter(hit));
     return this.entries[this.i] !== current;
   }

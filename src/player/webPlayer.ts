@@ -522,6 +522,10 @@ export class WebPlayer implements Player {
     return this.edit(() => this.q.remove(index), stops);
   }
 
+  clearQueued(): Promise<number> {
+    return this.edit(() => this.q.clearQueued());
+  }
+
   /** Runs a queue edit; when it changed the playing track (J2), that one loads, playing if it was, unless it `stops`. */
   private async edit<R>(run: () => R, stops = false): Promise<R> {
     const before = this.q.current;

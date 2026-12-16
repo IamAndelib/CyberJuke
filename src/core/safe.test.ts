@@ -55,6 +55,7 @@ describe('safePlayer', () => {
       setRepeat: vi.fn(fail),
       move: vi.fn(fail),
       remove: vi.fn(fail),
+      clearQueued: vi.fn(fail),
       removeIds: vi.fn(fail),
       addToQueue: vi.fn(fail),
       restore: vi.fn(fail),

@@ -221,6 +221,10 @@ internal class NativeQueue<T>(
     fun onTransition() {
         if (busy) return
         model.currentIndex = host.currentIndex
+        // A track that faded in keeps the tag it had as the fade began: [clearQueued] may have left its copy in the list instead.
+        model.entries.getOrNull(model.currentIndex)?.let { e ->
+            if (host.kindAt(host.currentIndex) != e.kind) quiet { host.setKindAt(host.currentIndex, e.kind) }
+        }
         edit(Unit) { model.keepQueuedNext() }
     }
 
@@ -267,8 +271,11 @@ internal class NativeQueue<T>(
         model.removeAt(index)
     }
 
+    /** QB9: Clear, the queued songs still to come. Returns the Undo token, 0 for none. */
+    fun clearQueued(): Long = edit(0L) { model.clearQueued() }
+
     /**
-     * J2: Undo by [remove]'s token; false when it is unknown (a new list started since) or an
+     * J2, QB9: Undo by [remove]'s or [clearQueued]'s token; false when it is unknown (a new list started since) or an
      * autoplay song that can't come back (repeat all, or [autoplay] false: the setting is off), or a list song
      * with [list] false (a song's radio's similar song with Autoplay off, D28).
      */

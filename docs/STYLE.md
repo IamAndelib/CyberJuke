@@ -18,7 +18,7 @@ How the app's words are written: labels, messages, screen-reader names and store
 
 The Jukebox is the centrepiece: it is named first, and Global is the extra.
 
-**Remove from queue** is for a track you queued; **Remove from Up next** for any other row of Up next. The toasts follow: "Removed from queue", "Removed from Up next".
+**Remove from queue** is for a track you queued; **Remove from Up next** for any other row of Up next. The toasts follow: "Removed from queue", "Removed from Up next". **[Clear]** beside Queued by you takes out all you queued: "Queue cleared".
 
 ## 2. Case
 
@@ -70,7 +70,7 @@ Never "YouTube Music" in the UI: that content is Global ("Global search", "Searc
 
 ### Where a track plays from
 
-"Playing from …" and Up next's "Next from …" use one label for each source: Home · Latest, Home · <genre>, Home · Top picks, Jukebox search, Global search, Shuffle the Jukebox, Signal Radio · <CALLSIGN>, or the list's own name (Liked, an album, a playlist).
+"Playing from …" and Up next's "Next from …" ("From …" once nothing of it is left to play) use one label for each source: Home · Latest, Home · <genre>, Home · Top picks, Jukebox search, Global search, Shuffle the Jukebox, Signal Radio · <CALLSIGN>, or the list's own name (Liked, an album, a playlist).
 
 ## For translators
 

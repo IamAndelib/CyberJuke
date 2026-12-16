@@ -31,7 +31,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val spec = JSONObject(specFile().readText())
-            check(spec.getInt("version") == 13) { "queue-rules.json is version ${spec.getInt("version")}, not 13" }
+            check(spec.getInt("version") == 15) { "queue-rules.json is version ${spec.getInt("version")}, not 15" }
             val cases = spec.getJSONArray("cases")
             check(cases.length() > 0)
             return (0 until cases.length()).map { arrayOf<Any>(cases.getJSONObject(it).getString("name"), cases.getJSONObject(it)) }
@@ -94,6 +94,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                     token = q.removeAt(at(s.getString("id")))
                     assertTrue("a token in $where", token > 0L)
                 }
+                "clearQueued" -> token = q.clearQueued()
                 "undo" -> q.restore(token)
                 "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet(), s.optBoolean("autoOnly", false))
                 "next" -> d.next()
@@ -138,6 +139,7 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
                     token = q.remove(at(s.getString("id")))
                     assertTrue("a token in $where", token > 0L)
                 }
+                "clearQueued" -> token = q.clearQueued()
                 "undo" -> q.restore(token)
                 "removeIds" -> q.removeIds(strings(s.getJSONArray("ids")).toSet(), s.optBoolean("autoOnly", false))
                 "next" -> p.next()
@@ -333,19 +335,24 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** The crossfade's second player: this one's list, modes and the track [at], else the next (PlaybackService.startIncoming). */
         fun incoming(at: Int? = null) = FakePlayer().also { it.takeOver(this, at) }
 
-        /** PlaybackService.bringInStep: [old]'s list, around the track [at], else [old]'s next, and its modes; nobody listens yet. */
+        /**
+         * PlaybackService.bringInStep: [old]'s list, around the track [at], else [old]'s next, and its modes; nobody listens
+         * yet. A track it plays already is never replaced: it keeps its tag.
+         */
         fun takeOver(old: FakePlayer, at: Int? = null) {
+            val held = kinds.getOrNull(current)
             ids.clear()
             ids.addAll(old.ids)
             kinds.clear()
             kinds.addAll(old.kinds)
-            // Adopted, it is the session's player: controllers get its whole state (PlaybackService.adopt).
-            shipped.clear()
-            shipped.addAll(kinds)
             uids.clear()
             uids.addAll(old.uids)
             // Else the next track, wrapping under repeat all (crossfadeTarget online: the player's nextMediaItemIndex).
             current = at ?: nextIndex(old.current, old.repeat)
+            if (held != null) kinds[current] = held
+            // Adopted, it is the session's player: controllers get its whole state (PlaybackService.adopt).
+            shipped.clear()
+            shipped.addAll(kinds)
             shuffle = old.shuffle
             repeat = old.repeat
         }

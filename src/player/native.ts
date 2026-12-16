@@ -133,11 +133,11 @@ interface JukePlayerPlugin {
   setAutoplay(o: { enabled: boolean }): Promise<void>;
   /**
    * Add to queue (QB1, QB2): at the bottom of Queued by you, right after the current song and the songs queued
-   * before; the first upcoming copy of a song moves there, any other song is added. With nothing loaded, a list (Q3).
+   * before. The list stays whole; a copy already queued, or a suggestion, moves there instead of being added. With nothing loaded, a list (Q3).
    */
   addToQueue(o: { tracks: NativeTrack[] }): Promise<void>;
   /**
-   * J2: Undo of a remove by the token removeItem gave: back at its places in play and list order, and
+   * J2, QB9: Undo of a remove or a clear by the token removeItem or clearQueued gave: back at its places in play and list order, and
    * the same track playing if nothing moved on since. An unknown token (a new queue started) does nothing.
    */
   restore(o: { removal: number }): Promise<void>;
@@ -148,6 +148,8 @@ interface JukePlayerPlugin {
   removeIds(o: { ids: string[]; autoOnly?: boolean }): Promise<void>;
   /** J2: ✕, the playing track too (the next one takes its place). Resolves with the Undo token for restore. */
   removeItem(o: { index: number; expectId?: string }): Promise<{ removal: number }>;
+  /** QB9: every queued song still to come goes, the playing one stays. Resolves with one Undo token for all of them, 0 for none. */
+  clearQueued(): Promise<{ removal: number }>;
   /** expectId: the id at `from`. */
   moveItem(o: { from: number; to: number; expectId?: string }): Promise<void>;
   play(): Promise<void>;
