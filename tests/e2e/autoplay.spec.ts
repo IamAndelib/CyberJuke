@@ -1890,7 +1890,7 @@ test('after ⋯ → Add to queue or Remove from Up next on an Up next row, focus
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await menu.getByTestId(action).click();
     await expect(menu).toBeHidden();
-    // The row it was on has gone from there: focus goes to the row after it, where a double tap plays nothing by surprise.
+    // The row it was on has gone, or shifted down: focus goes to the row after it, where a double tap plays nothing by surprise.
     await expect.poll(focused, { message: action }).toBe(after);
   }
   await cdp.detach();
@@ -2083,6 +2083,22 @@ test('Undo after ✕ in the queue: the song back in its place glows as a moved o
   await expect(glowing).toHaveCount(0, { timeout: 3000 });
 });
 
+test('Undo of ✕ on a list row whose song is queued too: the list row glows and its place is told, not the queued copy', async ({ page }) => {
+  await start(page);
+  const before = await playGenre(page);
+  await queueRow(page, 2);
+  await openNowPlaying(page);
+  const row = page.locator(`[data-testid="upnext-row"][data-section="list"][data-track-id="${before.list[1].id}"]`);
+  await row.getByTestId('upnext-remove').click();
+  await expect(row).toHaveCount(0);
+  await page.getByTestId('toast').filter({ hasText: 'Removed from Up next' }).getByTestId('toast-action').click();
+  const glowing = page.locator('[data-testid="upnext-row"].moved');
+  await expect(glowing).toHaveCount(1);
+  await expect(glowing).toHaveAttribute('data-section', 'list');
+  // Third in the list, after the playing one and the next.
+  await expect(page.getByTestId('upnext-moved')).toHaveText(/^Back at 3 of \d+$/);
+});
+
 // ---- Up next shows the whole queue, the playing track marked in its row --------------------------
 
 /** `n` liked songs; plays Liked from row `at` and opens Now Playing. Returns Liked's titles, in its order. */
@@ -2135,7 +2151,7 @@ test('Queued by you showing on top keeps the list rows above and at the playing 
   const rows = allRows(page);
   type Kept = HTMLElement & { kept?: boolean };
   await rows.evaluateAll((els) => els.slice(0, 5).forEach((el) => ((el as Kept).kept = true)));
-  // The last row, queued from its handle's menu: it moves up under Queued by you, on top.
+  // The last row, queued from its handle's menu: a copy goes under Queued by you, on top.
   await rows.nth(7).getByTestId('upnext-drag').click();
   await page.getByTestId('menu-add-queue').click();
   await expect(page.getByTestId('upnext-queued-label')).toBeVisible();

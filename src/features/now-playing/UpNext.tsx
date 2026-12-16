@@ -111,7 +111,7 @@ function focusTitle(): true {
 }
 
 /**
- * ⋯'s menu moved or removed the Up next row it was held on (`it`): focus goes to the row next to
+ * ⋯'s menu removed or queued the Up next row it was held on (`it`): focus goes to the row next to
  * it once Up next shows the change, as after ✕, or with none left to the song's title.
  */
 export function refocusAfterMenu(it: UpItem): void {
@@ -139,7 +139,7 @@ export function moveRow(it: UpItem, to: UpItem, kind: Kind, button: RowButton | 
   // Near `to`, not at it: the queued songs stay right after the playing one (QB3), so a move past it may land a place off.
   if (button)
     refocus = { id: it.track.id, kind, index: null, near: to.index, button, gone: [it.track.id, it.index, kind], until: performance.now() + REFOCUS_MS };
-  glowRow('queue', it.track.id, to.index);
+  glowRow('queue', it.track.id, kind, to.index);
   void player.move(it.index, to.index, it.track.id);
 }
 
@@ -217,7 +217,7 @@ export function removeWithUndo(it: UpItem): void {
         if (!r) return;
         await player.restore(r);
         if (resume) void player.play();
-        glowRow('queue', it.track.id);
+        glowRow('queue', it.track.id, auto ? 'autoplay' : queued || kind === 'o' ? 'queued' : 'list');
       }),
     stale: () => {
       const id = currentId.value;
@@ -403,10 +403,7 @@ export function UpNext() {
   // Nothing after the playing row in play order (or nothing at all): the queued tracks on top come after it.
   const atEnd = playing >= total - 1;
   const g = glow.value;
-  const glowing = movedRow(
-    g?.scope === 'queue' ? g : null,
-    view.runs.map((r) => r.rows),
-  );
+  const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs);
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
   // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
   const folded = settings.value.queueFolded;
@@ -589,15 +586,15 @@ export function ToPlaying() {
   );
 }
 
-/** The row the glow is on: the moved song where it is now (the copy nearest its target), with its place under its heading. */
-function movedRow(g: Glow | null, runs: QueueRow[][]): { item: QueueRow; place: number; of: number } | null {
+/** The row the glow is on: the moved song where it is now (under its heading, the copy nearest its target), with its place there. */
+function movedRow(g: Glow | null, runs: QueueRun[]): { item: QueueRow; place: number; of: number } | null {
   if (!g) return null;
   let best: { item: QueueRow; place: number; of: number } | null = null;
-  for (const run of runs)
-    run.forEach((item, k) => {
+  for (const { heading, rows } of runs)
+    rows.forEach((item, k) => {
       // Without a place (an Undo), the first copy.
       const far = (u: QueueRow) => (g.to == null ? 0 : Math.abs(u.index - g.to));
-      if (item.track.id === g.id && (!best || far(item) < far(best.item))) best = { item, place: k + 1, of: run.length };
+      if (heading === g.section && item.track.id === g.id && (!best || far(item) < far(best.item))) best = { item, place: k + 1, of: rows.length };
     });
   return best;
 }

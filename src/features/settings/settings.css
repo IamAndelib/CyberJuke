@@ -151,7 +151,7 @@
   border-top: 1px dashed var(--color-border);
   padding: 4px 0;
 }
-/* A fold: How it works and Credits (details), and Sign in to Cyberspace (a button with aria-expanded). */
+/* A fold: How it works and Credits (details), Sign in to Cyberspace and Queued by you (buttons with aria-expanded). */
 .prose summary,
 .disclosure {
   min-height: 44px;
