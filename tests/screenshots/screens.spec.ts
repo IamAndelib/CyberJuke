@@ -252,28 +252,32 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await shot(page, 'block-banner');
 });
 
-test('account: sign-in, an error, signed in, members-only rows (dark)', async ({ page }) => {
-  await open(page);
-  await openSettings(page);
-  await scrollToTestId(page, 'screen-settings', 'account');
-  await shot(page, 'account-signin');
-  await page.getByTestId('signin-open').click();
-  await shot(page, 'account-signin-form');
-  await page.getByTestId('signin-email').fill(AUTH_USER.email);
-  await page.getByTestId('signin-password').fill('wrong');
-  await page.getByTestId('signin-submit').click();
-  await expect(page.getByTestId('signin-error')).toBeVisible();
-  await page.getByTestId('signin-password').blur();
-  await shot(page, 'account-signin-error');
-  await page.getByTestId('signin-password').fill(AUTH_USER.password);
-  await page.getByTestId('signin-submit').click();
-  await expect(page.getByTestId('signed-in')).toBeVisible();
-  await toastsGone(page);
-  await shot(page, 'account-signed-in');
-  await page.getByTestId('tab-home').click();
-  await expect(page.getByTestId('screen-home').getByTestId('track-title').first()).toHaveText(MEMBERS_POSTS[0].title);
-  await scrollToTestId(page, 'screen-home', 'home-rail');
-  await shot(page, 'home-members');
+test.describe('signed out', () => {
+  test.use({ signedIn: false });
+  test('account: sign-in, an error, signed in, members-only rows (dark)', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto('/');
+    await openSettings(page);
+    await scrollToTestId(page, 'screen-settings', 'account');
+    await shot(page, 'account-signin');
+    await page.getByTestId('signin-open').click();
+    await shot(page, 'account-signin-form');
+    await page.getByTestId('signin-email').fill(AUTH_USER.email);
+    await page.getByTestId('signin-password').fill('wrong');
+    await page.getByTestId('signin-submit').click();
+    await expect(page.getByTestId('signin-error')).toBeVisible();
+    await page.getByTestId('signin-password').blur();
+    await shot(page, 'account-signin-error');
+    await page.getByTestId('signin-password').fill(AUTH_USER.password);
+    await page.getByTestId('signin-submit').click();
+    await expect(page.getByTestId('signed-in')).toBeVisible();
+    await toastsGone(page);
+    await shot(page, 'account-signed-in');
+    await page.getByTestId('tab-home').click();
+    await expect(page.getByTestId('screen-home').getByTestId('track-title').first()).toHaveText(MEMBERS_POSTS[0].title);
+    await scrollToTestId(page, 'screen-home', 'home-rail');
+    await shot(page, 'home-members');
+  });
 });
 
 for (const theme of ['dark', 'c64', 'crypt'] as const) {
