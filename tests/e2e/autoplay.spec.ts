@@ -1068,6 +1068,21 @@ test('Queued by you folds to its heading, which says how many wait; the playing 
   await expect(fold).toHaveText('Queued by you');
 });
 
+test('a list with nothing left to come says "Played from", not "Next from"; under Repeat all it comes round again', async ({ page }) => {
+  await start(page);
+  await playGenre(page);
+  await openNowPlaying(page);
+  const title = page.getByTestId('upnext-list-label').locator('.upnext-title');
+  // Its last song plays, then Autoplay's first.
+  await page.locator('[data-testid="upnext-row"][data-section="list"] .row-main').last().click();
+  await expect(title).toHaveText(/^Next from /);
+  const name = (await title.textContent())!.replace('Next from ', '');
+  await page.getByTestId('np-next').click();
+  await expect(title).toHaveText(`Played from ${name}`);
+  await page.getByTestId('np-repeat').click();
+  await expect(title).toHaveText(`Next from ${name} · Repeat all`);
+});
+
 test("a second quick tap on [Clear] doesn't turn off Autoplay, whose button moves into its place (QB9)", async ({ page }) => {
   await start(page);
   await page.locator('[data-testid="track-play"]:visible').first().click();

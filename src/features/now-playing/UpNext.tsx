@@ -472,6 +472,9 @@ export function UpNext() {
                       <button class="disclosure" aria-expanded={!folded} onClick={() => updateSettings({ queueFolded: !folded })} data-testid="upnext-fold">
                         {titles.queued + (folded ? ` · ${waiting}` : '')}
                       </button>
+                    ) : repeat !== 'all' && r.rows.every((x) => x.index < playing) ? (
+                      // Nothing of it is still to come (its playing song stays behind as the rest is queued, QB2).
+                      titles[r.heading].replace(/^Next/, 'Played')
                     ) : (
                       titles[r.heading]
                     )}
