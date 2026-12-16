@@ -221,6 +221,10 @@ internal class NativeQueue<T>(
     fun onTransition() {
         if (busy) return
         model.currentIndex = host.currentIndex
+        // A track that faded in keeps the tag it had as the fade began: [clearQueued] may have left its copy in the list instead.
+        model.entries.getOrNull(model.currentIndex)?.let { e ->
+            if (host.kindAt(host.currentIndex) != e.kind) quiet { host.setKindAt(host.currentIndex, e.kind) }
+        }
         edit(Unit) { model.keepQueuedNext() }
     }
 

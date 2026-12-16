@@ -335,19 +335,24 @@ class QueueRulesTest(private val name: String, private val case: JSONObject) {
         /** The crossfade's second player: this one's list, modes and the track [at], else the next (PlaybackService.startIncoming). */
         fun incoming(at: Int? = null) = FakePlayer().also { it.takeOver(this, at) }
 
-        /** PlaybackService.bringInStep: [old]'s list, around the track [at], else [old]'s next, and its modes; nobody listens yet. */
+        /**
+         * PlaybackService.bringInStep: [old]'s list, around the track [at], else [old]'s next, and its modes; nobody listens
+         * yet. A track it plays already is never replaced: it keeps its tag.
+         */
         fun takeOver(old: FakePlayer, at: Int? = null) {
+            val held = kinds.getOrNull(current)
             ids.clear()
             ids.addAll(old.ids)
             kinds.clear()
             kinds.addAll(old.kinds)
-            // Adopted, it is the session's player: controllers get its whole state (PlaybackService.adopt).
-            shipped.clear()
-            shipped.addAll(kinds)
             uids.clear()
             uids.addAll(old.uids)
             // Else the next track, wrapping under repeat all (crossfadeTarget online: the player's nextMediaItemIndex).
             current = at ?: nextIndex(old.current, old.repeat)
+            if (held != null) kinds[current] = held
+            // Adopted, it is the session's player: controllers get its whole state (PlaybackService.adopt).
+            shipped.clear()
+            shipped.addAll(kinds)
             shuffle = old.shuffle
             repeat = old.repeat
         }

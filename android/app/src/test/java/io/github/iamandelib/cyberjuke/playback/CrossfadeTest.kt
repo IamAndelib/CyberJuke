@@ -755,6 +755,24 @@ class CrossfadeTest {
     }
 
     @Test
+    fun clearDuringAFadeIntoAQueuedSongThatIsNextInTheListTooPlaysItOnAsTheLists() {
+        // QB9: a fade from a into b, queued, in [a, b (queued), b, c]. Clear leaves the same song next, so the fade goes on.
+        val r = QueueRulesTest.Rig(1L)
+        r.setList(listOf("a", "b", "c"), 0)
+        r.queue.addToQueue(listOf("b"))
+        val (h, c) = fading()
+        val incoming = r.player.incoming()
+        h.onHandOver = { r.handOver(incoming) }
+        assertTrue(r.queue.clearQueued() != 0L)
+        c.settle()
+        assertTrue(r.player === incoming)
+        assertEquals(listOf("a", "b", "c"), r.player.ids)
+        assertEquals(1, r.player.current)
+        // Not left under Queued by you.
+        r.assertInStep()
+    }
+
+    @Test
     fun theHandOverAtTheRepeatAllWrapDropsAPlayedQueuedSong() {
         // Repeat all: a fade from c, the last song, into a, the first, with x, queued and played, mid-list (QB4).
         val r = QueueRulesTest.Rig(1L)
