@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Now Playing says when YouTube is limiting requests, or has changed something, as the rest of the app does.
+
 ## [1.8.6] - 2026-12-25
 
 Needs Android 10 or newer: 1.8.5 is the last version for Android 7, 8 and 9.

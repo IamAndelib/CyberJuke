@@ -48,6 +48,7 @@ import { hasAudio } from '../../core/guards';
 import { online } from '../../core/network';
 import { OFFLINE } from '../../core/offlineText';
 import { Art } from '../../ui/components/Art';
+import { BlockBanner } from '../../ui/components/BlockBanner';
 import { OFFLINE_REASON_ID, OfflineLine } from '../../ui/components/OfflineLine';
 import { Marquee } from './Marquee';
 import { LyricsPanel } from './Lyrics';
@@ -303,6 +304,8 @@ function NowPlayingContent() {
         <div class="np-scroll">
           {/* Offline: the app's offline line, as its bar at the top (the sheet covers that one). */}
           <OfflineLine class="np-offline" testid="np-offline" />
+          {/* YouTube limiting us, or changed: the app's banners, which the sheet covers too. */}
+          <BlockBanner />
           <div class="np-grab" aria-hidden="true" data-testid="np-grab">
             <span />
           </div>

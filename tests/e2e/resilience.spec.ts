@@ -106,6 +106,38 @@ test('"YouTube changed something" links to the releases and can be dismissed', a
   await expect(banner).toHaveCount(0);
 });
 
+test('Now Playing shows the block banner too, at the top, with its countdown, "Try now" and Dismiss', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const np = page.getByTestId('now-playing');
+  const banner = np.getByTestId('block-banner');
+  await expect(banner).toHaveCount(0);
+
+  await blockHook(page, (b) => b.blocked({ until: Date.now() + 14 * 60_000 + 30_000, reason: 'BOT_CHECK' }));
+  await expect(np.getByTestId('block-text')).toHaveText('YouTube is limiting requests from your network. Trying again in 15 min.');
+  await expect(banner).toBeInViewport({ ratio: 1 });
+  const b = (await banner.boundingBox())!;
+  expect(b.y + b.height).toBeLessThanOrEqual((await np.getByTestId('np-art').boundingBox())!.y);
+  await np.getByTestId('block-retry').click();
+  await expect(banner).toHaveCount(0);
+  expect((await playerCalls(page)).filter((c) => c[0] === 'retryNow')).toHaveLength(1);
+
+  // Dismissed here, it is gone from the app under the sheet as well.
+  await blockHook(page, (b) => b.blocked({ until: Date.now() + 30 * 60_000, reason: 'BOT_CHECK' }));
+  await np.getByTestId('block-dismiss').click();
+  await expect(page.getByTestId('block-banner')).toHaveCount(0);
+  await expect(np).toHaveClass(/open/);
+});
+
+test('Now Playing shows "YouTube changed something" too', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
+  await expect(page.getByTestId('now-playing').getByTestId('broken-banner')).toBeInViewport({ ratio: 1 });
+});
+
 const BANNER = '[ offline ] no carrier · connect to play';
 const NO_CARRIER = /^\[ NO CARRIER \]Line's deadConnect to the internet to load the Jukebox\.\s*Redial$/;
 const NO_CARRIER_GLOBAL = /^\[ NO CARRIER \]Line's deadConnect to the internet to search Global\.\s*Redial$/;

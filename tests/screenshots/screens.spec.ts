@@ -250,6 +250,10 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await expect(page.getByTestId('block-banner')).toBeVisible();
   await settle(page);
   await shot(page, 'block-banner');
+  await page.getByTestId('mini-open').click();
+  await expect(page.getByTestId('now-playing').getByTestId('block-banner')).toBeInViewport({ ratio: 1 });
+  await settle(page);
+  await shot(page, 'np-block-banner');
 });
 
 test.describe('signed out', () => {

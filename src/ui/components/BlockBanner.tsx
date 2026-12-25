@@ -1,5 +1,5 @@
 /**
- * Y1 banners, above the mini player, never in the way of the rest of the app:
+ * Y1 banners, above the mini player and at the top of Now Playing (the sheet covers the app's), never in the way of the rest of the app:
  * - YouTube is limiting this network: when CyberJuke tries again by itself (a countdown in
  *   whole minutes, updated as the minute changes) and "Try now"; dismissable until the next block.
  * - YouTube changed something: only an app update helps; links to the releases (F-Droid installs: update in F-Droid).

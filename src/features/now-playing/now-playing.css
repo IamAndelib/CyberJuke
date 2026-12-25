@@ -256,6 +256,11 @@
 .np-offline:has(> .offline-link) {
   padding-block: 0;
 }
+/* YouTube's banners (ui/ui.css) at the top too: their line goes under them. */
+.np .block-banner {
+  border-top: 0;
+  border-bottom: var(--border-w) solid var(--color-fg);
+}
 .np-art {
   margin: 8px calc(var(--gutter) + 18px) 26px calc(var(--gutter) + 8px);
   max-width: 420px;
