@@ -68,13 +68,15 @@ describe('block store', () => {
     expect(store.blocked.value).toBeNull();
   });
 
-  it('dismiss hides the banner until a new block (a later until)', () => {
+  it('dismiss hides the warning until a new block, or a play refused during the same one (sent again)', () => {
     const { store, now } = setup();
     store.onBlocked({ until: now() + 120_000, reason: 'BOT_CHECK' });
     store.dismiss();
     expect(store.banner.value).toBeNull();
     expect(store.degraded.value).toBe(true);
     store.onBlocked({ until: now() + 120_000, reason: 'BOT_CHECK' });
+    expect(store.banner.value?.until).toBe(now() + 120_000);
+    store.dismiss();
     expect(store.banner.value).toBeNull();
     store.onBlocked({ until: now() + 900_000, reason: 'BOT_CHECK' });
     expect(store.banner.value?.until).toBe(now() + 900_000);

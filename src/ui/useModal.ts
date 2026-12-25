@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { holdInert, isHeldInert, releaseInert } from './inert';
 
-/** What sits behind a sheet: the app and, when it is up, Now Playing. */
-const BEHIND = '.app, .np';
+/** What sits behind a sheet: the app, YouTube's toasts and, when it is up, Now Playing. */
+const BEHIND = '.app, .np, .block-toasts';
 
 /** What had focus as the last sheet opened (a row's ⋯, a held row). */
 let opener: HTMLElement | null = null;

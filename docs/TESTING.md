@@ -20,7 +20,7 @@ Install **CyberJuke Preview** from <https://github.com/IamAndelib/CyberJuke/rele
 - [ ] Unplugging headphones or disconnecting Bluetooth pauses playback.
 - [ ] Pause, swipe the app away, then press Play on Bluetooth or wired headphones (or in a car): the last track goes on where it stopped. The widget's **▶** does the same. With the player closed (nothing to resume), the headphones' Play does nothing.
 - [ ] The same during a phone or WhatsApp call, and once while **YouTube is limiting requests** shows: the app never closes by itself (it may stay paused).
-- [ ] Switch between Wi-Fi and mobile data **during** a track: playback continues, or resumes by itself within a few seconds. No "YouTube is limiting requests" banner.
+- [ ] Switch between Wi-Fi and mobile data **during** a track: playback continues, or resumes by itself within a few seconds. No "YouTube is limiting requests" message.
 - [ ] Turn on airplane mode during a track until it stops, then off again: it carries on by itself.
 - [ ] With Bluetooth or wired headphones, turn on airplane mode during a track until **Waiting for carrier…** shows, then press the headphones' play/pause button once: the wait stops (the app shows Play), and airplane mode off doesn't start the music. On Android 12 or older, the notification's Play button still tries to play.
 - [ ] With Settings → Autoplay on, tap a Jukebox track on Home (and once Shuffle the Jukebox, Autoplay on or off), swipe the app away, and press Next on the notification 30 times or so: it keeps going (about 50 tracks are lined up as the app leaves the screen). Reopen the app near the end of them: Up next fills up again.
@@ -50,8 +50,8 @@ Install **CyberJuke Preview** from <https://github.com/IamAndelib/CyberJuke/rele
 
 What "gapless" does not do: the app inserts nothing between two tracks, but Media3 leaves the codec's own padding, some 10 to 50 ms, on YouTube's streams (its fMP4 reader turns no edit list into gapless info; Opus's tail padding is only trimmed in offload). A very tight musical join may still be heard as a tiny bump; no player built on these does better. Media3's own preloading of the next item (`setPreloadConfiguration`) isn't used: the app already buffers the next track ahead.
 - [ ] Settings → **IPv4**: Always, then Off, then back to **Auto**: tracks play each time.
-- [ ] On a phone or network that showed "YouTube is limiting requests" before: play for a while with IPv4 on **Auto**. The banner should rarely show; if it does, playback **resumes by itself** when a short countdown (1 or 3 min) ends, also with the screen off (keep the app in the background to check). Unplug your headphones during the countdown: it then stays paused.
-- [ ] If the banner shows: tap **[Try now]**. It goes away; music resumes, or the banner comes back with a longer wait. Switching Wi-Fi ↔ mobile data also lifts it at once.
+- [ ] On a phone or network that showed "YouTube is limiting requests" before: play for a while with IPv4 on **Auto**. The message should rarely show; if it does, playback **resumes by itself** when a short countdown (1 or 3 min) ends, also with the screen off (keep the app in the background to check). Unplug your headphones during the countdown: it then stays paused.
+- [ ] If the message shows: tap **[Try now]**. It goes away; music resumes, or the message comes back with a longer wait. Swiped away, it comes back when you press Play and YouTube still refuses. Switching Wi-Fi ↔ mobile data also lifts it at once.
 - [ ] Settings shows a **Connection** line under IPv4 (IPv4 or IPv6, and the last limit, if any).
 - [ ] In **Library → Recently played**, scroll far down and play a song there: it moves to the top, and the rows you see stay where they were (no jump). At the very top, a song played shows on top; scrolling a long history down never jumps back up.
 - [ ] Tap a track on Home, swipe CyberJuke away from Recents while it plays, reopen it and tap the same row on Home: Now Playing opens, the track doesn't start over.
@@ -258,5 +258,5 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] With Crossfade on, a track's end while **Waiting for carrier…**: no fade (the log says `Crossfade skipped: OUTAGE`); the next track starts the usual way once it can. On a throttled connection where the next track takes a while to start: the old track plays out its end, and the new one fades in once it plays (if the next track isn't ready at all when the fade is due, no fade: `NEXT_NOT_READY`).
 - [ ] After an hour of playback on the Preview (once with Crossfade Off, once at 6 s), Android's battery and memory use for CyberJuke (Settings → Apps → CyberJuke Preview) is about what the current release shows.
 - [ ] While music plays, swipe the app away from recent apps, then reopen it: Now Playing and Up next show the right tracks (no "Unknown track").
-- [ ] Skip quickly through 10 tracks: no "YouTube is limiting requests" banner.
-- [ ] If that banner ever appears, write down the time and your network. It's YouTube limiting your connection, and the app waits instead of hammering it.
+- [ ] Skip quickly through 10 tracks: no "YouTube is limiting requests" message.
+- [ ] If that message ever appears, write down the time and your network. It's YouTube limiting your connection, and the app waits instead of hammering it.

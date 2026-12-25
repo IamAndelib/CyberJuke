@@ -17,6 +17,7 @@ import {
   setOffline,
   setVisibility,
   start,
+  touchSwipe,
   waitForTracks,
   windowChrome,
   openLibrary,
@@ -33,28 +34,26 @@ import {
 
 const blockHook = (page: Page, fn: (b: BlockHook) => void) => page.evaluate(`(${fn.toString()})(window.__cyberjukeBlock)`);
 
-test('a block shows the banner with a countdown above the mini player; dismiss, unblock, Open in YouTube', async ({ page }) => {
+test('a block shows a toast with a countdown above the mini player and the search button; dismiss, unblock, Open in YouTube', async ({ page }) => {
   await recordOpens(page);
   await start(page);
   await page.getByTestId('track-play').first().click();
   await expect(page.getByTestId('mini-player')).toBeVisible();
-  await expect(page.getByTestId('block-banner')).toHaveCount(0);
+  await expect(page.getByTestId('block-toast')).toHaveCount(0);
 
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 14 * 60_000 + 30_000, reason: 'BOT_CHECK' }));
-  const banner = page.getByTestId('block-banner');
-  await expect(page.getByTestId('block-text')).toHaveText('YouTube is limiting requests from your network. Trying again in 15 min.');
+  const warning = page.getByTestId('block-toast');
+  await expect(page.getByTestId('block-toast')).toContainText('YouTube is limiting requests from your network. Trying again in 15 min.');
   await expect(page.getByTestId('block-retry')).toHaveText('[Try now]');
-  // Above the mini player, and the app stays usable.
-  expect((await banner.boundingBox())!.y + (await banner.boundingBox())!.height).toBeLessThanOrEqual(
-    (await page.getByTestId('mini-player').boundingBox())!.y + 1,
-  );
+  // Above the search button (and so the mini player), and the app stays usable.
+  expect((await warning.boundingBox())!.y + (await warning.boundingBox())!.height).toBeLessThanOrEqual((await page.getByTestId('search-fab').boundingBox())!.y);
   await page.getByTestId('tab-genres').click();
   await expect(page.getByTestId('screen-genres')).toBeVisible();
   await page.getByTestId('tab-home').click();
 
   // The countdown follows a shorter block.
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 90_000, reason: 'RATE_LIMIT' }));
-  await expect(page.getByTestId('block-text')).toContainText('Trying again in 2 min');
+  await expect(page.getByTestId('block-toast')).toContainText('Trying again in 2 min');
 
   // The ⋯ menu offers the track on YouTube while blocked.
   const ytId = /\/vi\/([^/]+)\//.exec((await page.locator('.mini .art img').getAttribute('src'))!)![1];
@@ -62,13 +61,13 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
   await page.getByTestId('menu-open-youtube').click();
   expect(await opened(page)).toEqual([`https://music.youtube.com/watch?v=${ytId}`]);
 
-  // Dismissed: gone until a new block.
-  await page.getByTestId('block-dismiss').click();
-  await expect(banner).toHaveCount(0);
+  // Dismissed with a screen reader's button (a swipe, below): gone until a new block.
+  await warning.getByRole('button', { name: 'Dismiss' }).press('Enter');
+  await expect(warning).toHaveCount(0);
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
-  await expect(banner).toBeVisible();
+  await expect(warning).toBeVisible();
   await page.evaluate(() => window.__cyberjukeBlock.unblocked());
-  await expect(banner).toHaveCount(0);
+  await expect(warning).toHaveCount(0);
   await page.getByTestId('track-more').first().click();
   await expect(page.getByTestId('menu-open-youtube')).toHaveCount(0);
 });
@@ -76,66 +75,80 @@ test('a block shows the banner with a countdown above the mini player; dismiss, 
 test('a block clears by itself when its time is up', async ({ page }) => {
   await start(page);
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 1500, reason: 'BOT_CHECK' }));
-  await expect(page.getByTestId('block-banner')).toContainText('Trying again in 1 min');
-  await expect(page.getByTestId('block-banner')).toHaveCount(0, { timeout: 5000 });
+  await expect(page.getByTestId('block-toast')).toContainText('Trying again in 1 min');
+  await expect(page.getByTestId('block-toast')).toHaveCount(0, { timeout: 5000 });
 });
 
-test('"Try now" asks the player to try again at once and hides the banner; a new block brings it back', async ({ page }) => {
+test('"Try now" asks the player to try again at once and hides the toast; a new block brings it back', async ({ page }) => {
   await start(page);
   await blockHook(page, (b) => b.blocked({ until: Date.now() + 10 * 60_000, reason: 'BOT_CHECK' }));
-  const banner = page.getByTestId('block-banner');
-  await expect(banner).toBeVisible();
+  const warning = page.getByTestId('block-toast');
+  await expect(warning).toBeVisible();
   await page.getByTestId('block-retry').click();
-  await expect(banner).toHaveCount(0);
+  await expect(warning).toHaveCount(0);
   const calls = await playerCalls(page);
   expect(calls.filter((c) => c[0] === 'retryNow')).toHaveLength(1);
   // YouTube still refuses: native sends the next, longer block.
   await blockHook(page, (b) => b.blocked({ until: Date.now() + 30 * 60_000, reason: 'BOT_CHECK' }));
-  await expect(page.getByTestId('block-text')).toContainText('Trying again in 30 min');
+  await expect(page.getByTestId('block-toast')).toContainText('Trying again in 30 min');
 });
 
 test('"YouTube changed something" links to the releases and can be dismissed', async ({ page }) => {
   await recordOpens(page);
   await start(page);
   await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
-  const banner = page.getByTestId('broken-banner');
-  await expect(banner).toContainText('YouTube changed something. Update CyberJuke when a new version is available.');
+  const warning = page.getByTestId('broken-toast');
+  await expect(warning).toContainText('YouTube changed something. Update CyberJuke when a new version is available.');
   await page.getByTestId('broken-releases').click();
   expect(await opened(page)).toEqual(['https://github.com/IamAndelib/CyberJuke/releases']);
-  await page.getByTestId('broken-dismiss').click();
-  await expect(banner).toHaveCount(0);
+  await warning.getByRole('button', { name: 'Dismiss' }).press('Enter');
+  await expect(warning).toHaveCount(0);
 });
 
-test('Now Playing shows the block banner too, at the top, with its countdown, "Try now" and Dismiss', async ({ page }) => {
+test('the block toast stays on Now Playing, scrolled too, until it is swiped away; a play YouTube refuses brings it back', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
-  const np = page.getByTestId('now-playing');
-  const banner = np.getByTestId('block-banner');
-  await expect(banner).toHaveCount(0);
+  const block = () => page.evaluate((until) => window.__cyberjukeBlock.blocked({ until, reason: 'BOT_CHECK' }), until);
+  const until = await page.evaluate(() => Date.now() + 14 * 60_000 + 30_000);
+  const toast = page.getByTestId('block-toast');
+  await block();
+  await expect(toast).toBeInViewport({ ratio: 1 });
+  await expect(toast).toContainText('Trying again in 15 min.');
+  // Clear of Play.
+  expect((await toast.boundingBox())!.y).toBeGreaterThan(
+    (await page.getByTestId('np-toggle').boundingBox())!.y + (await page.getByTestId('np-toggle').boundingBox())!.height,
+  );
 
-  await blockHook(page, (b) => b.blocked({ until: Date.now() + 14 * 60_000 + 30_000, reason: 'BOT_CHECK' }));
-  await expect(np.getByTestId('block-text')).toHaveText('YouTube is limiting requests from your network. Trying again in 15 min.');
-  await expect(banner).toBeInViewport({ ratio: 1 });
-  const b = (await banner.boundingBox())!;
-  expect(b.y + b.height).toBeLessThanOrEqual((await np.getByTestId('np-art').boundingBox())!.y);
-  await np.getByTestId('block-retry').click();
-  await expect(banner).toHaveCount(0);
-  expect((await playerCalls(page)).filter((c) => c[0] === 'retryNow')).toHaveLength(1);
+  // Scrolled down in Up next it is still there, above the button back to the player. A tap elsewhere leaves it.
+  await page.locator('.np-scroll').evaluate((el) => el.scrollTo(0, el.clientHeight * 1.5));
+  const up = page.getByTestId('np-to-playing');
+  await expect(up).toBeVisible();
+  await expect.poll(async () => (await toast.boundingBox())!.y + (await toast.boundingBox())!.height <= (await up.boundingBox())!.y).toBe(true);
+  await page.getByTestId('now-playing').dispatchEvent('pointerdown');
+  await expect(toast).toBeVisible();
 
-  // Dismissed here, it is gone from the app under the sheet as well.
-  await blockHook(page, (b) => b.blocked({ until: Date.now() + 30 * 60_000, reason: 'BOT_CHECK' }));
-  await np.getByTestId('block-dismiss').click();
-  await expect(page.getByTestId('block-banner')).toHaveCount(0);
-  await expect(np).toHaveClass(/open/);
+  const b = (await toast.boundingBox())!;
+  await touchSwipe(page, b.x + b.width / 3, b.x + b.width, b.y + b.height / 2, 200);
+  await expect(toast).toHaveCount(0);
+  // Native says `blocked` again, with the same end, when Play is refused.
+  await block();
+  await expect(toast).toBeVisible();
 });
 
-test('Now Playing shows "YouTube changed something" too', async ({ page }) => {
+test('a menu opens over the block toast, which waits behind it', async ({ page }) => {
   await start(page);
-  await page.getByTestId('track-play').first().click();
-  await openNowPlaying(page);
-  await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
-  await expect(page.getByTestId('now-playing').getByTestId('broken-banner')).toBeInViewport({ ratio: 1 });
+  await blockHook(page, (b) => b.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+  const toast = page.getByTestId('block-toast');
+  await expect(toast).toBeVisible();
+  await page.getByTestId('track-more').first().click();
+  await expect(page.getByTestId('track-menu')).toBeVisible();
+  const { x, y, width, height } = (await toast.boundingBox())!;
+  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.block-toasts'), [x + width / 2, y + height / 2])).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('track-menu')).toBeHidden();
+  await page.getByTestId('block-retry').click();
+  await expect(toast).toHaveCount(0);
 });
 
 const BANNER = '[ offline ] no carrier · connect to play';

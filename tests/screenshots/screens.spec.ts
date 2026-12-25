@@ -200,7 +200,7 @@ test('every screen (dark)', async ({ page }) => {
   await shot(page, '10-settings-about');
 });
 
-test('history days, the new-tracks pill, the block banner (dark)', async ({ page }) => {
+test('history days, the new-tracks pill, the block toast (dark)', async ({ page }) => {
   const now = Date.now();
   const D = 86_400_000;
   const titles = ['Midnight Drive', 'Neon Rain', 'Paper Moons', 'Static Hearts', 'Low Tide', 'Glass Garden', 'Afterglow', 'Echo Park'];
@@ -247,13 +247,13 @@ test('history days, the new-tracks pill, the block banner (dark)', async ({ page
   await page.getByTestId('tab-home').click();
   await page.getByTestId('track-play').first().click();
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 15 * 60_000, reason: 'BOT_CHECK' }));
-  await expect(page.getByTestId('block-banner')).toBeVisible();
+  await expect(page.getByTestId('block-toast')).toBeVisible();
   await settle(page);
-  await shot(page, 'block-banner');
+  await shot(page, 'block-toast');
   await page.getByTestId('mini-open').click();
-  await expect(page.getByTestId('now-playing').getByTestId('block-banner')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('block-toast')).toBeInViewport({ ratio: 1 });
   await settle(page);
-  await shot(page, 'np-block-banner');
+  await shot(page, 'np-block-toast');
 });
 
 test.describe('signed out', () => {

@@ -3,12 +3,12 @@
  *
  * - `blocked`: YouTube is refusing requests from this network (bot check, HTTP 429,
  *   a 403 on a fresh stream), after native tried IPv4 and one retry. Native pauses
- *   playback and backs off until `until`, then resumes by itself; the banner says when
+ *   playback and backs off until `until`, then resumes by itself; a toast says when
  *   and offers "Try now". It clears on `unblocked` (also sent when the network or the
  *   IPv4 setting changes), or by itself once `until` has passed.
  * - `broken`: parsing failed in a way that means YouTube changed something; only an
  *   app update fixes that. Kept for the session.
- * Both can be dismissed; a new block (a later `until`) shows the banner again.
+ * Both can be dismissed; a new block, or a play refused during this one (native sends `blocked` again), shows the toast again.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { BlockReason, BlockedEvent } from '../player/native';
@@ -30,7 +30,7 @@ interface BlockDeps {
 export interface BlockStore {
   blocked: ReadonlySignal<BlockState | null>;
   broken: ReadonlySignal<string | null>;
-  /** The block the banner shows (null when none, or dismissed). */
+  /** The block the toast shows (null when none, or dismissed). */
   banner: ReadonlySignal<BlockState | null>;
   /** The "YouTube changed something" message shows (not dismissed). */
   brokenBanner: ReadonlySignal<boolean>;
@@ -96,6 +96,7 @@ export function createBlockStore(deps: BlockDeps = {}): BlockStore {
       if (!Number.isFinite(until) || until <= now()) return clear();
       const reason = REASONS.includes(e?.reason as BlockReason) ? (e!.reason as BlockReason) : 'BOT_CHECK';
       const cur = blocked.value;
+      dismissedUntil.value = 0;
       if (!cur || cur.until !== until || cur.reason !== reason) blocked.value = { until, reason };
       // Native sends `unblocked` too; this covers a missed event (the app was paused).
       arm();
@@ -130,7 +131,7 @@ export function minutesLeft(until: number, now: number): number {
   return Math.max(1, Math.ceil((until - now) / 60_000));
 }
 
-/** The banner: what happened and when CyberJuke tries again by itself (it resumes playback then). */
+/** The toast: what happened and when CyberJuke tries again by itself (it resumes playback then). */
 export function blockedText(until: number, now: number): string {
   return `YouTube is limiting requests from your network. Trying again in ${minutesLeft(until, now)} min.`;
 }
@@ -165,7 +166,7 @@ export function netStatusText(s: Pick<NetStatus, 'family' | 'autoIpv4' | 'lastLi
 export const BROKEN_TEXT = 'YouTube changed something. Update CyberJuke when a new version is available.';
 
 /**
- * The broken banner's line for this install: an F-Droid install updates through F-Droid (as Settings → Updates
+ * The broken toast's line for this install: an F-Droid install updates through F-Droid (as Settings → Updates
  * says), so it's told that and gets no link to GitHub's Releases; others (or not known yet) get the link.
  */
 export function brokenLine(fdroid: boolean | null): { text: string; releases: boolean } {
