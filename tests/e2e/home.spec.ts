@@ -420,3 +420,34 @@ test('the pill tapped on a genre chip at its top loads Latest with the new post,
   await expect(rows.first()).toContainText('Fresh from a chip');
   await expect(rows.first()).toHaveClass(/\bmoved\b/);
 });
+
+test('on a genre chip a pull lights a new post once: the next pull does not light it again', async ({ page, backend }) => {
+  await start(page);
+  const home = page.getByTestId('screen-home');
+  const rows = home.getByTestId('track-row');
+  await page.locator('[data-testid="genre-chip"][data-genre="ambient"]').click();
+  await waitForTracks(page);
+  backend.posts.push(
+    newPost({
+      id: 'pull1',
+      title: 'Fresh in ambient',
+      artist: 'Newcomer',
+      genre: 'ambient',
+      yt: 'Pull0000010',
+      createdAt: new Date(Date.now() + 1000).toISOString(),
+    }),
+  );
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
+  await expect(page.getByTestId('new-tracks-pill')).toBeVisible();
+  const pull = async () => {
+    await touchDrag(page, 200, 320, 720, 400);
+    await expect(page.locator('[data-testid="ptr"][aria-busy="true"]')).toHaveCount(0, { timeout: 5000 });
+  };
+  await pull();
+  await expect(rows.first()).toContainText('Fresh in ambient');
+  await expect(rows.first()).toHaveClass(/\bmoved\b/);
+  await expect(home.locator('.row.moved')).toHaveCount(0, { timeout: 3000 });
+  await pull();
+  await page.waitForTimeout(300);
+  await expect(home.locator('.row.moved')).toHaveCount(0);
+});
