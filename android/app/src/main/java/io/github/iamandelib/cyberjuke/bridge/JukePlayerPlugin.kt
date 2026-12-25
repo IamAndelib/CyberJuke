@@ -72,7 +72,7 @@ import kotlin.math.roundToInt
  *   setCanGoBack (Android back then comes as the `backbutton` document event),
  *   getAppInfo, latestRelease, getLaunchOptions, getBlockState, setNetworkPrefs, retryNow, getNetStatus,
  *   setGestureExclusion, setTheme, firstScreenShown, addAutoplay, setAutoplay, restore,
- *   removeIds, clearQueued, setLikedIds,
+ *   removeIds, clearQueued, setLikedIds, setSleepTimer, setNormalise, setAppIcon,
  *   setCacheLimit, setDownloadOnMobileData, clearCache, signedOut, signedIn, cachedIds; events 'state', 'trackError',
  *   'blocked', 'unblocked', 'extractorBroken', 'queueLow', 'tracks', 'openNowPlaying',
  *   'cacheChanged'.
@@ -1104,7 +1104,7 @@ class JukePlayerPlugin : Plugin() {
      * `setGestureExclusion({ left, top, width, height } | null)`, in CSS px relative to the
      * WebView: keeps Android's back gesture off that strip (the A-Z fast scroller). The height
      * is clamped to Android's 200dp limit, centred on the given rect. `null` (or no rect)
-     * clears it. API 29+; a no-op below.
+     * clears it.
      */
     @PluginMethod
     fun setGestureExclusion(call: PluginCall) {

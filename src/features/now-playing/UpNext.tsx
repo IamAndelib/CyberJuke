@@ -355,7 +355,10 @@ export const UpRow = memo(function UpRow({ row, kind, handle, lit }: { row: Queu
   );
 });
 
-/** A run's first `n` rows, each with a handle if it has somewhere to move: another row under its heading, not shuffled away (movesOf). */
+/**
+ * A run's first `n` rows, each with a handle if it has somewhere to move: another row under its heading, not shuffled away (movesOf).
+ * `lit` glows (just moved); `started`: the playing row glows, the song that just started (that one row, not every row of its id).
+ */
 function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | undefined, started: boolean) {
   const handle = (!shuffle || run.heading === 'queued') && run.rows.length > 1;
   return run.rows

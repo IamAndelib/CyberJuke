@@ -25,7 +25,7 @@
 <p><b>Your library</b></p>
 <ul>
 <li>Liked, Recently played, your own playlists, and music from phone folders you choose.</li>
-<li>Undo for every removal. NSFW posts are hidden unless you turn them on.</li>
+<li>Undo when you remove something from a list or the queue. NSFW posts are hidden unless you turn them on.</li>
 <li>Sign in to Cyberspace for the Jukebox (a free account). Global search, Signal Radio, your own music and your library work without one.</li>
 </ul>
 

@@ -244,8 +244,8 @@ internal object SecureBox {
     /**
      * L11: a key without the unlocked-device rule is replaced by one that has it ([KeyUpgrade]: one
      * from before the rule, or one made with no screen lock once there is one), and what it
-     * protected is re-encrypted. Postponed (tried again on the
-     * next `set`) while a value cannot be read; a value that can never be read again is dropped.
+     * protected is re-encrypted. Postponed (tried again on the next `set`) while a value cannot be
+     * read; a value that can never be read again is dropped.
      */
     private fun migrateKey(prefs: SharedPreferences) {
         if (!KeyUpgrade.needed(prefs.getString(PREF_KEY_FLAGS, null), deviceSecure, deviceLocked)) return

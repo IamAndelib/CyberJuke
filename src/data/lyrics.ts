@@ -173,7 +173,13 @@ interface CacheEntry {
   m?: true;
   /** Looked up without the track's length (kept ahead of playing it): asked again with it once online. */
   nd?: true;
+  /** A mix's, asked for by its own name: one kept from before (maybe another version's) is asked for again. */
+  mx?: true;
 }
+
+const isMix = (t: Track) => cleanTitle(t.title, t.artist, true) !== cleanTitle(t.title, t.artist);
+/** [e], unless it is a mix's kept from before mixes were asked for by their own name. */
+const current = (t: Track, e: CacheEntry | undefined) => (e && (e.mx || !isMix(t)) ? e : undefined);
 
 /** Between two background lookups for saved songs (LRCLIB rate-limits; nothing waits on them). */
 const KEEP_LOOKUP_GAP_MS = 3000;
@@ -190,7 +196,7 @@ export type LyricsOutcome = { status: 'ok'; lyrics: Lyrics } | { status: 'error'
 interface LyricsClient {
   get(track: Track, durationMs?: number): Promise<LyricsOutcome>;
   /** A cached result, if any (no request). */
-  peek(trackId: string): Lyrics | undefined;
+  peek(track: Track): Lyrics | undefined;
   /** Forget the lyrics of members-only tracks (signed out). */
   dropMembersOnly(): Promise<void>;
   /**
@@ -279,8 +285,8 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
   };
 
   const client: LyricsClient = {
-    peek(id) {
-      return kept.get(id)?.l ?? cache?.get(id)?.l;
+    peek(track) {
+      return (current(track, kept.get(track.id)) ?? current(track, cache?.get(track.id)))?.l;
     },
     async dropMembersOnly() {
       drops++;
@@ -310,8 +316,8 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       // Unliked: no longer kept (an empty Liked is one not read, never a reason).
       if (likedIds.size) for (const k of kept.keys()) if (!likedIds.has(k)) changed = kept.delete(k) || changed;
       for (const t of saved) {
-        if (kept.has(t.id)) continue;
-        const e = cache?.get(t.id);
+        if (current(t, kept.get(t.id))) continue;
+        const e = current(t, cache?.get(t.id));
         if (e?.l.found) {
           kept.set(t.id, e);
           changed = true;
@@ -319,13 +325,13 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       }
       if (changed) persistKept();
       // Those still unknown (not even "not found" lately): looked up one at a time.
-      toLookUp = saved.filter((t) => !fresh(kept.get(t.id)) && !cache?.get(t.id));
+      toLookUp = saved.filter((t) => !fresh(current(t, kept.get(t.id))) && !current(t, cache?.get(t.id)));
       if (lookingUp) return;
       lookingUp = true;
       try {
         for (let t = toLookUp.shift(); t; t = toLookUp.shift()) {
           if (deps.isOffline?.() || !deps.plugin()) break;
-          if (fresh(kept.get(t.id)) || cache?.get(t.id) || !keepIds.has(t.id)) continue;
+          if (fresh(current(t, kept.get(t.id))) || current(t, cache?.get(t.id)) || !keepIds.has(t.id)) continue;
           await client.get(t);
           await pause(KEEP_LOOKUP_GAP_MS);
         }
@@ -337,9 +343,10 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       const c = await ready();
       // Kept, unless it was looked up without a length and now one can be matched online (or
       // it's a "not found" from over a week ago).
-      const k = fresh(kept.get(track.id)) ? kept.get(track.id) : undefined;
+      const was = current(track, kept.get(track.id));
+      const k = fresh(was) ? was : undefined;
       if (k && !(k.nd && durationMs && !deps.isOffline?.())) return { status: 'ok', lyrics: k.l };
-      const hit = k ? undefined : c.touch(track.id);
+      const hit = k ? undefined : current(track, c.touch(track.id));
       if (hit) return { status: 'ok', lyrics: hit.l };
       const pending = inflight.get(track.id);
       if (pending) return pending;
@@ -347,22 +354,29 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       if (!p) return { status: 'error', offline: false };
       const asked = drops;
       // A mix by its own name first (another version's lyrics aren't its own); by the song's only with the length,
-      // which tells the versions apart.
+      // which tells the versions apart. YouTube is asked on the last try only.
       const title = cleanTitle(track.title, track.artist, true);
       const plain = cleanTitle(track.title, track.artist);
       const durationSec = durationMs && durationMs > 0 ? Math.round(durationMs / 1000) : undefined;
-      const ask = (t: string) => p.lyrics({ ytId: track.ytId, title: t, artist: cleanArtist(track.artist), ...(durationSec && { durationSec }) });
+      const retry = !!durationSec && plain !== title;
+      const ask = (t: string, ytId = track.ytId) => p.lyrics({ ytId, title: t, artist: cleanArtist(track.artist), ...(durationSec && { durationSec }) });
       const req: Promise<LyricsOutcome> = inflight.track(
         track.id,
         chain
           .catch(() => {})
-          .then(() => ask(title))
-          .then((r) => (!normalizeLyrics(r).found && durationSec && plain !== title ? ask(plain) : r))
+          .then(() => ask(title, retry ? '' : track.ytId))
+          .then((r) => (retry && !normalizeLyrics(r).found ? ask(plain) : r))
           .then((r): LyricsOutcome => {
             const lyrics = normalizeLyrics(r);
             // Signed out while it was looked up: members-only lyrics don't stay (S8).
             if (track.membersOnly && asked !== drops) return { status: 'ok', lyrics };
-            const e: CacheEntry = { at: now(), l: lyrics, ...(track.membersOnly && { m: true as const }), ...(!durationMs && { nd: true as const }) };
+            const e: CacheEntry = {
+              at: now(),
+              l: lyrics,
+              ...(track.membersOnly && { m: true as const }),
+              ...(!durationMs && { nd: true as const }),
+              ...(title !== plain && { mx: true as const }),
+            };
             // A saved (or kept) song's goes to the kept file only, "not found" too (asked again in
             // a week), so it doesn't push recent lyrics out of the cache. Asked again with its
             // length and not found that way, the one kept stays, asked no more.

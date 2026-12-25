@@ -5,7 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeyUpgradeTest {
-
     @Test
     fun aKeyFromBeforeTheRuleIsReplaced() {
         assertTrue(KeyUpgrade.needed(flags = null, deviceSecure = false))
@@ -36,7 +35,6 @@ class KeyUpgradeTest {
         assertFalse(KeyUpgrade.needed(flags = KeyUpgrade.PLAIN, deviceSecure = true, locked = true))
         assertTrue(KeyUpgrade.needed(flags = KeyUpgrade.PLAIN, deviceSecure = true, locked = false))
     }
-
 
     @Test
     fun aNewKeyIsMarkedForWhatItCouldBe() {

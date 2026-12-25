@@ -251,29 +251,19 @@ def art(scale: int) -> Image.Image:
     return im
 
 
-def canvas(size: int, art_frac: float, bg=BLACK, round_mask=False) -> Image.Image:
+def canvas(size: int, art_frac: float, bg=BLACK) -> Image.Image:
     im = Image.new("RGBA", (size, size), bg)
     scale = max(1, int(size * art_frac) // N)
     a = art(scale)
     off = ((size - a.width) // 2, (size - a.height) // 2)
     im.alpha_composite(a, off)
-    if round_mask:
-        from PIL import ImageDraw
-        m = Image.new("L", (size, size), 0)
-        ImageDraw.Draw(m).ellipse((0, 0, size - 1, size - 1), fill=255)
-        out = Image.new("RGBA", (size, size), CLEAR)
-        out.paste(im, (0, 0), m)
-        return out
     return im
 
 
 DENS = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 res = ROOT / "android/app/src/main/res"
 for d, f in DENS.items():
-    legacy = int(48 * f)
     fg = int(108 * f)
-    canvas(legacy, 0.80).save(res / f"mipmap-{d}/ic_launcher.png")
-    canvas(legacy, 0.72, round_mask=True).save(res / f"mipmap-{d}/ic_launcher_round.png")
     # adaptive foreground: art inside the 72dp safe zone (~0.6 of 108dp)
     canvas(fg, 0.56, bg=CLEAR).save(res / f"mipmap-{d}/ic_launcher_foreground.png")
 

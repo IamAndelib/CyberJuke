@@ -40,7 +40,7 @@ cd android && ./gradlew assembleDebug       # debug APK in android/app/build/out
 
 ### Emulator smoke test
 
-CI installs the debug APK on an API 34 emulator and runs [`scripts/ci-smoke.sh`](scripts/ci-smoke.sh): it starts playback, checks the media session reaches PLAYING, sends the app to the background and checks it keeps playing; then it ends the page's renderer (as a system kill and as a crash) and checks the music goes on, force-stops the app and checks the last session comes back, and swipes it away and checks a Play key starts it again. To run it locally with an emulator or a phone connected over adb:
+CI installs the debug APK on an API 34 emulator and runs [`scripts/ci-smoke.sh`](scripts/ci-smoke.sh): it starts playback, checks the media session reaches PLAYING, sends the app to the background and checks it keeps playing; then it ends the page's renderer (as a system kill and as a crash) and checks the music goes on, force-stops the app and checks the last session comes back, holds the page's first start back and checks the page still follows the player, and swipes it away and checks a Play key starts it again. To run it locally with an emulator or a phone connected over adb:
 
 ```bash
 npm run sync && (cd android && ./gradlew assembleDebug)

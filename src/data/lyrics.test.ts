@@ -169,10 +169,10 @@ describe('lyrics client cache', () => {
     const { c, plugin, store } = setup();
     await c.get({ ...track('m'), membersOnly: true });
     await c.get(track('p'));
-    expect(c.peek('m')).toBeDefined();
+    expect(c.peek(track('m'))).toBeDefined();
     await c.dropMembersOnly();
-    expect(c.peek('m')).toBeUndefined();
-    expect(c.peek('p')).toBeDefined();
+    expect(c.peek(track('m'))).toBeUndefined();
+    expect(c.peek(track('p'))).toBeDefined();
     await new Promise((r) => setTimeout(r, 0));
     expect(JSON.parse(store.get(l.LYRICS_CACHE_KEY)!).map((e: [string]) => e[0])).toEqual(['p']);
     await c.get({ ...track('m'), membersOnly: true });
@@ -188,7 +188,7 @@ describe('lyrics client cache', () => {
     await c.dropMembersOnly();
     answer();
     expect((await got).status).toBe('ok');
-    expect(c.peek('m')).toBeUndefined();
+    expect(c.peek(track('m'))).toBeUndefined();
     await new Promise((r) => setTimeout(r, 0));
     expect(store.get(l.LYRICS_CACHE_KEY) ?? '').not.toContain('secret');
   });
@@ -200,7 +200,7 @@ describe('lyrics client cache', () => {
     expect(plugin.lyrics).toHaveBeenCalledWith({ ytId: 'abcdefghijk', title: 'Song', artist: 'Artist', durationSec: 201 });
     await c.get(track('1'));
     expect(plugin.lyrics).toHaveBeenCalledTimes(1);
-    expect(c.peek('1')?.found).toBe(true);
+    expect(c.peek(track('1'))?.found).toBe(true);
   });
 
   it('caches "not found" for 7 days', async () => {
@@ -220,8 +220,8 @@ describe('lyrics client cache', () => {
     await c.get(track('b'));
     await c.get(track('a')); // a is now most recent
     await c.get(track('c')); // evicts b
-    expect(c.peek('a')).toBeDefined();
-    expect(c.peek('b')).toBeUndefined();
+    expect(c.peek(track('a'))).toBeDefined();
+    expect(c.peek(track('b'))).toBeUndefined();
     expect(plugin.lyrics).toHaveBeenCalledTimes(3);
   });
 
@@ -289,6 +289,44 @@ describe("a mix's lyrics", () => {
       ['Clubbed to Death', 446],
     ]);
   });
+
+  it('kept from before mixes were asked for by their own name, they are asked for again; a song that is no mix keeps its lyrics', async () => {
+    const old = (plain: string) => ({ at: Date.now(), l: { found: true, plain } });
+    const song = track('s', 'Clubbed to Death', 'Rob Dougan');
+    const stored = JSON.stringify([
+      ['m', old('another mix')],
+      ['s', old('the song')],
+    ]);
+    const plugin = answers({ 'Clubbed to Death (Kurayamino Mix)': true });
+    const c = l.createLyricsClient({ plugin: () => plugin, storage: { get: async () => stored, set: async () => {} } });
+    expect(await c.get(song)).toMatchObject({ lyrics: { plain: 'the song' } });
+    expect(c.peek(mix)).toBeUndefined();
+    expect(await c.get(mix, 446_000)).toMatchObject({ lyrics: { plain: 'Clubbed to Death (Kurayamino Mix)' } });
+    expect(c.peek(mix)?.plain).toBe('Clubbed to Death (Kurayamino Mix)');
+    expect(plugin.lyrics).toHaveBeenCalledTimes(1);
+  });
+
+  it('a saved mix opened before its lyrics are kept: the ones just looked up replace the kept ones from before', async () => {
+    const before = JSON.stringify([['m', { at: Date.now(), l: { found: true, plain: 'another mix' } }]]);
+    const plugin = answers({ 'Clubbed to Death (Kurayamino Mix)': true });
+    const c = l.createLyricsClient({
+      plugin: () => plugin,
+      storage: { get: async () => null, set: async () => {} },
+      keptStorage: { get: async () => before, set: async () => {} },
+      max: 1,
+    });
+    await c.get(mix, 446_000);
+    await c.keepSaved([mix], new Set(['m']));
+    // A one-entry LRU lets the mix go: its lyrics stay only if they were kept.
+    await c.get(track('x'));
+    expect(c.peek(mix)?.plain).toBe('Clubbed to Death (Kurayamino Mix)');
+  });
+
+  it('asks YouTube only on the last try: a miss by the mix name goes to the song first, and YouTube hears once', async () => {
+    const plugin = answers({});
+    await client(plugin).get(mix, 446_000);
+    expect(plugin.lyrics.mock.calls.map(([q]) => (q as { ytId?: string }).ytId)).toEqual(['', mix.ytId]);
+  });
 });
 
 describe('kept lyrics of saved liked songs', () => {
@@ -329,7 +367,7 @@ describe('kept lyrics of saved liked songs', () => {
     expect(await keptIds()).toEqual(['a', 'b']);
     // A one-entry LRU would have let 'a' go: kept, it stays, and nothing is asked again.
     await c.get(track('c'));
-    expect(c.peek('a')?.found).toBe(true);
+    expect(c.peek(track('a'))?.found).toBe(true);
     await c.keepSaved([track('a'), track('b')], new Set(['a', 'b', 'c']));
     expect(plugin.lyrics).toHaveBeenCalledTimes(3);
   });
@@ -350,7 +388,7 @@ describe('kept lyrics of saved liked songs', () => {
     const { c, plugin } = setup();
     await c.keepSaved([track('a')], new Set(['a']));
     expect((await c.get(track('a'), 200_000)).status).toBe('ok');
-    expect(c.peek('a')).toMatchObject({ plain: 'matched 200' });
+    expect(c.peek(track('a'))).toMatchObject({ plain: 'matched 200' });
     expect(plugin.lyrics).toHaveBeenCalledTimes(2);
     await c.get(track('a'), 200_000);
     expect(plugin.lyrics).toHaveBeenCalledTimes(2);
@@ -371,7 +409,7 @@ describe('kept lyrics of saved liked songs', () => {
     expect(await keptIds()).toEqual(['m', 'p']);
     await c.dropMembersOnly();
     expect(await keptIds()).toEqual(['p']);
-    expect(c.peek('m')).toBeUndefined();
+    expect(c.peek(track('m'))).toBeUndefined();
   });
 
   it('a saved song\'s lookups stay out of the recent-lyrics cache, and "not found" isn\'t asked again', async () => {
@@ -395,7 +433,7 @@ describe('kept lyrics of saved liked songs', () => {
     await c.get(track('a'), 200_000);
     await c.get(track('a'), 200_000);
     expect(plugin.lyrics).toHaveBeenCalledTimes(2);
-    expect(c.peek('a')).toMatchObject({ plain: 'matched 200' });
+    expect(c.peek(track('a'))).toMatchObject({ plain: 'matched 200' });
   });
 
   it('signing out mid-way: the members-only songs still to look up are not looked up', async () => {

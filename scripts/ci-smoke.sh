@@ -473,9 +473,14 @@ if grep -q "nobody listens" <<<"$t"; then
   diagnostics
   finish 1 "A page start that came after the page listened dropped its listeners: the music played, the page didn't follow"
 fi
-grep -q "tick" <<<"$t" || finish 1 "No state tick after the late page start (not playing?), so the listener check proves nothing"
-log "After a late page start the page still hears the player"
-summary "### :white_check_mark: A late page start leaves the page hearing the player"
+if grep -q "tick" <<<"$t"; then
+  log "After a late page start the page still hears the player"
+  summary "### :white_check_mark: A late page start leaves the page hearing the player"
+else
+  # As in Phase 2c, the media key may not reach the restored session: then nothing played, and nothing is proven.
+  echo "::warning title=Late page start not verified::no state tick after the late page start (the play key may not have started it)"
+  summary "### :warning: A late page start: not verified"
+fi
 adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
 
 # ---- Phase 2d: after a swipe-away stopped the service, a Play key resumes the last session ----

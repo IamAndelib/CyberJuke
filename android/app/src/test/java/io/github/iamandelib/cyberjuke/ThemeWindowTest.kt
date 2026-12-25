@@ -24,7 +24,6 @@ class ThemeWindowTest {
         }
     }
 
-
     @Test
     fun theSplashWaitsForTheFirstScreenButNotForever() {
         assertTrue(ThemeWindow.keepSplash(0, firstScreenShown = false))

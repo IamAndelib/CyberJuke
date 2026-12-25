@@ -158,7 +158,7 @@ export const TrackRow = memo(function TrackRow({
   playlist?: string | null;
   /** The list it's in (listKey of its play context): the playing song tapped here opens Now Playing only if it's from this list. */
   list?: string;
-  /** The list it's in, for the glow on a song Undo puts back (stores/glow); none: never glows. */
+  /** The list it's in, for its glow (stores/glow): a song Undo puts back, a new post; none: never glows. */
   glow?: string;
   /** Plays the list from row `index`. */
   onPlay: (index: number) => void;
