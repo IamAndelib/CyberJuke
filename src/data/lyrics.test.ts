@@ -289,6 +289,12 @@ describe("a mix's lyrics", () => {
       ['Clubbed to Death', 446],
     ]);
   });
+
+  it('asks YouTube only on the last try: a miss by the mix name goes to the song first, and YouTube hears once', async () => {
+    const plugin = answers({});
+    await client(plugin).get(mix, 446_000);
+    expect(plugin.lyrics.mock.calls.map(([q]) => (q as { ytId?: string }).ytId)).toEqual(['', mix.ytId]);
+  });
 });
 
 describe('kept lyrics of saved liked songs', () => {

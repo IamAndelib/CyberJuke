@@ -347,17 +347,18 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       if (!p) return { status: 'error', offline: false };
       const asked = drops;
       // A mix by its own name first (another version's lyrics aren't its own); by the song's only with the length,
-      // which tells the versions apart.
+      // which tells the versions apart. YouTube is asked on the last try only.
       const title = cleanTitle(track.title, track.artist, true);
       const plain = cleanTitle(track.title, track.artist);
       const durationSec = durationMs && durationMs > 0 ? Math.round(durationMs / 1000) : undefined;
-      const ask = (t: string) => p.lyrics({ ytId: track.ytId, title: t, artist: cleanArtist(track.artist), ...(durationSec && { durationSec }) });
+      const retry = !!durationSec && plain !== title;
+      const ask = (t: string, ytId = track.ytId) => p.lyrics({ ytId, title: t, artist: cleanArtist(track.artist), ...(durationSec && { durationSec }) });
       const req: Promise<LyricsOutcome> = inflight.track(
         track.id,
         chain
           .catch(() => {})
-          .then(() => ask(title))
-          .then((r) => (!normalizeLyrics(r).found && durationSec && plain !== title ? ask(plain) : r))
+          .then(() => ask(title, retry ? '' : track.ytId))
+          .then((r) => (retry && !normalizeLyrics(r).found ? ask(plain) : r))
           .then((r): LyricsOutcome => {
             const lyrics = normalizeLyrics(r);
             // Signed out while it was looked up: members-only lyrics don't stay (S8).
