@@ -34,7 +34,7 @@ const LYRICS_DURATION_WAIT_MS = 2500;
 
 function useLyrics(track: Track, durationMs: number): [LyricsOutcome | null, () => void] {
   const [state, setState] = useState<Load>(() => {
-    const hit = client.peek(track.id);
+    const hit = client.peek(track);
     return { id: track.id, outcome: hit ? { status: 'ok', lyrics: hit } : null };
   });
   const [attempt, setAttempt] = useState(0);
@@ -50,7 +50,7 @@ function useLyrics(track: Track, durationMs: number): [LyricsOutcome | null, () 
   }, [track.id, durationMs > 0]);
   useEffect(() => {
     let live = true;
-    const hit = client.peek(track.id);
+    const hit = client.peek(track);
     if (hit) {
       setState({ id: track.id, outcome: { status: 'ok', lyrics: hit } });
       return;
