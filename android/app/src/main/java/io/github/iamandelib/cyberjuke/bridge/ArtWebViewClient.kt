@@ -21,7 +21,7 @@ import java.io.IOException
  * origin), from local music's list. Capacitor's file routes are refused, and a navigation away
  * opens only an https page ([WebRules]).
  */
-class ArtWebViewClient(private val host: Bridge, private val latePageStart: Boolean = false) : BridgeWebViewClient(host) {
+class ArtWebViewClient(private val host: Bridge, private val latePageStart: Boolean) : BridgeWebViewClient(host) {
     init {
         ArtStore.init(host.context)
     }
@@ -58,6 +58,7 @@ class ArtWebViewClient(private val host: Bridge, private val latePageStart: Bool
     }
 
     companion object {
+        /** ci-smoke.sh's Phase 2f waits past it (sleep 12) before it plays. */
         private const val LATE_PAGE_START_MS = 6_000L
         private const val LOCAL_ART_DIR = "/_local/art/"
         private val LOCAL_ART = Regex("^$LOCAL_ART_DIR([0-9a-f]{16})\\.jpg$")

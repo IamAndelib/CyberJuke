@@ -27,5 +27,4 @@ class NetRuleTest {
     fun noNetworkIsOffline() {
         assertFalse(NetRule.online(caps = null, blocked = false))
     }
-
 }
