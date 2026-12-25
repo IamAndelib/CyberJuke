@@ -198,12 +198,11 @@ describe('theme icons', () => {
   }));
   const alias = (t: string) => (t === 'dark' ? '.MainActivity' : `.MainActivity_${t}`);
 
-  it.each(others)('%s has an adaptive icon and an older-Android icon in its colours', (t) => {
-    for (const f of [`mipmap-anydpi-v26/ic_launcher_${t}.xml`, `mipmap/ic_launcher_${t}.xml`]) {
-      expect(existsSync(new URL(f, RES)), f).toBe(true);
-      expect(res(f), f).toContain(`@color/theme_bg_${t}`);
-      expect(res(f), f).toContain(`@drawable/ic_launcher_foreground_${t}`);
-    }
+  it.each(others)('%s has an adaptive icon in its colours', (t) => {
+    const f = `mipmap-anydpi-v26/ic_launcher_${t}.xml`;
+    expect(existsSync(new URL(f, RES)), f).toBe(true);
+    expect(res(f), f).toContain(`@color/theme_bg_${t}`);
+    expect(res(f), f).toContain(`@drawable/ic_launcher_foreground_${t}`);
   });
 
   it('every theme has a launcher alias to the app, and only Dark is on', () => {

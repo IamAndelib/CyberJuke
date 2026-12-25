@@ -169,7 +169,7 @@ jobs:
             Preview build of CyberJuke from commit ${{ github.sha }} (run ${{ github.run_number }}), for trying changes before a release.
 
             - **A separate app:** "CyberJuke Preview" (`io.github.iamandelib.cyberjuke.preview`). It installs alongside the regular CyberJuke and never shares its data: liked tracks, history, settings and sign-in are separate.
-            - **Install:** download `CyberJuke-preview.apk` on your phone and open it. Android 7.0 or newer. Later previews install over this one.
+            - **Install:** download `CyberJuke-preview.apk` on your phone and open it. Android 10 or newer. Later previews install over this one.
             - **Signed with the preview key,** not the release key. If you installed a preview from before this change (the old debug-signed one, named "CyberJuke"), uninstall it first.
             - **Live playback is untested on CI:** YouTube blocks GitHub's servers, so CI checks background playback with a bundled test tone instead.
 

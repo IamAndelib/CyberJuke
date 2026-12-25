@@ -1114,10 +1114,6 @@ class JukePlayerPlugin : Plugin() {
         val height = call.numArg("height")?.toDouble()
         val clear = left == null || top == null || width == null || height == null
         main.post {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                call.resolve()
-                return@post
-            }
             val view = bridge?.webView
             if (view == null) {
                 call.resolve()

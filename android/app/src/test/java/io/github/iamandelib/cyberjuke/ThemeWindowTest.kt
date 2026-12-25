@@ -24,11 +24,6 @@ class ThemeWindowTest {
         }
     }
 
-    @Test
-    fun theNavigationBarIsPaintedOnAndroid8And9Only() {
-        for (sdk in 26..28) assertTrue("$sdk", ThemeWindow.paintsNavigationBar(sdk))
-        for (sdk in listOf(24, 25, 29, 30, 34, 35, 36)) assertFalse("$sdk", ThemeWindow.paintsNavigationBar(sdk))
-    }
 
     @Test
     fun theSplashWaitsForTheFirstScreenButNotForever() {

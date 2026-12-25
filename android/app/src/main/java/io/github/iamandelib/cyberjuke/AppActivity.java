@@ -144,8 +144,6 @@ public class AppActivity extends BridgeActivity {
     public void applyBackground(int color) {
         background = color;
         getWindow().getDecorView().setBackgroundColor(color);
-        // Android 8 and 9: the navigation bar too, or edge to edge leaves it light (ThemeWindow).
-        if (ThemeWindow.paintsNavigationBar(Build.VERSION.SDK_INT)) getWindow().setNavigationBarColor(color);
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         if (webView != null) webView.setBackgroundColor(color);
     }

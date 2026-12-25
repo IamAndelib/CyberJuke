@@ -707,7 +707,7 @@ fi
 log "Phase 6 radio: ${radio_res}${radio_line:+ ($radio_line)}"
 
 # ---- Phase 7 (hard, debug builds): every themed widget layout loads ---------------------
-# scripts/ci-widgets.sh (also run on Android 7 to 11 by widgets-old-android.yml).
+# scripts/ci-widgets.sh (also run on Android 10 and 11 by widgets-old-android.yml).
 log "Phase 7: widget layouts in every theme"
 if widgets="$(bash "$(dirname "$0")/ci-widgets.sh" "$LOGS/widget-layouts.txt")"; then
   log "Widget layouts: $widgets loaded"

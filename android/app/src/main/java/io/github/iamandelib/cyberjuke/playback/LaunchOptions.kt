@@ -10,7 +10,7 @@ internal fun Context.isDebuggable(): Boolean =
 
 /**
  * A CI hook's launch extra, read only on a debuggable build. The launcher activity is exported:
- * on Android 7 to 12 reading one extra unparcels them all, and one of a class the app doesn't
+ * on Android 10 to 12 reading one extra unparcels them all, and one of a class the app doesn't
  * have (sent by another app) throws.
  */
 internal inline fun <T> debugOnly(debuggable: Boolean, read: () -> T?): T? = if (debuggable) read() else null
