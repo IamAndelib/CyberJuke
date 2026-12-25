@@ -58,9 +58,9 @@ function Broken() {
 export function BlockToasts() {
   const b = block.banner.value;
   const over = nowPlayingOpen.value ? ' over-np' : playerShown.value ? ' over-mini' : '';
-  // Always there, so a screen reader hears what comes into it.
+  // Always there, so a screen reader hears what comes into it; only what changed, not both toasts each minute.
   return (
-    <div class={'toasts block-toasts' + over} role="status">
+    <div class={'toasts block-toasts' + over} role="status" aria-atomic="false">
       {block.brokenBanner.value && <Broken />}
       {b && <Blocked until={b.until} />}
     </div>

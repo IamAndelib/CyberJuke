@@ -1493,6 +1493,13 @@ section[data-kind] > .shelf {
 .np:has(.totop.on) ~ .block-toasts.over-np {
   --under: calc(18px + 48px + 12px);
 }
+/* A short screen has no room under Play: there they go under Now Playing's header, over the cover (a wider cover needs a taller screen). */
+@media (max-height: 760px), (min-width: 400px) and (max-height: 850px) {
+  .block-toasts.over-np {
+    top: calc(var(--safe-top) + 68px);
+    bottom: auto;
+  }
+}
 /* A block, so its width is the toast's room (Toasts.tsx narrows the toast to its longest line). */
 .toast-text {
   display: block;

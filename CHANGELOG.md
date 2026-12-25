@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.8.7] - 2026-12-26
+
 ### Changed
 - When YouTube limits requests, a message says so on every screen, Now Playing too (it was missing there). It stays until you swipe it away, and comes back if you press Play and YouTube still refuses.
 

@@ -12,7 +12,7 @@
  */
 
 /** Containers whose buttons act on a tap even when Chromium drops the click. */
-const TAP_THROUGH = '[data-tap-through], .tabbar, .mini, .topbar, .fab, .toasts';
+const TAP_THROUGH = '.tabbar, .mini, .topbar, .fab, .toasts';
 /** What counts as a tappable control inside them. */
 const CONTROL = 'button, a[href], [role="tab"], [role="radio"]';
 /** Further than this and the finger was scrolling, not tapping. */

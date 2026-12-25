@@ -49,6 +49,7 @@ test('a block shows a toast with a countdown above the mini player and the searc
   expect((await warning.boundingBox())!.y + (await warning.boundingBox())!.height).toBeLessThanOrEqual((await page.getByTestId('search-fab').boundingBox())!.y);
   await page.getByTestId('tab-genres').click();
   await expect(page.getByTestId('screen-genres')).toBeVisible();
+  await expect(warning).toBeVisible();
   await page.getByTestId('tab-home').click();
 
   // The countdown follows a shorter block.
@@ -106,6 +107,7 @@ test('"YouTube changed something" links to the releases and can be dismissed', a
 });
 
 test('the block toast stays on Now Playing, scrolled too, until it is swiped away; a play YouTube refuses brings it back', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
   await start(page);
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
@@ -143,12 +145,54 @@ test('a menu opens over the block toast, which waits behind it', async ({ page }
   await expect(toast).toBeVisible();
   await page.getByTestId('track-more').first().click();
   await expect(page.getByTestId('track-menu')).toBeVisible();
+  await expect(page.locator('.block-toasts')).toHaveJSProperty('inert', true);
   const { x, y, width, height } = (await toast.boundingBox())!;
   expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.block-toasts'), [x + width / 2, y + height / 2])).toBe(false);
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('track-menu')).toBeHidden();
   await page.getByTestId('block-retry').click();
   await expect(toast).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [360, 640],
+  [360, 740],
+  [412, 800],
+  [412, 915],
+])
+  test(`YouTube's toasts, both at once, leave Now Playing's controls and header clear at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await start(page);
+    await page.getByTestId('track-play').first().click();
+    await openNowPlaying(page);
+    const clear = async (testid: string) => {
+      const t = (await page.getByTestId(testid).boundingBox())!;
+      for (const id of ['np-toggle', 'np-close']) {
+        const b = (await page.getByTestId(id).boundingBox())!;
+        expect(t.y + t.height <= b.y || b.y + b.height <= t.y, `${testid} is clear of ${id}`).toBe(true);
+      }
+    };
+    await blockHook(page, (b) => b.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+    await expect(page.getByTestId('block-toast')).toBeInViewport({ ratio: 1 });
+    await clear('block-toast');
+    await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException' }));
+    await expect(page.getByTestId('broken-toast')).toBeInViewport({ ratio: 1 });
+    await clear('broken-toast');
+    await clear('block-toast');
+  });
+
+test('a message over the block toast stays clear of it when the button back to the player lifts it', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await blockHook(page, (b) => b.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
+  await expect(page.getByTestId('block-toast')).toBeVisible();
+  await page.evaluate(() => window.__cyberjukeToast('Removed from queue', 20_000, { label: 'Undo', run: () => {} }));
+  await page.locator('.np-scroll').evaluate((el) => el.scrollTo(0, el.clientHeight * 1.5));
+  await expect(page.getByTestId('np-to-playing')).toBeVisible();
+  const message = (await page.getByTestId('toast').boundingBox())!;
+  expect(message.y + message.height).toBeLessThanOrEqual((await page.getByTestId('block-toast').boundingBox())!.y);
 });
 
 const BANNER = '[ offline ] no carrier · connect to play';
