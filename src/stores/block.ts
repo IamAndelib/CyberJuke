@@ -133,7 +133,7 @@ export function minutesLeft(until: number, now: number): number {
 
 /** The toast: what happened and when CyberJuke tries again by itself (it resumes playback then). */
 export function blockedText(until: number, now: number): string {
-  return `YouTube is limiting requests from your network. Trying again in ${minutesLeft(until, now)} min.`;
+  return `YouTube is limiting requests. Retrying in ${minutesLeft(until, now)} min.`;
 }
 
 const REASON_TEXT: Record<string, string> = {
@@ -163,16 +163,14 @@ export function netStatusText(s: Pick<NetStatus, 'family' | 'autoIpv4' | 'lastLi
   return `Connection: ${family} · ${limit}`;
 }
 
-export const BROKEN_TEXT = 'YouTube changed something. Update CyberJuke when a new version is available.';
+export const BROKEN_TEXT = 'YouTube changed something. Look for an update.';
 
 /**
  * The broken toast's line for this install: an F-Droid install updates through F-Droid (as Settings → Updates
  * says), so it's told that and gets no link to GitHub's Releases; others (or not known yet) get the link.
  */
 export function brokenLine(fdroid: boolean | null): { text: string; releases: boolean } {
-  return fdroid
-    ? { text: 'YouTube changed something. Update CyberJuke in F-Droid when a new version is available.', releases: false }
-    : { text: BROKEN_TEXT, releases: true };
+  return fdroid ? { text: 'YouTube changed something. Look for an update in F-Droid.', releases: false } : { text: BROKEN_TEXT, releases: true };
 }
 
 /** The app's block state. */

@@ -43,7 +43,7 @@ test('a block shows a toast with a countdown above the mini player and the searc
 
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 14 * 60_000 + 30_000, reason: 'BOT_CHECK' }));
   const warning = page.getByTestId('block-toast');
-  await expect(page.getByTestId('block-toast')).toContainText('YouTube is limiting requests from your network. Trying again in 15 min.');
+  await expect(page.getByTestId('block-toast')).toContainText('YouTube is limiting requests. Retrying in 15 min.');
   await expect(page.getByTestId('block-retry')).toHaveText('[Try now]');
   // Above the search button (and so the mini player), and the app stays usable.
   expect((await warning.boundingBox())!.y + (await warning.boundingBox())!.height).toBeLessThanOrEqual((await page.getByTestId('search-fab').boundingBox())!.y);
@@ -53,7 +53,7 @@ test('a block shows a toast with a countdown above the mini player and the searc
 
   // The countdown follows a shorter block.
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 90_000, reason: 'RATE_LIMIT' }));
-  await expect(page.getByTestId('block-toast')).toContainText('Trying again in 2 min');
+  await expect(page.getByTestId('block-toast')).toContainText('Retrying in 2 min');
 
   // The ⋯ menu offers the track on YouTube while blocked.
   const ytId = /\/vi\/([^/]+)\//.exec((await page.locator('.mini .art img').getAttribute('src'))!)![1];
@@ -75,7 +75,7 @@ test('a block shows a toast with a countdown above the mini player and the searc
 test('a block clears by itself when its time is up', async ({ page }) => {
   await start(page);
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 1500, reason: 'BOT_CHECK' }));
-  await expect(page.getByTestId('block-toast')).toContainText('Trying again in 1 min');
+  await expect(page.getByTestId('block-toast')).toContainText('Retrying in 1 min');
   await expect(page.getByTestId('block-toast')).toHaveCount(0, { timeout: 5000 });
 });
 
@@ -90,7 +90,7 @@ test('"Try now" asks the player to try again at once and hides the toast; a new 
   expect(calls.filter((c) => c[0] === 'retryNow')).toHaveLength(1);
   // YouTube still refuses: native sends the next, longer block.
   await blockHook(page, (b) => b.blocked({ until: Date.now() + 30 * 60_000, reason: 'BOT_CHECK' }));
-  await expect(page.getByTestId('block-toast')).toContainText('Trying again in 30 min');
+  await expect(page.getByTestId('block-toast')).toContainText('Retrying in 30 min');
 });
 
 test('"YouTube changed something" links to the releases and can be dismissed', async ({ page }) => {
@@ -98,7 +98,7 @@ test('"YouTube changed something" links to the releases and can be dismissed', a
   await start(page);
   await blockHook(page, (b) => b.extractorBroken({ message: 'ParsingException: could not find player' }));
   const warning = page.getByTestId('broken-toast');
-  await expect(warning).toContainText('YouTube changed something. Update CyberJuke when a new version is available.');
+  await expect(warning).toContainText('YouTube changed something. Look for an update.');
   await page.getByTestId('broken-releases').click();
   expect(await opened(page)).toEqual(['https://github.com/IamAndelib/CyberJuke/releases']);
   await warning.getByRole('button', { name: 'Dismiss' }).press('Enter');
@@ -114,7 +114,7 @@ test('the block toast stays on Now Playing, scrolled too, until it is swiped awa
   const toast = page.getByTestId('block-toast');
   await block();
   await expect(toast).toBeInViewport({ ratio: 1 });
-  await expect(toast).toContainText('Trying again in 15 min.');
+  await expect(toast).toContainText('Retrying in 15 min.');
   // Clear of Play.
   expect((await toast.boundingBox())!.y).toBeGreaterThan(
     (await page.getByTestId('np-toggle').boundingBox())!.y + (await page.getByTestId('np-toggle').boundingBox())!.height,
