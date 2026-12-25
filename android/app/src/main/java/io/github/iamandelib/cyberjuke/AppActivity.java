@@ -96,7 +96,7 @@ public class AppActivity extends BridgeActivity {
         if (getBridge() != null) {
             getBridge().addWebViewListener(new RendererWatch());
             // Saved liked songs' covers come from the phone (offline too); all else as Capacitor does.
-            getBridge().setWebViewClient(new ArtWebViewClient(getBridge()));
+            getBridge().setWebViewClient(new ArtWebViewClient(getBridge(), LaunchOptions.ciLatePageStart(this, launch)));
             WebView webView = getBridge().getWebView();
             if (webView != null) restrictWebView(webView.getSettings());
         }

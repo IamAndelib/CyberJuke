@@ -70,6 +70,13 @@ object LaunchOptions {
         }
     }
 
+    /**
+     * CI only (debuggable builds): `--es ci_page_start late` holds the WebView's first page start back until the page
+     * has added its listeners, as it can come on a fast cold start ([io.github.iamandelib.cyberjuke.bridge.ArtWebViewClient]).
+     */
+    @JvmStatic
+    fun ciLatePageStart(context: Context, intent: Intent?): Boolean = context.isDebuggable() && intent?.getStringExtra("ci_page_start") == "late"
+
     @JvmStatic
     fun ciRendererLater(intent: Intent?): Boolean = intent?.getStringExtra("ci_renderer") == "kill-later"
     const val CI_TONE_ASSET = "asset:///ci-tone.ogg"

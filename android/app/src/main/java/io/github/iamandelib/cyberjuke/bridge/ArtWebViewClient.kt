@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.bridge
 
+import android.graphics.Bitmap
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -7,6 +8,7 @@ import com.getcapacitor.Bridge
 import com.getcapacitor.BridgeWebViewClient
 import io.github.iamandelib.cyberjuke.local.LocalLibrary
 import io.github.iamandelib.cyberjuke.playback.ArtStore
+import io.github.iamandelib.cyberjuke.playback.LaunchOptions
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -19,7 +21,7 @@ import java.io.IOException
  * origin), from local music's list. Capacitor's file routes are refused, and a navigation away
  * opens only an https page ([WebRules]).
  */
-class ArtWebViewClient(private val host: Bridge) : BridgeWebViewClient(host) {
+class ArtWebViewClient(private val host: Bridge, private val latePageStart: Boolean = false) : BridgeWebViewClient(host) {
     init {
         ArtStore.init(host.context)
     }
@@ -33,7 +35,20 @@ class ArtWebViewClient(private val host: Bridge) : BridgeWebViewClient(host) {
         return LocalLibrary.coverFile("loc:$hex")
     }
 
+    /** CI's late page start was held back once ([LaunchOptions.ciLatePageStart]). */
+    private var heldBack = false
+
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+        if (latePageStart && !heldBack) {
+            heldBack = true
+            view.postDelayed({ onPageStarted(view, url, favicon) }, LATE_PAGE_START_MS)
+            return
+        }
+        super.onPageStarted(view, url, favicon)
+    }
+
     companion object {
+        private const val LATE_PAGE_START_MS = 6_000L
         private const val LOCAL_ART_DIR = "/_local/art/"
         private val LOCAL_ART = Regex("^$LOCAL_ART_DIR([0-9a-f]{16})\\.jpg$")
 

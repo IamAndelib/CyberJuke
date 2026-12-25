@@ -177,8 +177,8 @@ class JukePlayerPlugin : Plugin() {
     private val ticker = object : Runnable {
         override fun run() {
             val c = controller ?: return
-            // The CI smoke test counts these (debug builds; R8 strips Log.v from release).
-            Log.v(TICK_TAG, "tick")
+            // The CI smoke test counts these, and fails on one nobody hears (debug builds; R8 strips Log.v from release).
+            Log.v(TICK_TAG, if (hasListeners("state")) "tick" else "tick, nobody listens")
             emitState(c)
             if (c.isPlaying && foreground) main.postDelayed(this, TICK_MS)
         }
