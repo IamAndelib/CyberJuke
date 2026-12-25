@@ -21,7 +21,7 @@ import {
   sleepTimer,
   waitingForNetwork,
 } from '../../player';
-import { toggleLikeWithUndo } from '../../stores/undo';
+import { toggleLikeWithToast } from '../../stores/undo';
 import { Icon } from '../../ui/icons';
 import {
   artistChoice,
@@ -243,7 +243,7 @@ function MiniBar({ track: t }: { track: Track }) {
 function NpLike({ track }: { track: Track }) {
   const fav = useLiked(track.id);
   return (
-    <button class={'icon-btn like' + (fav ? ' on' : '')} aria-pressed={fav} aria-label="Like" onClick={() => toggleLikeWithUndo(track)} data-testid="np-like">
+    <button class={'icon-btn like' + (fav ? ' on' : '')} aria-pressed={fav} aria-label="Like" onClick={() => toggleLikeWithToast(track)} data-testid="np-like">
       <Icon name={fav ? 'heart' : 'heartOutline'} size={28} />
     </button>
   );

@@ -1,37 +1,28 @@
 /**
  * M1: actions that take something away come with an Undo toast, and Undo puts the item
  * back exactly where it was. Use these from the UI rather than the bare toggles. Their adds
- * live beside them (Like, ★, Add to playlist): a toast that says so, with no Undo.
+ * live beside them (Like, ★, Add to playlist): a toast that says so, with no Undo. An unlike
+ * has none either: the heart likes it again.
  */
 import type { Track } from '../data/model';
 import { hasAudio } from '../core/guards';
-import { type Removed, clearRecent, favArtists, favGenres, isLiked, removeRecent, restoreHistory, restoreLike, toggleLike, unlike } from './library';
+import { type Removed, clearRecent, favArtists, favGenres, isLiked, removeRecent, restoreHistory, toggleLike } from './library';
 import { glowRow } from './glow';
 import { toast } from './toast';
 import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHasAll, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
 
 const UNDO = 'Undo';
 
-/** Like or unlike; an unlike can be undone. Returns the new liked state. */
-export function toggleLikeWithUndo(track: Track): boolean {
+/** Like or unlike, with a toast that says which. Returns the new liked state. */
+export function toggleLikeWithToast(track: Track): boolean {
   // A track not known yet (a placeholder while the player's list resolves) can't be saved.
   if (!hasAudio(track) && !isLiked(track.id)) {
     toast('Still loading this track. Try again in a moment.');
     return false;
   }
-  if (!isLiked(track.id)) {
-    toggleLike(track);
-    toast('Added to Liked');
-    return true;
-  }
-  const r = unlike(track.id);
-  if (r)
-    toast('Removed from Liked', undefined, {
-      label: UNDO,
-      run: () => (restoreLike(r), glowRow('liked', r.item.id)),
-      ...(r.item.membersOnly && { membersOnly: true }),
-    });
-  return false;
+  const now = toggleLike(track);
+  toast(now ? 'Added to Liked' : 'Removed from Liked');
+  return now;
 }
 
 /** Favourite or unfavourite [name] through [f]; an unfavourite can be undone. Returns the new state. */

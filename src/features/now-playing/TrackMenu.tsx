@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { playWanted, queueView, shuffleOn, type UpItem } from '../../player';
 import { block } from '../../stores/block';
 import { settings } from '../../stores/library';
-import { removeFromPlaylistWithUndo, removeRecentWithUndo, toggleLikeWithUndo } from '../../stores/undo';
+import { removeFromPlaylistWithUndo, removeRecentWithUndo, toggleLikeWithToast } from '../../stores/undo';
 import { moveInPlaylist, playlistHas, playlistShown } from '../../stores/playlists';
 import { Icon } from '../../ui/icons';
 import {
@@ -260,7 +260,7 @@ export function TrackMenu() {
             <button
               class="sheet-item"
               onClick={() => {
-                toggleLikeWithUndo(t);
+                toggleLikeWithToast(t);
                 close();
               }}
               disabled={!known}

@@ -442,23 +442,6 @@ export function toggleLike(track: Track): boolean {
   return !was;
 }
 
-/** Unlike; returns what Undo needs (null if it wasn't liked). */
-export function unlike(id: string): Removed<Track> | null {
-  const index = liked.value.findIndex((t) => t.id === id);
-  if (index < 0) return null;
-  const r = removedFrom(liked.value, index, trackId);
-  liked.value = liked.value.filter((t) => t.id !== id);
-  saveLiked(liked.value);
-  return r;
-}
-
-/** Undo an unlike: the track goes back where it was in Liked (not a members-only one after signing out). */
-export function restoreLike(r: Removed<Track>): void {
-  if (isLiked(r.item.id) || (r.item.membersOnly && !membersAllowed())) return;
-  liked.value = putBack(liked.value, r, trackId);
-  saveLiked(liked.value);
-}
-
 export function addRecent(track: Track, now = Date.now()): void {
   const next = addPlay(history.value, track, now);
   if (next === history.value) return;

@@ -581,59 +581,6 @@ describe('history in the library', () => {
 });
 
 describe('Undo puts an item back next to its neighbour', () => {
-  const tr = (id: string, extra: Record<string, unknown> = {}) => ({
-    ...extra,
-    id,
-    ytId: 'abcdefghij' + id.slice(-1),
-    title: id,
-    artist: 'A',
-    genre: '',
-    by: '',
-    postTitle: '',
-    postUrl: '',
-    createdAt: '',
-    nsfw: false,
-    artworkUrl: '',
-  });
-  const likedIds = () => lib.liked.value.map((t) => t.id);
-
-  it('two unlikes undone in order: each goes back before the track that followed it', async () => {
-    await lib.loadLibrary();
-    lib.liked.value = ['A', 'X', 'B', 'C'].map((id) => tr(id));
-    const ra = lib.unlike('A')!;
-    const rb = lib.unlike('B')!;
-    lib.restoreLike(ra);
-    lib.restoreLike(rb);
-    expect(likedIds()).toEqual(['A', 'X', 'B', 'C']);
-  });
-
-  it('a like in between does not shift it', async () => {
-    await lib.loadLibrary();
-    lib.liked.value = ['A', 'B', 'C'].map((id) => tr(id));
-    const rc = lib.unlike('C')!;
-    lib.toggleLike(tr('Z'));
-    lib.restoreLike(rc);
-    expect(likedIds()).toEqual(['Z', 'A', 'B', 'C']);
-  });
-
-  it('falls back to the index when both neighbours are gone', async () => {
-    await lib.loadLibrary();
-    lib.liked.value = ['A', 'B', 'C', 'D'].map((id) => tr(id));
-    const rb = lib.unlike('B')!;
-    lib.unlike('A');
-    lib.unlike('C');
-    lib.restoreLike(rb);
-    expect(likedIds()).toEqual(['D', 'B']);
-  });
-
-  it('a members-only track is not liked again after signing out', async () => {
-    await lib.loadLibrary();
-    lib.liked.value = [tr('M', { membersOnly: true }), tr('P')];
-    const r = lib.unlike('M')!;
-    lib.restoreLike(r);
-    expect(likedIds()).toEqual(['P']);
-  });
-
   it('favourite genres and artists too', async () => {
     await lib.loadLibrary();
     for (const g of ['jazz', 'house', 'ambient']) lib.favGenres.toggle(g);
