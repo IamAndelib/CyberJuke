@@ -4,7 +4,7 @@
   <a href="https://github.com/IamAndelib/CyberJuke/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/IamAndelib/CyberJuke?label=release"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <a href="https://github.com/IamAndelib/CyberJuke/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/IamAndelib/CyberJuke/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3ddc84">
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3ddc84">
 </p>
 
 # CyberJuke
@@ -68,7 +68,7 @@ Eight Cyberspace themes, switchable any time. The splash screen, the widget and,
 
 ## Install
 
-Android 7.0 (API 24) or newer. No permissions needed.
+Android 10 (API 29) or newer. No permissions needed. Version 1.8.5 is the last for Android 7, 8 and 9.
 
 <a id="obtainium"></a>**Obtainium** (automatic updates): install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), then tap the button below on your phone, or in Obtainium **Add app** → `https://github.com/IamAndelib/CyberJuke`. (The button goes through Obtainium's website, which has its own analytics and ads; pasting the address doesn't.)
 

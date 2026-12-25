@@ -68,7 +68,7 @@ No signing key is committed to this repository.
 A stable release gets a review of the **whole** app, not only of what changed since the last one:
 
 - **UI/UX and function:** every screen and flow, all 8 themes at 360 px and 412 px, accessibility (labels, focus, 48 px targets).
-- **Native and lifecycle:** playback service, plugins, process and renderer death, Android 7–15 differences, R8.
+- **Native and lifecycle:** playback service, plugins, process and renderer death, Android 10–17 differences, R8.
 - **Code quality:** dead code (unused exports, files, CSS, icons, resources, dependencies), redundancy (duplicated logic worth merging, repeated literals), clean code (stale or misplaced comments, needless `eslint-disable`, casts, layering).
 - **Release files and docs:** README, the privacy tables (`docs/PRIVACY.md`), `docs/`, the F-Droid recipe.
 

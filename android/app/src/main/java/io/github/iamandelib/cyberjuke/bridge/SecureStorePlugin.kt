@@ -39,7 +39,7 @@ import javax.crypto.spec.GCMParameterSpec
  * Values are encrypted with AES-256-GCM under an Android Keystore key (alias
  * "cyberjuke_secure", no user authentication); ciphertext and IV are stored as base64 in the
  * private SharedPreferences file "cyberjuke_secure". The entry's key name is bound as GCM
- * associated data. The key is only usable while the device is unlocked (API 28+).
+ * associated data. The key is only usable while the device is unlocked.
  *
  * A stored value is deleted (and reads as null) only when it can never be decrypted again
  * ([KeyErrors]): tampered or mismatched data (AEADBadTagException), a permanently invalidated
@@ -248,7 +248,7 @@ internal object SecureBox {
      * next `set`) while a value cannot be read; a value that can never be read again is dropped.
      */
     private fun migrateKey(prefs: SharedPreferences) {
-        if (!KeyUpgrade.needed(Build.VERSION.SDK_INT, prefs.getString(PREF_KEY_FLAGS, null), deviceSecure, deviceLocked)) return
+        if (!KeyUpgrade.needed(prefs.getString(PREF_KEY_FLAGS, null), deviceSecure, deviceLocked)) return
         val old = try {
             existingKey() ?: return // the next getOrCreateKey makes a flagged key
         } catch (e: Exception) {
@@ -358,13 +358,11 @@ internal object SecureBox {
     /** The key, or a new one, recorded in [PREF_KEY_FLAGS] (so [migrateKey] leaves it alone). */
     private fun getOrCreateKey(prefs: SharedPreferences): SecretKey {
         existingKey()?.let { return it }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                return generateKey(unlockedDeviceRequired = true).also { markKey(prefs, KeyUpgrade.UNLOCKED) }
-            } catch (e: Exception) {
-                // Some devices refuse the flag (e.g. no secure lock screen): fall back.
-                Log.w(TAG, "unlocked-device key unavailable: ${e.javaClass.simpleName}")
-            }
+        try {
+            return generateKey(unlockedDeviceRequired = true).also { markKey(prefs, KeyUpgrade.UNLOCKED) }
+        } catch (e: Exception) {
+            // Some devices refuse the flag (e.g. no secure lock screen): fall back.
+            Log.w(TAG, "unlocked-device key unavailable: ${e.javaClass.simpleName}")
         }
         return generateKey(unlockedDeviceRequired = false).also { markKey(prefs, KeyUpgrade.flagsForFallback(deviceSecure)) }
     }
@@ -380,9 +378,7 @@ internal object SecureBox {
             .setKeySize(256)
             .setUserAuthenticationRequired(false)
             .setRandomizedEncryptionRequired(true)
-        if (unlockedDeviceRequired && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            spec.setUnlockedDeviceRequired(true)
-        }
+        if (unlockedDeviceRequired) spec.setUnlockedDeviceRequired(true)
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(spec.build())
         return generator.generateKey()
@@ -398,7 +394,7 @@ internal object SecureBox {
 }
 
 /**
- * When the key is replaced by one with the unlocked-device rule (Android 9+), as a pure function
+ * When the key is replaced by one with the unlocked-device rule, as a pure function
  * (KeyUpgradeTest): one from before the rule ([flags] absent), or one made [PLAIN] (no screen
  * lock then) once the device has one. Not one the device [REFUSED] the rule for with a lock: it
  * would only refuse again, and every save would re-encrypt everything.
@@ -409,8 +405,8 @@ internal object KeyUpgrade {
     const val REFUSED = "refused"
 
     /** While [locked], never: the new key couldn't encrypt what it moves (the next `set` does it). */
-    fun needed(sdk: Int, flags: String?, deviceSecure: Boolean, locked: Boolean = false): Boolean =
-        sdk >= Build.VERSION_CODES.P && !locked && (flags == null || (flags == PLAIN && deviceSecure))
+    fun needed(flags: String?, deviceSecure: Boolean, locked: Boolean = false): Boolean =
+        !locked && (flags == null || (flags == PLAIN && deviceSecure))
 
     /** The flags for a key made without the rule. */
     fun flagsForFallback(deviceSecure: Boolean): String = if (deviceSecure) REFUSED else PLAIN

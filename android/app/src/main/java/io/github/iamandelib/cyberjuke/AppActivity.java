@@ -96,7 +96,7 @@ public class AppActivity extends BridgeActivity {
         if (getBridge() != null) {
             getBridge().addWebViewListener(new RendererWatch());
             // Saved liked songs' covers come from the phone (offline too); all else as Capacitor does.
-            getBridge().setWebViewClient(new ArtWebViewClient(getBridge()));
+            getBridge().setWebViewClient(new ArtWebViewClient(getBridge(), LaunchOptions.ciLatePageStart(this, launch)));
             WebView webView = getBridge().getWebView();
             if (webView != null) restrictWebView(webView.getSettings());
         }
@@ -144,8 +144,6 @@ public class AppActivity extends BridgeActivity {
     public void applyBackground(int color) {
         background = color;
         getWindow().getDecorView().setBackgroundColor(color);
-        // Android 8 and 9: the navigation bar too, or edge to edge leaves it light (ThemeWindow).
-        if (ThemeWindow.paintsNavigationBar(Build.VERSION.SDK_INT)) getWindow().setNavigationBarColor(color);
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         if (webView != null) webView.setBackgroundColor(color);
     }

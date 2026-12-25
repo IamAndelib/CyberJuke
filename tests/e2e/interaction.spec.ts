@@ -340,12 +340,12 @@ test('after swiping a toast away, the next tap on the heart works the first time
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   const heart = page.getByTestId('np-like');
+  const undoToast = () => page.evaluate(() => window.__cyberjukeToast('Removed from the playlist', undefined, { label: 'Undo', run: () => {} }));
   for (const how of ['flick', 'slow'] as const) {
-    await heart.click();
-    await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'false');
+    await undoToast();
     const toast = page.getByTestId('toast').last();
-    await expect(toast).toContainText('Removed from Liked');
+    await expect(toast).toContainText('Removed from the playlist');
     const b = await box(toast);
     const x = b.x + b.width / 3;
     await touchSwipe(page, x, x + b.width * 0.7, b.y + b.height / 2, how === 'flick' ? 90 : 500, how === 'flick' ? 4 : 12);
@@ -357,9 +357,6 @@ test('after swiping a toast away, the next tap on the heart works the first time
     await expect(heart).toHaveAccessibleName('Like');
     await heart.click();
     await expect(heart).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByTestId('toast')).toHaveCount(1);
-    await page.getByTestId('toast').last().getByTestId('toast-action').click();
-    await heart.click();
   }
 });
 
@@ -371,16 +368,19 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
   const toast = page.getByTestId('toast');
   const np = await box(page.getByTestId('now-playing'));
 
-  // An Undo message (4 s).
+  // An Undo message (4 s); its Undo likes the song.
   const removed = async () => {
-    await heart.click();
-    await expect(heart).toHaveAttribute('aria-pressed', 'true');
-    await heart.click();
-    await expect(toast).toContainText('Removed from Liked');
+    await page.evaluate(() =>
+      window.__cyberjukeToast('Removed from the playlist', undefined, {
+        label: 'Undo',
+        run: () => document.querySelector<HTMLElement>('[data-testid="np-like"]')?.click(),
+      }),
+    );
+    await expect(toast).toContainText('Removed from the playlist');
   };
   const stays = async () => {
     await page.waitForTimeout(300);
-    await expect(toast).toContainText('Removed from Liked');
+    await expect(toast).toContainText('Removed from the playlist');
     await expect(toast.getByTestId('toast-action')).toBeVisible();
   };
   // A message with no button.
@@ -405,8 +405,7 @@ test('a toast with a button (Undo) stays through a scroll, a tap elsewhere and t
   await expect(toast).toHaveCount(0);
 
   // Another toast replaces it.
-  await heart.click();
-  await expect(toast).toContainText('Removed from Liked');
+  await removed();
   await plain();
   await expect(toast).toHaveText('Just saying');
 
@@ -634,14 +633,10 @@ test('a toast never covers back-to-top or the block banner, and a plain one lets
   const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-  // Unliked from a row's ⋯ menu: an Undo toast, clear of back-to-top, which still works.
-  const row = page.locator('[data-testid="screen-home"] [data-testid="track-more"]').nth(30);
-  await row.click();
-  await page.getByTestId('menu-like').click();
-  await row.click();
-  await page.getByTestId('menu-like').click();
+  // An Undo toast sits clear of back-to-top, which still works.
+  await page.evaluate(() => window.__cyberjukeToast('Removed from the playlist', undefined, { label: 'Undo', run: () => {} }));
   const toast = page.getByTestId('toast');
-  await expect(toast).toHaveText(/Removed from Liked/);
+  await expect(toast).toHaveText(/Removed from the playlist/);
   expect(overlaps(await box(toast), await box(top))).toBe(false);
   await touchTap(page, top);
   await expect.poll(() => scrollTopOf(page, 'screen-home')).toBe(0);

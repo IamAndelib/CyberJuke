@@ -235,24 +235,35 @@ class LastSessionTest {
     }
 
     @Test
+    fun aQueuedPlaylistComesBackWholeWithItsList() {
+        // 1.8.5: a playlist queued while it plays is there twice, its queued copies and the list (roadmap P8).
+        val s = LastSession.of((0 until 600).map { entry(it, queued = it < 300) }, 0, 0L, 0L, false, null, 0, null, null)!!
+        val back = LastSession.decode(s.encode())!!
+        assertEquals((0 until 600).map { "t$it" }, back.entries.map { it.id })
+        assertEquals(300, back.entries.count { it.queued })
+    }
+
+    @Test
     fun theWindowOfALongListMapsTheListOrderIntoIt() {
-        val n = 2000
+        val max = LastSession.MAX_ENTRIES
+        val n = max + 1000
+        val at = 700
         val original = IntArray(n) { n - 1 - it }
-        val s = session(n, 1500, original)
-        assertEquals(LastSession.MAX_ENTRIES, s.entries.size)
+        val s = session(n, at, original)
+        assertEquals(max, s.entries.size)
         // 100 before the current one, the rest after it.
-        assertEquals("t1400", s.entries.first().id)
+        assertEquals("t${at - 100}", s.entries.first().id)
         assertEquals(100, s.index)
-        assertEquals("t1500", s.entries[s.index].id)
+        assertEquals("t$at", s.entries[s.index].id)
         // The list order keeps the window's tracks, in its order, renumbered.
-        assertEquals(LastSession.MAX_ENTRIES, s.original!!.size)
-        assertEquals(LastSession.MAX_ENTRIES - 1, s.original[0])
+        assertEquals(max, s.original!!.size)
+        assertEquals(max - 1, s.original[0])
         assertEquals(0, s.original.last())
         // It comes back as written, and shuffle off on the player is that order.
         val r = restore(LastSession.decode(s.encode())!!)
         r.player.setShuffleMode(false)
-        assertEquals((1899 downTo 1400).map { "t$it" }, r.player.ids)
-        assertEquals("t1500", r.playing)
+        assertEquals((at - 100 + max - 1 downTo at - 100).map { "t$it" }, r.player.ids)
+        assertEquals("t$at", r.playing)
         // Near the start, the window starts at 0.
         assertEquals("t0", session(n, 30).entries.first().id)
         assertEquals(30, session(n, 30).index)
@@ -275,13 +286,15 @@ class LastSessionTest {
     @Test
     fun aPositionInALongListAppliesToTheTrackInTheWindow() {
         // The player saves its index in the whole list; the file keeps a window of it.
-        val s = LastSession.decode(session(2000, 1500).copy(savedAtMs = 1_000L).encode())!!
-        val pref = LastSession.positionPref(1501, "t1501", 42_000L, 190_000L, savedAtMs = 2_000L)
+        val n = LastSession.MAX_ENTRIES + 500
+        val at = LastSession.MAX_ENTRIES + 101
+        val s = LastSession.decode(session(n, at - 1).copy(savedAtMs = 1_000L).encode())!!
+        val pref = LastSession.positionPref(at, "t$at", 42_000L, 190_000L, savedAtMs = 2_000L)
         val back = s.withPositionPref(pref)
-        assertEquals("t1501", back.entries[back.index].id)
+        assertEquals("t$at", back.entries[back.index].id)
         assertEquals(42_000L, back.positionMs)
         // Near the start (no offset), the same.
-        val start = session(2000, 3).copy(savedAtMs = 1_000L)
+        val start = session(n, 3).copy(savedAtMs = 1_000L)
         assertEquals(4, start.withPositionPref(LastSession.positionPref(4, "t4", 1_000L, 0L, 2_000L)).index)
     }
 

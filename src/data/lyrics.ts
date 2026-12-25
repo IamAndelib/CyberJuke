@@ -40,24 +40,28 @@ export const NOT_FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** Words that make a bracketed or dash-separated part "noise" rather than title. */
 const NOISE =
   /\b(official|video|audio|lyrics?|lyric video|visuali[sz]er|music video|mv|m\/v|hd|hq|4k|1080p|720p|remaster(ed)?|\d{4} remaster|live|slowed|reverb|sped up|nightcore|remix|mix|edit|version|ver\.?|explicit|clean|full album|out now|premiere|color coded|eng sub|sub español|letra|legendado)\b/i;
+/** A part naming a version of the song (a mix, an edit), which has lyrics of its own or none. */
+const MIX = /\b(?:(?:re)?mix|edit|version|variation)\b/i;
 const BRACKETS = /\s*(\([^()]*\)|\[[^\]]*\]|\{[^}]*\}|【[^】]*】|「[^」]*」|『[^』]*』|（[^（）]*）)\s*/g;
 const FEAT = /\s+(?:feat\.?|ft\.?|featuring)\s+.*$/i;
 
 /**
  * A title as a lyrics database knows it: brackets ("(Official Video)", "[slowed +
  * reverb]", "【MV】"), "feat. …", an "Artist - " prefix, and trailing " - Remastered"
- * / " | Lyrics" parts are removed. Falls back to the trimmed original if nothing is left.
+ * / " | Lyrics" parts are removed; with [keepMix], not a part naming a mix or an edit.
+ * Falls back to the trimmed original if nothing is left.
  */
-export function cleanTitle(title: string, artist = ''): string {
+export function cleanTitle(title: string, artist = '', keepMix = false): string {
   const original = (title ?? '').replace(/\s+/g, ' ').trim();
-  let s = original.replace(BRACKETS, ' ');
+  const kept = (part: string) => keepMix && MIX.test(part);
+  let s = original.replace(BRACKETS, (m) => (kept(m) ? m : ' '));
   // "Song | Official Video", "Song // Lyrics"
   s = s.split(/\s+(?:\||\/\/|•)\s+/)[0];
   // "Artist - Song" -> "Song"; "Song - Remastered 2011" -> "Song"
   const parts = s.split(/\s+[-–—]\s+/);
   const names = [artist, ...splitArtists(cleanCredit(artist))].map(fold).filter(Boolean);
   if (parts.length > 1 && names.includes(fold(parts[0]))) parts.shift();
-  while (parts.length > 1 && NOISE.test(parts[parts.length - 1])) parts.pop();
+  while (parts.length > 1 && NOISE.test(parts[parts.length - 1]) && !kept(parts[parts.length - 1])) parts.pop();
   s = parts.join(' - ');
   s = s.replace(FEAT, '');
   s = s.replace(/["“”]/g, '').replace(/\s+/g, ' ').trim();
@@ -342,18 +346,18 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       const p = deps.plugin();
       if (!p) return { status: 'error', offline: false };
       const asked = drops;
+      // A mix by its own name first (another version's lyrics aren't its own); by the song's only with the length,
+      // which tells the versions apart.
+      const title = cleanTitle(track.title, track.artist, true);
+      const plain = cleanTitle(track.title, track.artist);
+      const durationSec = durationMs && durationMs > 0 ? Math.round(durationMs / 1000) : undefined;
+      const ask = (t: string) => p.lyrics({ ytId: track.ytId, title: t, artist: cleanArtist(track.artist), ...(durationSec && { durationSec }) });
       const req: Promise<LyricsOutcome> = inflight.track(
         track.id,
         chain
           .catch(() => {})
-          .then(() =>
-            p.lyrics({
-              ytId: track.ytId,
-              title: cleanTitle(track.title, track.artist),
-              artist: cleanArtist(track.artist),
-              ...(durationMs && durationMs > 0 && { durationSec: Math.round(durationMs / 1000) }),
-            }),
-          )
+          .then(() => ask(title))
+          .then((r) => (!normalizeLyrics(r).found && durationSec && plain !== title ? ask(plain) : r))
           .then((r): LyricsOutcome => {
             const lyrics = normalizeLyrics(r);
             // Signed out while it was looked up: members-only lyrics don't stay (S8).

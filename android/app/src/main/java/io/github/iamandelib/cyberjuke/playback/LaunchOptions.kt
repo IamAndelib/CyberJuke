@@ -10,7 +10,7 @@ internal fun Context.isDebuggable(): Boolean =
 
 /**
  * A CI hook's launch extra, read only on a debuggable build. The launcher activity is exported:
- * on Android 7 to 12 reading one extra unparcels them all, and one of a class the app doesn't
+ * on Android 10 to 12 reading one extra unparcels them all, and one of a class the app doesn't
  * have (sent by another app) throws.
  */
 internal inline fun <T> debugOnly(debuggable: Boolean, read: () -> T?): T? = if (debuggable) read() else null
@@ -69,6 +69,13 @@ object LaunchOptions {
             else -> null
         }
     }
+
+    /**
+     * CI only (debuggable builds): `--es ci_page_start late` holds the WebView's first page start back until the page
+     * has added its listeners, as it can come on a fast cold start ([io.github.iamandelib.cyberjuke.bridge.ArtWebViewClient]).
+     */
+    @JvmStatic
+    fun ciLatePageStart(context: Context, intent: Intent?): Boolean = context.isDebuggable() && intent?.getStringExtra("ci_page_start") == "late"
 
     @JvmStatic
     fun ciRendererLater(intent: Intent?): Boolean = intent?.getStringExtra("ci_renderer") == "kill-later"

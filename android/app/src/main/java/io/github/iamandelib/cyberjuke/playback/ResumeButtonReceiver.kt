@@ -29,7 +29,7 @@ class ResumeButtonReceiver : MediaButtonReceiver() {
 }
 
 internal object ResumeKeys {
-    /** Media3's receiver lets only these through from Android 8; on 7 any key would start the player. */
+    /** Only a key that means play resumes the last session (Media3's receiver lets only these through too). */
     fun startsPlayback(keyCode: Int?): Boolean =
         keyCode == KeyEvent.KEYCODE_MEDIA_PLAY || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
             keyCode == KeyEvent.KEYCODE_HEADSETHOOK

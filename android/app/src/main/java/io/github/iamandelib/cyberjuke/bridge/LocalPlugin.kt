@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.util.Log
@@ -84,7 +83,7 @@ class LocalPlugin : Plugin() {
         }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        if (initial != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && LocalLibrary.edit(context, save = false) { i -> i.folders.any { it.id == initial } }) {
+        if (initial != null && LocalLibrary.edit(context, save = false) { i -> i.folders.any { it.id == initial } }) {
             intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(initial))
         }
         try {

@@ -251,12 +251,12 @@ export function LikedPage() {
         </>
       )}
       {tracks.length > 0 && az ? (
-        <SongsAZ tracks={tracks} ctx={LIKED_CTX} testid="liked-list" dimUnsaved glow="liked" />
+        <SongsAZ tracks={tracks} ctx={LIKED_CTX} testid="liked-list" dimUnsaved />
       ) : (
         <div data-testid="liked-list">
           {tracks.length ? (
             <>
-              <Tracks tracks={tracks} ctx={LIKED_CTX} dimUnsaved glow="liked" />
+              <Tracks tracks={tracks} ctx={LIKED_CTX} dimUnsaved />
               <div class="list-foot end">— end of tape —</div>
             </>
           ) : (

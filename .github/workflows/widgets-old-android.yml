@@ -1,6 +1,6 @@
 name: Widget layouts on old Android
 
-# On demand: every themed widget layout must load on Android 7 to 11 too, as a launcher inflates
+# On demand: every themed widget layout must load on Android 10 and 11 too, as a launcher inflates
 # it (scripts/ci-widgets.sh). CI's emulator checks API 34 only. Old WebViews can't run the page;
 # the check is native and runs as the activity starts.
 on:
@@ -65,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [24, 26, 28, 30]
+        api: [29, 30]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

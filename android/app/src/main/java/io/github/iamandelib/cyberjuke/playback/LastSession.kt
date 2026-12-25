@@ -173,8 +173,12 @@ internal data class LastSession(
         fun positionPref(index: Int, id: String, positionMs: Long, durationMs: Long, savedAtMs: Long): String =
             "$index|${positionMs.coerceAtLeast(0L)}|${durationMs.coerceAtLeast(0L)}|$savedAtMs|$id"
 
-        /** At most this many tracks are kept: a window around the current one. */
-        const val MAX_ENTRIES = 500
+        /**
+         * At most this many tracks are kept, a window around the current one: as many as the longest list
+         * ([BridgeLimits.MAX_ITEMS]), so a list comes back whole, and a playlist queued while it plays (there twice) up to
+         * half that. The work it adds is the file's (its own thread, a second after a change).
+         */
+        const val MAX_ENTRIES = BridgeLimits.MAX_ITEMS
 
         /** Of which at most this many before it (already played). */
         private const val MAX_BEFORE = 100

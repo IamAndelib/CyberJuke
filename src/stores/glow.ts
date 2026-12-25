@@ -1,15 +1,14 @@
 import { signal } from '@preact/signals';
 
 /**
- * The one row that glows for a moment: a song just moved with ↑ or ↓ in the queue, or put back
- * by Undo in any list (the queue, Liked, a playlist). One at a time: a new one takes it over at
- * once, and the row it lights is a row drawn anew (moved or put back), so its fade starts over.
- * `scope` names the list ("queue", "liked", "playlist:<id>"). The queue can hold a song twice: `section` is the
- * heading it is under (a QueueRun's), `to` the place it went.
+ * The rows that glow for a moment: a song just moved in the queue or a playlist, or put back by Undo there; the song
+ * that starts, in Up next ("started"); the new posts a pull or the pill brought to Home ("home"). One glow at a time:
+ * a new one takes it over at once. `scope` names the list ("queue", "playlist:<id>"). The queue can hold a song
+ * twice: `section` is the heading it is under (a QueueRun's), `to` the place it went.
  */
 export interface Glow {
   scope: string;
-  id: string;
+  ids: ReadonlySet<string>;
   section?: string;
   to?: number;
 }
@@ -20,8 +19,8 @@ export const glow = signal<Glow | null>(null);
 const GLOW_MS = 1500;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-export function glowRow(scope: string, id: string, section?: string, to?: number): void {
+export function glowRow(scope: string, id: string | string[], section?: string, to?: number): void {
   clearTimeout(timer);
-  glow.value = { scope, id, ...(section != null && { section }), ...(to != null && { to }) };
+  glow.value = { scope, ids: new Set(typeof id === 'string' ? [id] : id), ...(section != null && { section }), ...(to != null && { to }) };
   timer = setTimeout(() => (glow.value = null), GLOW_MS);
 }

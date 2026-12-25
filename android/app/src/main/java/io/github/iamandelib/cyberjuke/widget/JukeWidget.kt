@@ -241,7 +241,7 @@ class JukeWidget : AppWidgetProvider() {
          */
         private fun styled(context: Context, b: Bitmap): Bitmap {
             // A hardware bitmap's pixels can't be read: a software copy first.
-            val soft = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+            val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
             val sq = ArtLook.square(soft.width, soft.height)
             val side = min(ART_PX, sq.size)
             val sized = Bitmap.createScaledBitmap(Bitmap.createBitmap(soft, sq.x, sq.y, sq.size, sq.size), side, side, true)

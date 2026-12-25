@@ -41,6 +41,15 @@ describe('cleanTitle', () => {
     expect(l.cleanTitle(title, artist)).toBe(want);
   });
 
+  it.each([
+    ['Clubbed to Death (Kurayamino Mix)', 'Rob Dougan', 'Clubbed to Death (Kurayamino Mix)'],
+    ['Song - Radio Edit [Official Video]', 'Artist', 'Song - Radio Edit'],
+    ['Pink + White (slow remix)', 'Frank Ocean', 'Pink + White (slow remix)'],
+    ['Bohemian Rhapsody (Official Video)', 'Queen', 'Bohemian Rhapsody'],
+  ])('keeping a mix: %s → %s', (title, artist, want) => {
+    expect(l.cleanTitle(title, artist, true)).toBe(want);
+  });
+
   it('cleans the artist to the first credit without " - Topic"', () => {
     expect(l.cleanArtist('Queen - Topic')).toBe('Queen');
     expect(l.cleanArtist('Daft Punk feat. Pharrell Williams')).toBe('Daft Punk');
@@ -251,6 +260,34 @@ describe('lyrics client cache', () => {
     expect((await c.get(track('a'))).status).toBe('ok');
     const none = l.createLyricsClient({ plugin: () => null, storage: { get: async () => null, set: async () => {} } });
     expect(await none.get(track('a'))).toEqual({ status: 'error', offline: false });
+  });
+});
+
+describe("a mix's lyrics", () => {
+  const answers = (found: Record<string, boolean>) => ({
+    lyrics: vi.fn(async ({ title }: { title: string; durationSec?: number }) => (found[title] ? { found: true, plain: title } : { found: false })),
+  });
+  const client = (plugin: ReturnType<typeof answers>) =>
+    l.createLyricsClient({ plugin: () => plugin, storage: { get: async () => null, set: async () => {} } });
+  const mix = track('m', 'Clubbed to Death (Kurayamino Mix)', 'Rob Dougan');
+
+  it("are asked for with the mix's name: another version of the song never answers for it", async () => {
+    const plugin = answers({ 'Clubbed to Death (Kurayamino Mix)': true, 'Clubbed to Death': true });
+    const out = await client(plugin).get(mix);
+    expect(plugin.lyrics.mock.calls.map(([q]) => q.title)).toEqual(['Clubbed to Death (Kurayamino Mix)']);
+    expect(out).toMatchObject({ status: 'ok', lyrics: { found: true, plain: 'Clubbed to Death (Kurayamino Mix)' } });
+  });
+
+  it("not found by its name, it is asked for by the song's only with its length, which tells versions apart", async () => {
+    const without = answers({ 'Clubbed to Death': true });
+    expect(await client(without).get(mix)).toMatchObject({ status: 'ok', lyrics: { found: false } });
+    expect(without.lyrics).toHaveBeenCalledTimes(1);
+    const withLength = answers({ 'Clubbed to Death': true });
+    expect(await client(withLength).get(mix, 446_000)).toMatchObject({ status: 'ok', lyrics: { found: true } });
+    expect(withLength.lyrics.mock.calls.map(([q]) => [q.title, q.durationSec])).toEqual([
+      ['Clubbed to Death (Kurayamino Mix)', 446],
+      ['Clubbed to Death', 446],
+    ]);
   });
 });
 

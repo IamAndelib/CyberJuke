@@ -5,7 +5,9 @@
 import { effect } from '@preact/signals';
 import { exposeForTests } from '../core/testHooks';
 import { source } from '../data';
+import type { Track } from '../data/model';
 import { JUKEBOX_FEED_PREFIXES, feeds } from './feed';
+import { glowRow } from './glow';
 import { catalog } from './catalog';
 import { createFreshness } from './freshness';
 import { settings } from './library';
@@ -37,6 +39,17 @@ export async function refreshLatest(): Promise<void> {
       else feeds.delete(key);
     }
   await Promise.all(jobs);
+}
+
+/** Runs [refresh] (a pull or the pill on Home), then the posts newer than the newest seen before it glow a moment there. */
+export async function lightNew<R>(refresh: () => Promise<R>): Promise<R> {
+  const since = freshness.since();
+  const out = await refresh();
+  if (since) {
+    const ids = feeds.entries('home:').flatMap(([, f]) => (f.watched ? (f.snapshot.items as Track[]).filter((t) => t.createdAt > since).map((t) => t.id) : []));
+    if (ids.length) glowRow('home', ids);
+  }
+  return out;
 }
 
 /** Start the timer and follow foreground/background, connectivity and the setting. */

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+Needs Android 10 or newer: 1.8.5 is the last version for Android 7, 8 and 9.
+
+### Changed
+- **New posts light up:** after the new-tracks pill or a pull, the posts that just came glow a moment on Home.
+- In Up next, the song that starts glows a moment, so you see where playback went.
+- "Removed from Liked" has no Undo: tap the heart again to like the song back.
+- A long queue comes back whole after a restart, up to 2000 tracks (it was 500).
+
+### Fixed
+- After some starts the app stopped following the player: music played while it showed Play and a still bar, or every track as "Unknown track".
+- A mix no longer shows another version's lyrics.
+
 ## [1.8.5] - 2026-12-17
 
 ### Added

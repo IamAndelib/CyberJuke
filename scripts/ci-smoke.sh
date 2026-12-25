@@ -20,6 +20,9 @@
 # tap must open Now Playing on the page that loads on return.
 # Phase 2c (hard, debug builds) force-stops the app and opens it again: the last session (the
 # tone) must come back, paused. Pressing play then is a soft check.
+# Phase 2f (hard, debug builds) holds the WebView's first page start back until the page has added its
+# listeners (`--es ci_page_start late`), then presses Play: the page must hear the player (Capacitor's
+# bridge.reset() on a page start once dropped them, as F-Droid's reviewer saw on 4 of 12 cold starts).
 # Phase 2d (hard, debug builds) pauses, swipes the app away (`am stack remove`, Recents' own
 # removeTask) and sends a Play key: the media button receiver must start the service again and
 # the last session must play.
@@ -455,6 +458,26 @@ else
   summary "### :warning: Play on the restored session: not verified"
 fi
 
+# ---- Phase 2f: a page start that comes after the page listens leaves it hearing the player ---
+log "Phase 2f: the first page start held back until the page listens: the page must still hear the player"
+adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+sleep 1
+since="$(device_now)"
+adb shell am start -W -n "$PKG/.MainActivity" --es ci_page_start late >/dev/null 2>&1 || true
+sleep 12
+adb shell cmd media_session dispatch play >/dev/null 2>&1 || true
+wait_playing 15 >/dev/null 2>&1 || true
+sleep 3
+t="$(adb logcat -d -v brief -T "$since" -s CyberJukeTick:V 2>/dev/null)"
+if grep -q "nobody listens" <<<"$t"; then
+  diagnostics
+  finish 1 "A page start that came after the page listened dropped its listeners: the music played, the page didn't follow"
+fi
+grep -q "tick" <<<"$t" || finish 1 "No state tick after the late page start (not playing?), so the listener check proves nothing"
+log "After a late page start the page still hears the player"
+summary "### :white_check_mark: A late page start leaves the page hearing the player"
+adb shell cmd media_session dispatch pause >/dev/null 2>&1 || true
+
 # ---- Phase 2d: after a swipe-away stopped the service, a Play key resumes the last session ----
 # Paused and swiped away, the service stops (onTaskRemoved); headphones, Bluetooth or a car's Play
 # then reach the app only through its media button receiver, which starts the service again: it
@@ -684,7 +707,7 @@ fi
 log "Phase 6 radio: ${radio_res}${radio_line:+ ($radio_line)}"
 
 # ---- Phase 7 (hard, debug builds): every themed widget layout loads ---------------------
-# scripts/ci-widgets.sh (also run on Android 7 to 11 by widgets-old-android.yml).
+# scripts/ci-widgets.sh (also run on Android 10 and 11 by widgets-old-android.yml).
 log "Phase 7: widget layouts in every theme"
 if widgets="$(bash "$(dirname "$0")/ci-widgets.sh" "$LOGS/widget-layouts.txt")"; then
   log "Widget layouts: $widgets loaded"

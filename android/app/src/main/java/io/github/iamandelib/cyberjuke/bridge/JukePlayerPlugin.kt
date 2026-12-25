@@ -177,8 +177,8 @@ class JukePlayerPlugin : Plugin() {
     private val ticker = object : Runnable {
         override fun run() {
             val c = controller ?: return
-            // The CI smoke test counts these (debug builds; R8 strips Log.v from release).
-            Log.v(TICK_TAG, "tick")
+            // The CI smoke test counts these, and fails on one nobody hears (debug builds; R8 strips Log.v from release).
+            Log.v(TICK_TAG, if (hasListeners("state")) "tick" else "tick, nobody listens")
             emitState(c)
             if (c.isPlaying && foreground) main.postDelayed(this, TICK_MS)
         }
@@ -1114,10 +1114,6 @@ class JukePlayerPlugin : Plugin() {
         val height = call.numArg("height")?.toDouble()
         val clear = left == null || top == null || width == null || height == null
         main.post {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                call.resolve()
-                return@post
-            }
             val view = bridge?.webView
             if (view == null) {
                 call.resolve()

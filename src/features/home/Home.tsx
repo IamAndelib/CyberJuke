@@ -10,7 +10,7 @@ import { catalogGenre, chipGenres } from '../../stores/genres';
 import { showNsfw } from '../../stores/library';
 import { toast } from '../../stores/toast';
 import { updateAvailable } from '../../stores/updates';
-import { freshness } from '../../stores/newTracks';
+import { freshness, lightNew } from '../../stores/newTracks';
 import { Icon } from '../../ui/icons';
 import { CatalogError, EmptyState, PagedTracks, Tracks } from '../../ui/components/TrackList';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
@@ -261,10 +261,10 @@ function LatestOrSaved({
     shown = frozen.byGenre.get(genre);
     if (!shown) frozen.byGenre.set(genre, (shown = frozen.all.filter((t) => t.genre === genre)));
   }
-  if (shown?.length) return <Tracks tracks={shown} ctx={ctx} chunkKey={chunkKey} />;
+  if (shown?.length) return <Tracks tracks={shown} ctx={ctx} chunkKey={chunkKey} glow="home" />;
   return (
     <OfflineGate seen={seen}>
-      <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} />
+      <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} glow="home" />
     </OfflineGate>
   );
 }
@@ -301,10 +301,12 @@ export function Home() {
       // A pull refreshes the list on screen; the pill is the way to the new posts (Latest from every genre).
       onRefresh={() => {
         if (sort === 'saved') return refreshCatalog();
-        // The saved list gives way to Cyberspace's, at the top where a pull happens.
-        toLive();
-        // A genre is read from the catalog: that is what to bring up to date.
-        return g == null ? paged.refresh() : refreshCatalog().then(paged.refresh);
+        return lightNew(() => {
+          // The saved list gives way to Cyberspace's, at the top where a pull happens.
+          toLive();
+          // A genre is read from the catalog: that is what to bring up to date.
+          return g == null ? paged.refresh() : refreshCatalog().then(paged.refresh);
+        });
       }}
     >
       <NewTracksPill

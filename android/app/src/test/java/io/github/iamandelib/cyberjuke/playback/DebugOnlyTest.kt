@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The CI hooks' launch extras. The launcher activity is exported: on Android 7 to 12 reading any
+ * The CI hooks' launch extras. The launcher activity is exported: on Android 10 to 12 reading any
  * extra unparcels them all, and one of a class the app doesn't have throws. So a release build
  * never reads them.
  */
