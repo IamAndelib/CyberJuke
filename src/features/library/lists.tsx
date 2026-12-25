@@ -51,14 +51,12 @@ export function SongsAZ({
   testid,
   inLocal,
   dimUnsaved,
-  glow,
 }: {
   tracks: Track[];
   ctx: PlayContext;
   testid: string;
   inLocal?: boolean;
   dimUnsaved?: boolean;
-  glow?: string;
 }) {
   const { shown, sentinel, more } = useChunks(tracks.length, `${testid}:az`, undefined, { fill: true });
   const play = useRowPlayer(tracks, ctx);
@@ -76,7 +74,7 @@ export function SongsAZ({
             <AZHead letter={sec.letter} />
             <ul class="list">
               {sec.items.map((t, i) => (
-                <TrackRow key={t.id} track={t} index={from + i} inLocal={inLocal} dimUnsaved={dimUnsaved} glow={glow} list={listKey(ctx)} onPlay={play} />
+                <TrackRow key={t.id} track={t} index={from + i} inLocal={inLocal} dimUnsaved={dimUnsaved} list={listKey(ctx)} onPlay={play} />
               ))}
             </ul>
           </section>

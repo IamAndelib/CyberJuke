@@ -47,7 +47,7 @@ export const INCREMENTAL_AFTER_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RECENT_AFTER_MS = DAY_MS;
 /** How far back the daily read goes: what Top picks shows first, and where most posts still change. */
-export const RECENT_MS = 30 * DAY_MS;
+const RECENT_MS = 30 * DAY_MS;
 export const FULL_AFTER_MS = 7 * DAY_MS;
 /** Pages read between updates of the list: it doesn't redraw (or save) for each. */
 export const PAGES_AT_ONCE = 10;

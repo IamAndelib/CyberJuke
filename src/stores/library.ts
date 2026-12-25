@@ -246,7 +246,7 @@ function mergeLiked(mine: Track[], stored: Track[]): Track[] {
 }
 
 /** Whether members-only tracks may be in the lists: signed in, or the saved login couldn't be read this time (they stay, account.ts). */
-export const membersAllowed = (): boolean => auth.signedIn() || auth.loginUnread();
+const membersAllowed = (): boolean => auth.signedIn() || auth.loginUnread();
 
 /** Signed out, a members-only track read late stays out, as at start (dropMembersOnly). */
 const openable = <T>(items: T[], track: (x: T) => Track): T[] => (membersAllowed() ? items : items.filter((x) => !track(x).membersOnly));

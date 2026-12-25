@@ -203,7 +203,7 @@
   background: var(--color-bg);
   outline: var(--border-w) solid var(--color-accent);
 }
-/* A row just moved in Up next, or put back by Undo (stores/glow): a faint glow, fading out. */
+/* A row just moved, put back by Undo, new, or starting (stores/glow): a faint glow, fading out. GLOW_MS keeps in step. */
 .row.moved::after {
   content: '';
   position: absolute;

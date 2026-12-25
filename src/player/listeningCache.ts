@@ -27,7 +27,7 @@ import { liked, likedIds, likedUnreadable, onMembersOnlyDropped, settings, type 
 import { savedLiked, setSavedOffline } from '../stores/savedOffline';
 import { BRIDGE_MAX_ITEMS, JukePlayer } from './native';
 
-/** A burst of likes (or Undo) sends the list once, this long after the last change. */
+/** A burst of likes sends the list once, this long after the last change. */
 export const LIKED_SEND_DELAY_MS = 1000;
 
 const native = Capacitor.isNativePlatform();
