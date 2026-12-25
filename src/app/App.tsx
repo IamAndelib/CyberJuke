@@ -2,7 +2,7 @@ import { effect, useComputed } from '@preact/signals';
 import { memo } from 'preact/compat';
 import { useEffect, useRef } from 'preact/hooks';
 import { playerShown } from '../ui/playerShown';
-import { BlockBanner } from '../ui/components/BlockBanner';
+import { BlockToasts } from '../ui/components/BlockToasts';
 import { OFFLINE_REASON_ID, OfflineLine } from '../ui/components/OfflineLine';
 import { Icon, type IconName } from '../ui/icons';
 import {
@@ -305,7 +305,6 @@ export function App() {
         {cur === 'settings' && <TabPane key="settings" t="settings" active />}
         {showFab && <SearchFab />}
       </main>
-      <BlockBanner />
       <MiniPlayer />
       <TabBar />
     </div>
@@ -316,6 +315,7 @@ export function Overlays() {
   return (
     <>
       <NowPlaying />
+      <BlockToasts />
       <TrackMenu />
       <SleepSheet />
       <ArtistChooser />

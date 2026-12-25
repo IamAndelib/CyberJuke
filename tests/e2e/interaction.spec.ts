@@ -623,7 +623,7 @@ test('a sheet is modal: what is behind it is inert and takes no pan, focus goes 
   await expect(rowMore).toBeFocused();
 });
 
-test('a toast never covers back-to-top or the block banner, and a plain one lets taps through', async ({ page }) => {
+test('a toast never covers back-to-top or the block toast, and a plain one lets taps through', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   const home = page.getByTestId('screen-home');
@@ -648,15 +648,15 @@ test('a toast never covers back-to-top or the block banner, and a plain one lets
   await expect(toast).toHaveText('Added to Liked');
   expect(await toast.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
 
-  // While YouTube is blocked, the banner sits above the mini player: the toast sits above both.
+  // While YouTube is blocked, its toast sits above the mini player: a message sits above both.
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
-  const banner = page.getByTestId('block-banner');
-  await expect(banner).toBeVisible();
+  const warning = page.getByTestId('block-toast');
+  await expect(warning).toBeVisible();
   await page.getByTestId('track-more').first().click();
   await page.getByTestId('menu-like').click();
   await expect(toast).toHaveText(/Removed from Liked/);
   const t = await box(toast);
-  expect(t.y + t.height).toBeLessThanOrEqual((await box(banner)).y);
+  expect(t.y + t.height).toBeLessThanOrEqual((await box(warning)).y);
 });
 
 test('a second tap where a starred tile was does not star the tile that took its place', async ({ page }) => {
@@ -719,7 +719,7 @@ test('an Undo message never sits on the search button', async ({ page }) => {
   expect(t.y + t.height <= f.y || f.x + f.width <= t.x || t.x + t.width <= f.x).toBe(true);
 });
 
-test('a message showing when the block banner appears moves above it', async ({ page }) => {
+test('a message showing when the block toast appears moves above it', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
   await page.getByTestId('track-more').nth(2).click();
@@ -729,9 +729,9 @@ test('a message showing when the block banner appears moves above it', async ({ 
   const toast = page.getByTestId('toast');
   await expect(toast).toContainText('Removed from Liked');
   await page.evaluate(() => window.__cyberjukeBlock.blocked({ until: Date.now() + 5 * 60_000, reason: 'BOT_CHECK' }));
-  const banner = page.getByTestId('block-banner');
-  await expect(banner).toBeVisible();
-  await expect.poll(async () => (await box(toast)).y + (await box(toast)).height <= (await box(banner)).y).toBe(true);
+  const warning = page.getByTestId('block-toast');
+  await expect(warning).toBeVisible();
+  await expect.poll(async () => (await box(toast)).y + (await box(toast)).height <= (await box(warning)).y).toBe(true);
 });
 
 test('a message that wraps hugs its longest line, with Undo too and after the phone turns', async ({ page }) => {

@@ -296,7 +296,7 @@ export interface Player {
   setSleepTimer(choice: SleepChoice | null): Promise<boolean>;
   /** Y6: the IPv4 setting for YouTube requests (native only; the web player ignores it). */
   setNetworkPrefs(prefs: { ipv4: Ipv4Mode }): Promise<void>;
-  /** The block banner's "Try now": lift YouTube's back-off now (playback it stopped resumes). */
+  /** The block toast's "Try now": lift YouTube's back-off now (playback it stopped resumes). */
   retryNow(): Promise<void>;
   /** For the Settings diagnostics line; null where there is none (the web player). */
   netStatus(): Promise<NetStatus | null>;

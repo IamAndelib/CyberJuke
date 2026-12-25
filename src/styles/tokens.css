@@ -37,6 +37,7 @@
   --z-search: 8; /* the search screen over its tab */
   --z-fab: 10; /* the search button, over pages */
   --z-now-playing: 20;
+  --z-block-toast: 25; /* stays, so menus open over it */
   --z-sheet: 30;
   --z-toast: 40;
 }

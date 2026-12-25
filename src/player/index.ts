@@ -49,7 +49,7 @@ import { WebPlayer } from './webPlayer';
 export * from './types';
 export { shuffleLabel } from './autoplay';
 
-/** A failed command's toast; during a block the banner says why, so the toast says so too. */
+/** A failed command's toast; during a block its toast says why, so the toast says so too. */
 function commandFailed(message: string): void {
   toast(block.blocked.peek() ? 'Playback is paused while YouTube is limiting requests' : message);
 }

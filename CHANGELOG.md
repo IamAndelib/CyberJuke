@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- When YouTube limits requests, a message says so on every screen, Now Playing too (it was missing there). It stays until you swipe it away, and comes back if you press Play and YouTube still refuses.
+
 ## [1.8.6] - 2026-12-25
 
 Needs Android 10 or newer: 1.8.5 is the last version for Android 7, 8 and 9.

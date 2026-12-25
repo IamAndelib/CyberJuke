@@ -18,19 +18,21 @@ const TOAST_GAP_ABOVE_BUTTON_PX = 12;
 
 /**
  * Where the toasts go (CSS `bottom`): above whatever is docked under the page (tab bar, mini
- * player, the block banner), and above the back-to-top and search buttons showing there, so
+ * player), and above the back-to-top and search buttons and YouTube's toasts (BlockToasts) showing there, so
  * a toast never sits on something the user may want to tap. Over Now Playing: at the bottom edge, where
  * the sheet leaves room for it under its last row (now-playing.css), above the button back to the player.
  */
 function toastBottom(): string | null {
+  const standing = document.querySelector('.block-toasts > .toast')?.getBoundingClientRect();
   if (document.querySelector('.np.open')) {
-    const r = document.querySelector('.np .totop.on')?.getBoundingClientRect();
+    const r = standing ?? document.querySelector('.np .totop.on')?.getBoundingClientRect();
     return r?.width ? `${innerHeight - r.top + TOAST_GAP_ABOVE_BUTTON_PX}px` : `calc(${TOAST_GAP_PX}px + var(--safe-bottom))`;
   }
   const main = document.querySelector('.main');
   if (!main) return null;
   const mainBottom = main.getBoundingClientRect().bottom;
   let bottom = innerHeight - mainBottom + TOAST_GAP_PX;
+  if (standing) bottom = Math.max(bottom, innerHeight - standing.top + TOAST_GAP_ABOVE_BUTTON_PX);
   // The buttons over the bottom of the page: back-to-top and the search button.
   for (const button of document.querySelectorAll('.totop.on, .fab')) {
     // Not one on another tab or a page underneath (content-visibility: hidden).
@@ -46,7 +48,7 @@ function toastBottom(): string | null {
 export function Toasts() {
   const list = toasts.value;
   // Placed again when what's under a toast changes while it shows: Now Playing opens or
-  // closes (Back closes it untouched), the mini player or a banner appears.
+  // closes (Back closes it untouched), the mini player or one of YouTube's toasts appears.
   const under = [nowPlayingOpen.value, playerShown.value, block.banner.value, block.brokenBanner.value];
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -75,7 +77,15 @@ export function Toasts() {
   return (
     <div ref={box} class="toasts" aria-live="polite" data-testid="toasts">
       {list.map((t) => (
-        <ToastItem key={t.id} id={t.id} text={t.text} action={t.action?.label} />
+        <ToastItem
+          key={t.id}
+          text={t.text}
+          action={t.action?.label}
+          onAction={() => runToastAction(t.id)}
+          onDismiss={() => dismissToast(t.id)}
+          onHold={() => holdToast(t.id)}
+          onRelease={() => releaseToast(t.id)}
+        />
       ))}
     </div>
   );
@@ -94,8 +104,23 @@ interface Drag {
   lastT: number;
 }
 
+interface ToastItemProps {
+  text: string;
+  /** Its button's label. */
+  action?: string;
+  onAction: () => void;
+  onDismiss: () => void;
+  /** A finger drags it, or its button has focus: its time waits until `onRelease`. */
+  onHold?: () => void;
+  onRelease?: () => void;
+  /** It has no time to run out (BlockToasts), so a screen reader, which can't swipe, gets a Dismiss button. */
+  stays?: boolean;
+  testid?: string;
+  actionTestid?: string;
+}
+
 /** A toast that a sideways swipe (either way) dismisses; a short drag springs back. */
-function ToastItem({ id, text, action }: { id: number; text: string; action?: string }) {
+export function ToastItem({ text, action, onAction, onDismiss, onHold, onRelease, stays, testid = 'toast', actionTestid = 'toast-action' }: ToastItemProps) {
   const el = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   // A swipe that began on the button must not also press it.
@@ -159,7 +184,7 @@ function ToastItem({ id, text, action }: { id: number; text: string; action?: st
       }
       if (Math.abs(dx) < SWIPE_SLOP_PX) return;
       d.on = true;
-      holdToast(id);
+      onHold?.();
       el.current?.setPointerCapture(e.pointerId);
     }
     const dt = e.timeStamp - d.lastT;
@@ -182,22 +207,22 @@ function ToastItem({ id, text, action }: { id: number; text: string; action?: st
     const flick = Math.abs(d.vx) > SWIPE_FLICK_PX_PER_MS && Math.sign(d.vx) === Math.sign(d.dx);
     if (e.type === 'pointerup' && (Math.abs(d.dx) > width * SWIPE_AWAY_FRACTION || flick)) {
       if (reducedMotion()) {
-        dismissToast(id);
+        onDismiss();
         return;
       }
       place(Math.sign(d.dx) * (width + 48), true);
-      setTimeout(() => dismissToast(id), SWIPE_ANIM_MS);
+      setTimeout(onDismiss, SWIPE_ANIM_MS);
       return;
     }
     place(0, !reducedMotion());
-    releaseToast(id);
+    onRelease?.();
   };
 
   return (
     <div
       ref={el}
-      class={'toast' + (action ? ' has-action' : '')}
-      data-testid="toast"
+      class={'toast' + (action || stays ? ' has-action' : '') + (action ? '' : ' no-button')}
+      data-testid={testid}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
@@ -211,14 +236,19 @@ function ToastItem({ id, text, action }: { id: number; text: string; action?: st
           onClick={() => {
             // The click that ends a swipe begun on the button isn't a press.
             if (swiped.current) return;
-            runToastAction(id);
+            onAction();
           }}
           // On the button (TalkBack, a keyboard), the message waits for you, as a finger on it does.
-          onFocus={() => holdToast(id)}
-          onBlur={() => releaseToast(id)}
-          data-testid="toast-action"
+          onFocus={onHold}
+          onBlur={onRelease}
+          data-testid={actionTestid}
         >
           [{action}]
+        </button>
+      )}
+      {stays && (
+        <button type="button" class="sr-only" onClick={onDismiss}>
+          Dismiss
         </button>
       )}
     </div>

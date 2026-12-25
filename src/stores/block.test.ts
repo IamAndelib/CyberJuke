@@ -68,13 +68,15 @@ describe('block store', () => {
     expect(store.blocked.value).toBeNull();
   });
 
-  it('dismiss hides the banner until a new block (a later until)', () => {
+  it('dismiss hides the warning until a new block, or a play refused during the same one (sent again)', () => {
     const { store, now } = setup();
     store.onBlocked({ until: now() + 120_000, reason: 'BOT_CHECK' });
     store.dismiss();
     expect(store.banner.value).toBeNull();
     expect(store.degraded.value).toBe(true);
     store.onBlocked({ until: now() + 120_000, reason: 'BOT_CHECK' });
+    expect(store.banner.value?.until).toBe(now() + 120_000);
+    store.dismiss();
     expect(store.banner.value).toBeNull();
     store.onBlocked({ until: now() + 900_000, reason: 'BOT_CHECK' });
     expect(store.banner.value?.until).toBe(now() + 900_000);
@@ -108,8 +110,8 @@ describe('block store', () => {
     expect(minutesLeft(9 * 60_000 + 1, 0)).toBe(10);
     expect(minutesLeft(30_000, 0)).toBe(1);
     expect(minutesLeft(0, 5)).toBe(1);
-    expect(blockedText(15 * 60_000, 0)).toBe('YouTube is limiting requests from your network. Trying again in 15 min.');
-    expect(BROKEN_TEXT).toBe('YouTube changed something. Update CyberJuke when a new version is available.');
+    expect(blockedText(15 * 60_000, 0)).toBe('YouTube is limiting requests. Retrying in 15 min.');
+    expect(BROKEN_TEXT).toBe('YouTube changed something. Look for an update.');
   });
 
   it('"YouTube changed something" points to where updates come from: Releases, or F-Droid for an F-Droid install', () => {
@@ -117,7 +119,7 @@ describe('block store', () => {
     // Not known yet (native hasn't said): as a GitHub install, the link does no harm.
     expect(brokenLine(null)).toEqual({ text: BROKEN_TEXT, releases: true });
     // F-Droid brings its updates (Settings → Updates says so too): no link to GitHub's.
-    expect(brokenLine(true)).toEqual({ text: 'YouTube changed something. Update CyberJuke in F-Droid when a new version is available.', releases: false });
+    expect(brokenLine(true)).toEqual({ text: 'YouTube changed something. Look for an update in F-Droid.', releases: false });
   });
 });
 
