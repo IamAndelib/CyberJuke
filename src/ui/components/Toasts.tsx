@@ -15,6 +15,8 @@ const SWIPE_ANIM_MS = 150;
 /** Room between a toast and what's under it. */
 const TOAST_GAP_PX = 18;
 const TOAST_GAP_ABOVE_BUTTON_PX = 12;
+/** The button back to the player's height (ui/ui.css --totop). */
+const TO_TOP_PX = 48;
 
 /**
  * Where the toasts go (CSS `bottom`): above whatever is docked under the page (tab bar, mini
@@ -25,8 +27,12 @@ const TOAST_GAP_ABOVE_BUTTON_PX = 12;
 function toastBottom(): string | null {
   const standing = document.querySelector('.block-toasts > .toast')?.getBoundingClientRect();
   if (document.querySelector('.np.open')) {
-    const r = standing ?? document.querySelector('.np .totop.on')?.getBoundingClientRect();
-    return r?.width ? `${innerHeight - r.top + TOAST_GAP_ABOVE_BUTTON_PX}px` : `calc(${TOAST_GAP_PX}px + var(--safe-bottom))`;
+    const up = document.querySelector('.np .totop.on')?.getBoundingClientRect();
+    // YouTube's toasts at the bottom (on a short screen they are at the top): above them, with room for that button to lift them.
+    const low = standing && standing.top > innerHeight / 2 ? standing : null;
+    const lift = low && !up ? TO_TOP_PX + TOAST_GAP_ABOVE_BUTTON_PX : 0;
+    const r = low ?? up;
+    return r?.width ? `${innerHeight - r.top + lift + TOAST_GAP_ABOVE_BUTTON_PX}px` : `calc(${TOAST_GAP_PX}px + var(--safe-bottom))`;
   }
   const main = document.querySelector('.main');
   if (!main) return null;

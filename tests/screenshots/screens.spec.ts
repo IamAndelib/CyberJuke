@@ -254,6 +254,9 @@ test('history days, the new-tracks pill, the block toast (dark)', async ({ page 
   await expect(page.getByTestId('block-toast')).toBeInViewport({ ratio: 1 });
   await settle(page);
   await shot(page, 'np-block-toast');
+  await page.setViewportSize({ width: 360, height: 640 });
+  await settle(page);
+  await shot(page, 'np-block-toast-short');
 });
 
 test.describe('signed out', () => {
