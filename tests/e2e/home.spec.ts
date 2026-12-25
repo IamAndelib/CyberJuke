@@ -1,4 +1,4 @@
-import { expect, test, POSTS_URL, apiJson, postsQuery } from '../fixtures';
+import { expect, newPost, test, POSTS_URL, apiJson, postsQuery } from '../fixtures';
 import {
   box,
   isFeedQuery,
@@ -371,3 +371,28 @@ for (const theme of ['dark', 'c64']) {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(8);
   });
 }
+
+test('new posts glow a moment where they land after the pill (a pull lights them the same way); the rows already there do not', async ({ page, backend }) => {
+  await start(page);
+  const home = page.getByTestId('screen-home');
+  const rows = home.getByTestId('track-row');
+  const lit = home.locator('.row.moved');
+  const post = (n: number) =>
+    newPost({
+      id: `glow${n}`,
+      title: `Fresh ${n}`,
+      artist: 'Newcomer',
+      genre: 'ambient',
+      yt: `Glow00000${n}0`,
+      createdAt: new Date(Date.now() + n * 1000).toISOString(),
+    });
+  const old = await rows.first().getAttribute('data-track-id');
+  backend.posts.push(post(1), post(2));
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
+  await page.getByTestId('new-tracks-pill').click();
+  await expect(rows.first()).not.toHaveAttribute('data-track-id', old!);
+  await expect(lit).toHaveCount(2);
+  await expect(rows.nth(0)).toHaveClass(/\bmoved\b/);
+  await expect(rows.nth(1)).toHaveClass(/\bmoved\b/);
+  await expect(lit).toHaveCount(0, { timeout: 3000 });
+});

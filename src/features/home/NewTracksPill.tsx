@@ -7,7 +7,7 @@
  * land in (Latest, every genre), as X's "new posts" pill does.
  */
 import { useRef, useState } from 'preact/hooks';
-import { freshness, refreshLatest } from '../../stores/newTracks';
+import { freshness, lightNew, refreshLatest } from '../../stores/newTracks';
 import { FRESHNESS_LIMIT } from '../../data/cyberspace';
 import { SMOOTH_SCROLL_MS, scrollAnimating } from '../../ui/clickGuard';
 import { online } from '../../core/network';
@@ -41,20 +41,22 @@ export function NewTracksPill({ toLatest }: { toLatest: () => void }) {
   const go = async () => {
     if (busy || !p) return;
     setBusy(true);
-    toLatest();
-    const screen = ref.current?.closest('.screen');
     try {
-      // Latest's own scroll position comes back as it renders: scroll up after that.
-      await new Promise(requestAnimationFrame);
-      if (screen) {
-        const moving = screen.scrollTop > 0 && !reducedMotion();
-        screen.scrollTo({ top: 0, behavior: moving ? 'smooth' : 'auto' });
-        // A tap on the list while it glides up only stops it (clickGuard).
-        const done = scrollAnimating(screen);
-        await scrollEnded(screen, moving, SMOOTH_SCROLL_MS * 2);
-        done();
-      }
-      await refreshLatest();
+      await lightNew(async () => {
+        toLatest();
+        const screen = ref.current?.closest('.screen');
+        // Latest's own scroll position comes back as it renders: scroll up after that.
+        await new Promise(requestAnimationFrame);
+        if (screen) {
+          const moving = screen.scrollTop > 0 && !reducedMotion();
+          screen.scrollTo({ top: 0, behavior: moving ? 'smooth' : 'auto' });
+          // A tap on the list while it glides up only stops it (clickGuard).
+          const done = scrollAnimating(screen);
+          await scrollEnded(screen, moving, SMOOTH_SCROLL_MS * 2);
+          done();
+        }
+        await refreshLatest();
+      });
     } finally {
       setBusy(false);
     }

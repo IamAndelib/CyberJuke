@@ -46,6 +46,8 @@ interface Freshness {
   check(): Promise<void>;
   /** Hide the pill (it was tapped). */
   dismiss(): void;
+  /** The newest post seen, which the pill counts new ones from; null before any. */
+  since(): string | null;
   /**
    * Home shows a list as it was (the saved Jukebox it opened offline on): what's new counts from
    * its [newest], and a Latest page loaded out of sight neither moves that nor clears the pill,
@@ -150,6 +152,7 @@ export function createFreshness(deps: FreshnessDeps): Freshness {
     dismiss() {
       pending.value = null;
     },
+    since: baseline,
     hold(newest) {
       held = newest;
     },

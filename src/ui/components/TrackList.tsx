@@ -63,7 +63,7 @@ export function Tracks({
   chunkKey = null,
 }: {
   tracks: Track[];
-  /** The list's name for the glow on a song Undo puts back (TrackRow). */
+  /** The list's name for the glow (stores/glow) on its rows (TrackRow). */
   glow?: string;
   /** One of your playlists (its id): a row's menu offers Remove from it (TrackRow). */
   playlist?: string;
@@ -198,12 +198,15 @@ export function PagedTracks({
   ctx,
   queue,
   hideGenre,
+  glow,
   chunkKey = null,
 }: {
   paged: Paged;
   ctx: PlayContext;
   queue?: () => Track[];
   hideGenre?: boolean;
+  /** The list's name for the glow on its new posts (TrackRow). */
+  glow?: string;
   chunkKey?: string | null;
 }) {
   const sentinel = useRef<HTMLDivElement>(null);
@@ -238,7 +241,7 @@ export function PagedTracks({
     <>
       <ul class="list" data-testid="track-list">
         {tracks.slice(0, chunks.shown).map((t, i) => (
-          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} list={listKey(ctx)} onPlay={play} />
+          <TrackRow key={t.id} track={t} index={i} hideGenre={hideGenre} glow={glow} list={listKey(ctx)} onPlay={play} />
         ))}
       </ul>
       {chunks.more && <div ref={chunks.sentinel} class="list-foot" aria-hidden="true" />}
