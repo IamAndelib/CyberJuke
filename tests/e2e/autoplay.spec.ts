@@ -2388,3 +2388,16 @@ test('offline, an unsaved row above the playing one is dimmed, and a tap on it i
   await expect(page.getByTestId('toast').first()).toBeVisible();
   await expect(page.getByTestId('np-title')).toHaveText(titles[6]);
 });
+
+test('the song that starts glows a moment in Up next, where it is; opening Up next lights nothing', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const lit = page.getByTestId('now-playing').locator('.row.moved');
+  await expect(page.getByTestId('upnext-playing')).toBeVisible();
+  await expect(lit).toHaveCount(0);
+  await page.getByTestId('np-next').click();
+  await expect(lit).toHaveCount(1);
+  await expect(page.getByTestId('upnext-playing')).toHaveClass(/\bmoved\b/);
+  await expect(lit).toHaveCount(0, { timeout: 3000 });
+});

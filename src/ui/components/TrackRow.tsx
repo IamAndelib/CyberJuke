@@ -180,7 +180,7 @@ export const TrackRow = memo(function TrackRow({
   // Waiting under Queued by you: Up next's "+" before its title. Only a row that starts or stops waiting re-renders.
   const queued = useComputed(() => queuedIds.value.has(track.id)).value;
   // Only the row that starts or stops glowing re-renders.
-  const lit = useComputed(() => scope != null && glow.value?.scope === scope && glow.value.id === track.id).value;
+  const lit = useComputed(() => scope != null && glow.value?.scope === scope && glow.value.ids.has(track.id)).value;
   // Offline only saved liked songs play, in any list, and the current track while it plays or
   // has audio loaded (not the one the app reopened on, unless saved): other rows are dimmed, and
   // a tap says why (the player refuses it). Only the current row follows the player's state.

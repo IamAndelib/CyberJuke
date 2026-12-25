@@ -356,9 +356,11 @@ export const UpRow = memo(function UpRow({ row, kind, handle, lit }: { row: Queu
 });
 
 /** A run's first `n` rows, each with a handle if it has somewhere to move: another row under its heading, not shuffled away (movesOf). */
-function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | undefined) {
+function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | undefined, started: boolean) {
   const handle = (!shuffle || run.heading === 'queued') && run.rows.length > 1;
-  return run.rows.slice(0, n).map((row) => <UpRow key={`${row.track.id}:${row.index}`} row={row} kind={run.heading} handle={handle} lit={row === lit} />);
+  return run.rows
+    .slice(0, n)
+    .map((row) => <UpRow key={`${row.track.id}:${row.index}`} row={row} kind={run.heading} handle={handle} lit={row === lit || (started && row.playing)} />);
 }
 
 /**
@@ -391,6 +393,13 @@ export function UpNext() {
   });
   const playing = currentIndex.value;
   useLayoutEffect(() => cancelDrag(), [view, playing]);
+  // Another song starts while Up next shows: its row glows a moment (not on opening, nor on a move of the playing row).
+  const song = currentId.value;
+  const lastSong = useRef(song);
+  useEffect(() => {
+    if (song && lastSong.current && song !== lastSong.current) glowRow('started', song);
+    lastSong.current = song;
+  }, [song]);
 
   // A song's radio (D28) holds similar tracks, not more of the feed it was tapped in.
   const titles = {
@@ -495,7 +504,7 @@ export function UpNext() {
                     )}
                   </span>
                 </li>
-                {runRows(r, shown - starts[k], shuffle, glowing?.item)}
+                {runRows(r, shown - starts[k], shuffle, glowing?.item, g?.scope === 'started')}
               </Fragment>
             ),
         )}
@@ -594,7 +603,7 @@ function movedRow(g: Glow | null, runs: QueueRun[]): { item: QueueRow; place: nu
     rows.forEach((item, k) => {
       // Without a place (an Undo), the first copy.
       const far = (u: QueueRow) => (g.to == null ? 0 : Math.abs(u.index - g.to));
-      if (heading === g.section && item.track.id === g.id && (!best || far(item) < far(best.item))) best = { item, place: k + 1, of: rows.length };
+      if (heading === g.section && g.ids.has(item.track.id) && (!best || far(item) < far(best.item))) best = { item, place: k + 1, of: rows.length };
     });
   return best;
 }

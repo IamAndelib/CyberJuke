@@ -34,7 +34,7 @@ function EditRow({ id, name, track, at, cancelDrag }: { id: string; name: string
   };
   return (
     <li
-      class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.id === track.id ? ' moved' : '')}
+      class={'row pl-edit-row' + (g?.scope === `playlist:${id}` && g.ids.has(track.id) ? ' moved' : '')}
       data-testid="pl-edit-row"
       data-track-id={track.id}
       data-section="playlist"
