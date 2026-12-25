@@ -396,3 +396,27 @@ test('new posts glow a moment where they land after the pill (a pull lights them
   await expect(rows.nth(1)).toHaveClass(/\bmoved\b/);
   await expect(lit).toHaveCount(0, { timeout: 3000 });
 });
+
+test('the pill tapped on a genre chip at its top loads Latest with the new post, which glows', async ({ page, backend }) => {
+  await start(page);
+  const home = page.getByTestId('screen-home');
+  const rows = home.getByTestId('track-row');
+  await page.getByTestId('genre-chip').first().click();
+  await waitForTracks(page);
+  expect(await home.evaluate((el) => el.scrollTop)).toBe(0);
+  backend.posts.push(
+    newPost({
+      id: 'chip1',
+      title: 'Fresh from a chip',
+      artist: 'Newcomer',
+      genre: 'ambient',
+      yt: 'Chip0000010',
+      createdAt: new Date(Date.now() + 1000).toISOString(),
+    }),
+  );
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
+  await page.getByTestId('new-tracks-pill').click();
+  await expect(page.getByTestId('chip-all')).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows.first()).toContainText('Fresh from a chip');
+  await expect(rows.first()).toHaveClass(/\bmoved\b/);
+});
