@@ -38,13 +38,23 @@ class ArtWebViewClient(private val host: Bridge, private val latePageStart: Bool
     /** CI's late page start was held back once ([LaunchOptions.ciLatePageStart]). */
     private var heldBack = false
 
+    /** The WebView's first page has started. */
+    private var started = false
+
+    /**
+     * Capacitor's, but not on the WebView's first page: its bridge.reset() drops every plugin's listeners, an older
+     * page's, and the first page has none; run on the main thread, it can come after this page has added its own (on
+     * the plugins' thread), and the player's state and track names then never reached it (F-Droid's review of 1.8.5).
+     * Nothing else is skipped: no WebViewListener (Capacitor's, the plugins', ours) uses onPageStarted.
+     */
     override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
         if (latePageStart && !heldBack) {
             heldBack = true
             view.postDelayed({ onPageStarted(view, url, favicon) }, LATE_PAGE_START_MS)
             return
         }
-        super.onPageStarted(view, url, favicon)
+        if (started) super.onPageStarted(view, url, favicon)
+        started = true
     }
 
     companion object {
