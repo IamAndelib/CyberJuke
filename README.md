@@ -21,7 +21,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 
 > **Since 1.8.3 the Jukebox needs a free Cyberspace account.** Cyberspace now gives apps its Jukebox only through its official API, which needs a login. [What changed and why](#why-the-jukebox-needs-an-account).
 
-**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)** · or get automatic updates with [Obtainium](#obtainium) or [F-Droid](#f-droid) · Android 7.0+ · free and open source
+**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)** · or get automatic updates with [Obtainium](#obtainium) or [F-Droid](#f-droid) · Android 10+ · free and open source
 
 <p align="center">
   <a href="https://ko-fi.com/iamandelib"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Buy Me a Coffee at ko-fi.com" height="54"></a>
@@ -54,7 +54,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 
 **Your library**
 - **Liked**, **Recently played**, your own **playlists**, and **local music** from folders you pick (no storage permission).
-- **Undo** for every removal; NSFW posts hidden unless you turn them on.
+- **Undo** when you remove something from a list or the queue (unlike with the heart again); NSFW posts hidden unless you turn them on.
 - **Sign in to Cyberspace** for the Jukebox (a free account). Global search, Signal Radio, local music and your library work without one.
 
 **Made for thumbs**
