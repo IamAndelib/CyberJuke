@@ -4,7 +4,7 @@
 
 ### Fixed
 - Settings → Credits names where lyrics come from: LRCLIB, else LyricFind.
-- Coming back after Android had closed the app no longer shows Dark's splash in another theme: Android can't show yours there, so it is a grey jukebox (Android 12 and newer).
+- Coming back after Android had closed the app no longer shows Dark's splash in another theme: Android can't show yours there, so it is a dark grey jukebox (Android 12 and newer).
 
 ## [1.8.8] - 2026-12-26
 
