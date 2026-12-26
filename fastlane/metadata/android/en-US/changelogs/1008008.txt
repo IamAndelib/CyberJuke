@@ -1,0 +1,2 @@
+- Fixed: Cancel, after typing a playlist's name, no longer makes or renames the playlist anyway.
+- Updates under the hood.
