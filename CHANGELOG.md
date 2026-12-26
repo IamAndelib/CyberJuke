@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Settings → Credits names where lyrics come from: LRCLIB, else LyricFind.
+
 ## [1.8.8] - 2026-12-26
 
 ### Fixed
