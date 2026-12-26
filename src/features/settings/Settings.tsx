@@ -477,6 +477,9 @@ export function Settings() {
           <p>
             <A href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</A> (GPL-3.0) for playback and Global search.
           </p>
+          <p data-testid="about-lyrics">
+            <A href="https://lrclib.net">LRCLIB</A> for lyrics, or LyricFind when it has none.
+          </p>
           <p data-testid="about-signal">
             <A href="https://github.com/hyphen8d/signal">SIGNAL by hyphen8d (MIT)</A>: the stations Cyberspace's Jukebox plays as Signal Radio, bundled with the
             app.
