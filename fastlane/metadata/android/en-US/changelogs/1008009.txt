@@ -1,0 +1,2 @@
+- Fixed: coming back after Android had closed the app no longer shows the Dark theme's splash in another theme. It is a dark grey jukebox now.
+- Credits name where lyrics come from: LRCLIB, else LyricFind.
