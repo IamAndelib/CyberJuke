@@ -147,14 +147,14 @@ npm run sync && cd android && ./gradlew assembleDebug
 
 ## Credits
 
-- **[Cyberspace](https://beta.cyberspace.online)** and its creator **[@genghis_khan](https://beta.cyberspace.online/genghis_khan)**, for the site, its look and the Jukebox.
-- **Everyone who posts music** to the Jukebox. Every track is credited to its poster and links to their post.
-- **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** by Team NewPipe (GPL-3.0), for playback and Global's data.
-- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** (GPL-3.0), whose queue model the player follows.
-- **Signal Radio** stations: [hyphen8d/signal](https://github.com/hyphen8d/signal) by hyphen8d (MIT), bundled at a pinned commit.
-- **Lyrics**: [LRCLIB](https://lrclib.net), or LyricFind when it has none.
-- **Artist names** with a comma ("Earth, Wind & Fire"): [MusicBrainz](https://musicbrainz.org) and [ListenBrainz](https://listenbrainz.org) (CC0).
-- Fonts: [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and [Departure Mono](https://departuremono.com) (SIL OFL).
+- **[Cyberspace](https://beta.cyberspace.online)** and **[@genghis_khan](https://beta.cyberspace.online/genghis_khan)** for the Jukebox and its look, and everyone who shares music there.
+- **Playback, Global:** [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)
+- **Player design:** [Metrolist](https://github.com/MetrolistGroup/Metrolist), [InnerTune](https://github.com/z-huang/InnerTune)
+- **Radio stations:** [SIGNAL](https://github.com/hyphen8d/signal) by hyphen8d
+- **Lyrics:** [LRCLIB](https://lrclib.net), LyricFind
+- **Jukebox MP3s:** [latex.gg](https://latex.gg)
+- **Artist names:** [MusicBrainz](https://musicbrainz.org), [ListenBrainz](https://listenbrainz.org)
+- **Fonts:** [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), [Departure Mono](https://departuremono.com)
 
 All third-party components and their licenses: [NOTICE.md](NOTICE.md). Security issues: [SECURITY.md](SECURITY.md).
 

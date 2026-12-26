@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Credits are shorter, and add latex.gg and InnerTune.
+
 ## [1.8.9] - 2026-12-26
 
 ### Fixed
