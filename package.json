@@ -22,9 +22,9 @@
     "artist-names": "node scripts/update-artist-names.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^8.5.2",
+    "@capacitor/android": "^8.7.2",
     "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.5.2",
+    "@capacitor/core": "^8.7.2",
     "@capacitor/filesystem": "^8.1.4",
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/share": "^8.0.3",
@@ -34,7 +34,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",
-    "@capacitor/cli": "^8.5.2",
+    "@capacitor/cli": "^8.7.2",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
     "@preact/preset-vite": "^2.10.6",
