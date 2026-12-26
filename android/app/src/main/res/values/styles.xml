@@ -17,12 +17,15 @@
     </style>
 
 
+    <item name="ic_splash_launch" type="drawable">@drawable/ic_splash</item>
+
     <!-- The launch splash (AppActivity keeps it up until the page's first screen): the jukebox
-         on black, on every Android version, then AppTheme.NoActionBar. -->
+         on black, on every Android version, then AppTheme.NoActionBar. Android 12+ shows the
+         theme's instead (AppTheme.Splash.<id>), but not always: see values-v31/splash.xml. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@android:color/black</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_launch</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

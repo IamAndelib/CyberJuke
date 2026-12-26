@@ -52,6 +52,8 @@ assert all(len(r) == N for r in ART), [len(r) for r in ART]
 
 # Dark keeps today's icon: these colours, not Dark's CSS ones (its accent is a hair off).
 DARK = ("#FFEFE5C0", "#FFA89984", "#FFE8A040")
+# No theme's: the splash Android 12+ shows when it can't show the theme's (values-v31/splash.xml).
+GREY = ("#FFC4C4C4", "#FF7A7A7A", "#FF9C9C9C")
 RES = ROOT / "android/app/src/main/res"
 
 
@@ -140,6 +142,7 @@ def hexrgb(c: str) -> str:
 
 def vectors() -> None:
     (RES / "drawable/ic_splash.xml").write_text(splash_xml(DARK, ""))
+    (RES / "drawable/ic_splash_grey.xml").write_text(splash_xml(GREY, " in grey, no theme's"))
     colors = []
     for t, (bg, fg, dim, accent) in theme_colors().items():
         if t == "dark":
@@ -183,7 +186,9 @@ def theme_styles(ids) -> None:
     out = [
         array("string-array", "theme_ids", ids),
         array("array", "theme_splash_styles", [f"@style/AppTheme.Splash.{t}" for t in ids]),
-        '    <style name="AppTheme.Splash.dark" parent="AppTheme.NoActionBarLaunch" />',
+        '    <style name="AppTheme.Splash.dark" parent="AppTheme.NoActionBarLaunch">\n'
+        '        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>\n'
+        "    </style>",
     ]
     out[2:2] = [array("array", f"widget_layouts_{k}", [f"@layout/{k}_{t}" for t in ids]) for k in WIDGET_LAYOUTS]
     for t in ids[1:]:

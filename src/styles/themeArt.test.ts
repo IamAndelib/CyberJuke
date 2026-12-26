@@ -94,8 +94,21 @@ describe('theme styles', () => {
     expect(arrayItems(styles(), 'theme_splash_styles')).toEqual(ids.map((t) => `@style/AppTheme.Splash.${t}`));
   });
 
-  it("Dark's splash is the launch splash as it is", () => {
-    expect(style(styles(), 'AppTheme.Splash.dark')).toEqual({});
+  it("Dark's splash is its jukebox, on the launch splash's black", () => {
+    expect(style(styles(), 'AppTheme.Splash.dark')).toEqual({ windowSplashScreenAnimatedIcon: '@drawable/ic_splash' });
+  });
+
+  it("the launch splash itself is no theme's: a grey jukebox (Android shows it, not the theme's, when it had closed the app)", () => {
+    const launch = style(res('values/styles.xml'), 'AppTheme.NoActionBarLaunch')!;
+    expect(launch.windowSplashScreenAnimatedIcon).toBe('@drawable/ic_splash_launch');
+    const icon = (file: string) => res(file).match(/<item name="ic_splash_launch" type="drawable">([^<]*)</)?.[1];
+    // Before Android 12 there is only this one: it stays Dark's.
+    expect(icon('values/styles.xml')).toBe('@drawable/ic_splash');
+    expect(icon('values-v31/splash.xml')).toBe('@drawable/ic_splash_grey');
+    const grey = layers(res('drawable/ic_splash_grey.xml'));
+    expect(grey.map((l) => l.data)).toEqual(splash.map((l) => l.data));
+    for (const l of grey) expect(l.fill).toMatch(/^#FF([0-9A-F]{2})\1\1$/);
+    expect(new Set(grey.map((l) => l.fill)).size).toBe(3);
   });
 
   it.each(others)("%s's splash is its background and its jukebox", (t) => {
