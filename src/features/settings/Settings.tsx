@@ -475,21 +475,23 @@ export function Settings() {
             Cyberspace and <A href="https://beta.cyberspace.online/genghis_khan">@genghis_khan</A> for the Jukebox and its look, and everyone who shares music.
           </p>
           <p>
-            <A href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</A> (GPL-3.0) for playback and Global search.
+            <b>Playback, Global:</b> <A href="https://github.com/TeamNewPipe/NewPipeExtractor">NewPipeExtractor</A>
           </p>
-          <p data-testid="about-lyrics">
-            <A href="https://lrclib.net">LRCLIB</A> for lyrics, or LyricFind when it has none.
+          <p>
+            <b>Player design:</b> <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A>,{' '}
+            <A href="https://github.com/z-huang/InnerTune">InnerTune</A>
           </p>
           <p data-testid="about-signal">
-            <A href="https://github.com/hyphen8d/signal">SIGNAL by hyphen8d (MIT)</A>: the stations Cyberspace's Jukebox plays as Signal Radio, bundled with the
-            app.
+            <b>Radio stations:</b> <A href="https://github.com/hyphen8d/signal">SIGNAL by hyphen8d</A>
           </p>
-          <p data-testid="about-metrolist">
-            <A href="https://github.com/MetrolistGroup/Metrolist">Metrolist</A> (GPL-3.0): the player's queue model, with its shuffle and Undo.
+          <p>
+            <b>Lyrics:</b> <A href="https://lrclib.net">LRCLIB</A>, LyricFind
+          </p>
+          <p>
+            <b>Jukebox MP3s:</b> <A href="https://latex.gg">latex.gg</A>
           </p>
           <p data-testid="about-musicbrainz">
-            <A href="https://musicbrainz.org">MusicBrainz</A> and <A href="https://listenbrainz.org">ListenBrainz</A> (CC0): artist names that contain a comma,
-            bundled with the app.
+            <b>Artist names:</b> <A href="https://musicbrainz.org">MusicBrainz</A>, <A href="https://listenbrainz.org">ListenBrainz</A>
           </p>
         </details>
       </section>

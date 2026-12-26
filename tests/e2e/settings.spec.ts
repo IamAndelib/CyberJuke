@@ -393,26 +393,27 @@ test('Account is the first card; How it works says what is read', async ({ page 
   await about.getByTestId('about-how').locator('summary').click();
   await expect(about.getByText('read from Cyberspace with your account')).toBeVisible();
   await about.getByTestId('about-credits').locator('summary').click();
-  await expect(about.getByTestId('about-signal')).toContainText('SIGNAL by hyphen8d (MIT)');
-  await expect(about.getByTestId('about-musicbrainz')).toContainText('MusicBrainz and ListenBrainz (CC0)');
+  await expect(about.getByTestId('about-signal')).toContainText('SIGNAL by hyphen8d');
+  await expect(about.getByTestId('about-musicbrainz')).toContainText('MusicBrainz, ListenBrainz');
 });
 
-test('About credits where lyrics come from, as the lyrics panel does', async ({ page }) => {
+test('About credits everyone the app builds on, with a link', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
-  await page.getByTestId('about-credits').locator('summary').click();
-  const line = page.getByTestId('about-lyrics');
-  await expect(line).toHaveText('LRCLIB for lyrics, or LyricFind when it has none.');
-  await expect(line.getByRole('link')).toHaveAttribute('href', 'https://lrclib.net');
-});
-
-test('About credits Metrolist', async ({ page }) => {
-  await page.goto('/');
-  await openSettings(page);
-  await page.getByTestId('about-credits').locator('summary').click();
-  const line = page.getByTestId('about-metrolist');
-  await expect(line).toBeVisible();
-  await expect(line.getByRole('link')).toHaveAttribute('href', 'https://github.com/MetrolistGroup/Metrolist');
+  const credits = page.getByTestId('about-credits');
+  await credits.locator('summary').click();
+  await expect(credits.getByRole('link')).toHaveText([
+    '@genghis_khan',
+    'NewPipeExtractor',
+    'Metrolist',
+    'InnerTune',
+    'SIGNAL by hyphen8d',
+    'LRCLIB',
+    'latex.gg',
+    'MusicBrainz',
+    'ListenBrainz',
+  ]);
+  await expect(credits).toContainText('Lyrics: LRCLIB, LyricFind');
 });
 
 test('Source code: the last card links to the repository and its latest release', async ({ page }) => {
