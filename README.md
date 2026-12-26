@@ -152,6 +152,7 @@ npm run sync && cd android && ./gradlew assembleDebug
 - **[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor)** by Team NewPipe (GPL-3.0), for playback and Global's data.
 - **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** (GPL-3.0), whose queue model the player follows.
 - **Signal Radio** stations: [hyphen8d/signal](https://github.com/hyphen8d/signal) by hyphen8d (MIT), bundled at a pinned commit.
+- **Lyrics**: [LRCLIB](https://lrclib.net), or LyricFind when it has none.
 - **Artist names** with a comma ("Earth, Wind & Fire"): [MusicBrainz](https://musicbrainz.org) and [ListenBrainz](https://listenbrainz.org) (CC0).
 - Fonts: [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and [Departure Mono](https://departuremono.com) (SIL OFL).
 
