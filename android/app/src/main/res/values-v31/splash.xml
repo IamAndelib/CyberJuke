@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ shows the splash the app chose (setSplashScreenTheme: the theme's) only when it starts
+  the app anew. Coming back after Android closed it in the background, it shows this one, the
+  manifest's, whatever the theme (ActivityRecord.showStartingWindow). So it is no theme's: grey.
+-->
+<resources>
+    <item name="ic_splash_launch" type="drawable">@drawable/ic_splash_grey</item>
+</resources>

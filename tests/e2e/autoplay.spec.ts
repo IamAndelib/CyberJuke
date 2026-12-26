@@ -926,8 +926,10 @@ test('under Repeat all, "↻ Then from the top" names the song the wrap plays, n
   // Shuffle on puts it at the top; the next song makes it leave the queue, then Repeat all.
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
+  // By the list, not the title: the album keeps the queued song too, and Shuffle may play that copy next (1 in 7).
+  const left = (await queueState(page)).list.length;
   await page.getByTestId('np-next').click();
-  await expect(title).not.toHaveText(queued);
+  await expect.poll(async () => (await queueState(page)).list.length).toBe(left - 1);
   const playing = (await title.textContent())!.trim();
   const repeat = page.getByTestId('np-repeat');
   while ((await repeat.getAttribute('data-mode')) !== 'all') await repeat.click();

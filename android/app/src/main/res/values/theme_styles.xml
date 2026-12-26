@@ -79,7 +79,9 @@
         <item>@layout/widget_juke_square_brutalist</item>
     </array>
 
-    <style name="AppTheme.Splash.dark" parent="AppTheme.NoActionBarLaunch" />
+    <style name="AppTheme.Splash.dark" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+    </style>
 
     <style name="AppTheme.Splash.light" parent="AppTheme.NoActionBarLaunch">
         <item name="windowSplashScreenBackground">@color/theme_bg_light</item>
