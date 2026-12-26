@@ -62,7 +62,7 @@ export function ConfirmSheet() {
 export function SheetCancel({ onClose, testid, first, label = 'Cancel' }: { onClose: () => void; testid?: string; first?: boolean; label?: string }) {
   return (
     <div class="sheet-cancel">
-      <button class="link-btn" onClick={onClose} data-testid={testid} data-autofocus={first || undefined}>
+      <button type="button" class="link-btn" onClick={onClose} data-testid={testid} data-autofocus={first || undefined}>
         [{label}]
       </button>
     </div>

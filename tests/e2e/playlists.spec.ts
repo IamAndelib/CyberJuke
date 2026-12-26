@@ -82,6 +82,29 @@ test('with no playlists Library says so; New playlist names one and opens it, em
   await expect(page.getByTestId('lib-playlist')).toContainText('0 tracks');
 });
 
+test('Cancel with a name typed makes no playlist', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('lib-make-playlist').click();
+  await page.getByTestId('name-input').fill('Not this one');
+  await page.getByTestId('name-cancel').click();
+  await expect(page.getByTestId('name-sheet')).toBeHidden();
+  await expect(page.getByTestId('screen-playlist')).toHaveCount(0);
+  await expect(page.getByTestId('lib-playlists-empty')).toBeVisible();
+});
+
+test('Cancel with a new name typed leaves the playlist its name', async ({ page }) => {
+  await seedStorage(page, seeded([NIGHT]));
+  await start(page);
+  await openPlaylist(page, 'Night drive');
+  await page.getByTestId('pl-more').click();
+  await page.getByTestId('pl-rename').click();
+  await page.getByTestId('name-input').fill('Not this one');
+  await page.getByTestId('name-cancel').click();
+  await expect(page.getByTestId('name-sheet')).toBeHidden();
+  await expect(page.getByTestId('pl-title')).toHaveText('Night drive');
+});
+
 test('on a 320 px phone the count line stays on screen in every theme: it wraps at " · "', async ({ page }) => {
   // A video id is 11 characters (tr's are, up to 9).
   const many = { ...NIGHT, tracks: Array.from({ length: 1000 }, (_, k) => ({ ...tr(k + 1), ytId: `v${String(k).padStart(10, '0')}` })) };
