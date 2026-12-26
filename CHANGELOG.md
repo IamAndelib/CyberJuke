@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Cancel, after typing a name, no longer makes the playlist or renames it anyway.
+
 ## [1.8.7] - 2026-12-26
 
 ### Changed
