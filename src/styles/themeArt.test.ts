@@ -107,8 +107,8 @@ describe('theme styles', () => {
     expect(icon('values-v31/splash.xml')).toBe('@drawable/ic_splash_grey');
     const grey = layers(res('drawable/ic_splash_grey.xml'));
     expect(grey.map((l) => l.data)).toEqual(splash.map((l) => l.data));
-    // One dark grey, a jukebox switched off: a light one looked like Brutalist's.
-    expect(grey.map((l) => l.fill)).toEqual(['#FF5A5A5A', '#FF5A5A5A', '#FF5A5A5A']);
+    // Dark greys, a jukebox switched off: light ones looked like Brutalist's.
+    expect(grey.map((l) => l.fill)).toEqual(['#FF6E6E6E', '#FF3E3E3E', '#FF525252']);
   });
 
   it.each(others)("%s's splash is its background and its jukebox", (t) => {

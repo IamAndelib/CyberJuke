@@ -53,8 +53,8 @@ assert all(len(r) == N for r in ART), [len(r) for r in ART]
 # Dark keeps today's icon: these colours, not Dark's CSS ones (its accent is a hair off).
 DARK = ("#FFEFE5C0", "#FFA89984", "#FFE8A040")
 # No theme's: the splash Android 12+ shows when it can't show the theme's (values-v31/splash.xml).
-# One dark grey, a jukebox switched off: a light one looked like Brutalist's.
-GREY = ("#FF5A5A5A",) * 3
+# Dark greys, a jukebox switched off: light ones looked like Brutalist's.
+GREY = ("#FF6E6E6E", "#FF3E3E3E", "#FF525252")
 RES = ROOT / "android/app/src/main/res"
 
 
