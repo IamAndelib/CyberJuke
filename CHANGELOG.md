@@ -3,7 +3,8 @@
 ## [Unreleased]
 
 ### Fixed
-- Credits are shorter, and add latex.gg and InnerTune.
+- **The music no longer stops for minutes when YouTube refuses a song's link:** the app gets a new one at once and plays on, also with the screen off.
+- The LRCLIB link in Credits opens. Credits are shorter, and add latex.gg and InnerTune.
 
 ## [1.8.9] - 2026-12-26
 
