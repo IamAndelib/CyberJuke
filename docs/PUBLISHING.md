@@ -78,17 +78,17 @@ When the preview has passed testing:
 3. The run pauses at **Sign** for your approval (step 2): open it, click **Review deployments**, tick `release` and **Approve**.
 4. A few minutes later, **Releases** shows **CyberJuke v1.3.5** with `CyberJuke-1.3.5.apk`. That's the real app, signed with your release key.
 
-After each release, run **Actions → Reproducible build check** on the new tag (as it is, and with `debian_node: forky`); once both match, the F-Droid recipe moves to the new tag: see [`docs/fdroid/README.md`](fdroid/README.md).
+After each release, run **Actions → Reproducible build check** on the new tag (as it is, and with `debian_node: forky`). F-Droid skips a version whose build doesn't match.
 
 ## 7. F-Droid
 
-CyberJuke is submitted ([merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856)) and waits for F-Droid's volunteers to review it. It will carry the **NonFreeNet** label, because it uses YouTube, latex.gg and Cyberspace's servers; that's normal for apps like NewPipe. F-Droid builds the same commit itself, and when its build matches yours it ships **your** signed APK, so F-Droid and GitHub installs update each other.
+CyberJuke is [on F-Droid](https://f-droid.org/packages/io.github.iamandelib.cyberjuke) ([merge request !51856](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856), accepted 25 December 2026). It carries the **NonFreeNet** label, because it uses YouTube, latex.gg and Cyberspace's servers; that's normal for apps like NewPipe.
 
-After each release the recipe moves to the new version once the reproducible build check matches: [`docs/fdroid/README.md`](fdroid/README.md) has the steps.
+There is nothing to send after a release: F-Droid's bot finds the new tag, F-Droid builds the same commit, and when its build matches yours it ships **your** signed APK, within a few days. So F-Droid and GitHub installs update each other. Only a change to the recipe itself needs a merge request: [`docs/fdroid/README.md`](fdroid/README.md).
 
 ## 8. Your own F-Droid repository (once)
 
-CyberJuke's own repository, at `https://iamandelib.github.io/CyberJuke/repo`, lets people get automatic updates in F-Droid, Droid-ify or Neo Store before (and alongside) the F-Droid listing. It offers the same signed APKs as the GitHub releases, so installs from either update each other. The [`F-Droid repo`](../.github/workflows/fdroid-repo.yml) workflow rebuilds it after every Release.
+CyberJuke's own repository, at `https://iamandelib.github.io/CyberJuke/repo`, lets people get automatic updates in F-Droid, Droid-ify or Neo Store right after a release; F-Droid's own listing takes a few days. It offers the same signed APKs as the GitHub releases, so installs from either update each other. The [`F-Droid repo`](../.github/workflows/fdroid-repo.yml) workflow rebuilds it after every Release.
 
 1. On your computer, with `openssl` and `gh`:
 

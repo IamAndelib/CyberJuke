@@ -1,6 +1,11 @@
 <p align="center"><img src="media/brand/banner.png" alt="CyberJuke" width="640"></p>
 
 <p align="center">
+  <a href="https://f-droid.org/packages/io.github.iamandelib.cyberjuke"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" align="middle"></a>
+  <a href="https://ko-fi.com/iamandelib"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Buy Me a Coffee at ko-fi.com" height="54" align="middle"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/IamAndelib/CyberJuke/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/IamAndelib/CyberJuke?label=release"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <a href="https://github.com/IamAndelib/CyberJuke/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/IamAndelib/CyberJuke/actions/workflows/ci.yml/badge.svg"></a>
@@ -21,11 +26,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 
 > **Since 1.8.3 the Jukebox needs a free Cyberspace account.** Cyberspace now gives apps its Jukebox only through its official API, which needs a login. [What changed and why](#why-the-jukebox-needs-an-account).
 
-**[Download the latest APK](https://github.com/IamAndelib/CyberJuke/releases/latest)** · or get automatic updates with [Obtainium](#obtainium) or [F-Droid](#f-droid) · Android 10+ · free and open source
-
-<p align="center">
-  <a href="https://ko-fi.com/iamandelib"><img src="https://storage.ko-fi.com/cdn/kofi2.png?v=6" alt="Buy Me a Coffee at ko-fi.com" height="54"></a>
-</p>
+**[Get it on F-Droid](https://f-droid.org/packages/io.github.iamandelib.cyberjuke)** · or with [Obtainium](#obtainium), or [download the APK](https://github.com/IamAndelib/CyberJuke/releases/latest) · Android 10+ · free and open source
 
 ## Highlights
 
@@ -70,11 +71,9 @@ Eight Cyberspace themes, switchable any time. The splash screen, the widget and,
 
 Android 10 (API 29) or newer. No permissions needed. Version 1.8.5 is the last for Android 7, 8 and 9.
 
-<a id="obtainium"></a>**Obtainium** (automatic updates): install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), then tap the button below on your phone, or in Obtainium **Add app** → `https://github.com/IamAndelib/CyberJuke`. (The button goes through Obtainium's website, which has its own analytics and ads; pasting the address doesn't.)
+<a id="f-droid"></a>**F-Droid** (recommended, automatic updates): [get CyberJuke on F-Droid](https://f-droid.org/packages/io.github.iamandelib.cyberjuke).
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.iamandelib.cyberjuke%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FIamAndelib%2FCyberJuke%22%2C%22author%22%3A%22IamAndelib%22%2C%22name%22%3A%22CyberJuke%22%7D"><img src="media/brand/get-it-on-obtainium.png" alt="Get it on Obtainium" height="48"></a>
-
-<a id="f-droid"></a>**F-Droid** (automatic updates): CyberJuke has its own repository with the same APKs. In [F-Droid](https://f-droid.org) or [Droid-ify](https://github.com/Droid-ify/client/releases/latest), open [the repository's page](https://iamandelib.github.io/CyberJuke/repo/) and tap **Add it to F-Droid**, or add this address (or scan the code):
+New versions take a few days to get there. For them right after each release, open [CyberJuke's own F-Droid repository](https://iamandelib.github.io/CyberJuke/repo/) and tap **Add it to F-Droid**, or add this address (or scan the code):
 
 ```
 https://iamandelib.github.io/CyberJuke/repo?fingerprint=e0ec1e388bbd39cc8c589bb0d02871f3d944675328c60ccc78fad727c612ec97
@@ -82,9 +81,13 @@ https://iamandelib.github.io/CyberJuke/repo?fingerprint=e0ec1e388bbd39cc8c589bb0
 
 <img src="media/brand/fdroid-repo-qr.svg" alt="QR code of the repository's address" width="160">
 
+<a id="obtainium"></a>**Obtainium** (automatic updates): install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest), then tap the button below on your phone, or in Obtainium **Add app** → `https://github.com/IamAndelib/CyberJuke`. (The button goes through Obtainium's website, which has its own analytics and ads; pasting the address doesn't.)
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.iamandelib.cyberjuke%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FIamAndelib%2FCyberJuke%22%2C%22author%22%3A%22IamAndelib%22%2C%22name%22%3A%22CyberJuke%22%7D"><img src="media/brand/get-it-on-obtainium.png" alt="Get it on Obtainium" height="48"></a>
+
 **Release page:** download `CyberJuke-<version>.apk` from [Releases](../../releases) and open it on your phone.
 
-All of these install the same APK with the same signing key, so each updates the others. CyberJuke isn't on the Play Store (see [YouTube](docs/HOW-IT-WORKS.md#youtube)); it's [submitted to the main F-Droid](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/51856).
+All of these install the same APK with the same signing key, so each updates the others. CyberJuke isn't on the Play Store (see [YouTube](docs/HOW-IT-WORKS.md#youtube)).
 
 **Preview builds:** the rolling [`preview`](../../releases/tag/preview) pre-release is a separate app, **CyberJuke Preview**, built from the latest `main`. It installs alongside CyberJuke with its own data and its own signing key. If you have a preview from before October 2026 (named "CyberJuke", debug-signed), uninstall it, and if you signed in on it, change your Cyberspace password.
 
