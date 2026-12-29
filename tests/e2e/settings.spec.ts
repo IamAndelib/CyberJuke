@@ -397,7 +397,8 @@ test('Account is the first card; How it works says what is read', async ({ page 
   await expect(about.getByTestId('about-musicbrainz')).toContainText('MusicBrainz, ListenBrainz');
 });
 
-test('About credits everyone the app builds on, with a link', async ({ page }) => {
+test('About credits everyone the app builds on, with a link that opens', async ({ page }) => {
+  await recordOpens(page);
   await page.goto('/');
   await openSettings(page);
   const credits = page.getByTestId('about-credits');
@@ -414,6 +415,10 @@ test('About credits everyone the app builds on, with a link', async ({ page }) =
     'ListenBrainz',
   ]);
   await expect(credits).toContainText('Lyrics: LRCLIB, LyricFind');
+  // Each opens: a link whose site links.ts doesn't know does nothing.
+  const links = await credits.getByRole('link').all();
+  for (const link of links) await link.click();
+  expect(await opened(page)).toEqual(await Promise.all(links.map((l) => l.getAttribute('href'))));
 });
 
 test('Source code: the last card links to the repository and its latest release', async ({ page }) => {

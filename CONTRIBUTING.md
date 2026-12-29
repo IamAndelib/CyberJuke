@@ -74,7 +74,7 @@ A stable release gets a review of the **whole** app, not only of what changed si
 
 Every finding is checked before it is acted on; a confirmed bug gets a fix and a test that fails without it. Then all gates pass (`npm run check`, the full Playwright suite twice, the JVM tests), CI is green including the emulator smoke test, and a Preview has been tried on a phone.
 
-After publishing: verify the APK's checksum, signing certificate and version, run **Actions → Reproducible build check** on the tag (as it is, and again with `debian_node: forky`, the Node.js the F-Droid recipe uses), and move the F-Droid recipe to the new version once both match.
+After publishing: verify the APK's checksum, signing certificate and version, and run **Actions → Reproducible build check** on the tag (as it is, and again with `debian_node: forky`, the Node.js the F-Droid recipe uses).
 
 ### Publishing
 

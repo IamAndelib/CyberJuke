@@ -6,6 +6,7 @@ import io.github.iamandelib.cyberjuke.net.BlockedException
 import io.github.iamandelib.cyberjuke.net.FailureKind
 import io.github.iamandelib.cyberjuke.playback.JukeLoadErrorPolicy.Facts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -40,6 +41,32 @@ class JukeLoadErrorPolicyTest {
         assertEquals(0L, delay(IOException("500"), Facts(httpCode = 500, errorCount = 1)))
         assertEquals(2_000L, delay(IOException("500"), Facts(httpCode = 500, errorCount = 3)))
         assertEquals(5_000L, delay(IOException("503"), Facts(httpCode = 503, errorCount = 9)))
+    }
+
+    /** Measured 2026-12-30: up to 13 of 36 visitor ids are bad, and 4 bad ones in a row stopped the music for a minute. */
+    @Test
+    fun aRunOfBadIdsStopsFewerThanOneSongInAThousand() {
+        val allBad = Math.pow(13.0 / 36.0, JukeLoadErrorPolicy.NEW_LINKS + 1.0)
+        assertTrue("1 song in ${(1 / allBad).toInt()}", allBad < 0.001)
+        // More tries than this would never happen: the player hears of the error first.
+        assertTrue(JukeLoadErrorPolicy.NEW_LINKS <= LoadRetry.NETWORK_RETRIES)
+    }
+
+    @Test
+    fun aRefusedYouTubeLinkGetsNewLinksAtOnceThenThePlayerHears() {
+        // Up to one visitor id in three is bad, and every link made with it is refused: a new id mends it.
+        for (n in 1..JukeLoadErrorPolicy.NEW_LINKS) {
+            val f = Facts(httpCode = 403, ytLoad = true, errorCount = n)
+            assertEquals("refusal $n", JukeLoadErrorPolicy.NEW_LINK_MS, delay(IOException("403"), f))
+            assertEquals(true, JukeLoadErrorPolicy.wantsNewLink(f))
+        }
+        val last = Facts(httpCode = 403, ytLoad = true, errorCount = JukeLoadErrorPolicy.NEW_LINKS + 1)
+        assertEquals(never, delay(IOException("403"), last))
+        assertEquals(false, JukeLoadErrorPolicy.wantsNewLink(last))
+        // A manifest's or an MP3's 403 has no link of ours to renew; 410 and 429 are no bad id.
+        assertEquals(never, delay(IOException("403"), Facts(httpCode = 403)))
+        assertEquals(never, delay(IOException("403"), Facts(httpCode = 403, mp3Load = true)))
+        for (code in listOf(410, 429)) assertEquals(never, delay(IOException("$code"), Facts(httpCode = code, ytLoad = true)))
     }
 
     @Test

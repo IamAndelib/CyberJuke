@@ -81,6 +81,8 @@ internal object YtCompat {
                 return extractLean(ytId)
             } catch (e: Exception) {
                 val kind = classify(e)
+                // No streams, maybe because of the visitor id: whatever asks next gets a new one.
+                if (kind != FailureKind.NETWORK) VisitorId.drop()
                 if (kind != FailureKind.BROKEN && kind != FailureKind.OTHER) throw e
                 lastLeanFallback = "${e.javaClass.simpleName}: ${e.message}"
             }
@@ -90,10 +92,10 @@ internal object YtCompat {
 
     /**
      * Only the requests streams come from: the visionOS client's visitor id and player
-     * response (2 requests instead of 5). The extractor's own code does the work, with the WEB
-     * metadata and `next` requests (title, thumbnails, related videos: unused here) answered
-     * locally by [DownloaderImpl] ([LeanRequests]). Throttling parameters are decoded by the
-     * extractor as usual.
+     * response (2 requests instead of 5, 1 while an id is kept: [VisitorId]). The extractor's
+     * own code does the work, with the WEB metadata and `next` requests (title, thumbnails,
+     * related videos: unused here) answered locally by [DownloaderImpl] ([LeanRequests]).
+     * Throttling parameters are decoded by the extractor as usual.
      */
     fun extractLean(ytId: String): Extracted {
         ensureInit()
