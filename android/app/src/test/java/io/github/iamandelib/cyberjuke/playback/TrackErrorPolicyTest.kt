@@ -306,16 +306,6 @@ class TrackErrorPolicyTest {
     }
 
     @Test
-    fun forbiddenAfterTheLoadersNewLinksIsABlockNotAnotherRoundOfThem() {
-        val refused = Facts(kind = null, httpCode = 403, urlAgeMs = 500L, newLinksTried = true)
-        assertEquals(Action.Block(BlockReason.STREAM_FORBIDDEN), TrackErrorPolicy.decide(refused))
-        // Over IPv6 with the setting on Auto, IPv4 is still worth a try.
-        assertEquals(Action.SwitchToIpv4, TrackErrorPolicy.decide(refused.copy(viaIpv6 = true, canSwitchToIpv4 = true)))
-        // A link from before the network changed is no refusal.
-        assertEquals(Action.ReResolve, TrackErrorPolicy.decide(refused.copy(resolvedBeforeNetworkChange = true)))
-    }
-
-    @Test
     fun forbiddenAfterANetworkSwitchReResolves() {
         // H1: a 60 s old URL bound to the Wi-Fi IP, requested from LTE.
         val switched = Facts(kind = null, httpCode = 403, urlAgeMs = 60_000L, resolvedBeforeNetworkChange = true)

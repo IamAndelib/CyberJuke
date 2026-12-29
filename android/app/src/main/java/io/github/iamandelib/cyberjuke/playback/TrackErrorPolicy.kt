@@ -11,7 +11,7 @@ import io.github.iamandelib.cyberjuke.net.FailureKind
  * failure that is not clearly the network (a reset connection, a stream that ends early) when
  * the next track would fail too: offline ([io.github.iamandelib.cyberjuke.net.NetRule]), or this track had been playing. A
  * stream refusal
- * (429, or 403 on a fresh URL, which the loader has tried new links for already) gets one fresh link first, over IPv4 when it came over IPv6 and
+ * (429, or 403 on a fresh URL) gets one fresh link first, over IPv4 when it came over IPv6 and
  * the setting is Auto; only a second refusal is a block. A Jukebox MP3 fails on its own host
  * (latex.gg), where none of YouTube's rules apply ([Facts.mp3]).
  */
@@ -44,8 +44,6 @@ internal object TrackErrorPolicy {
         val resolvedBeforeNetworkChange: Boolean = false,
         /** The item was already re-resolved once after a 403/410. */
         val alreadyReResolved: Boolean = false,
-        /** The loader tried new links, each with a new visitor id, before it gave up ([JukeLoadErrorPolicy.NEW_LINKS]). */
-        val newLinksTried: Boolean = false,
         /** The failing stream URL is bound to an IPv6 address ([StreamUrls.boundToIpv6]). */
         val viaIpv6: Boolean = false,
         /** The IPv4 setting is Auto and not on IPv4 yet ([io.github.iamandelib.cyberjuke.net.NetPrefs.canSwitchToIpv4]). */
@@ -133,7 +131,7 @@ internal object TrackErrorPolicy {
                 code == 429 -> return Action.Block(BlockReason.RATE_LIMIT)
                 // An expired URL, or one bound to the old network's IP, is no sign of a block: a
                 // fresh link, even a second time (the network changed again meanwhile).
-                (code == 403 || code == 410) && (stale || !(f.alreadyReResolved || f.newLinksTried)) -> return Action.ReResolve
+                (code == 403 || code == 410) && (stale || !f.alreadyReResolved) -> return Action.ReResolve
                 fresh403 -> return Action.Block(BlockReason.STREAM_FORBIDDEN)
                 code >= 500 -> return outage(f, freshLink = true)
                 else -> Unit

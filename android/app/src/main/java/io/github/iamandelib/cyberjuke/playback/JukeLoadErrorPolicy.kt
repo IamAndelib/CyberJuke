@@ -22,7 +22,7 @@ import java.io.FileNotFoundException
  * A YouTube link refused (403) gets a new link with a new visitor id right here, up to
  * [NEW_LINKS] times: up to one id in three is bad ([io.github.iamandelib.cyberjuke.yt.VisitorId]). So the next song's is mended
  * while this one plays, and this one's while its buffer does; the player hears of it only when
- * every new id is refused too.
+ * every new id is refused too, or an outage used up the tries; it then starts over once (TrackErrorPolicy).
  */
 @OptIn(UnstableApi::class)
 internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
@@ -40,7 +40,8 @@ internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
             default = super.getRetryDelayMsFor(loadErrorInfo),
         )
         val delay = delayFor(e, facts)
-        if (wantsNewLink(facts)) ytId?.let { StreamResolver.reResolve(it) }
+        // Refused: this link and its visitor id are not used again, by whatever asks next.
+        if (ytId != null && facts.httpCode == 403) StreamResolver.reResolve(ytId)
         // The cache's file is skipped for a moment, so the retry fetches from the network.
         if (delay == LoadRetry.CACHE_RETRY_MS) JukeUris.audioIdOf(uri)?.let { AudioCache.misses.missed(it) }
         return delay

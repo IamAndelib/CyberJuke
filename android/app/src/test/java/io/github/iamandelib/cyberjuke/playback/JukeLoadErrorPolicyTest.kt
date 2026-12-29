@@ -54,7 +54,7 @@ class JukeLoadErrorPolicyTest {
 
     @Test
     fun aRefusedYouTubeLinkGetsNewLinksAtOnceThenThePlayerHears() {
-        // One visitor id in seven is bad, and every link made with it is refused: a new id mends it.
+        // Up to one visitor id in three is bad, and every link made with it is refused: a new id mends it.
         for (n in 1..JukeLoadErrorPolicy.NEW_LINKS) {
             val f = Facts(httpCode = 403, ytLoad = true, errorCount = n)
             assertEquals("refusal $n", JukeLoadErrorPolicy.NEW_LINK_MS, delay(IOException("403"), f))
