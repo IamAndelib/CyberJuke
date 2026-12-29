@@ -16,6 +16,7 @@ import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import io.github.iamandelib.cyberjuke.bridge.ArtWebViewClient;
+import io.github.iamandelib.cyberjuke.bridge.FilesPlugin;
 import io.github.iamandelib.cyberjuke.bridge.HapticsPlugin;
 import io.github.iamandelib.cyberjuke.bridge.JukePlayerPlugin;
 import io.github.iamandelib.cyberjuke.bridge.MusicPlugin;
@@ -63,6 +64,7 @@ public class AppActivity extends BridgeActivity {
         registerPlugin(JukePlayerPlugin.class);
         registerPlugin(MusicPlugin.class);
         registerPlugin(SecureStorePlugin.class);
+        registerPlugin(FilesPlugin.class);
         registerPlugin(LocalPlugin.class);
         registerPlugin(HapticsPlugin.class);
         registerPlugin(NetworkPlugin.class);

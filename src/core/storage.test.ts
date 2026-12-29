@@ -3,7 +3,7 @@ import type { FileBackend, KV } from './storage';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
 
-const { jsonFile, textFile, localFiles, filePath, isMissingFile, writeJson, LOCAL_FILE_PREFIX } = await import('./storage');
+const { jsonFile, textFile, localFiles, filePath, writeJson, LOCAL_FILE_PREFIX } = await import('./storage');
 
 function memKV(init: Record<string, string> = {}) {
   const data = new Map(Object.entries(init));
@@ -240,15 +240,6 @@ describe('writes', () => {
     expect(kv.data.size).toBe(0);
     await f.write('2');
     expect(fs.writes).toEqual(['2', '2']);
-  });
-});
-
-describe('native files', () => {
-  it('tells a missing file from a read error', () => {
-    expect(isMissingFile({ code: 'OS-PLUG-FILE-0008', message: "'readFile' failed because file at 'x' does not exist." })).toBe(true);
-    expect(isMissingFile(new Error('File does not exist'))).toBe(true);
-    expect(isMissingFile({ code: 'OS-PLUG-FILE-0013', message: "'readFile' failed with: I/O error" })).toBe(false);
-    expect(isMissingFile(null)).toBe(false);
   });
 });
 

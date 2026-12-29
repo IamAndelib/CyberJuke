@@ -460,7 +460,6 @@ test('Licenses: every bundled library is listed and the full texts open in the a
     'Kotlin',
     'kotlinx.coroutines',
     'Apache Cordova',
-    'Ionic filesystem',
     'Rhino',
     'jsoup',
     'Protocol Buffers',

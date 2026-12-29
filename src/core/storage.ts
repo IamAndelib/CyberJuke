@@ -3,24 +3,24 @@
  *
  * - `kv`: small keys (settings, favorites, sort orders) in Capacitor
  *   Preferences (SharedPreferences on Android, localStorage in the browser).
- * - Files: larger JSON (the catalog, Liked, history, the lyrics cache) through
- *   @capacitor/filesystem: `cyberjuke/<name>.json` in Directory.Data, or
- *   `cyberjuke-cache/<name>.json` in Directory.Cache. In the browser they fall back
+ * - Files: larger JSON (the catalog, Liked, history, the lyrics cache) through our
+ *   JukeFiles plugin: `cyberjuke/<name>.json` in the app's files, or
+ *   `cyberjuke-cache/<name>.json` in its cache. In the browser they fall back
  *   to localStorage (`cyberjuke.file:<path>`).
  *
  * A file write is skipped when the text is the same as what was last read or
  * written. Reads, writes and removes of one file run one at a time, in call order
  * (of writes queued meanwhile, the latest wins), so a remove can't be undone by a
- * write still going. A native write goes to `<path>.tmp` first and is renamed over
- * the file, so a crash can't leave half a catalog behind. A file that is there but
- * can't be read isn't overwritten until a read works again.
+ * write still going. A native write replaces the file whole or not at all, so a crash
+ * or an empty battery can't lose what was there. A file that is there but can't be
+ * read isn't overwritten until a read works again.
  *
  * Migration: a file made from data that used to live in Preferences names its old
  * keys. When the file doesn't exist yet, the first old key found is copied into it
  * and, once that write has succeeded, every old key is removed. Readers accept the
  * old shapes, so the next save rewrites the file in the new one.
  */
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { logError } from './log';
 
@@ -71,49 +71,21 @@ export interface FileBackend {
   remove(area: Area, path: string): Promise<void>;
 }
 
-/** The plugin's "does not exist" error (OS-PLUG-FILE-0008), as opposed to a failed read. */
-export function isMissingFile(e: unknown): boolean {
-  const o = (e ?? {}) as { code?: unknown; message?: unknown };
-  if (o.code === 'OS-PLUG-FILE-0008') return true;
-  return typeof o.message === 'string' && /does not exist|no such file|ENOENT/i.test(o.message);
+interface JukeFilesPlugin {
+  /** null: there is none. Rejects when it can't be read. */
+  read(o: { path: string }): Promise<{ text: string | null }>;
+  /** Whole or not at all; rejects when it isn't saved. */
+  write(o: { path: string; text: string }): Promise<void>;
+  remove(o: { path: string }): Promise<void>;
 }
+const JukeFiles = registerPlugin<JukeFilesPlugin>('JukeFiles');
 
-/** @capacitor/filesystem, Directory.Data / Directory.Cache. */
-function nativeFiles(): FileBackend {
-  const fs = () => import('@capacitor/filesystem');
-  const dir = async (area: Area) => {
-    const { Directory } = await fs();
-    return area === 'data' ? Directory.Data : Directory.Cache;
-  };
-  return {
-    async read(area, path) {
-      const { Filesystem, Encoding } = await fs();
-      try {
-        const r = await Filesystem.readFile({ path, directory: await dir(area), encoding: Encoding.UTF8 });
-        return typeof r.data === 'string' ? r.data : await r.data.text();
-      } catch (e) {
-        if (isMissingFile(e)) return null;
-        throw e; // there, but unreadable right now: the caller mustn't take it for empty
-      }
-    },
-    async write(area, path, text) {
-      const { Filesystem, Encoding } = await fs();
-      const directory = await dir(area);
-      const tmp = path + '.tmp';
-      await Filesystem.writeFile({ path: tmp, data: text, directory, encoding: Encoding.UTF8, recursive: true });
-      try {
-        await Filesystem.rename({ from: tmp, to: path, directory });
-      } catch {
-        await Filesystem.writeFile({ path, data: text, directory, encoding: Encoding.UTF8, recursive: true });
-        await Filesystem.deleteFile({ path: tmp, directory }).catch(() => {});
-      }
-    },
-    async remove(area, path) {
-      const { Filesystem } = await fs();
-      await Filesystem.deleteFile({ path, directory: await dir(area) }).catch(() => {});
-    },
-  };
-}
+/** The JukeFiles plugin (FilesPlugin.kt): the path says which of the app's folders. */
+const nativeFiles: FileBackend = {
+  read: async (_area, path) => (await JukeFiles.read({ path })).text,
+  write: (_area, path, text) => JukeFiles.write({ path, text }),
+  remove: (_area, path) => JukeFiles.remove({ path }),
+};
 
 export const LOCAL_FILE_PREFIX = 'cyberjuke.file:';
 
@@ -129,7 +101,7 @@ export function localFiles(ls: Pick<Storage, 'getItem' | 'setItem' | 'removeItem
 
 let defaultBackend: FileBackend | null = null;
 function files(): FileBackend {
-  return (defaultBackend ??= Capacitor.isNativePlatform() ? nativeFiles() : localFiles());
+  return (defaultBackend ??= Capacitor.isNativePlatform() ? nativeFiles : localFiles());
 }
 
 interface TextFileOptions {
