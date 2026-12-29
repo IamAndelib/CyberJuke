@@ -7,7 +7,6 @@ import io.github.iamandelib.cyberjuke.net.Family
 import io.github.iamandelib.cyberjuke.net.Ipv4Mode
 import io.github.iamandelib.cyberjuke.net.LimitPolicy
 import io.github.iamandelib.cyberjuke.net.NetBlock
-import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import io.github.iamandelib.cyberjuke.net.Surface
 import org.junit.After
@@ -64,19 +63,6 @@ class YtGuardTest {
         assertTrue(NetPrefs.preferIpv4)
         assertEquals(listOf(true), changes) // persisted, cached URLs dropped
         assertFalse(NetBlock.isBlocked()) // no banner
-    }
-
-    @Test
-    fun theRetryAfterALimitAsksWithANewVisitorId() {
-        val url = "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false"
-        val body = """{"context":{"client":{"clientName":"VISIONOS"}}}""".toByteArray()
-        VisitorId.heard(url, body, 200, """{"responseContext":{"visitorData":"A"}}""", NetEpoch.generation)
-        val kept = ArrayList<Int>()
-        val (work, _) = attempts(listOf(Family.IPV4)) { it == 0 }
-        YtGuard.run(Surface.PLAYBACK) { kept.add(VisitorId.number); work() }
-        assertEquals(2, kept.size)
-        assertTrue(kept[0] != 0)
-        assertEquals(0, kept[1])
     }
 
     @Test

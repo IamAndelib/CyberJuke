@@ -1,7 +1,9 @@
 package io.github.iamandelib.cyberjuke.yt
 
+import io.github.iamandelib.cyberjuke.net.NetEpoch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -25,8 +27,9 @@ class LeanResolverTest {
     private val fake = object : Downloader() {
         override fun execute(request: Request): Response {
             val url = request.url()
-            // What DownloaderImpl does first: the lean filter.
+            // What DownloaderImpl does first: the lean filter, then the kept visitor id.
             LeanRequests.answer(url, request.dataToSend())?.let { return it }
+            VisitorId.answer(url, request.dataToSend())?.let { return it }
             sent.add(endpoint(url))
             val body = when {
                 url.contains("/visitor_id") -> VISITOR
@@ -36,8 +39,9 @@ class LeanResolverTest {
                 url.endsWith("/sw.js_data") -> ")]}'[[null,null,[[[${"null,".repeat(16)}\"2.20260805.01.00\"]]]]]"
                 else -> throw IOException("offline: $url")
             }
-            // What DownloaderImpl does with every answer: the player response's loudness.
+            // What DownloaderImpl does with every answer: the player response's loudness, a new visitor id.
             LeanRequests.heard(url, body)
+            VisitorId.heard(url, request.dataToSend(), 200, body, NetEpoch.generation)
             return Response(200, "OK", mapOf("Content-Type" to listOf("application/json")), body, url)
         }
     }
@@ -48,12 +52,14 @@ class LeanResolverTest {
     fun setUp() {
         YtCompat.ensureInit() // so later calls don't replace the fake
         NewPipe.init(fake)
+        VisitorId.drop()
     }
 
     @After
     fun tearDown() {
         NewPipe.init(DownloaderImpl.get())
         YtCompat.lean = true
+        VisitorId.drop()
     }
 
     @Test
@@ -95,6 +101,34 @@ class LeanResolverTest {
         assertEquals(135_000, opus.bitrate)
         assertTrue(opus.url.startsWith("https://rr1---sn-test.googlevideo.com/videoplayback?"))
         assertEquals(213L, ex.durationSec)
+    }
+
+    @Test
+    fun theNextSongAsksWithTheSameVisitorId() {
+        repeat(2) { YtCompat.extract(VIDEO) }
+        assertEquals(listOf("visitor_id", "player", "player"), sent.filter { it == "visitor_id" || it == "player" })
+    }
+
+    @Test
+    fun afterAnAnswerWithoutStreamsTheNextRequestAsksWithANewVisitorId() {
+        for (bad in listOf(UNPLAYABLE, BOT_CHECK, playerResponse(VIDEO, formats = "[]"))) {
+            player = { playerResponse(it) }
+            YtCompat.extract(VIDEO)
+            val kept = VisitorId.number
+            assertNotEquals(0, kept)
+            player = { bad }
+            runCatching { YtCompat.extract(VIDEO) }
+            assertNotEquals(kept, VisitorId.number)
+        }
+    }
+
+    @Test
+    fun aLostConnectionKeepsTheVisitorId() {
+        YtCompat.extract(VIDEO)
+        val kept = VisitorId.number
+        player = { throw IOException("offline") }
+        runCatching { YtCompat.extract(VIDEO) }
+        assertEquals(kept, VisitorId.number)
     }
 
     @Test
@@ -152,6 +186,9 @@ class LeanResolverTest {
         private const val BOT_CHECK =
             """{"responseContext":{},"playabilityStatus":{"status":"LOGIN_REQUIRED",""" +
                 """"reason":"Sign in to confirm you're not a bot","messages":["This helps protect our community."]}}"""
+
+        private const val UNPLAYABLE =
+            """{"responseContext":{},"playabilityStatus":{"status":"UNPLAYABLE","reason":"This video is not available"}}"""
 
         private fun format(itag: Int, mime: String, bitrate: Int, loudnessDb: String? = "5.71") =
             """{"itag":$itag,"url":"https://rr1---sn-test.googlevideo.com/videoplayback?expire=1999999999&itag=$itag""" +

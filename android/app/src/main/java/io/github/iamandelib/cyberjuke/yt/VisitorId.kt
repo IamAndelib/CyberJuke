@@ -11,8 +11,8 @@ import org.schabi.newpipe.extractor.downloader.Response
  * gives the song's first part only, and YouTube refuses the whole (HTTP 403). The same link and a new
  * link with the same id stay refused; a new id may work at once, and a good one stays good (measured
  * 2026-12-30: 5 of 36 bad, then 50 of 192, then 13 of 36; a good one 15 songs of 15; Metrolist's
- * InnerTubeX and Koda found the same and keep theirs). So a good one answers the extractor's next requests, and one whose
- * link was refused is dropped ([refused]).
+ * InnerTubeX and Koda found the same and keep theirs). So a good one answers the extractor's next
+ * requests; one whose link was refused ([refused]) or that got no streams ([drop]) is dropped.
  *
  * In memory only, for [MAX_AGE_MS] at most and never on another network. Thread-safe.
  */
@@ -55,7 +55,7 @@ internal object VisitorId {
         if (kept?.number == number) kept = null
     }
 
-    /** YouTube limits us (a bot check): whatever is tried next, not with this id. */
+    /** YouTube gave no streams (a bot check, a video that can't play): whatever is tried next, not with this id. */
     @Synchronized
     fun drop() {
         kept = null

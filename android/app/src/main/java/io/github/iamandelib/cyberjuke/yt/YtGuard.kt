@@ -33,7 +33,6 @@ internal object YtGuard {
                 e
             }
             val reason = YtCompat.classify(failure).blockReason ?: throw failure
-            if (surface == Surface.PLAYBACK) VisitorId.drop() // the retry asks as someone new
             val viaIpv6 = Families.lastOnThread() == Family.IPV6
             when (LimitPolicy.decide(viaIpv6, !switched && NetPrefs.canSwitchToIpv4(), retried)) {
                 LimitPolicy.Action.SWITCH_TO_IPV4 -> {

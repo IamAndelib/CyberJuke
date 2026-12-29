@@ -390,13 +390,14 @@ internal object StreamResolver {
 
     /**
      * Drops the cached URL (expired or rejected) and pins the itag in use, so the next
-     * resolution resumes the same file. The visitor id it was made with goes too: a refused link
-     * stays refused with a new link from the same id ([VisitorId]).
+     * resolution resumes the same file. The visitor id it was made with goes too (the kept one
+     * when no link was served: a live stream's manifest): a refused link stays refused with a new
+     * link from the same id ([VisitorId]).
      */
     fun reResolve(ytId: String) {
         val s = lastServed(ytId)
         s?.itag?.takeIf { it > 0 }?.let { pins[ytId] = it }
-        s?.let { VisitorId.refused(it.visitor) }
+        VisitorId.refused(s?.visitor ?: VisitorId.number)
         cache.removeVideo(ytId)
     }
 
