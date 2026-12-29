@@ -131,6 +131,8 @@ internal data class ResolvedStream(
     val audioOnly: Boolean = false,
     /** Played from the listening cache: its key there (no URL, [url] is empty). */
     val cacheKey: String? = null,
+    /** The visitor id the link was made with ([io.github.iamandelib.cyberjuke.yt.VisitorId.number]); 0: none known. */
+    val visitor: Int = 0,
 )
 
 /**

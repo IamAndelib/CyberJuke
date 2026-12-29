@@ -29,6 +29,7 @@ internal class DownloaderImpl private constructor(private val client: Call.Facto
         val method = request.httpMethod()
         val data: ByteArray? = request.dataToSend()
         LeanRequests.answer(url, data)?.let { return it }
+        VisitorId.answer(url, data)?.let { return it }
         requests.incrementAndGet()
         val body: RequestBody? = when {
             data != null -> data.toRequestBody()
@@ -57,6 +58,7 @@ internal class DownloaderImpl private constructor(private val client: Call.Facto
             @Suppress("UNNECESSARY_SAFE_CALL", "USELESS_ELVIS")
             val responseBody: String = response.body?.stringAtMost(MAX_BODY_BYTES) ?: ""
             LeanRequests.heard(url, responseBody)
+            VisitorId.heard(url, data, response.code, responseBody)
             return Response(
                 response.code,
                 response.message,

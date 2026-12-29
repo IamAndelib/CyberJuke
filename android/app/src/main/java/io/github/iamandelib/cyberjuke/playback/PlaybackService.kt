@@ -1704,6 +1704,7 @@ class PlaybackService : MediaSessionService() {
             viaIpv6 = served?.let { StreamUrls.boundToIpv6(it.url) } == true,
             canSwitchToIpv4 = NetPrefs.canSwitchToIpv4(),
             alreadyReResolved = trackId in expiredRetried,
+            newLinksTried = http?.responseCode == 403 && item.localConfiguration?.uri?.scheme == JukeUris.SCHEME,
             blocked = error.findCause<BlockedException>() != null,
             ioNetwork = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                 error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,

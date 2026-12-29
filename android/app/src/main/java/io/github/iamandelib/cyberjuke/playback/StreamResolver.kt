@@ -9,6 +9,7 @@ import io.github.iamandelib.cyberjuke.net.Hosts
 import io.github.iamandelib.cyberjuke.net.NetBlock
 import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.Surface
+import io.github.iamandelib.cyberjuke.yt.VisitorId
 import io.github.iamandelib.cyberjuke.yt.YtCompat
 import io.github.iamandelib.cyberjuke.yt.YtGuard
 import java.io.IOException
@@ -381,6 +382,7 @@ internal object StreamResolver {
         netGen = gen,
         ladderBps = ladderBps,
         audioOnly = audioOnly,
+        visitor = VisitorId.number,
     )
 
     /** The stream last served for [ytId] (any quality, kept a day, even once expired), or null. */
@@ -388,10 +390,13 @@ internal object StreamResolver {
 
     /**
      * Drops the cached URL (expired or rejected) and pins the itag in use, so the next
-     * resolution resumes the same file.
+     * resolution resumes the same file. The visitor id it was made with goes too: a refused link
+     * stays refused with a new link from the same id ([VisitorId]).
      */
     fun reResolve(ytId: String) {
-        lastServed(ytId)?.itag?.takeIf { it > 0 }?.let { pins[ytId] = it }
+        val s = lastServed(ytId)
+        s?.itag?.takeIf { it > 0 }?.let { pins[ytId] = it }
+        s?.let { VisitorId.refused(it.visitor) }
         cache.removeVideo(ytId)
     }
 

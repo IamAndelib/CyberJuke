@@ -43,6 +43,23 @@ class JukeLoadErrorPolicyTest {
     }
 
     @Test
+    fun aRefusedYouTubeLinkGetsNewLinksAtOnceThenThePlayerHears() {
+        // One visitor id in seven is bad, and every link made with it is refused: a new id mends it.
+        for (n in 1..JukeLoadErrorPolicy.NEW_LINKS) {
+            val f = Facts(httpCode = 403, ytLoad = true, errorCount = n)
+            assertEquals("refusal $n", JukeLoadErrorPolicy.NEW_LINK_MS, delay(IOException("403"), f))
+            assertEquals(true, JukeLoadErrorPolicy.wantsNewLink(f))
+        }
+        val last = Facts(httpCode = 403, ytLoad = true, errorCount = JukeLoadErrorPolicy.NEW_LINKS + 1)
+        assertEquals(never, delay(IOException("403"), last))
+        assertEquals(false, JukeLoadErrorPolicy.wantsNewLink(last))
+        // A manifest's or an MP3's 403 has no link of ours to renew; 410 and 429 are no bad id.
+        assertEquals(never, delay(IOException("403"), Facts(httpCode = 403)))
+        assertEquals(never, delay(IOException("403"), Facts(httpCode = 403, mp3Load = true)))
+        for (code in listOf(410, 429)) assertEquals(never, delay(IOException("$code"), Facts(httpCode = code, ytLoad = true)))
+    }
+
+    @Test
     fun aJukeboxMp3ThatLatexRefusesIsNotRetried() {
         // Gone, private, refused: the file's answer. Skipped at once instead of ~15 s of retries.
         for (code in listOf(400, 401, 403, 404, 410, 451)) {

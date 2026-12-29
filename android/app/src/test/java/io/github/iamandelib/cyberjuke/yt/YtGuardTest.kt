@@ -66,6 +66,19 @@ class YtGuardTest {
     }
 
     @Test
+    fun theRetryAfterALimitAsksWithANewVisitorId() {
+        val url = "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false"
+        val body = """{"context":{"client":{"clientName":"VISIONOS"}}}""".toByteArray()
+        VisitorId.heard(url, body, 200, """{"responseContext":{"visitorData":"A"}}""")
+        val kept = ArrayList<Int>()
+        val (work, _) = attempts(listOf(Family.IPV4)) { it == 0 }
+        YtGuard.run(Surface.PLAYBACK) { kept.add(VisitorId.number); work() }
+        assertEquals(2, kept.size)
+        assertTrue(kept[0] != 0)
+        assertEquals(0, kept[1])
+    }
+
+    @Test
     fun onIpv4ItWaitsAndRetriesOnceBeforeBlocking() {
         val (work, count) = attempts(listOf(Family.IPV4)) { it == 0 }
         assertEquals("ok", YtGuard.run(Surface.PLAYBACK, work))

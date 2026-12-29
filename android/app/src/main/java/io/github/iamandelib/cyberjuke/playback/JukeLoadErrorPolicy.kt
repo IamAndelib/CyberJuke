@@ -13,11 +13,16 @@ import java.io.FileNotFoundException
 
 /**
  * Don't keep retrying what can never succeed or would make things worse: unavailable videos,
- * bot checks, a running back-off, and HTTP 403/410/429 (429 must never be retried; 403/410 are
- * handled by re-resolving in PlaybackService), or a Jukebox MP3's 4xx other than
+ * bot checks, a running back-off, and HTTP 410/429 (429 must never be retried; 410 is handled by
+ * re-resolving in PlaybackService), or a Jukebox MP3's 4xx other than
  * [LoadRetry.TRANSIENT_HTTP]. Everything else is retried [LoadRetry.NETWORK_RETRIES]
  * times before the player hears of it, while the buffer keeps playing; a network failure with a
  * capped back-off ([LoadRetry]), the rest with the default delays.
+ *
+ * A YouTube link refused (403) gets a new link with a new visitor id right here, up to
+ * [NEW_LINKS] times: one id in seven is bad ([io.github.iamandelib.cyberjuke.yt.VisitorId]). So the next song's is mended
+ * while this one plays, and this one's while its buffer does; the player hears of it only when
+ * every new id is refused too.
  */
 @OptIn(UnstableApi::class)
 internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
@@ -35,6 +40,7 @@ internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
             default = super.getRetryDelayMsFor(loadErrorInfo),
         )
         val delay = delayFor(e, facts)
+        if (wantsNewLink(facts)) ytId?.let { StreamResolver.reResolve(it) }
         // The cache's file is skipped for a moment, so the retry fetches from the network.
         if (delay == LoadRetry.CACHE_RETRY_MS) JukeUris.audioIdOf(uri)?.let { AudioCache.misses.missed(it) }
         return delay
@@ -68,6 +74,13 @@ internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
     companion object {
         val NO_RETRY_HTTP = setOf(403, 410, 429)
 
+        /** New links (each with a new visitor id) for one refused load. All bad by chance: about 1 in 2,000. */
+        const val NEW_LINKS = 3
+        const val NEW_LINK_MS = 250L
+
+        /** The load failed because YouTube refused its link: the retry gets a new one. */
+        fun wantsNewLink(f: Facts): Boolean = f.ytLoad && f.httpCode == 403 && f.errorCount <= NEW_LINKS
+
         /**
          * The wait before retrying [e], or C.TIME_UNSET for never. Pure (JukeLoadErrorPolicyTest):
          * the one place that decides; getRetryDelayMsFor only gathers the [Facts].
@@ -83,6 +96,7 @@ internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
                 if (f.httpCode in LoadRetry.TRANSIENT_HTTP) return LoadRetry.retryDelayMs(f.errorCount, network = true)
                 if (f.httpCode in 400..499) return C.TIME_UNSET
             }
+            if (wantsNewLink(f)) return NEW_LINK_MS
             if (f.httpCode != null && f.httpCode in NO_RETRY_HTTP) return C.TIME_UNSET
             // A listening-cache file gone (low storage) or unreadable: the retry fetches the bytes
             // from the network, not from the cache (the track is skipped there for a moment); the
