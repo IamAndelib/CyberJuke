@@ -6,6 +6,7 @@ import io.github.iamandelib.cyberjuke.net.BlockedException
 import io.github.iamandelib.cyberjuke.net.FailureKind
 import io.github.iamandelib.cyberjuke.playback.JukeLoadErrorPolicy.Facts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -40,6 +41,15 @@ class JukeLoadErrorPolicyTest {
         assertEquals(0L, delay(IOException("500"), Facts(httpCode = 500, errorCount = 1)))
         assertEquals(2_000L, delay(IOException("500"), Facts(httpCode = 500, errorCount = 3)))
         assertEquals(5_000L, delay(IOException("503"), Facts(httpCode = 503, errorCount = 9)))
+    }
+
+    /** Measured 2026-12-30: up to 13 of 36 visitor ids are bad, and 4 bad ones in a row stopped the music for a minute. */
+    @Test
+    fun aRunOfBadIdsStopsFewerThanOneSongInAThousand() {
+        val allBad = Math.pow(13.0 / 36.0, JukeLoadErrorPolicy.NEW_LINKS + 1.0)
+        assertTrue("1 song in ${(1 / allBad).toInt()}", allBad < 0.001)
+        // More tries than this would never happen: the player hears of the error first.
+        assertTrue(JukeLoadErrorPolicy.NEW_LINKS <= LoadRetry.NETWORK_RETRIES)
     }
 
     @Test

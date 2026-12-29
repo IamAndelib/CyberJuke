@@ -7,11 +7,11 @@ import org.schabi.newpipe.extractor.downloader.Response
 /**
  * The anonymous visitor id YouTube hands out for stream links, kept while it works.
  *
- * The extractor asks for a new one for every song, and about 1 in 7 is bad: YouTube refuses (HTTP
- * 403) every link made with it, from the first byte. The same link and a new link with the same id
- * stay refused; a new id works at once, and a good one stays good (measured 2026-12-30: 5 of 36
- * bad, 5 of 5 mended by a new id, a good one 15 songs of 15; Metrolist's InnerTubeX and Koda found
- * the same and keep theirs). So a good one answers the extractor's next requests, and one whose
+ * The extractor asks for a new one for every song, and 1 in 7 to 1 in 3 is bad: a link made with it
+ * gives the song's first part only, and YouTube refuses the whole (HTTP 403). The same link and a new
+ * link with the same id stay refused; a new id may work at once, and a good one stays good (measured
+ * 2026-12-30: 5 of 36 bad, then 50 of 192, then 13 of 36; a good one 15 songs of 15; Metrolist's
+ * InnerTubeX and Koda found the same and keep theirs). So a good one answers the extractor's next requests, and one whose
  * link was refused is dropped ([refused]).
  *
  * In memory only, for [MAX_AGE_MS] at most and never on another network. Thread-safe.

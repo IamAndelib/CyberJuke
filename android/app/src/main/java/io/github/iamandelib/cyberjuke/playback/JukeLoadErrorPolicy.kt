@@ -20,7 +20,7 @@ import java.io.FileNotFoundException
  * capped back-off ([LoadRetry]), the rest with the default delays.
  *
  * A YouTube link refused (403) gets a new link with a new visitor id right here, up to
- * [NEW_LINKS] times: one id in seven is bad ([io.github.iamandelib.cyberjuke.yt.VisitorId]). So the next song's is mended
+ * [NEW_LINKS] times: up to one id in three is bad ([io.github.iamandelib.cyberjuke.yt.VisitorId]). So the next song's is mended
  * while this one plays, and this one's while its buffer does; the player hears of it only when
  * every new id is refused too.
  */
@@ -74,8 +74,11 @@ internal class JukeLoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
     companion object {
         val NO_RETRY_HTTP = setOf(403, 410, 429)
 
-        /** New links (each with a new visitor id) for one refused load. All bad by chance: about 1 in 2,000. */
-        const val NEW_LINKS = 3
+        /**
+         * New links (each with a new visitor id) for one refused load, about a second each. At one bad id in three, all
+         * of them are bad for fewer than 1 song in 1,000. No more than [LoadRetry.NETWORK_RETRIES]: from there on the player hears of it.
+         */
+        const val NEW_LINKS = 6
         const val NEW_LINK_MS = 250L
 
         /** The load failed because YouTube refused its link: the retry gets a new one. */
