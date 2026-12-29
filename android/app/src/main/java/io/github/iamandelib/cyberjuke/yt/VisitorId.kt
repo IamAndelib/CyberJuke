@@ -41,11 +41,11 @@ internal object VisitorId {
         return Response(200, "OK", mapOf("Content-Type" to listOf("application/json")), k.body, url)
     }
 
-    /** YouTube's [answer] to a request for one: kept from now on. */
+    /** YouTube's [answer] to a request for one, sent on network [askedOn] ([NetEpoch.generation] then): kept from now on, for that network. */
     @Synchronized
-    fun heard(url: String, body: ByteArray?, code: Int, answer: String) {
+    fun heard(url: String, body: ByteArray?, code: Int, answer: String, askedOn: Int) {
         if (code == 200 && asksForOne(url, body) && answer.contains("\"visitorData\"")) {
-            kept = Kept(++count, answer, clock(), network())
+            kept = Kept(++count, answer, clock(), askedOn)
         }
     }
 

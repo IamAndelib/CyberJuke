@@ -7,6 +7,7 @@ import io.github.iamandelib.cyberjuke.net.Family
 import io.github.iamandelib.cyberjuke.net.Ipv4Mode
 import io.github.iamandelib.cyberjuke.net.LimitPolicy
 import io.github.iamandelib.cyberjuke.net.NetBlock
+import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.NetPrefs
 import io.github.iamandelib.cyberjuke.net.Surface
 import org.junit.After
@@ -69,7 +70,7 @@ class YtGuardTest {
     fun theRetryAfterALimitAsksWithANewVisitorId() {
         val url = "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false"
         val body = """{"context":{"client":{"clientName":"VISIONOS"}}}""".toByteArray()
-        VisitorId.heard(url, body, 200, """{"responseContext":{"visitorData":"A"}}""")
+        VisitorId.heard(url, body, 200, """{"responseContext":{"visitorData":"A"}}""", NetEpoch.generation)
         val kept = ArrayList<Int>()
         val (work, _) = attempts(listOf(Family.IPV4)) { it == 0 }
         YtGuard.run(Surface.PLAYBACK) { kept.add(VisitorId.number); work() }

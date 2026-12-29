@@ -3,6 +3,7 @@ package io.github.iamandelib.cyberjuke.yt
 import io.github.iamandelib.cyberjuke.net.Hosts
 import io.github.iamandelib.cyberjuke.net.Http
 import io.github.iamandelib.cyberjuke.net.NetBlock
+import io.github.iamandelib.cyberjuke.net.NetEpoch
 import io.github.iamandelib.cyberjuke.net.stringAtMost
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Call
@@ -31,6 +32,7 @@ internal class DownloaderImpl private constructor(private val client: Call.Facto
         LeanRequests.answer(url, data)?.let { return it }
         VisitorId.answer(url, data)?.let { return it }
         requests.incrementAndGet()
+        val network = NetEpoch.generation
         val body: RequestBody? = when {
             data != null -> data.toRequestBody()
             method == "POST" || method == "PUT" || method == "PATCH" -> ByteArray(0).toRequestBody()
@@ -58,7 +60,7 @@ internal class DownloaderImpl private constructor(private val client: Call.Facto
             @Suppress("UNNECESSARY_SAFE_CALL", "USELESS_ELVIS")
             val responseBody: String = response.body?.stringAtMost(MAX_BODY_BYTES) ?: ""
             LeanRequests.heard(url, responseBody)
-            VisitorId.heard(url, data, response.code, responseBody)
+            VisitorId.heard(url, data, response.code, responseBody, network)
             return Response(
                 response.code,
                 response.message,

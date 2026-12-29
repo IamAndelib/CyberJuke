@@ -17,6 +17,7 @@ class VisitorIdTest {
 
     private fun id(name: String) = """{"responseContext":{"visitorData":"$name"}}"""
     private fun kept() = VisitorId.answer(url, vision)?.responseBody()
+    private fun heard(url: String, body: ByteArray?, code: Int, answer: String, askedOn: Int = net) = VisitorId.heard(url, body, code, answer, askedOn)
 
     @Before
     fun setUp() {
@@ -36,18 +37,18 @@ class VisitorIdTest {
     fun aGoodIdAnswersTheNextSongsRequests() {
         assertNull(kept())
         assertEquals(0, VisitorId.number)
-        VisitorId.heard(url, vision, 200, id("A"))
+        heard(url, vision, 200, id("A"))
         repeat(3) { assertEquals(id("A"), kept()) }
         assertNotEquals(0, VisitorId.number)
     }
 
     @Test
     fun anIdWhoseLinkWasRefusedIsNeverUsedAgain() {
-        VisitorId.heard(url, vision, 200, id("bad"))
+        heard(url, vision, 200, id("bad"))
         val bad = VisitorId.number
         VisitorId.refused(bad)
         assertNull(kept())
-        VisitorId.heard(url, vision, 200, id("good"))
+        heard(url, vision, 200, id("good"))
         // The bad one's other links fail later (one prefetched with it): the good one stays.
         VisitorId.refused(bad)
         VisitorId.refused(0)
@@ -56,30 +57,39 @@ class VisitorIdTest {
 
     @Test
     fun itIsNotKeptForeverNorTakenToAnotherNetwork() {
-        VisitorId.heard(url, vision, 200, id("A"))
+        heard(url, vision, 200, id("A"))
         now += VisitorId.MAX_AGE_MS - 1
         assertEquals(id("A"), kept())
         now += 1
         assertNull(kept())
-        VisitorId.heard(url, vision, 200, id("B"))
+        heard(url, vision, 200, id("B"))
         net = 2
         assertNull(kept())
         assertEquals(0, VisitorId.number)
         // The phone's clock put back: its age is unknown.
-        VisitorId.heard(url, vision, 200, id("C"))
+        heard(url, vision, 200, id("C"))
         now -= 5_000
         assertNull(kept())
     }
 
     @Test
+    fun anIdAskedForBeforeTheNetworkChangedIsNotKeptForTheNewOne() {
+        val wifi = net
+        net = 2 // the phone switches to mobile data while YouTube answers
+        heard(url, vision, 200, id("wifi"), askedOn = wifi)
+        assertNull(kept())
+        assertEquals(0, VisitorId.number)
+    }
+
+    @Test
     fun onlyTheStreamClientsIdIsKept() {
         val web = """{"context":{"client":{"clientName":"WEB"}}}""".toByteArray()
-        VisitorId.heard(url, web, 200, id("web"))
-        VisitorId.heard("https://www.youtube.com/youtubei/v1/player", vision, 200, id("player"))
-        VisitorId.heard(url, vision, 500, id("error"))
-        VisitorId.heard(url, vision, 200, "{}")
+        heard(url, web, 200, id("web"))
+        heard("https://www.youtube.com/youtubei/v1/player", vision, 200, id("player"))
+        heard(url, vision, 500, id("error"))
+        heard(url, vision, 200, "{}")
         assertNull(kept())
-        VisitorId.heard(url, vision, 200, id("A"))
+        heard(url, vision, 200, id("A"))
         assertNull(VisitorId.answer(url, web))
         assertNull(VisitorId.answer("https://youtubei.googleapis.com/youtubei/v1/player", vision))
         assertNull(VisitorId.answer(url, null))
