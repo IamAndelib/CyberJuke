@@ -22,7 +22,7 @@ The API's terms rule out bots and AI, so no test and no tool calls it: live chec
 
 ## YouTube
 
-Playing audio without the official YouTube player goes against YouTube's Terms of Service, which is why CyberJuke is not on the Play Store. Three things can go wrong:
+Playing audio without the official YouTube player goes against YouTube's Terms of Service, which is why CyberJuke is not on the Play Store. Four things can go wrong:
 
 - **YouTube changes something.** Every user fails until NewPipeExtractor is updated; this has happened every few months. CyberJuke pins the extractor version that the NewPipe app itself ships, a daily [canary](../.github/workflows/canary.yml) checks it against YouTube and opens a `youtube-breakage` issue when parsing fails, and the app says "YouTube changed something. Look for an update." when it sees one.
 - **YouTube refuses a link.** To play a song, the app gets an anonymous visitor ID and a link from YouTube. Some IDs are bad (up to one in three when we measured), and their links are refused. The app keeps an ID that works, and gets a new ID and link at once when one is refused, so you shouldn't notice.
