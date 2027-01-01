@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Why YouTube is refusing us. The names are the `reason` of the JukePlayer `blocked` event.
  * - BOT_CHECK: "Sign in to confirm you're not a bot" (or a reCAPTCHA page).
- * - RATE_LIMIT: HTTP 429 (or "content isn't available, try again later").
+ * - RATE_LIMIT: HTTP 429 or a page with a 403 (or "content isn't available, try again later").
  * - STREAM_FORBIDDEN: HTTP 403 on stream URLs we had only just resolved, two songs in a row.
  */
 internal enum class BlockReason { BOT_CHECK, RATE_LIMIT, STREAM_FORBIDDEN }
