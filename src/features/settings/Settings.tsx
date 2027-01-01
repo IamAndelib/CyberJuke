@@ -318,7 +318,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Soft colours</div>
             <div class="setting-desc" id="soft-desc">
-              Calmer colours, same theme.
+              Calmer tone, same theme.
             </div>
           </div>
           <Toggle on={s.softColours} onChange={(v) => updateSettings({ softColours: v })} label="Soft colours" describedBy="soft-desc" testid="soft-toggle" />
