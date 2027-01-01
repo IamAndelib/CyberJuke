@@ -399,6 +399,46 @@ describe('kept lyrics of saved liked songs', () => {
     expect(other.plugin.lyrics).toHaveBeenCalledTimes(1);
   });
 
+  it('recent lyrics looked up without a length (a slow start) are matched again once too', async () => {
+    const { c, plugin } = setup();
+    await c.get(track('a'));
+    expect(c.peek(track('a'))).toMatchObject({ plain: 'any length' });
+    expect(await c.get(track('a'), 200_000)).toMatchObject({ lyrics: { plain: 'matched 200' } });
+    await c.get(track('a'), 200_000);
+    expect(plugin.lyrics).toHaveBeenCalledTimes(2);
+    // Not found by the length either: what was there stays.
+    const { c: miss, plugin: p } = setup();
+    await miss.get(track('b'));
+    p.lyrics.mockResolvedValueOnce({ found: false });
+    expect(await miss.get(track('b'), 200_000)).toMatchObject({ lyrics: { plain: 'any length' } });
+    // Nor does a failure take it away.
+    const { c: down, plugin: q } = setup();
+    await down.get(track('c'));
+    q.lyrics.mockRejectedValueOnce({ code: 'NETWORK', message: 'NETWORK: down' });
+    expect(await down.get(track('c'), 200_000)).toMatchObject({ status: 'ok', lyrics: { plain: 'any length' } });
+  });
+
+  it('the length known while they are looked up without it: what that finds is not lost when the second look finds nothing or fails', async () => {
+    for (const second of [() => Promise.resolve({ found: false }), () => Promise.reject({ code: 'NETWORK', message: 'NETWORK: down' })]) {
+      const { c, plugin } = setup();
+      plugin.lyrics.mockResolvedValueOnce({ found: true, source: 'LRCLIB', plain: 'any length' }).mockImplementationOnce(second as never);
+      const out = await Promise.all([c.get(track('a')), c.get(track('a'), 200_000)]);
+      expect(plugin.lyrics).toHaveBeenCalledTimes(2);
+      expect(out[1]).toMatchObject({ status: 'ok', lyrics: { plain: 'any length' } });
+      expect(c.peek(track('a'))).toMatchObject({ plain: 'any length' });
+    }
+  });
+
+  it('a length that comes while it is looked up without one still counts', async () => {
+    const { c, plugin } = setup();
+    const [, matched] = await Promise.all([c.get(track('a')), c.get(track('a'), 200_000)]);
+    expect(matched).toMatchObject({ lyrics: { plain: 'matched 200' } });
+    // The other way round one lookup is enough: the one with the length.
+    await Promise.all([c.get(track('b'), 200_000), c.get(track('b'))]);
+    expect(c.peek(track('b'))).toMatchObject({ plain: 'matched 200' });
+    expect(plugin.lyrics).toHaveBeenCalledTimes(3);
+  });
+
   it('nothing is looked up offline, and signing out drops kept members-only lyrics', async () => {
     const offline = setup();
     offline.goOffline();

@@ -14,6 +14,7 @@
 - Signing out on a full phone no longer leaves your login, encrypted, on it.
 - **Songs from your phone keep their name and cover** when you reopen the app while they play, instead of "Unknown track". So do songs you play from a playlist while signed out.
 - A song resumed from a headset or the widget with the app closed keeps its genre and its NSFW mark, so Recently played hides it when it should.
+- **Lyrics match better**: those saved ahead for your liked tracks were found without the track's length and never matched again, so some were another version's or ran out of time.
 
 ## [1.8.10] - 2026-12-30
 

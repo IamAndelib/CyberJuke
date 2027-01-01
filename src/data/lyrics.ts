@@ -341,18 +341,21 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
     },
     async get(track, durationMs) {
       const c = await ready();
-      // Kept, unless it was looked up without a length and now one can be matched online (or
-      // it's a "not found" from over a week ago).
+      // A kept one (but a "not found" from over a week ago), else a recent one.
       const was = current(track, kept.get(track.id));
       const k = fresh(was) ? was : undefined;
-      if (k && !(k.nd && durationMs && !deps.isOffline?.())) return { status: 'ok', lyrics: k.l };
-      const hit = k ? undefined : current(track, c.touch(track.id));
-      if (hit) return { status: 'ok', lyrics: hit.l };
-      const pending = inflight.get(track.id);
+      const have = k ?? current(track, c.touch(track.id));
+      // Looked up without a length, it is matched again once there is one.
+      if (have && !(have.nd && durationMs && !deps.isOffline?.())) return { status: 'ok', lyrics: have.l };
+      // One under way will do, but one without the length doesn't stand in for one with it.
+      const noLength = `${track.id}|nd`;
+      const pending = inflight.get(track.id) ?? (durationMs ? undefined : inflight.get(noLength));
       if (pending) return pending;
       const p = deps.plugin();
       if (!p) return { status: 'error', offline: false };
       const asked = drops;
+      // What was there by the time the answer comes: a lookup without the length may have ended meanwhile.
+      const there = () => have ?? [kept.get(track.id), c.get(track.id)].map((e) => current(track, e)).find((e) => e?.l.found);
       // A mix by its own name first (another version's lyrics aren't its own); by the song's only with the length,
       // which tells the versions apart. YouTube is asked on the last try only.
       const title = cleanTitle(track.title, track.artist, true);
@@ -361,7 +364,7 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
       const retry = !!durationSec && plain !== title;
       const ask = (t: string, ytId = track.ytId) => p.lyrics({ ytId, title: t, artist: cleanArtist(track.artist), ...(durationSec && { durationSec }) });
       const req: Promise<LyricsOutcome> = inflight.track(
-        track.id,
+        durationMs ? track.id : noLength,
         chain
           .catch(() => {})
           .then(() => ask(title, retry ? '' : track.ytId))
@@ -370,28 +373,33 @@ export function createLyricsClient(deps: LyricsDeps): LyricsClient {
             const lyrics = normalizeLyrics(r);
             // Signed out while it was looked up: members-only lyrics don't stay (S8).
             if (track.membersOnly && asked !== drops) return { status: 'ok', lyrics };
-            const e: CacheEntry = {
-              at: now(),
-              l: lyrics,
-              ...(track.membersOnly && { m: true as const }),
-              ...(!durationMs && { nd: true as const }),
-              ...(title !== plain && { mx: true as const }),
-            };
+            // Asked again with its length and not found that way, what was there stays, asked no more.
+            const old = there();
+            const e: CacheEntry =
+              !lyrics.found && old?.l.found
+                ? { ...old, nd: undefined }
+                : {
+                    at: now(),
+                    l: lyrics,
+                    ...(track.membersOnly && { m: true as const }),
+                    ...(!durationMs && { nd: true as const }),
+                    ...(title !== plain && { mx: true as const }),
+                  };
             // A saved (or kept) song's goes to the kept file only, "not found" too (asked again in
-            // a week), so it doesn't push recent lyrics out of the cache. Asked again with its
-            // length and not found that way, the one kept stays, asked no more.
+            // a week), so it doesn't push recent lyrics out of the cache.
             if (k || keepIds.has(track.id)) {
-              kept.set(track.id, lyrics.found || !k?.l.found ? e : { ...k, nd: undefined });
+              kept.set(track.id, e);
               persistKept();
-              return { status: 'ok', lyrics: kept.get(track.id)!.l };
+            } else {
+              c.set(track.id, e, e.at);
+              persist();
             }
-            c.set(track.id, e, e.at);
-            persist();
-            return { status: 'ok', lyrics };
+            return { status: 'ok', lyrics: e.l };
           })
           .catch((e): LyricsOutcome => {
-            // Asking a kept one again failed: it still shows.
-            if (k) return { status: 'ok', lyrics: k.l };
+            // Asking again failed: what was there still shows.
+            const old = there();
+            if (old) return { status: 'ok', lyrics: old.l };
             const code = toMusicError(e).code;
             return { status: 'error', offline: code === 'NETWORK' || !!deps.isOffline?.() };
           }),
