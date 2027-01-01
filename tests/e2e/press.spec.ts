@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openNowPlaying, openSearch, openSettings, playAndOpen, start, openLibrary, touchTap } from '../helpers';
+import { openNowPlaying, openSearch, openSettings, playAndOpen, start, openGenres, openLibrary, toListEnd, touchTap } from '../helpers';
 
 // U3: press feedback the way Android's View shows it (ui/press.ts).
 
@@ -185,6 +185,15 @@ const tagged = async (p: Page) => {
   await openNowPlayingOnTagged(p);
 };
 
+/** Now Playing on a genre's songs, Autoplay's after them. */
+const withAutoplay = async (p: Page) => {
+  await start(p);
+  await openGenres(p);
+  await p.getByTestId('genre-tile').nth(5).click();
+  await p.locator('[data-testid="genre-play-all"]:visible').click();
+  await openNowPlaying(p);
+};
+
 // These restyle themselves when tapped (on, liked, chosen): the press survives that re-render.
 for (const { name, open, target } of [
   { name: 'a Home genre chip', open: start, target: (p: Page) => p.getByTestId('genre-chip').first() },
@@ -228,6 +237,16 @@ for (const { name, open, target } of [
 const upNextRow = (p: Page, n: number) => p.getByTestId('upnext-row').nth(n);
 for (const { name, open, target } of [
   { name: "Up next's ✕", open: tagged, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-remove') },
+  { name: "Autoplay's [Turn off]", open: withAutoplay, target: (p: Page) => p.getByTestId('upnext-autoplay-off') },
+  {
+    name: "Autoplay's [Turn on]",
+    open: async (p: Page) => {
+      await withAutoplay(p);
+      await p.getByTestId('upnext-autoplay-off').click();
+      await toListEnd(p);
+    },
+    target: (p: Page) => p.getByTestId('upnext-autoplay-on'),
+  },
   { name: 'an Up next row (plays it)', open: tagged, target: (p: Page) => upNextRow(p, 1).locator('.row-main') },
   { name: 'the art (opens the lyrics)', open: tagged, target: (p: Page) => p.getByTestId('np-art') },
   { name: 'a recent search', open: withRecentSearches, target: (p: Page) => p.getByTestId('recent-search').first() },

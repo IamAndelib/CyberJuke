@@ -928,11 +928,11 @@ class JukePlayerPlugin : Plugin() {
 
     /**
      * `signedOut()`: signed out (or starting signed out). The cached audio of every members-only
-     * track goes, and none is cached again until `signedIn()`. Cheap when there is none.
+     * track goes, and none is cached again until `signedIn()`; so do those waiting in [HeardLog]. Cheap when there is none.
      */
     @PluginMethod
     fun signedOut(call: PluginCall) {
-        upkeep(call, "signedOut") { AudioCache.signedOut() }
+        upkeep(call, "signedOut") { AudioCache.signedOut().also { heardLog(context).dropMembersOnly() } }
     }
 
     /**
@@ -1292,7 +1292,7 @@ class JukePlayerPlugin : Plugin() {
             val item = c.getMediaItemAt(i)
             val id = item.mediaId
             val extra = TrackExtras.get(id)
-            if (!SessionPolicy.toDescribe(id, extra?.restored == true) || id in announcedTracks) continue
+            if (!SessionPolicy.toDescribe(id, extra?.restored == true, extra?.membersOnly == true) || id in announcedTracks) continue
             val ytId = JukeUris.ytIdOf(item)
             val local = ytId == null && JukeUris.isLocal(item)
             val mp3 = if (ytId == null && !local) JukeUris.mp3UrlOf(item) ?: continue else null

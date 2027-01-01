@@ -645,6 +645,24 @@ test("Up next's Autoplay heading turns it off, as its end line turns it on; a so
   await expect(similar.getByRole('button')).toHaveText([/^Similar tracks$/, '[Save]']);
 });
 
+test('a folded list keeps its heading while a queued song plays, though nothing else shows', async ({ page }) => {
+  await start(page);
+  await visible(page, 'track-play').nth(2).click();
+  await withMore(page);
+  await queueRow(page, 4);
+  await openNowPlaying(page);
+  const list = page.getByTestId('upnext-list-label');
+  const fold = list.getByTestId('upnext-fold');
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await page.getByTestId('np-next').click();
+  await expect.poll(async () => (await queueState(page)).queued.length).toBe(0);
+  await expect(fold).toHaveText(/^Similar tracks · \d+$/);
+  await expect(list.getByTestId('upnext-save')).toBeVisible();
+  await fold.click();
+  await expect(page.locator('[data-testid="upnext-row"][data-section="list"]').first()).toBeVisible();
+});
+
 test('With Autoplay off, an album ends on its last song (A3)', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);

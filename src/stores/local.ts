@@ -23,20 +23,20 @@ import { stillPlays } from '../core/offlineText';
 import { savedLiked } from './savedOffline';
 import { localHere, settings, updateSettings } from './library';
 import { byName, groupLocal, UNKNOWN_ALBUM_KEY } from '../data/localGroups';
-import { kv, readJson, writeJson } from '../core/storage';
+import { jsonFile } from '../core/storage';
 import { dismissToast, toast } from './toast';
 
 const folders = signal<LocalFolder[]>([]);
 const songs = signal<LocalSong[]>([]);
 /**
  * Folders removed while their Undo shows, each with its toast: hidden now, given back once the toast goes. Kept on the
- * phone too: the app closed meanwhile, the next start gives them back.
+ * phone too: the app closed meanwhile, the next start gives them back. In a file, never backed up: an id is the folder's address.
  */
 const removing = signal<ReadonlyMap<string, number>>(new Map());
-const K_REMOVING = 'localRemoving';
+const removingFile = jsonFile('data', 'local-removing', (ids) => (Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : null));
 function setRemoving(next: ReadonlyMap<string, number>): void {
   removing.value = next;
-  writeJson(kv, K_REMOVING, [...next.keys()]);
+  void removingFile.save([...next.keys()]);
 }
 /** The folder being looked through, and the songs found in it so far. */
 export const localScan = signal<{ folder: string; found: number } | null>(null);
@@ -162,9 +162,9 @@ export function removeFolder(f: LocalFolder): void {
 
 /** The folders whose removal the last run didn't get to finish. */
 async function finishRemovals(): Promise<void> {
-  const ids = await readJson<unknown>(kv, K_REMOVING, []);
-  if (!Array.isArray(ids) || !ids.length) return;
-  for (const id of ids) if (typeof id === 'string') await removeLocalFolder(id).catch((e) => logError('localRemoveFolder', e));
+  const ids = await removingFile.load();
+  if (!ids?.length) return;
+  for (const id of ids) await removeLocalFolder(id).catch((e) => logError('localRemoveFolder', e));
   setRemoving(removing.peek());
 }
 

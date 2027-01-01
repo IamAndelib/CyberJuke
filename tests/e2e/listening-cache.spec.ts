@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import {
+  box,
   bufferedAhead,
+  nextFrame,
   openNowPlaying,
   openSettings,
   playAndOpen,
@@ -165,6 +167,29 @@ test('offline with liked songs saved, the banner and the refusal toast open Like
   await page.getByTestId('shuffle-all').click({ force: true });
   await expect(page.getByTestId('toast')).toHaveText(TAP);
   await expect(page.getByTestId('toast-action')).toHaveCount(0);
+});
+
+test('offline, no line of the page shows between the bar and the header over it', async ({ page, backend }) => {
+  await start(page);
+  await setOffline(page, backend, true);
+  const bar = page.getByTestId('offline-banner');
+  await expect(bar).toBeVisible();
+  await openSettings(page);
+  await page.getByTestId('screen-settings').evaluate((el) => el.scrollTo(0, 400));
+  await nextFrame(page);
+  const b = await box(bar);
+  const png = await page.screenshot({ clip: { x: 4, y: b.y + b.height - 3, width: b.width - 8, height: 6 } });
+  // Colours in each row of pixels across the join, decoded in the page: the bar's or the header's own, one each.
+  const colours = await page.evaluate(
+    async (bytes) => {
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
+      const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!;
+      ctx.drawImage(bmp, 0, 0);
+      return Array.from({ length: bmp.height }, (_, y) => new Set(new Uint32Array(ctx.getImageData(0, y, bmp.width, 1).data.buffer)).size);
+    },
+    [...png],
+  );
+  expect(Math.max(...colours)).toBe(1);
 });
 
 test('with nothing playing, Add to queue says "Playing" when it starts the song (Q3); offline, unsaved, only why it was refused', async ({ page, backend }) => {

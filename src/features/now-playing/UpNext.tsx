@@ -255,7 +255,7 @@ function clearQueue(): void {
   });
 }
 
-/** Taps on the ✕ column, and on a heading's [Turn off] (it moves to where [Clear] was), are ignored until then, after a removal (REMOVE_GUARD_MS). */
+/** Taps on the ✕ column, and on a heading's [Turn off] or [Save] (they move to where [Clear] was), are ignored until then, after a removal (REMOVE_GUARD_MS). */
 let guardUntil = 0;
 /** A drag under way: it ends where it started once Up next changes under it (a song started, rows came or went). */
 let cancelDrag: () => void = () => {};
@@ -464,7 +464,8 @@ export function UpNext() {
       <ol class="list compact">
         {runs.map(
           (r, k) =>
-            starts[k] < shown && (
+            // All of them shown: a folded list whose playing row is under Queued by you too, which has no row.
+            (!more || starts[k] < shown) && (
               <Fragment key={keys[k]}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
                   <span class="upnext-title">
@@ -515,10 +516,12 @@ export function UpNext() {
                     <button
                       class="link-btn upnext-turn"
                       aria-label="Turn off Autoplay"
-                      onClick={() => {
+                      onClick={(e) => {
                         if (performance.now() < guardUntil) return;
-                        updateSettings({ autoplay: false });
-                        focusTitle();
+                        afterPress(e.currentTarget, () => {
+                          updateSettings({ autoplay: false });
+                          focusTitle();
+                        });
                       }}
                       data-testid="upnext-autoplay-off"
                     >
@@ -556,10 +559,12 @@ export function UpNext() {
           <button
             class="link-btn"
             aria-label="Turn on Autoplay"
-            onClick={() => {
-              updateSettings({ autoplay: true });
-              focusTitle();
-            }}
+            onClick={(e) =>
+              afterPress(e.currentTarget, () => {
+                updateSettings({ autoplay: true });
+                focusTitle();
+              })
+            }
             data-testid="upnext-autoplay-on"
           >
             [Turn on]

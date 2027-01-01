@@ -99,6 +99,9 @@ internal data class LastSession(
         }
     }
 
+    /** [old] has a members-only song this one is without: signed out since, or another list. */
+    fun dropsMembersOnly(old: LastSession): Boolean = old.entries.any { it.membersOnly && entries.none { e -> e.id == it.id } }
+
     fun encode(): String {
         val tracks = JSONArray()
         for (e in entries) tracks.put(
@@ -463,6 +466,8 @@ internal class LastSessionStore(context: Context) {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Last session not saved: ${e.javaClass.simpleName}")
+            // A full phone: the file is still the list from before. Signed out, its members-only songs mustn't stay in it.
+            if (peek()?.let { p.session?.dropsMembersOnly(it) } == true) file.delete()
         }
     }
 

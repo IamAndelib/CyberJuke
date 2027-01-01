@@ -32,6 +32,8 @@
   padding: calc(10px + var(--safe-top)) var(--gutter) 10px;
   background: var(--color-bg);
   border-bottom: var(--border-w) solid var(--color-border);
+  /* Up to the offline bar: its height is no whole number of pixels, and a line of the page showed between them. */
+  box-shadow: 0 -1px var(--color-bg);
 }
 .topbar-left {
   margin-left: -10px;

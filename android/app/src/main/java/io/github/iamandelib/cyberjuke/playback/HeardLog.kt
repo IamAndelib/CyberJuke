@@ -4,6 +4,7 @@ import io.github.iamandelib.cyberjuke.writeWhole
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
 /**
  * The songs that played while the app's page was gone (swiped away, or started from a headset or the widget): only the
@@ -19,17 +20,37 @@ internal class HeardLog(private val file: File) {
 
     /** All of them, oldest first; they stay until the page has them saved ([saved]). */
     fun read(): List<JSONObject> = synchronized(LOCK) {
-        lines().also { given = it.size }.mapNotNull {
-            try {
-                JSONObject(it)
-            } catch (_: JSONException) {
-                null
-            }
-        }
+        lines().also { given = it.size }.mapNotNull(::parse)
     }
 
     /** What was last [read] is in Recently played: gone from here. */
     fun saved() = synchronized(LOCK) { keep(lines().drop(given)) }
+
+    /**
+     * Signed out: the members-only ones go. The page saves what it reads as played by whoever is signed in by then, which
+     * may be another account. On a phone too full to write the rest, all of them go.
+     */
+    fun dropMembersOnly(): Unit = synchronized(LOCK) {
+        val lines = lines()
+        val others = lines.filterNot(::membersOnly)
+        if (others.size == lines.size) return@synchronized
+        // The page may be saving some right now: of those, the others still count as given.
+        val stillGiven = lines.take(given).count { !membersOnly(it) }
+        try {
+            keep(others)
+            given = stillGiven
+        } catch (_: IOException) {
+            file.delete()
+        }
+    }
+
+    private fun membersOnly(line: String): Boolean = parse(line)?.optJSONObject("track")?.optBoolean("membersOnly") == true
+
+    private fun parse(line: String): JSONObject? = try {
+        JSONObject(line)
+    } catch (_: JSONException) {
+        null
+    }
 
     private fun keep(lines: List<String>) {
         given = 0
