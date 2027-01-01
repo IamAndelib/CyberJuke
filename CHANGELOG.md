@@ -11,6 +11,7 @@
 - A playlist that can't take every song says how many went in, and Add to playlist says when only the first part of a long list loaded.
 - Removing your last like also deletes its saved audio and cover from the phone, as with any other like.
 - When your phone is full and a like or playlist can't be saved, a message says so, and the app saves it once there is room.
+- Signing out on a full phone no longer leaves your login, encrypted, on it.
 
 ## [1.8.10] - 2026-12-30
 

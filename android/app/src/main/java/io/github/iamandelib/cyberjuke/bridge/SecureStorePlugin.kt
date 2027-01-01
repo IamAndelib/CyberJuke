@@ -53,7 +53,7 @@ import javax.crypto.spec.GCMParameterSpec
  * `set` replaces the value anyway, so it never stays stuck: when the key keeps failing (other
  * than on a locked device) it deletes the key and tries once more with a fresh one. A key from
  * before the unlocked-device rule is replaced, its values re-encrypted, on the next `set`. A
- * failed disk write (commit() false) rejects.
+ * failed disk write (commit() false) rejects, except in `remove` ([Erase]).
  */
 @CapacitorPlugin(name = "SecureStore")
 class SecureStorePlugin : Plugin() {
@@ -222,7 +222,12 @@ internal object SecureBox {
 
     @Synchronized
     fun remove(context: Context, key: String) {
-        if (!prefs(context).edit().remove("v_$key").remove("iv_$key").commit()) throw DiskWriteException()
+        val gone = Erase.value(
+            erase = { prefs(context).edit().remove("v_$key").remove("iv_$key").commit() },
+            deleteKey = ::deleteKey,
+            hasKey = { existingKey() != null },
+        )
+        if (!gone) throw DiskWriteException()
     }
 
     /** Encrypts under the current (or a new) key and commits; [DiskWriteException] if not written. */
@@ -390,6 +395,19 @@ internal object SecureBox {
         } catch (e: Exception) {
             Log.w(TAG, "could not delete keystore key: ${e.javaClass.simpleName}")
         }
+    }
+}
+
+/**
+ * Deleting a value, as a pure function (EraseTest). A full phone can't rewrite the file ([erase] false): its
+ * Keystore key goes instead, so what is left there can never be read (`get` drops it) and a sign-out holds.
+ * False: neither could go.
+ */
+internal object Erase {
+    fun value(erase: () -> Boolean, deleteKey: () -> Unit, hasKey: () -> Boolean): Boolean {
+        if (erase()) return true
+        deleteKey()
+        return !hasKey()
     }
 }
 
