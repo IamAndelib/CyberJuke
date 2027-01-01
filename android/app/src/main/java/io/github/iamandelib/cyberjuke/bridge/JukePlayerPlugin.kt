@@ -1254,7 +1254,7 @@ class JukePlayerPlugin : Plugin() {
         return StateEncoder.encode(c, queueIds)
     }
 
-    /** Describes the tracks the web can't look up (Global, a restored session) to it, once each. */
+    /** Describes the tracks the web may not be able to look up ([SessionPolicy.toDescribe]) to it, once each. */
     private fun announceTracks(c: MediaController) {
         if (!hasListeners("tracks")) return
         val arr = JSArray()
@@ -1262,8 +1262,7 @@ class JukePlayerPlugin : Plugin() {
             val item = c.getMediaItemAt(i)
             val id = item.mediaId
             val extra = TrackExtras.get(id)
-            // Ours (Global radio), or the last session's: the page may know neither.
-            if (!(id.startsWith(QueueCommands.GLOBAL_PREFIX) || extra?.restored == true) || id in announcedTracks) continue
+            if (!SessionPolicy.toDescribe(id, extra?.restored == true) || id in announcedTracks) continue
             val ytId = JukeUris.ytIdOf(item)
             val local = ytId == null && JukeUris.isLocal(item)
             val mp3 = if (ytId == null && !local) JukeUris.mp3UrlOf(item) ?: continue else null
@@ -1284,6 +1283,8 @@ class JukePlayerPlugin : Plugin() {
             extra?.by?.let { o.put("by", it) }
             extra?.postUrl?.let { o.put("postUrl", it) }
             if (extra?.membersOnly == true) o.put("membersOnly", true)
+            extra?.genre?.let { o.put("genre", it) }
+            if (extra?.nsfw == true) o.put("nsfw", true)
             item.mediaMetadata.albumTitle?.toString()?.let { o.put("album", it) }
             extra?.artists?.takeIf { it.isNotEmpty() }?.let { o.put("artists", MusicText.creditsJson(it)) }
             arr.put(o)

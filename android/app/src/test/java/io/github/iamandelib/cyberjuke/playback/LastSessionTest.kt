@@ -209,6 +209,19 @@ class LastSessionTest {
     }
 
     @Test
+    fun aTrackKeepsItsGenreAndNsfwMark() {
+        // Resumed from a headset, the app reopens on it with no list of its own: Recently played must still hide an
+        // NSFW song, and a like keeps the genre.
+        val s = LastSession.of(listOf(entry(0).copy(genre = "metal", nsfw = true), entry(1)), 0, 0L, 0L, false, null, 0, null, null)!!
+        val back = LastSession.decode(s.encode())!!
+        assertEquals(s, back)
+        val (marked, plain) = back.entries.map { it.toNativeTrack() }
+        assertEquals("metal", marked.getString("genre"))
+        assertEquals(true, marked.getBoolean("nsfw"))
+        assertEquals(listOf(false, false), listOf(plain.has("genre"), plain.has("nsfw")))
+    }
+
+    @Test
     fun aJukeboxMp3ComesBackAsAnMp3() {
         // An MP3 has no video id: the session keeps its latex.gg link instead (it used to be
         // dropped whole, the moment one MP3 was in the list).

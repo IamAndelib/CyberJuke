@@ -1636,6 +1636,8 @@ class PlaybackService : MediaSessionService() {
                     membersOnly = extra?.membersOnly == true,
                     album = item.mediaMetadata.albumTitle?.toString(),
                     artists = extra?.artists ?: emptyList(),
+                    genre = extra?.genre,
+                    nsfw = extra?.nsfw == true,
                     auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
                     queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
                     once = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,

@@ -164,6 +164,10 @@ export function createPlaylist(name: string, tracks: readonly Track[] = [], now 
   return { result: 'created', id: p.id };
 }
 
+const songsById = computed(() => new Map(playlists.value.flatMap((p) => p.tracks.map((t) => [t.id, t]))));
+/** A song by its id, from any playlist: what plays may be known from nowhere else (see NativePlayer.resolve). */
+export const playlistTrack = (id: string): Track | undefined => songsById.value.get(id);
+
 /** Whether playlist [id] has song [trackId] (shown or not). */
 export const playlistHas = (id: string, trackId: string): boolean => !!find(id)?.tracks.some((t) => t.id === trackId);
 

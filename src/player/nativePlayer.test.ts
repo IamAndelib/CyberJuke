@@ -182,6 +182,16 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
     expect(p.state.value.upNext[1].track.title).toBe('Title C');
   });
 
+  it('names a song that is only in a playlist, also one read later (signed out there is no catalog)', async () => {
+    const { playlists } = await import('../stores/playlists');
+    const p = new NativePlayer();
+    emit('state', state({ trackId: 'P', queueIds: ['P'], upNextIds: [], upNextKinds: '' }));
+    expect(p.state.value.current?.title).toBe('Unknown track');
+    playlists.value = [{ id: 'pl', name: 'Mine', created: 1, updated: 1, tracks: [tr('P')] }];
+    expect(p.state.value.current?.title).toBe('Title P');
+    playlists.value = [];
+  });
+
   it('names Signal Radio tracks from the bundled stations, seed included', async () => {
     const { STATIONS, stationTracks } = await import('./radio');
     const [a, b] = stationTracks(STATIONS[0]);
@@ -381,6 +391,17 @@ describe('NativePlayer: a session native restored after a restart', () => {
   it('sends members-only to native, so a restored session still knows it', () => {
     expect(toNative(tr('M', { membersOnly: true })).membersOnly).toBe(true);
     expect('membersOnly' in toNative(tr('A'))).toBe(false);
+  });
+
+  it("a song's genre and NSFW mark go to native and come back with a restored session (strings and true only)", () => {
+    const sent = toNative(tr('M', { genre: 'metal', nsfw: true }));
+    expect([sent.genre, sent.nsfw]).toEqual(['metal', true]);
+    expect(['genre' in toNative(tr('A')), 'nsfw' in toNative(tr('A'))]).toEqual([false, false]);
+    const p = new NativePlayer();
+    emit('tracks', { tracks: [sent, { ...toNative(tr('B')), genre: 7, nsfw: 'yes' }] });
+    emit('state', state({ trackId: 'M', queueIds: ['M', 'B'], upNextIds: ['B'], upNextKinds: 'l', upNextIndex: [1] }));
+    expect(p.state.value.current).toMatchObject({ genre: 'metal', nsfw: true });
+    expect(p.state.value.upNext[0].track).toMatchObject({ genre: '', nsfw: false });
   });
 
   it("sends an album track's album to native (clipped like the other text), none otherwise", () => {
