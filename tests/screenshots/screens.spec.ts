@@ -510,6 +510,7 @@ test.describe('local music', () => {
         await settle(page);
         await shot(page, `local-albums-${tag}`);
         await page.getByTestId('local-album').first().click();
+        await expect(page.getByTestId('album-artist')).toBeVisible();
         await settle(page);
         await shot(page, `local-album-${tag}`);
         await page.getByTestId('album-artist').click();
