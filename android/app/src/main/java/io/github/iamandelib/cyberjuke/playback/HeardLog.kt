@@ -32,14 +32,19 @@ internal class HeardLog(private val file: File) {
      */
     fun dropMembersOnly(): Unit = synchronized(LOCK) {
         val lines = lines()
-        val others = lines.filterNot { parse(it)?.optJSONObject("track")?.optBoolean("membersOnly") == true }
+        val others = lines.filterNot(::membersOnly)
         if (others.size == lines.size) return@synchronized
+        // The page may be saving some right now: of those, the others still count as given.
+        val stillGiven = lines.take(given).count { !membersOnly(it) }
         try {
             keep(others)
+            given = stillGiven
         } catch (_: IOException) {
             file.delete()
         }
     }
+
+    private fun membersOnly(line: String): Boolean = parse(line)?.optJSONObject("track")?.optBoolean("membersOnly") == true
 
     private fun parse(line: String): JSONObject? = try {
         JSONObject(line)
