@@ -448,6 +448,8 @@ internal object AudioCache {
             justLiked
         } ?: return false
         appContext?.let { writeIds(it, LIKED_FILE, liked) }
+        // Nothing liked: the saved covers go now (the saver tidies them only with likes: it can't tell none from not known yet).
+        if (complete && ids.isEmpty()) ArtStore.files?.keepOnly(emptySet())
         likedListeners.forEach { it.onLikedChanged(fresh) }
         return true
     }

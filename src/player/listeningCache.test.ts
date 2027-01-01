@@ -63,8 +63,16 @@ const { LIKED_SEND_DELAY_MS, audioIdsOf, clearListeningCache, likedPayload, star
 const t = (id: string, membersOnly = false): Track => ({ id, ytId: id.padEnd(11, 'x'), membersOnly }) as Track;
 const setLiked = (tracks: Track[]) => void (lib.allLikes.value = tracks.map((track) => ({ track, ...(track.membersOnly && { owner: 'u1' }) })));
 
-beforeAll(() => {
+/** Reads [l]'s lists, with nothing in them: native hears Liked only once it's read. */
+async function readEmpty(l: typeof lib): Promise<void> {
+  const file = (raw: unknown) => ({ path: 'x', unreadable: false, load: async () => raw, save: async () => true, remove: async () => {} });
+  l.setLibraryStorage({ get: async () => null, set: async () => {}, remove: async () => {} }, file({ v: 3, plays: [] }), file({ v: 2, liked: [] }));
+  await l.loadLists();
+}
+
+beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  await readEmpty(lib);
   setLiked([t('b'), t('a')]);
   startListeningCache();
 });
@@ -221,11 +229,23 @@ describe('the listening cache wiring', () => {
     expect(fake.of('setLikedIds').map((o) => o.ytIds)).toEqual([['newxxxxxxxx', 'oldxxxxxxxx']]);
   });
 
+  it('when loading the lists fails altogether, native hears no Liked: an empty one would delete every saved song', async () => {
+    vi.resetModules();
+    login.hear.length = 0;
+    const again = await import('../stores/library');
+    await expect(again.loadLists(Promise.reject(new Error('no login')))).rejects.toThrow();
+    fake.calls.length = 0;
+    (await import('./listeningCache')).startListeningCache();
+    vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
+    expect(fake.of('setLikedIds')).toEqual([]);
+  });
+
   it("after a saved login that couldn't be read: nothing until a sign-in, then the old account's audio goes before the new one's Liked is sent", async () => {
     vi.resetModules();
     login.unread = true;
     login.hear.length = 0;
     const again = await import('../stores/library');
+    await readEmpty(again);
     again.allLikes.value = [
       { track: t('m1', true), owner: 'u1' },
       { track: t('m2', true), owner: 'u2' },

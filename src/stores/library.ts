@@ -201,9 +201,10 @@ export const favoriteArtists = signal<string[]>([]);
 export const likedIds = computed(() => new Set(liked.value.map((t) => t.id)));
 
 /**
- * Liked isn't all here: its file couldn't be read (yet; `liked` holds only this session's likes
- * until a later read merges the rest in), or the saved login couldn't, so whose members-only likes
- * to show isn't known. The listening cache waits for it.
+ * Liked isn't all here: its file hasn't been read, or couldn't be (`liked` holds only this
+ * session's likes until a later read merges the rest in), or the saved login couldn't, so whose
+ * members-only likes to show isn't known. The listening cache waits for it: native deletes the
+ * saved audio of what it doesn't hear of.
  */
 export const likedUnreadable = computed(() => likesList.unread.value || (!signedInAs.value && auth.loginUnread()));
 
@@ -299,7 +300,8 @@ interface ListSpec<T> {
 function savedList<T extends Like>(l: ListSpec<T>) {
   /** Read, so it may be written; a later load replaces the list outright. */
   let read = false;
-  const unread = signal(false);
+  /** True until all of it is here. */
+  const unread = signal(true);
   let retry: ReturnType<typeof setTimeout>;
   const save = async (): Promise<boolean> => read && l.file().save(l.encode(l.all.value));
   /** Resolves to whether the file holds all there is, in today's shape. */
@@ -311,8 +313,8 @@ function savedList<T extends Like>(l: ListSpec<T>) {
     const current = isObj(raw) && raw.v === l.version;
     read = !file.unreadable && (current || !!before);
     if (!read) {
-      l.all.value = mine;
       unread.value = true;
+      l.all.value = mine;
       if (attempt < LIST_RETRY_MS.length) retry = setTimeout(() => void load(readOld(), attempt + 1), LIST_RETRY_MS[attempt]);
       return false;
     }
