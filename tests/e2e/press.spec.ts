@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openNowPlaying, openSearch, openSettings, start, openLibrary } from '../helpers';
+import { openNowPlaying, openSearch, openSettings, playAndOpen, start, openLibrary } from '../helpers';
 
 // U3: press feedback the way Android's View shows it (ui/press.ts).
 
@@ -507,4 +507,28 @@ test('a held Shuffle is tinted like a held choice and keeps its push; Play keeps
   const playHeld = await style(play);
   expect(playHeld.bg).toBe(playRest.bg);
   expect(playHeld.t).toBe('matrix(1, 0, 0, 1, 2, 2)');
+});
+
+test("a fold's heading lights up and glows under the finger: a list's in Up next, and Settings' own", async ({ page }) => {
+  await start(page);
+  const lights = async (fold: Locator) => {
+    await expect(fold).toHaveCSS('text-shadow', 'none');
+    expect((await quickTap(fold)).seen).toBe(true);
+    // Held, to read it.
+    const [color, title] = await fold.evaluate((el) => {
+      el.setAttribute('data-pressed', '');
+      const probe = el.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--color-title)';
+      const colours = [getComputedStyle(el).color, getComputedStyle(probe).color];
+      probe.remove();
+      return colours;
+    });
+    expect(color).toBe(title);
+    await expect(fold).toHaveCSS('text-shadow', /8px/);
+  };
+  await openSettings(page);
+  await lights(page.locator('.prose summary').first());
+  await page.getByTestId('settings-back').click();
+  await playAndOpen(page);
+  await lights(page.getByTestId('upnext-fold').first());
 });

@@ -179,6 +179,12 @@
 .disclosure[aria-expanded='true']::before {
   content: '[-]' / '';
 }
+/* Under the finger its words light up and glow, in every theme: no box, which would cover the rows around Up next's. */
+:is(.disclosure, .prose summary):is(:active, [data-pressed]),
+:is(.disclosure, .prose summary):is(:active, [data-pressed])::before {
+  color: var(--color-title);
+  text-shadow: 0 0 8px currentColor;
+}
 .prose code {
   font-family: var(--font-display);
   background: var(--color-surface);
