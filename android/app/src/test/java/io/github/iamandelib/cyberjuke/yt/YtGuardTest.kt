@@ -124,6 +124,24 @@ class YtGuardTest {
     }
 
     @Test
+    fun aLimitWhileSavingInTheBackgroundNeverStopsTheMusic() {
+        val (work, count) = attempts(listOf(Family.IPV4)) { true }
+        runCatching { YtGuard.run(Surface.BACKGROUND, work) }
+        // Asked once: its own back-off is the wait, and nothing else waits behind it.
+        assertEquals(1, count())
+        assertEquals(emptyList<Long>(), slept)
+        assertTrue(NetBlock.isBlocked(Surface.BACKGROUND))
+        assertFalse(NetBlock.isQuiet())
+        assertEquals("ok", YtGuard.run(Surface.PLAYBACK) { "ok" })
+        // Over IPv6 it still learns that IPv4 works, for everything.
+        NetBlock.reset(keepLevel = false)
+        val (v6, n6) = attempts(listOf(Family.IPV6, Family.IPV4)) { it == 0 }
+        assertEquals("ok", YtGuard.run(Surface.BACKGROUND, v6))
+        assertEquals(2, n6())
+        assertTrue(NetPrefs.preferIpv4)
+    }
+
+    @Test
     fun otherFailuresPassStraightThrough() {
         var n = 0
         try {

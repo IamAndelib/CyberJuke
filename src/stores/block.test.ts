@@ -139,6 +139,9 @@ describe('net status line', () => {
     expect(netStatusText({ family: 'IPv4', autoIpv4: false, lastLimit: { at, reason: 'RATE_LIMIT', surface: 'music' } }, at)).toBe(
       `Connection: IPv4 · last limit ${time}, rate limit (Global)`,
     );
+    expect(netStatusText({ family: 'IPv4', autoIpv4: false, lastLimit: { at, reason: 'BOT_CHECK', surface: 'background' } }, at)).toBe(
+      `Connection: IPv4 · last limit ${time}, bot check (saving songs)`,
+    );
   });
 
   it('dates a limit from another day', () => {

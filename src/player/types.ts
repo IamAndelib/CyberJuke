@@ -197,6 +197,8 @@ export interface PlayerState {
    * track the app reopens on). Offline, a track that isn't saved resumes only with some.
    */
   bufferedAheadMs: number;
+  /** The next song is loaded to its end: it plays with no connection, saved or not (native only). */
+  nextLoaded: boolean;
   /**
    * This is the player's own state. False on native until its first state arrives: reopened, its
    * queue may hold the session it restored, so whether anything is loaded isn't known yet.
@@ -228,6 +230,7 @@ export const EMPTY_STATE: PlayerState = {
   currentAuto: false,
   waitingForNetwork: false,
   bufferedAheadMs: 0,
+  nextLoaded: false,
   synced: true,
   sleep: null,
 };
@@ -310,7 +313,7 @@ export interface NetStatus {
   /** 'auto' has switched this network to IPv4. */
   autoIpv4: boolean;
   /** The last time YouTube limited us. */
-  lastLimit?: { at: number; reason: string; surface: 'playback' | 'music' };
+  lastLimit?: { at: number; reason: string; surface: 'playback' | 'music' | 'background' };
 }
 
 /** Nothing loaded, as far as is known: Add to queue then starts a list (Q3). */

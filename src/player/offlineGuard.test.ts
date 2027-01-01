@@ -79,6 +79,14 @@ describe('offlineGuard', () => {
     expect(refused.mock.calls.every(([why]) => why === 'offline')).toBe(true);
   });
 
+  it('offline, Next goes to a next song that is loaded to its end, saved or not', async () => {
+    const { inner, p, refused, offline } = setup({ queue: [track, t('b')], index: 0, current: track, upNext: [{ track: t('b'), index: 1 }], nextLoaded: true });
+    offline();
+    await p.next();
+    expect(inner.next).toHaveBeenCalledTimes(1);
+    expect(refused).not.toHaveBeenCalled();
+  });
+
   it('offline, a paused track with audio loaded ahead resumes, saved or not: native plays what it has', async () => {
     const { inner, p, refused, offline } = setup({ queue: [track], current: track, isPlaying: false, bufferedAheadMs: 20_000 });
     offline();

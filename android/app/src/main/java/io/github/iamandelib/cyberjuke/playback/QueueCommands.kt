@@ -86,6 +86,12 @@ internal object QueueCommands {
     /** SET_LIST's result: the playing song's item was kept (NativeQueue.setList), so nothing is to be prepared or refused. */
     const val RESULT_KEPT = "kept"
 
+    /**
+     * Of every command that worked: a YouTube back-off holds the song that is current now ([BackOffHold.resumeWaits]). From the
+     * service's player: a MediaController hears of the change only after this result, and still has the song before.
+     */
+    const val RESULT_HELD = "held"
+
     /** The item at the index has another id than the caller saw (K2): nothing changed. */
     const val STALE_INDEX = "STALE_INDEX"
 

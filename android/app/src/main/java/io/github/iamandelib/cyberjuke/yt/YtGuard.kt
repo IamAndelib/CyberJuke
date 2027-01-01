@@ -11,7 +11,8 @@ import java.io.InterruptedIOException
 /**
  * Runs YouTube work for one [Surface] under the back-off rules: refused during a back-off
  * ([NetBlock.check]); a bot check or rate limit first switches to IPv4 or retries once
- * ([LimitPolicy]) and only then trips the back-off; success ends an unproven state.
+ * ([LimitPolicy]) and only then trips the back-off; success ends an unproven state. Background
+ * work isn't tried again here: its own back-off is the wait.
  * Blocking (the retry waits [LimitPolicy.RETRY_DELAY_MS]); never on the main thread.
  */
 internal object YtGuard {
@@ -21,7 +22,7 @@ internal object YtGuard {
 
     fun <T> run(surface: Surface, work: () -> T): T {
         NetBlock.check(surface)
-        var retried = false
+        var retried = surface == Surface.BACKGROUND
         var switched = false
         while (true) {
             Families.clearThread()

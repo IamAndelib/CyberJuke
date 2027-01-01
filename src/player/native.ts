@@ -82,6 +82,8 @@ export interface NativeState {
    * position, at least 0 (a restored session not loaded yet has none).
    */
   bufferedAheadMs: number;
+  /** The next song is loaded to its end: offline, Next may go to it though it isn't saved. */
+  nextLoaded: boolean;
   /** The sleep timer (P1): what's left of its minutes when sent, null when none runs by minutes. */
   sleepMs: number | null;
   /** The sleep timer stops the music at the playing track's end. */

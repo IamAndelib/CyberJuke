@@ -329,6 +329,7 @@ export class NativePlayer implements Player {
       currentAuto: st.currentAuto,
       waitingForNetwork: st.waitingForNetwork,
       bufferedAheadMs: st.bufferedAheadMs,
+      nextLoaded: st.nextLoaded,
       synced: true,
       sleep: sameSleep(prev.sleep, st.sleepEndOfTrack ? { endsAt: null } : st.sleepMs != null ? { endsAt: performance.now() + st.sleepMs } : null),
     };
@@ -374,6 +375,7 @@ export class NativePlayer implements Player {
       currentAuto: false,
       waitingForNetwork: false,
       bufferedAheadMs: 0,
+      nextLoaded: false,
     };
     this.expect = { id: tracks[i].id, until: performance.now() + EXPECT_MS };
     try {
@@ -582,7 +584,7 @@ export class NativePlayer implements Player {
       autoIpv4: s.autoIpv4 === true,
       lastLimit:
         l && Number.isFinite(Number(l.at)) && typeof l.reason === 'string'
-          ? { at: Number(l.at), reason: l.reason, surface: l.surface === 'music' ? 'music' : 'playback' }
+          ? { at: Number(l.at), reason: l.reason, surface: l.surface === 'music' || l.surface === 'background' ? l.surface : 'playback' }
           : undefined,
     };
   }

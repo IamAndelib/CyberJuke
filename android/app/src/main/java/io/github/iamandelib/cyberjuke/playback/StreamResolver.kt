@@ -125,7 +125,7 @@ internal object StreamResolver {
     fun learnLoudness(ytId: String, then: (Float) -> Unit) {
         val store = loudness ?: return
         store.get(ytId)?.let { return then(it) }
-        if (NetBlock.isQuiet() || !loudnessAsked.add(ytId)) return
+        if (NetBlock.isQuiet(Surface.BACKGROUND) || !loudnessAsked.add(ytId)) return
         Background.run("loudness") {
             // Normalise turned off meanwhile: the store was cleared, and nothing goes back into it.
             if (loudness !== store) {
@@ -138,8 +138,7 @@ internal object StreamResolver {
                 return@run
             }
             val db = try {
-                NetBlock.check()
-                YtGuard.run(Surface.PLAYBACK) { YtCompat.extract(ytId) }.loudnessDb
+                YtGuard.run(Surface.BACKGROUND) { YtCompat.extract(ytId) }.loudnessDb
             } catch (e: Exception) {
                 loudnessAsked.remove(ytId)
                 throw e
@@ -187,11 +186,17 @@ internal object StreamResolver {
      * Blocking. Throws [ResolveException], [ManifestOnlyException] or [BlockedException].
      * [midStream]: the load starts past byte 0 (a resume), so keep the itag in use. [rung]: the
      * quality rung, the setting's unless given (the liked saver's, [QualityLadder.saveRung]).
+     * [surface]: whose back-off a limit starts.
      */
     @Throws(IOException::class)
-    fun resolve(ytId: String, midStream: Boolean = false, rung: Int = currentRung()): ResolvedStream {
+    fun resolve(
+        ytId: String,
+        midStream: Boolean = false,
+        rung: Int = currentRung(),
+        surface: Surface = Surface.PLAYBACK,
+    ): ResolvedStream {
         // Y1: no request during a back-off, and no stale URL either (a 403 on it would be one).
-        NetBlock.check()
+        NetBlock.check(surface)
         val k = rungKey(ytId, rung)
         // A resume keeps the file it was playing (so does a track kept through an outage): a
         // cached stream of another itag won't do.
@@ -199,9 +204,10 @@ internal object StreamResolver {
         val hit = cache.get(ytId, rung, keep, now())
         if (hit != null) return serve(hit)
         val prefer = pins.remove(ytId) ?: keep
-        val flight = if (prefer != null) itagKey(ytId, prefer) else k
+        // Not shared with the other surface: a limit met by a save isn't the player's.
+        val flight = "$surface|" + if (prefer != null) itagKey(ytId, prefer) else k
         for (attempt in 0..1) {
-            val task = FutureTask(Callable { extract(ytId, rung, prefer) })
+            val task = FutureTask(Callable { extract(ytId, rung, prefer, surface) })
             val running = inFlight.putIfAbsent(flight, task)
             val mine = running == null
             val job = running ?: task
@@ -237,7 +243,7 @@ internal object StreamResolver {
      * of YouTube); else null. A resume, or a track kept through an outage ([keepFormat]), only in
      * its own format; otherwise the one the quality setting asks for when known and whole, else
      * any whole copy, except on High online, where it must be about as good as the setting asks
-     * ([CacheKeys.wantedBps]: a whole copy always wins on Auto and Low). Not a copy just found
+     * ([CacheKeys.wantedBps]: a whole copy always wins on Auto and Low, and during a back-off, as offline). Not a copy just found
      * missing ([AudioCache.misses]): its retry goes to the network. Recorded as served, so a
      * later resume keeps that file.
      */
@@ -252,7 +258,7 @@ internal object StreamResolver {
         }
         val rungStream = cache.get(ytId, currentRung(), null, now())
         val ladder = before?.ladderBps?.takeIf { it.isNotEmpty() } ?: rungStream?.ladderBps ?: emptyList()
-        val wanted = CacheKeys.wantedBps(quality, rungStream?.itag, ladder, AudioCache.online)
+        val wanted = CacheKeys.wantedBps(quality, rungStream?.itag, ladder, AudioCache.online && !NetBlock.isBlocked())
         val key = AudioCache.wholeKey(ytId, keepKey, rungStream?.itag, wanted) ?: return null
         val keyItag = CacheKeys.itagOf(key) ?: return null
         // No URL: nothing is requested for it.
@@ -282,13 +288,13 @@ internal object StreamResolver {
         return s
     }
 
-    private fun extract(ytId: String, rung: Int, preferItag: Int?): ResolvedStream {
+    private fun extract(ytId: String, rung: Int, preferItag: Int?, surface: Surface): ResolvedStream {
         if (preferItag == null) cache.get(ytId, rung, null, now())?.let { return it }
         val gen = NetEpoch.generation
         val started = now()
         val extracted = try {
             // Switches to IPv4 or retries once before a limit counts as a block (LimitPolicy).
-            YtGuard.run(Surface.PLAYBACK) { YtCompat.extract(ytId) }
+            YtGuard.run(surface) { YtCompat.extract(ytId) }
         } catch (e: Exception) {
             val kind = YtCompat.classify(e)
             val reason = YtCompat.describe(e)
