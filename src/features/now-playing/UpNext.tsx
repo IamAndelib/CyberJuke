@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { Fragment } from 'preact';
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -13,6 +14,7 @@ import {
   repeatMode,
   shuffleOn,
   wrapsTo,
+  type PlayContext,
   type QueueRow,
   type QueueRun,
   type QueueView,
@@ -166,7 +168,7 @@ function RowBody({ track, playing }: { track: Track; playing: boolean }) {
 }
 
 /**
- * [Save as playlist]: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
+ * [Save], on the list's heading: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
  */
 function saveQueue(): void {
   const songs = uniqueBy(player.state.peek().queue, (t) => t.id);
@@ -177,6 +179,9 @@ function saveQueue(): void {
     run: (name) => createPlaylistWith(name, songs),
   });
 }
+
+/** The list whose rows are folded: another one starts open. Queued by you's own fold is kept as you left it (settings). */
+const foldedList = signal<PlayContext | null>(null);
 
 /** The player's state when ✕ removed the playing row, until a new one comes. */
 let removingFrom: unknown = null;
@@ -373,8 +378,8 @@ function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | und
  * heading (AP1). Under Repeat all, the list's end closes with the song the wrap plays. A row's handle
  * (⋮⋮, after ✕) moves it under its heading, past the playing row too, which moves as well (a queued one within Queued by you,
  * QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys; a tap on it opens the row's menu, with Move
- * up and Move down (TalkBack). Queued by you folds to its heading ([-]/[+], QB10), only when you fold it, and the playing
- * row in it stays. ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
+ * up and Move down (TalkBack). Queued by you (QB10) and the list fold to their heading ([-]/[+]), only when you fold them, and the playing
+ * row in them stays. ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
  * from Up next (any other row) (U3, J2); both offer Undo. Nothing scrolls by itself.
  */
 export function UpNext() {
@@ -417,16 +422,38 @@ export function UpNext() {
   const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs);
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
   // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
-  const folded = settings.value.queueFolded;
-  const runs = view.runs.map((r) => (folded && r.heading === 'queued' ? { ...r, rows: r.rows.filter((x) => x.playing) } : r));
+  const folded = { queued: settings.value.queueFolded, list: !!ctx && foldedList.value === ctx, autoplay: false };
+  const runs = view.runs.map((r) => (folded[r.heading] ? { ...r, rows: r.rows.filter((x) => x.playing) } : r));
   const { shown, sentinel, more } = useChunks(
     runs.reduce((n, r) => n + r.rows.length, 0),
     null,
   );
-  // Queued songs still to come: not the one of them playing.
-  const waiting = view.runs.find((r) => r.heading === 'queued')?.rows.filter((x) => !x.playing).length ?? 0;
-  // The list's run (the one with the playing track's list): its heading says Shuffle and Repeat.
-  const listRun = view.runs.findIndex((r) => r.heading === 'list');
+  // A heading's songs still to come: of the queued ones and under Repeat all, all but the one playing.
+  const waiting = (r: QueueRun) => r.rows.filter((x) => (r.heading === 'queued' || repeat === 'all' ? !x.playing : x.index > playing)).length;
+  // Nothing under it but the playing one: nothing to fold.
+  const folds = (r: QueueRun) => r.heading !== 'autoplay' && r.rows.some((x) => !x.playing);
+  const fold = (kind: Kind) => {
+    if (kind === 'queued') updateSettings({ queueFolded: !folded.queued });
+    else foldedList.value = folded.list ? null : ctx;
+  };
+  // [Save] is on the list's heading, or with no list on the first one.
+  const saveAt = Math.max(
+    0,
+    view.runs.findIndex((r) => r.heading === 'list'),
+  );
+  // A heading's words, on one line: a long name ends in "…", how many wait under a folded one always shows.
+  // Shuffle and Repeat aren't said here: their buttons are lit just above (the maintainer, 2027-01-02).
+  const heading = (r: QueueRun) => {
+    const n = waiting(r);
+    // Nothing of it is still to come, so not "Next"; nor "Played", started further down.
+    const over = repeat !== 'all' && r.rows.every((x) => x.index < playing);
+    return (
+      <>
+        <span class="upnext-name">{over ? titles[r.heading].replace(/^Next from/, 'From') : titles[r.heading]}</span>
+        {folded[r.heading] && n > 0 && <span class="upnext-count">{` · ${n}`}</span>}
+      </>
+    );
+  };
   // Each run's first row's place in the list as shown.
   const starts = runs.map((_, k) => runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
   // Each run keyed by its heading and how many came before it, so Queued by you showing or going doesn't remount the list.
@@ -434,36 +461,35 @@ export function UpNext() {
   return (
     // No heading of its own and no count (the maintainer: redundant); the region keeps its name for screen readers.
     <section ref={root} class="upnext" aria-label="Up next" data-testid="up-next">
-      {/* On a row of its own, at the left, above the first block's heading. */}
-      {total > 0 && (
-        <button class="link-btn upnext-save" onClick={saveQueue} data-testid="upnext-save">
-          [Save as playlist]
-        </button>
-      )}
       <ol class="list compact">
         {runs.map(
           (r, k) =>
             starts[k] < shown && (
               <Fragment key={keys[k]}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
-                  {/* What Autoplay brings (its own run, or a song radio's similar tracks) can be turned off where it shows, as the end line turns it on. */}
-                  {settings.value.autoplay && (r.heading === 'autoplay' || (r.heading === 'list' && ctx?.mode === 'song')) && (
+                  <span class="upnext-title">
+                    {folds(view.runs[k]) ? (
+                      <button class="disclosure" aria-expanded={!folded[r.heading]} onClick={() => fold(r.heading)} data-testid="upnext-fold">
+                        {heading(view.runs[k])}
+                      </button>
+                    ) : (
+                      heading(view.runs[k])
+                    )}
+                  </span>
+                  {k === saveAt && (
                     <button
                       class="link-btn upnext-turn"
-                      aria-label="Turn off Autoplay"
+                      aria-label="Save as playlist"
                       onClick={() => {
-                        if (performance.now() < guardUntil) return;
-                        updateSettings({ autoplay: false });
-                        focusTitle();
+                        if (performance.now() >= guardUntil) saveQueue();
                       }}
-                      data-testid="upnext-autoplay-off"
+                      data-testid="upnext-save"
                     >
-                      {/* Under Similar tracks it says what goes off: Autoplay, everywhere, as in Settings. */}
-                      {r.heading === 'autoplay' ? '[Turn off]' : '[Turn off Autoplay]'}
+                      [Save]
                     </button>
                   )}
                   {/* Not over the playing one alone: nothing of it waits. */}
-                  {r.heading === 'queued' && waiting > 0 && (
+                  {r.heading === 'queued' && waiting(view.runs[k]) > 0 && (
                     <button
                       class="link-btn upnext-turn"
                       aria-label="Clear queue"
@@ -479,32 +505,21 @@ export function UpNext() {
                       [Clear]
                     </button>
                   )}
-                  {/* The heading's words, without the button: its title, and on the list's the modes. */}
-                  <span class="upnext-title">
-                    {r.heading === 'queued' && waiting > 0 ? (
-                      <button class="disclosure" aria-expanded={!folded} onClick={() => updateSettings({ queueFolded: !folded })} data-testid="upnext-fold">
-                        {titles.queued + (folded ? ` · ${waiting}` : '')}
-                      </button>
-                    ) : repeat !== 'all' && r.rows.every((x) => x.index < playing) ? (
-                      // Nothing of it is still to come, so not "Next"; nor "Played", started further down.
-                      titles[r.heading].replace(/^Next from/, 'From')
-                    ) : (
-                      titles[r.heading]
-                    )}
-                    {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
-                    {/* The space goes before the span: one starting an inline-block collapses. */}
-                    {k === listRun && (shuffle || repeat !== 'off') && (
-                      <>
-                        {' '}
-                        <span class="upnext-modes" data-testid="upnext-modes">
-                          {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
-                            .filter(Boolean)
-                            .map((m) => '· ' + m)
-                            .join(' ')}
-                        </span>
-                      </>
-                    )}
-                  </span>
+                  {/* Autoplay can be turned off where its tracks show, as the end line turns it on (a song radio's similar tracks: in Settings). */}
+                  {r.heading === 'autoplay' && settings.value.autoplay && (
+                    <button
+                      class="link-btn upnext-turn"
+                      aria-label="Turn off Autoplay"
+                      onClick={() => {
+                        if (performance.now() < guardUntil) return;
+                        updateSettings({ autoplay: false });
+                        focusTitle();
+                      }}
+                      data-testid="upnext-autoplay-off"
+                    >
+                      [Turn off]
+                    </button>
+                  )}
                 </li>
                 {runRows(r, shown - starts[k], shuffle, glowing?.item, g?.scope === 'started')}
               </Fragment>

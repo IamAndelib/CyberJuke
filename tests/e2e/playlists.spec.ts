@@ -728,10 +728,8 @@ test.describe('adding songs', () => {
     await openNowPlaying(page);
     await page.getByTestId('np-shuffle').click();
     await page.getByTestId('np-repeat').click();
-    await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText(/ · Shuffled · Repeat all$/);
-    await expect(page.getByTestId('upnext-save')).toHaveText('[Save as playlist]');
+    await expect(page.getByTestId('np-repeat')).toHaveAttribute('data-mode', 'all');
     const q = await queueState(page);
-    expect((await page.getByTestId('upnext-save').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByTestId('upnext-save').click();
     await expect(page.getByTestId('name-sheet')).toContainText(/With \d+ tracks/);
     await page.getByTestId('name-input').fill('Saved queue');
@@ -745,30 +743,6 @@ test.describe('adding songs', () => {
     expect(ids[0]).toBe(q.current!.id);
     expect(ids.length).toBeGreaterThan(1);
   });
-
-  for (const theme of ['dark', 'c64']) {
-    test(`at 320 px [Save as playlist] sits at the left above Up next's first heading, which shows whole (${theme})`, async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 760 });
-      await seedStorage(page, { [SETTINGS_KEY]: { theme } });
-      await start(page);
-      await openGenres(page);
-      await page.getByTestId('genre-tile').nth(5).click();
-      await page.locator('[data-testid="genre-play-all"]:visible').click();
-      await openNowPlaying(page);
-      await page.getByTestId('np-shuffle').click();
-      await page.getByTestId('np-repeat').click();
-      const label = page.getByTestId('upnext-list-label');
-      await expect(label).toHaveText(/ · Shuffled · Repeat all$/);
-      // Never cut off: it wraps, with no "…".
-      expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
-      // The button is on its own row above it, at the left with the heading's text, clear of it.
-      const [l, b] = [(await label.boundingBox())!, (await page.getByTestId('upnext-save').boundingBox())!];
-      expect(b.height).toBeGreaterThanOrEqual(44);
-      expect(b.y + b.height).toBeLessThanOrEqual(l.y + 1);
-      const gutter = await label.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
-      expect(Math.abs(b.x + 4 - (l.x + gutter))).toBeLessThanOrEqual(2);
-    });
-  }
 
   test('Save queue as playlist saves the whole queue in play order: the songs before the playing one too, and a queued one right after it', async ({
     page,

@@ -646,7 +646,7 @@ test.describe('signed out', () => {
   });
 });
 
-test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page }) => {
+test('headings start with "//", not ">"; in Up next with [-] where they fold', async ({ page }) => {
   await start(page);
   const before = (sel: string) =>
     page
@@ -661,12 +661,12 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
   await openSettings(page);
   expect(await before('.card-title')).toBe('"// " / ""');
   await expect(page.locator('.card-title').first()).toHaveAccessibleName('Account');
-  // Up next's labels the same way.
+  // Up next's labels in their type; the list's folds, so [-] is in its place there, as silent.
   await page.getByTestId('tab-home').click();
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   await expect(page.locator('.upnext-label').first()).toBeVisible();
-  expect(await before('.upnext-label')).toBe('"// " / ""');
+  expect(await before('.upnext-label .disclosure')).toBe('"[-]" / ""');
 });
 
 test.describe('with local music on', () => {
