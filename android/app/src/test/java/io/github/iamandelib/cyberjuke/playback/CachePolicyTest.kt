@@ -871,9 +871,9 @@ class CachePolicyTest {
     }
 
     @Test
-    fun emptyLikedKeepsAll() {
-        // A failed load reads as no likes: the saved songs stay.
-        assertTrue(SavedReconcile.toRemove(setOf("new00000000"), emptySet(), complete = true).isEmpty())
+    fun withNothingLikedNothingStays() {
+        // The page sends Liked only once it has read it, so an empty one means the last like went.
+        assertEquals(setOf("old00000000"), SavedReconcile.toRemove(setOf("old00000000"), emptySet(), complete = true))
     }
 
     @Test

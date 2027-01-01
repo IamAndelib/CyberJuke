@@ -155,13 +155,14 @@ internal object CacheKeys {
 
 /**
  * Which songs leave the saved store: those no longer liked, decided once per start from the
- * page's liked list, so an unlike and a quick re-like cost nothing. An empty list (a failed
- * load) never empties it, nor does one cut at the bridge's cap ([complete] false: more than
- * [BridgeLimits.MAX_ITEMS] likes), whose older likes are still liked. Pure (CachePolicyTest).
+ * page's liked list, so an unlike and a quick re-like cost nothing. With nothing liked, all of
+ * them: the page sends Liked only once it has read it (likedUnreadable, stores/library.ts). A
+ * list cut at the bridge's cap ([complete] false: more than [BridgeLimits.MAX_ITEMS] likes)
+ * takes none: the older likes are still liked. Pure (CachePolicyTest).
  */
 internal object SavedReconcile {
     fun toRemove(stored: Set<String>, liked: Set<String>, complete: Boolean): Set<String> =
-        if (!complete || liked.isEmpty()) emptySet() else stored - liked
+        if (complete) stored - liked else emptySet()
 }
 
 /**
