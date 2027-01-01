@@ -6,6 +6,7 @@ import { computed, effect, signal, untracked } from '@preact/signals';
 import { UNKNOWN_ARTIST, UNTITLED, artworkUrl, isCoverUrl, makeTrack, type Track } from '../data/model';
 import { history, knownTrack, liked, IPV4_MODES, type CrossfadeMs, type Ipv4Mode, type Quality } from '../stores/library';
 import { catalog } from '../stores/catalog';
+import { playlistTrack, playlists } from '../stores/playlists';
 import { toast } from '../stores/toast';
 import { LOCAL_ID_RE, UP_NEXT_MAX, YT_ID_RE, hasAudio, isLocalTrack, isMp3Url, parseNativeState, parseTrackArtists } from '../core/guards';
 import { localArtUrl } from '../data/local';
@@ -195,10 +196,11 @@ export class NativePlayer implements Player {
       this.lastLow = ev;
       for (const cb of this.lowListeners) cb(ev);
     }).catch(fail);
-    // Liked, history or the catalog loading can name tracks shown as "Unknown track".
+    // Liked, history, the playlists or the catalog loading can name tracks shown as "Unknown track".
     effect(() => {
       void liked.value;
       void history.value;
+      void playlists.value;
       void catalogById.value;
       untracked(() => {
         if (!this.unresolved || !this.last) return;
@@ -234,7 +236,9 @@ export class NativePlayer implements Player {
 
   private resolve(id: string): Track {
     // A station track is known from the bundled stations, also after the WebView was recreated.
-    return this.known.get(id) ?? knownTrack(id) ?? catalogById.peek().get(id) ?? stationTrack(id) ?? this.described.get(id) ?? placeholder(id);
+    return (
+      this.known.get(id) ?? knownTrack(id) ?? catalogById.peek().get(id) ?? playlistTrack(id) ?? stationTrack(id) ?? this.described.get(id) ?? placeholder(id)
+    );
   }
 
   private resync(): void {

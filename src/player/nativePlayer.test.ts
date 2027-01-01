@@ -182,6 +182,16 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
     expect(p.state.value.upNext[1].track.title).toBe('Title C');
   });
 
+  it('names a song that is only in a playlist, also one read later (signed out there is no catalog)', async () => {
+    const { playlists } = await import('../stores/playlists');
+    const p = new NativePlayer();
+    emit('state', state({ trackId: 'P', queueIds: ['P'], upNextIds: [], upNextKinds: '' }));
+    expect(p.state.value.current?.title).toBe('Unknown track');
+    playlists.value = [{ id: 'pl', name: 'Mine', created: 1, updated: 1, tracks: [tr('P')] }];
+    expect(p.state.value.current?.title).toBe('Title P');
+    playlists.value = [];
+  });
+
   it('names Signal Radio tracks from the bundled stations, seed included', async () => {
     const { STATIONS, stationTracks } = await import('./radio');
     const [a, b] = stationTracks(STATIONS[0]);

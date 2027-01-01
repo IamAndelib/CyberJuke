@@ -259,4 +259,14 @@ class SessionPolicyTest {
             assertEquals("track.id invalid for a local song", e!!.message)
         }
     }
+
+    @Test
+    fun thePageIsToldOfSongsItMayNotKnow() {
+        // Reopened while they play: its lists (the phone's folders, a radio, the last session) may not be there.
+        assertTrue(SessionPolicy.toDescribe("loc:0123456789abcdef", restored = false))
+        assertTrue(SessionPolicy.toDescribe("ytm:dQw4w9WgXcQ", restored = false))
+        assertTrue(SessionPolicy.toDescribe("post1", restored = true))
+        // A Jukebox song: in the page's own lists.
+        assertFalse(SessionPolicy.toDescribe("post1", restored = false))
+    }
 }

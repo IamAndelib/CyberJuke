@@ -12,6 +12,7 @@
 - Removing your last like also deletes its saved audio and cover from the phone, as with any other like.
 - When your phone is full and a like or playlist can't be saved, a message says so, and the app saves it once there is room.
 - Signing out on a full phone no longer leaves your login, encrypted, on it.
+- **Songs from your phone keep their name and cover** when you reopen the app while they play, instead of "Unknown track". So do songs you play from a playlist while signed out.
 
 ## [1.8.10] - 2026-12-30
 

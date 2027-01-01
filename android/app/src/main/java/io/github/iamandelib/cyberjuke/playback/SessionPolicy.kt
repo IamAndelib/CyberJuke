@@ -34,6 +34,12 @@ import java.security.MessageDigest
  *   transport controls, Shuffle and Repeat.
  */
 internal object SessionPolicy {
+    /**
+     * Whether the page is told what song [id] is: one native added itself (Global radio), one from the phone (its
+     * folders may not be read yet), or the last session's ([restored]). The page's own lists know the others.
+     */
+    fun toDescribe(id: String, restored: Boolean): Boolean = restored || id.startsWith(QueueCommands.GLOBAL_PREFIX) || LocalRules.isId(id)
+
     enum class Access { FULL, TRANSPORT }
 
     /** The parts of Media3's ControllerInfo the decision needs. */
