@@ -516,10 +516,12 @@ export function UpNext() {
                     <button
                       class="link-btn upnext-turn"
                       aria-label="Turn off Autoplay"
-                      onClick={() => {
+                      onClick={(e) => {
                         if (performance.now() < guardUntil) return;
-                        updateSettings({ autoplay: false });
-                        focusTitle();
+                        afterPress(e.currentTarget, () => {
+                          updateSettings({ autoplay: false });
+                          focusTitle();
+                        });
                       }}
                       data-testid="upnext-autoplay-off"
                     >
@@ -557,10 +559,12 @@ export function UpNext() {
           <button
             class="link-btn"
             aria-label="Turn on Autoplay"
-            onClick={() => {
-              updateSettings({ autoplay: true });
-              focusTitle();
-            }}
+            onClick={(e) =>
+              afterPress(e.currentTarget, () => {
+                updateSettings({ autoplay: true });
+                focusTitle();
+              })
+            }
             data-testid="upnext-autoplay-on"
           >
             [Turn on]
