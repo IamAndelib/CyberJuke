@@ -17,7 +17,7 @@ import java.io.InterruptedIOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /** NewPipeExtractor [Downloader] backed by OkHttp (modelled on NewPipe's DownloaderImpl). */
-internal class DownloaderImpl private constructor(private val client: Call.Factory) : Downloader() {
+internal class DownloaderImpl(private val client: Call.Factory) : Downloader() {
 
     override fun execute(request: Request): Response {
         // A cancelled load (ExoPlayer interrupts the loader thread on a skip) stops here, so
@@ -53,9 +53,11 @@ internal class DownloaderImpl private constructor(private val client: Call.Facto
         }
 
         client.newCall(builder.build()).execute().use { response ->
-            if (response.code == 429) {
-                throw RateLimitedException(url)
-            }
+            // Refused: too many requests, or this connection blocked, which YouTube says with a web page.
+            val page = response.header("Content-Type")?.startsWith("text/html") == true
+            if (response.code == 429 || (response.code == 403 && page)) throw RateLimitedException(url, response.code)
+            // Their server's trouble, which passes: no answer for the extractor to make sense of.
+            if (response.code >= 500) throw IOException("HTTP ${response.code} from YouTube")
             // OkHttp 5: body is non-null (the safe call keeps this compiling on 4.x too).
             @Suppress("UNNECESSARY_SAFE_CALL", "USELESS_ELVIS")
             val responseBody: String = response.body?.stringAtMost(MAX_BODY_BYTES) ?: ""

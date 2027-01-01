@@ -695,7 +695,8 @@ test("a pull on an artist page asks for the artist's own page again, and says wh
   const before = await asked();
   await touchDrag(page, 200, 320, 720, 400);
   await expect.poll(asked).toBe(before + 1);
-  await expect(page.locator('[data-testid="ptr"][aria-busy="true"]')).toHaveCount(0);
+  // Sprung back into place too: until then a new pull isn't taken.
+  await expect(page.getByTestId('screen-artist').getByTestId('ptr')).not.toHaveClass(/busy/);
   await expect(page.getByTestId('toast')).toHaveCount(0);
   await page.evaluate(
     () => ((window as unknown as { __cyberjukeMusicStubOptions: { noArtistPage?: boolean } }).__cyberjukeMusicStubOptions.noArtistPage = true),

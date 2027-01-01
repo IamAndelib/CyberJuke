@@ -194,7 +194,7 @@ internal object YtCompat {
         is BlockedException -> "BOT_CHECK: YouTube back-off running (${t.reason})"
         is SignInConfirmNotBotException ->
             "BOT_CHECK: YouTube asks to sign in to confirm you're not a bot (IP blocked?): ${t.message}"
-        is RateLimitedException -> "BOT_CHECK: rate limited by YouTube (HTTP 429): ${t.message}"
+        is RateLimitedException -> "BOT_CHECK: ${t.message}"
         is ReCaptchaException -> "BOT_CHECK: reCAPTCHA from YouTube: ${t.message}"
         is AgeRestrictedContentException -> "AGE_RESTRICTED: ${t.message}"
         is GeographicRestrictionException -> "GEO_BLOCKED: ${t.message}"
@@ -237,8 +237,8 @@ internal object YtCompat {
 }
 
 /**
- * HTTP 429 from YouTube, thrown by [DownloaderImpl]. A [ReCaptchaException] so NewPipe treats
+ * HTTP 429, or a page with a 403, from YouTube, thrown by [DownloaderImpl]. A [ReCaptchaException] so NewPipe treats
  * it like before; [YtCompat.classify] tells it apart (RATE_LIMIT rather than BOT_CHECK).
  */
-internal class RateLimitedException(url: String) :
-    ReCaptchaException("Rate limited by YouTube (HTTP 429)", url)
+internal class RateLimitedException(url: String, code: Int = 429) :
+    ReCaptchaException("Rate limited by YouTube (HTTP $code)", url)
