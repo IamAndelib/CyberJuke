@@ -142,7 +142,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Settings → **Autoplay** off, then tune in and let it play past its first round: it keeps going. A Jukebox list still stops at its end.
 
 ## Local music
-- [ ] Settings → **Local music** → on: Android's folder picker opens at once. Back out: it stays on with no folder. On Android 10, 12 and 13+ (or what you have), choose **Music**: the row says "Looking… N tracks so far", then "N tracks". No storage permission is asked for, and Android's app info lists none.
+- [ ] Settings → **Local music** → on: Android's folder picker opens at once, in **Music** (on a phone without that folder, wherever Android likes). Back out: it stays on with no folder. On Android 10, 12 and 13+ (or what you have), choose **Music**: the row says "Looking… N tracks so far", then "N tracks". No storage permission is asked for, and Android's app info lists none.
 - [ ] **Add folder** with a folder inside Music: "Already in Music", nothing added. A folder under **Download** with subfolders: tracks in the subfolders show too.
 - [ ] Developer options → **Don't keep activities** on, a track playing: Settings → Local music → **Add folder** and choose a folder. The app doesn't close and the music plays on; if the folder isn't listed, choosing it again adds it. Turn the option off afterwards.
 - [ ] On a fresh install, Library shows **Local** ("0 tracks") before local music is turned on; its **Add folder** opens the folder picker and turns it on.
