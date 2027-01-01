@@ -35,7 +35,7 @@ import java.util.concurrent.RejectedExecutionException
  *     albumArtist: string; track: number; disc: number; year: number;   // "" / 0 when unknown
  *     durationMs: number; modified: number; folder: string; cover: boolean }   // modified: ms, 0 unknown
  *   folders(): Promise<{ folders: LocalFolder[] }>
- *   addFolder({ initial?: folder id }): Promise<{ result: 'added' | 'inside' | 'cancelled';
+ *   addFolder({ initial?: folder id }): Promise<{ result: 'added' | 'inside' | 'cancelled';   // opens there, else in Music
  *     folder?: LocalFolder; name?: string }>   // inside: the folder it is in, by name
  *   removeFolder({ id }): Promise<void>   // gives the folder's access back, drops its songs
  *   tracks(): Promise<{ tracks: LocalSong[] }>
@@ -83,9 +83,11 @@ class LocalPlugin : Plugin() {
         }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        if (initial != null && LocalLibrary.edit(context, save = false) { i -> i.folders.any { it.id == initial } }) {
-            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(initial))
-        }
+        // Opens on the folder asked for again, else on Music: left to itself, Android 10's picker opens on an empty
+        // Downloads and doesn't list the phone's own storage. A phone without a Music folder: where it likes, as before.
+        val again = initial?.takeIf { id -> LocalLibrary.edit(context, save = false) { i -> i.folders.any { it.id == id } } }
+        val start = if (again != null) Uri.parse(again) else DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE, "primary:Music")
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start)
         try {
             startActivityForResult(call, intent, "folderPicked")
         } catch (e: ActivityNotFoundException) {

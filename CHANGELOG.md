@@ -8,6 +8,7 @@
 
 ### Changed
 - **Up next is tidier:** every heading is one line with one button at its end. **[Save]**, on the list's, saves the queue as a playlist, and Shuffle and Repeat show on their own buttons only. To stop a song's Similar tracks, turn Autoplay off in Settings.
+- **Add folder opens in your Music folder.** On Android 10 it opened on an empty Downloads page, with the phone's own storage hidden.
 
 ### Fixed
 - **YouTube's limits stop the music less, and for a shorter time:** a wait is 8 minutes at most and always ends by itself, liked songs saved on your phone keep playing meanwhile, and saving songs in the background never causes one.
