@@ -263,10 +263,12 @@ class SessionPolicyTest {
     @Test
     fun thePageIsToldOfSongsItMayNotKnow() {
         // Reopened while they play: its lists (the phone's folders, a radio, the last session) may not be there.
-        assertTrue(SessionPolicy.toDescribe("loc:0123456789abcdef", restored = false))
-        assertTrue(SessionPolicy.toDescribe("ytm:dQw4w9WgXcQ", restored = false))
-        assertTrue(SessionPolicy.toDescribe("post1", restored = true))
+        assertTrue(SessionPolicy.toDescribe("loc:0123456789abcdef", restored = false, membersOnly = false))
+        assertTrue(SessionPolicy.toDescribe("ytm:dQw4w9WgXcQ", restored = false, membersOnly = false))
+        assertTrue(SessionPolicy.toDescribe("post1", restored = true, membersOnly = false))
+        // Signed out, its lists don't have a members-only song any more, and it must still leave the queue.
+        assertTrue(SessionPolicy.toDescribe("post1", restored = false, membersOnly = true))
         // A Jukebox song: in the page's own lists.
-        assertFalse(SessionPolicy.toDescribe("post1", restored = false))
+        assertFalse(SessionPolicy.toDescribe("post1", restored = false, membersOnly = false))
     }
 }

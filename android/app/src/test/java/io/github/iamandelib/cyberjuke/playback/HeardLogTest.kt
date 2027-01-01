@@ -1,5 +1,6 @@
 package io.github.iamandelib.cyberjuke.playback
 
+import io.github.iamandelib.cyberjuke.unfinished
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,6 +54,25 @@ class HeardLogTest {
         file.appendText("{\"at\":2000,\"tra\n")
         log.add(song("c"), 3_000L)
         assertEquals(listOf(1_000L, 3_000L), log.read().map { it.getLong("at") })
+    }
+
+    @Test
+    fun signedOutOnlyTheMembersOnlyOnesGo() {
+        log.add(song("a"), 1_000L)
+        log.add(song("b", membersOnly = true), 2_000L)
+        log.add(song("c"), 3_000L)
+        log.dropMembersOnly()
+        assertEquals(listOf(1_000L, 3_000L), log.read().map { it.getLong("at") })
+    }
+
+    @Test
+    fun signedOutOnAFullPhoneNoneOfThemStays() {
+        log.add(song("a"), 1_000L)
+        log.add(song("b", membersOnly = true), 2_000L)
+        // Nothing can be written: a folder is where the new file would go.
+        assertTrue(file.unfinished.mkdir())
+        log.dropMembersOnly()
+        assertTrue(log.read().isEmpty())
     }
 
     @Test
