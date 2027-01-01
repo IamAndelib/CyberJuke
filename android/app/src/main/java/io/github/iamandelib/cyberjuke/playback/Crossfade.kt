@@ -20,6 +20,15 @@ internal object CrossfadePlan {
     /** The setting's choices: Off, 3 s, 6 s and 10 s. */
     val CHOICES_MS = listOf(0, 3_000, 6_000, 10_000)
 
+    /**
+     * Where the song [id] that the incoming player plays is in the old one's list [ids]: the one playing there again
+     * ([repeatOne]), else the nearest after [current], round to the start; -1 when it went.
+     */
+    fun placeOf(id: String?, ids: List<String>, current: Int, repeatOne: Boolean): Int {
+        if (repeatOne && ids.getOrNull(current) == id) return current
+        return (1..ids.size).map { (current + it) % ids.size }.firstOrNull { ids[it] == id } ?: -1
+    }
+
     /** A shorter fade isn't worth one (a fade shrunk to fit a short track). */
     const val MIN_FADE_MS = 1_000L
 

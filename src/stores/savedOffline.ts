@@ -13,8 +13,12 @@ import { likedShown } from './library';
 /** Audio ids of the liked songs saved whole on the phone. */
 export const savedOffline = signal<ReadonlySet<string>>(new Set());
 
+/** Native saves no more liked songs: the phone has under 1 GB free. */
+export const phoneFull = signal(false);
+
 /** What native reports; the signal changes only when the set does. */
-export function setSavedOffline(audioIds: readonly unknown[]): void {
+export function setSavedOffline(audioIds: readonly unknown[], lowSpace = false): void {
+  phoneFull.value = lowSpace;
   savedOffline.value = keepSet(savedOffline.peek(), audioIds.filter(isAudioId));
 }
 

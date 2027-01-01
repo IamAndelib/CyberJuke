@@ -233,7 +233,7 @@ internal class LikedSaver(private val handler: Handler, private val host: Host) 
             quiet = NetBlock.isQuiet(Surface.BACKGROUND),
             playbackNeedsNetwork = host.playbackNeedsNetwork(),
             busy = job != null,
-            lowSpace = AudioCache.freeBytes() < LikedSaverPolicy.FREE_FLOOR_BYTES,
+            lowSpace = (AudioCache.freeBytes() < LikedSaverPolicy.FREE_FLOOR_BYTES).also(AudioCache::onSpace),
             sinceLastMs = if (lastExtractionAt == 0L) Long.MAX_VALUE else now - lastExtractionAt,
             retryInMs = listOfNotNull(strikes.nextDueInMs(now), backOffLeftMs()).minOrNull(),
             denied = AudioCache::isDenied,

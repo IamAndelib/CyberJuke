@@ -352,6 +352,10 @@ internal object PlayerBus {
     private val listeners = CopyOnWriteArraySet<TrackErrorListener>()
     private val brokenListeners = CopyOnWriteArraySet<ExtractorBrokenListener>()
 
+    /** The app's page is there: it has asked for the player's state, and hears what plays from then on. */
+    @Volatile
+    var hasPage = false
+
     fun add(l: TrackErrorListener) {
         listeners.add(l)
     }

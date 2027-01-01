@@ -160,11 +160,12 @@ export function startListeningCache(): void {
   // Each report is the whole set. The first answer can be read before a change and arrive
   // after its `cacheChanged`: then it is older, and dropped (a later change sends the set again).
   let changed = false;
+  const take = (r: { ytIds: string[]; lowSpace: boolean }) => setSavedOffline(Array.isArray(r?.ytIds) ? r.ytIds : [], r?.lowSpace === true);
   JukePlayer.addListener('cacheChanged', (e) => {
     changed = true;
-    setSavedOffline(Array.isArray(e?.ytIds) ? e.ytIds : []);
+    take(e);
   }).catch(fail('cache.listen'));
   JukePlayer.cachedIds()
-    .then((r) => changed || setSavedOffline(Array.isArray(r?.ytIds) ? r.ytIds : []))
+    .then((r) => changed || take(r))
     .catch(fail('cache.cachedIds'));
 }

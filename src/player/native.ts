@@ -250,8 +250,12 @@ interface JukePlayerPlugin {
   signedOut(): Promise<void>;
   /** Signed in: members-only audio may be cached again. */
   signedIn(): Promise<void>;
-  /** The liked songs saved whole on the phone, by audio id: they play offline. */
-  cachedIds(): Promise<{ ytIds: string[] }>;
+  /** The liked songs saved whole on the phone, by audio id: they play offline. `lowSpace`: under 1 GB free, no more are saved. */
+  cachedIds(): Promise<{ ytIds: string[]; lowSpace: boolean }>;
+  /** The songs that played while no page was there (the app swiped away), oldest first, `at` in epoch ms: native gives each once. */
+  heard(): Promise<{ heard: { at: number; track: NativeTrack }[] }>;
+  /** What `heard()` gave is saved in Recently played. */
+  heardSaved(): Promise<void>;
   /** Keep a screen area (CSS px relative to the WebView) out of the system back gesture; null clears it. */
   setGestureExclusion(rect: { left: number; top: number; width: number; height: number } | null): Promise<void>;
   /**
@@ -288,8 +292,8 @@ interface JukePlayerPlugin {
   addListener(event: 'tracks', cb: (e: { tracks: NativeTrack[] }) => void): Promise<{ remove: () => Promise<void> }>;
   /** Parsing failed in a way that means YouTube changed something (an app update is needed). */
   addListener(event: 'extractorBroken', cb: (e: { message: string }) => void): Promise<{ remove: () => Promise<void> }>;
-  /** The liked songs saved whole changed (sent only when the set does, at most every 2 s): the whole set. */
-  addListener(event: 'cacheChanged', cb: (e: { ytIds: string[] }) => void): Promise<{ remove: () => Promise<void> }>;
+  /** What cachedIds says changed (sent only then, at most every 2 s): the whole set. */
+  addListener(event: 'cacheChanged', cb: (e: { ytIds: string[]; lowSpace: boolean }) => void): Promise<{ remove: () => Promise<void> }>;
   /** The media notification was tapped (kept until a listener comes, for a cold start). */
   addListener(event: 'openNowPlaying', cb: (e: Record<string, never>) => void): Promise<{ remove: () => Promise<void> }>;
 }

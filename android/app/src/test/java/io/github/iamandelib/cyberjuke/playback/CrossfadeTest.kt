@@ -12,6 +12,20 @@ import org.junit.Test
 class CrossfadeTest {
     private val min = 60_000L
 
+    @Test
+    fun theHandOverFindsTheSongFadedInWhateverTheSignalDoesMeanwhile() {
+        val ids = listOf("a", "b", "c", "b")
+        // Offline it faded into the saved c, past b; online again by the hand-over, the next would be b.
+        assertEquals(2, CrossfadePlan.placeOf("c", ids, current = 0, repeatOne = false))
+        // Twice in the list: the nearest ahead; round to the start under Repeat all.
+        assertEquals(1, CrossfadePlan.placeOf("b", ids, current = 0, repeatOne = false))
+        assertEquals(3, CrossfadePlan.placeOf("b", ids, current = 2, repeatOne = false))
+        assertEquals(0, CrossfadePlan.placeOf("a", ids, current = 3, repeatOne = false))
+        assertEquals(1, CrossfadePlan.placeOf("b", ids, current = 1, repeatOne = true))
+        assertEquals(-1, CrossfadePlan.placeOf("z", ids, current = 0, repeatOne = false))
+        assertEquals(-1, CrossfadePlan.placeOf("a", emptyList(), current = 0, repeatOne = false))
+    }
+
     private fun facts(
         settingMs: Long = 6_000L,
         playing: Boolean = true,

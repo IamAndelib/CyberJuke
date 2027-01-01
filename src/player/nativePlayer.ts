@@ -97,8 +97,8 @@ function fromNative(t: NativeTrack): Track | null {
       ytId: '',
       title: typeof t.title === 'string' && t.title ? t.title : UNTITLED,
       artist: typeof t.artist === 'string' && t.artist ? t.artist : UNKNOWN_ARTIST,
-      // Native sends the cover only when the phone keeps one.
-      artworkUrl: t.artworkUrl === localArtUrl(t.id) ? t.artworkUrl : '',
+      // Native names the cover only when the phone keeps one: by the page's address, or its own (a song heard with no page).
+      artworkUrl: [localArtUrl(t.id), `cyberjuke://local-art/${t.id.slice(4)}`].includes(t.artworkUrl ?? '') ? localArtUrl(t.id) : '',
       ...(typeof t.album === 'string' && t.album && { album: t.album }),
       source: 'local',
     });
@@ -135,6 +135,15 @@ function sameSleep(prev: PlayerState['sleep'], next: PlayerState['sleep']): Play
   if (!prev || !next) return next;
   if (prev.endsAt === null || next.endsAt === null) return prev.endsAt === next.endsAt ? prev : next;
   return Math.abs(prev.endsAt - next.endsAt) < 1000 ? prev : next;
+}
+
+/** What the page knows about a track by its id: Liked's, the history's, the catalog's, a playlist's or a station's copy. */
+const pageTrack = (id: string): Track | null | undefined => knownTrack(id) ?? catalogById.peek().get(id) ?? playlistTrack(id) ?? stationTrack(id);
+
+/** A track native describes, by the page's own copy when it has one; null when it makes no sense. */
+export function namedTrack(raw: NativeTrack): Track | null {
+  const t = fromNative(raw);
+  return t && (pageTrack(t.id) ?? t);
 }
 
 export class NativePlayer implements Player {
@@ -240,9 +249,7 @@ export class NativePlayer implements Player {
 
   private resolve(id: string): Track {
     // A station track is known from the bundled stations, also after the WebView was recreated.
-    return (
-      this.known.get(id) ?? knownTrack(id) ?? catalogById.peek().get(id) ?? playlistTrack(id) ?? stationTrack(id) ?? this.described.get(id) ?? placeholder(id)
-    );
+    return this.known.get(id) ?? pageTrack(id) ?? this.described.get(id) ?? placeholder(id);
   }
 
   private resync(): void {

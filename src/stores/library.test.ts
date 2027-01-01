@@ -441,6 +441,21 @@ describe('history in the library', () => {
     expect(lib.recent.value).toEqual([]);
   });
 
+  it('takes in what played while the app was closed, at its time', async () => {
+    await lib.loadLibrary();
+    const day = new Date(2026, 9, 8, 12).getTime();
+    lib.addRecent(tr('a'), day);
+    lib.addRecent(tr('d'), day + 4000); // playing as the app opened
+    const saved = lib.addHeard([
+      { track: tr('b'), playedAt: day + 1000 },
+      { track: tr('c'), playedAt: day + 2000 },
+      { track: tr('a'), playedAt: day + 3000 },
+      { track: { ...tr('m'), membersOnly: true }, playedAt: day + 3500 }, // signed out: nobody's
+    ]);
+    expect(lib.history.value.map((e) => e.track.id)).toEqual(['d', 'a', 'c', 'b']);
+    expect(await saved).toBe(true);
+  });
+
   it('knownTrack finds a liked or played track by id, the liked copy first', async () => {
     await lib.loadLibrary();
     lib.addRecent({ ...tr('a'), title: 'played' }, 1);

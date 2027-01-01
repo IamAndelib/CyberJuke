@@ -348,6 +348,9 @@ internal fun hasSavedCopy(base: File): Boolean = base.exists() || File(base.path
 
 private fun sessionFile(context: Context) = File(context.noBackupFilesDir, "last-session.json")
 
+/** The songs heard with no page there ([HeardLog]), in the app's no-backup files too. */
+internal fun heardLog(context: Context) = HeardLog(File(context.noBackupFilesDir, "heard.jsonl"))
+
 /** Whether a last session is saved (any thread, nothing read): a Play key may start the player. */
 internal fun hasSavedSession(context: Context): Boolean = hasSavedCopy(sessionFile(context))
 
@@ -360,6 +363,7 @@ internal fun hasSavedSession(context: Context): Boolean = hasSavedCopy(sessionFi
 internal class LastSessionStore(context: Context) {
     private val file = AtomicFile(sessionFile(context))
     private val prefs = context.getSharedPreferences("last_session", Context.MODE_PRIVATE)
+    private val heard = heardLog(context)
     private val io: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "JukeSession").apply { isDaemon = true }
     }
@@ -398,6 +402,17 @@ internal class LastSessionStore(context: Context) {
     }
 
     fun save(session: LastSession?) = enqueue(Pending(session))
+
+    /** [entry] plays since [at], with no page to add it to Recently played. */
+    fun heard(entry: LastSession.Entry, at: Long) {
+        io.execute {
+            try {
+                heard.add(entry, at)
+            } catch (e: Exception) { // a full phone
+                Log.w(TAG, "Heard song not kept: ${e.javaClass.simpleName}")
+            }
+        }
+    }
 
     fun clear() {
         // Now, not when the file goes: a position saved for a new list meanwhile must stay.

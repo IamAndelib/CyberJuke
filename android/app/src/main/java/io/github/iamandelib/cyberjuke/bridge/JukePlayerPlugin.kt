@@ -58,6 +58,7 @@ import io.github.iamandelib.cyberjuke.playback.SleepTimer
 import io.github.iamandelib.cyberjuke.playback.StreamResolver
 import io.github.iamandelib.cyberjuke.playback.TooLargeException
 import io.github.iamandelib.cyberjuke.playback.TrackExtras
+import io.github.iamandelib.cyberjuke.playback.heardLog
 import io.github.iamandelib.cyberjuke.playback.playsNow
 import io.github.iamandelib.cyberjuke.playback.previousTarget
 import io.github.iamandelib.cyberjuke.widget.JukeWidget
@@ -241,15 +242,16 @@ class JukePlayerPlugin : Plugin() {
     }
 
     /** The liked songs saved whole last sent in `cacheChanged`, and when (elapsedRealtime). */
-    private var lastSaved: Set<String>? = null
+    private var lastSaved: Pair<Set<String>, Boolean>? = null
     private var lastSavedAt = 0L
     private var savedEmitPending = false
 
     private val emitSaved = Runnable {
         savedEmitPending = false
         val ids = AudioCache.savedLiked
-        if (ids == lastSaved) return@Runnable
-        lastSaved = ids
+        val now = ids to AudioCache.lowSpace
+        if (now == lastSaved) return@Runnable
+        lastSaved = now
         lastSavedAt = SystemClock.elapsedRealtime()
         notifyListeners("cacheChanged", savedIds(ids))
     }
@@ -259,6 +261,7 @@ class JukePlayerPlugin : Plugin() {
         ids.forEach { arr.put(it) }
         val data = JSObject()
         data.put("ytIds", arr)
+        data.put("lowSpace", AudioCache.lowSpace)
         return data
     }
 
@@ -385,6 +388,7 @@ class JukePlayerPlugin : Plugin() {
         AudioCache.removeListener(cacheListener)
         AudioCache.removeOnlineListener(onlineListener)
         PlayerBus.remove(trackErrorListener)
+        PlayerBus.hasPage = false
         PlayerBus.removeBroken(brokenListener)
         NetBlock.remove(blockListener)
         QueueInfo.removeLow(queueLowListener)
@@ -943,8 +947,31 @@ class JukePlayerPlugin : Plugin() {
         }
     }
 
+    /** `heard()`: `{ heard: [{ at, track }] }`, the songs that played while no page was there ([HeardLog]), until `heardSaved()`. */
+    @PluginMethod
+    fun heard(call: PluginCall) {
+        val heard = JSArray()
+        try {
+            heardLog(context).read().forEach { heard.put(it) }
+        } catch (e: Exception) {
+            return call.reject("heard failed: ${e.javaClass.simpleName}")
+        }
+        call.resolve(JSObject().apply { put("heard", heard) })
+    }
+
+    /** `heardSaved()`: what `heard()` gave is in Recently played. */
+    @PluginMethod
+    fun heardSaved(call: PluginCall) {
+        try {
+            heardLog(context).saved()
+        } catch (e: Exception) {
+            return call.reject("heardSaved failed: ${e.javaClass.simpleName}")
+        }
+        call.resolve()
+    }
+
     /**
-     * `cachedIds()`: `{ ytIds }`, the audio ids of the liked songs saved whole (they play offline). On the
+     * `cachedIds()`: `{ ytIds, lowSpace }`, the audio ids of the liked songs saved whole (they play offline). On the
      * background thread too: the first call opens the cache, which waits for its index to be
      * read, and every plugin call would wait behind that on the plugins' one thread.
      */
@@ -976,6 +1003,7 @@ class JukePlayerPlugin : Plugin() {
 
     @PluginMethod
     fun getState(call: PluginCall) {
+        PlayerBus.hasPage = true
         withController(call) { c -> call.resolve(buildState(c, fullQueue = true)) }
     }
 

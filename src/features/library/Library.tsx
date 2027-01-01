@@ -26,7 +26,7 @@ import { afterPress } from '../../ui/press';
 import { useKeepPlace } from '../../ui/keepPlace';
 import { plural } from '../../core/text';
 import { uniqueBy } from '../../core/unique';
-import { savedLiked } from '../../stores/savedOffline';
+import { phoneFull, savedLiked } from '../../stores/savedOffline';
 import { likedCountText } from '../../ui/likedCount';
 
 import { LOCAL_CTX, orderedLocal } from './Local';
@@ -239,7 +239,7 @@ export function LikedPage() {
       testid="screen-liked"
       title="Liked"
       // How many play offline, until all do; those not saved yet are faded below.
-      subtitle={likedCountText(tracks.length, savedLiked.value.length)}
+      subtitle={likedCountText(tracks.length, savedLiked.value.length, phoneFull.value)}
       left={<BackButton testid="liked-back" />}
       scrollKey={`library:liked:${likedOrder.value}`}
       azScroller={az && tracks.length > 0 ? 'beside' : false}

@@ -194,6 +194,7 @@ class PlaybackService : MediaSessionService() {
 
     /** What was playing, kept on disk so the app opens on it again (paused) after a restart. */
     private lateinit var lastSession: LastSessionStore
+    private var art: SavedArtBitmapLoader? = null
 
     /** Normalise volume: each YouTube track's loudness, kept for cached and offline plays. */
     private lateinit var loudness: LoudnessStore
@@ -653,7 +654,7 @@ class PlaybackService : MediaSessionService() {
             .setBitmapLoader(
                 SavedArtBitmapLoader(
                     DataSourceBitmapLoader.Builder(this).setMaximumOutputDimension(MediaSession.getBitmapDimensionLimit(this) * 2 - 1).build(),
-                ),
+                ).also { art = it },
             )
             .setCallback(SessionCallback())
             .build()
@@ -924,6 +925,7 @@ class PlaybackService : MediaSessionService() {
         listener.onMediaItemTransition(next.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
         // The home-screen widget heard none of it either: the new song, its cover and its bar.
         widgets.caughtUp(next)
+        noteHeard(next)
     }
 
     /**
@@ -963,9 +965,10 @@ class PlaybackService : MediaSessionService() {
         val items = List(n) { old.getMediaItemAt(it) }
         val same = n == next.mediaItemCount && items.indices.all { items[it] === next.getMediaItemAt(it) }
         if (!same) {
-            val at = crossfadeTarget(old)
+            // By its song, not [crossfadeTarget]: that may be another by now (the signal went, or came back).
+            val at = CrossfadePlan.placeOf(next.currentMediaItem?.mediaId, items.map { it.mediaId }, old.currentMediaItemIndex, old.repeatMode == Player.REPEAT_MODE_ONE)
             val cur = next.currentMediaItemIndex
-            if (at != C.INDEX_UNSET && at < n) {
+            if (at >= 0) {
                 next.replaceMediaItems(cur + 1, next.mediaItemCount, items.subList(at + 1, n))
                 next.replaceMediaItems(0, cur, items.subList(0, at))
             }
@@ -1024,6 +1027,7 @@ class PlaybackService : MediaSessionService() {
         destroying = true
         posts.stop()
         widgets.stop()
+        art?.stop()
         // The latest list and position, before the player goes.
         if (sessionDirty) saveSessionNow()
         savePosition()
@@ -1147,6 +1151,7 @@ class PlaybackService : MediaSessionService() {
         /** The song, its cover, its play state, position or the queue changed: the home-screen widget shows it. */
         override fun onEvents(player: Player, events: Player.Events) {
             widgets.onEvents(player, events)
+            noteHeard(player)
             // The app icon waits for this to be false (IconSwitch): paused, stopped or ended.
             IconSwitch.playing = player.playWhenReady &&
                 player.playbackState != Player.STATE_ENDED && player.playbackState != Player.STATE_IDLE
@@ -1627,38 +1632,49 @@ class PlaybackService : MediaSessionService() {
         val n = p.mediaItemCount
         if (n == 0) return null
         val entries = ArrayList<LastSession.Entry>(n)
-        for (i in 0 until n) {
-            val item = p.getMediaItemAt(i)
-            val extra = TrackExtras.get(item.mediaId)
-            val ytId = JukeUris.ytIdOf(item)
-            val local = ytId == null && JukeUris.isLocal(item)
-            val mp3 = if (ytId == null && !local) JukeUris.mp3UrlOf(item) ?: return null else null
-            entries.add(
-                LastSession.Entry(
-                    id = item.mediaId,
-                    ytId = ytId ?: "",
-                    mp3 = mp3,
-                    local = local,
-                    title = item.mediaMetadata.title?.toString(),
-                    artist = item.mediaMetadata.artist?.toString(),
-                    artworkUrl = item.mediaMetadata.artworkUri?.toString(),
-                    by = extra?.by,
-                    postUrl = extra?.postUrl,
-                    membersOnly = extra?.membersOnly == true,
-                    album = item.mediaMetadata.albumTitle?.toString(),
-                    artists = extra?.artists ?: emptyList(),
-                    genre = extra?.genre,
-                    nsfw = extra?.nsfw == true,
-                    auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
-                    queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
-                    once = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
-                ),
-            )
-        }
+        for (i in 0 until n) entries.add(entryOf(p.getMediaItemAt(i)) ?: return null)
         return LastSession.of(
             entries, p.currentMediaItemIndex, positionOf(p), durationOf(p), p.shuffleModeEnabled,
             queue.originalIndices(), p.repeatMode, context, seedId, System.currentTimeMillis(),
         )
+    }
+
+    /** [item] as it is saved; null for one that couldn't be played again. */
+    private fun entryOf(item: MediaItem): LastSession.Entry? {
+        val extra = TrackExtras.get(item.mediaId)
+        val ytId = JukeUris.ytIdOf(item)
+        val local = ytId == null && JukeUris.isLocal(item)
+        val mp3 = if (ytId == null && !local) JukeUris.mp3UrlOf(item) ?: return null else null
+        return LastSession.Entry(
+            id = item.mediaId,
+            ytId = ytId ?: "",
+            mp3 = mp3,
+            local = local,
+            title = item.mediaMetadata.title?.toString(),
+            artist = item.mediaMetadata.artist?.toString(),
+            artworkUrl = item.mediaMetadata.artworkUri?.toString(),
+            by = extra?.by,
+            postUrl = extra?.postUrl,
+            membersOnly = extra?.membersOnly == true,
+            album = item.mediaMetadata.albumTitle?.toString(),
+            artists = extra?.artists ?: emptyList(),
+            genre = extra?.genre,
+            nsfw = extra?.nsfw == true,
+            auto = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_AUTOPLAY, false) == true,
+            queued = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_QUEUED, false) == true,
+            once = item.mediaMetadata.extras?.getBoolean(QueueCommands.EXTRA_ONCE, false) == true,
+        )
+    }
+
+    /** The song last heard: each is noted once. */
+    private var heardId: String? = null
+
+    /** What plays now goes to Recently played: by the page, or kept for it while there is none ([HeardLog]). */
+    private fun noteHeard(p: Player) {
+        val item = p.currentMediaItem ?: return
+        if (!p.isPlaying || item.mediaId == heardId) return
+        heardId = item.mediaId
+        if (!PlayerBus.hasPage) entryOf(item)?.let { lastSession.heard(it, System.currentTimeMillis()) }
     }
 
     private fun savePosition() {

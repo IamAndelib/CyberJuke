@@ -41,6 +41,7 @@ import { hasCurrent, setOpenLibrary, startPlayerPrefs, startQueuePurge } from '.
 import { startLocal } from '../stores/local';
 import { loadPlaylists } from '../stores/playlists';
 import { loadAlbumRefs } from '../ui/albumRefs';
+import { recordHeard } from '../player/heard';
 import { startListeningCache } from '../player/listeningCache';
 import { startUpdates } from '../stores/updates';
 import { playFrom, radio, tuneStation } from '../ui/playAll';
@@ -196,6 +197,7 @@ async function boot(): Promise<void> {
   // The listening cache hears Liked and its size once they're read (not an empty list or the
   // default size first).
   void Promise.all([settingsRead, listsRead]).then(startListeningCache);
+  if (native) void listsRead.then(() => recordHeard()).catch((e) => logError('recordHeard', e));
   setOpenLibrary(openLibrary);
   // Sign-ins and sign-outs are followed from here on (restore() may already be refreshing the login).
   startAccount(openSignIn);
