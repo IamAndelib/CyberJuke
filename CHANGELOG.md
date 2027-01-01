@@ -3,44 +3,30 @@
 ## [Unreleased]
 
 ### Added
-- **Soft colours:** the same theme in calmer colours, for the app, the widget, the start screen and the icon. Turn it on in Settings → Theme.
-- **Fold any list in Up next:** tap its heading to see just the song playing and how many are left. It opens again when you play something else. Autoplay stays open.
+- **Soft colours:** the same theme in calmer colours, for the app, the widget, the start screen and, with **Match app icon to theme** on, the icon. Turn it on in Settings → Theme.
+- **Fold the list in Up next too:** tap its heading to see just the song playing and how many are left. Another list starts open.
 
 ### Changed
 - **Up next is tidier:** every heading is one line with one button at its end. **[Save]**, on the list's, saves the queue as a playlist, and Shuffle and Repeat show on their own buttons only. To stop a song's Similar tracks, turn Autoplay off in Settings.
-- **Add folder opens in your Music folder.** On Android 10 it opened on an empty Downloads page, with the phone's own storage hidden; so did **[Choose it again]**, which now opens on that folder.
+- **Add folder opens in your Music folder**, and **[Choose it again]** on the folder itself. On Android 10 both opened on an empty Downloads page.
+- The app no longer connects to YouTube's picture server each time it starts, only once a cover is needed.
 
 ### Fixed
-- **YouTube's limits stop the music less, and for a shorter time:** a wait is 8 minutes at most and always ends by itself, liked songs saved on your phone keep playing meanwhile, and saving songs in the background never causes one.
-- A song YouTube always refuses is skipped, instead of stopping the music for minutes.
-- **With no signal the music goes on more often:** a next song that had fully loaded plays, a saved song after ones that aren't is no longer left paused, and Next on a headset, the notification or the widget stays on the playing song when nothing after it can play.
-- **Music a limit or a lost signal paused comes back more reliably:** after a call that came meanwhile, never during one, and no longer given up because the last song's sound was still fading out. Closing the player or removing its last song ends the wait.
-- **When YouTube answers with an error page, the music goes on by itself a little later** instead of stopping as if the app needed an update.
+- **YouTube's limits stop the music less:** a wait is 8 minutes at most and always ends by itself, liked songs saved on your phone play on meanwhile, and a song YouTube always refuses is skipped.
+- **The music goes on more often after a lost signal, a call or an error page from YouTube.**
 - When the phone's sound output fails, the music pauses on the song instead of skipping through your list.
-- Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
 - **Songs you hear after swiping the app away reach Recently played**, as do those started from a headset or the widget, or heard after Android freed the app's memory in the background.
-- The widget and the notification get a song's cover that didn't load at first a little later, instead of none until the next song.
-- When your phone has under 1 GB free and no more liked tracks are saved, Liked says so.
-- **Local music:** songs no longer vanish, or lose their name, when a folder or a card can't be read for a moment; they keep playing while you add the folder around theirs; one with a huge cover picture shows up; and a folder you remove stays removed when you close the app at once, or stays when you add it again at once.
-- **Liked, playlists and history can't come back empty** after the battery dies or the app is closed while it saves.
-- Signing out leaves no half-saved members-only list on the phone.
-- Members-only likes and plays aren't lost, or shown to another account, when the app is closed or the phone is full while you sign out or in.
-- When the phone can't read your playlists for a moment at start, they show as soon as it can, and a playlist made meanwhile isn't lost.
-- The Jukebox no longer misses songs for days after the phone was full, or the app was closed, while it saved the list.
+- **Local music:** songs no longer vanish, or lose their name or cover, when a folder can't be read for a moment, while you add another or when you reopen the app; one with a huge cover picture shows up; and a folder you remove stays removed.
+- **Liked, playlists, Recently played and the Jukebox can't come back empty or short** after the battery dies or the app is closed while it saves.
+- On a full phone, the app says when a like or a playlist can't be saved, and keeps trying while it is open; Liked says when no more tracks are saved for offline.
+- **Signing out**, on a full phone too, leaves no login, half-saved list or members-only song behind, and members-only likes and plays stay with their account.
 - A playlist that can't take every song says how many went in, and Add to playlist says when only the first part of a long list loaded.
-- Removing your last like also deletes its saved audio and cover from the phone, as with any other like.
-- When your phone is full and a like or playlist can't be saved, a message says so, and the app saves it once there is room.
-- Signing out on a full phone no longer leaves your login, encrypted, or members-only songs of the last queue on it. A members-only song in Up next always goes.
-- **Songs from your phone keep their name and cover** when you reopen the app while they play, instead of "Unknown track". So do songs you play from a playlist while signed out.
-- A song resumed from a headset or the widget with the app closed keeps its genre and its NSFW mark, so Recently played hides it when it should.
-- **Lyrics match better**: those saved ahead for your liked tracks were found without the track's length and never matched again, so some were another version's or ran out of time.
-- The Jukebox keeps up to date on a phone whose clock was once set ahead.
-- With Android's text size set to large, the Radio tab and Now Playing's buttons no longer run off the screen, and the theme names no longer overlap.
-- On Home, a song you start while Shuffle is still loading keeps playing, **N new tracks** says so and stays when it couldn't load them, and a genre still being read no longer says "Nothing here yet".
-- Long Arabic and Hebrew titles show their first words.
-- Settings always opens on Settings, not on an artist or genre page left open there, and says what Gapless and Normalise volume really do.
-- A pull on an artist page brings the artist's own page up to date too, and says when it couldn't.
-- Small fixes: a menu open while the phone turns can be scrolled, Recently played moves on from Today at midnight, and Add to playlist for a long album no longer wipes a name you are typing.
+- **Lyrics match better** for your saved liked tracks: some were another version's or ran out of time.
+- With Android's text size set to large, the Radio tab, Now Playing's buttons and the theme names fit on the screen.
+- On Home, a song you start while Shuffle is still loading keeps playing, and **N new tracks** says when it couldn't load them.
+- Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
+- Settings always opens on Settings, not on an artist or genre page left open there.
+- Small fixes: long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
 
 ## [1.8.10] - 2026-12-30
 
