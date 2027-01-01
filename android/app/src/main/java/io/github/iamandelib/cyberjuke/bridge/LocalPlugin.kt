@@ -102,43 +102,32 @@ class LocalPlugin : Plugin() {
             call.resolve(JSObject().put("result", "cancelled"))
             return
         }
-        try {
-            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (e: Exception) {
-            Log.w(TAG, "folder access refused: ${e.javaClass.simpleName}")
-            call.reject("UNAVAILABLE")
-            return
-        }
         onCalls(call) { addPicked(call, uri) }
     }
 
     private fun addPicked(call: PluginCall, uri: Uri) {
         val id = uri.toString()
-        val ref = refOf(id) ?: run {
-            release(id)
-            call.reject("UNAVAILABLE")
-            return
-        }
+        if (refOf(id) == null) return call.reject("UNAVAILABLE")
         val name = displayName(uri)
         val outcome = LocalLibrary.edit(context) { i ->
+            // In here, so a look that ends meanwhile doesn't find it spare (releaseSpare). Refused: the call fails (onCalls).
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             val same = i.folders.firstOrNull { it.id == id }
-            val outer = i.folders.firstOrNull { f -> f.id != id && refOf(f.id)?.let { LocalRules.relation(ref, it) } == LocalRules.Relation.INSIDE }
+            // One that can't be reached (any more) gives no song of this one.
+            val outer = i.folders.firstOrNull { f -> f.id != id && f.id !in unreachable && granted(f.id) && holds(f.id, id) }
             when {
                 // Chosen again (after "Can't reach this folder"): the same folder, looked through again.
                 same != null -> same
                 outer != null -> outer.name
-                else -> {
-                    val inner = i.folders.filter { f -> refOf(f.id)?.let { LocalRules.relation(ref, it) } == LocalRules.Relation.CONTAINS }
-                    // The folders it holds go: their songs are found again under it, with the same ids.
-                    i.folders.removeAll(inner.toSet())
-                    inner.forEach { release(it.id); unreachable.remove(it.id) }
-                    LocalIndex.Folder(id, name).also { i.folders += it }
+                else -> LocalIndex.Folder(id, name).also {
+                    i.folders += it
+                    absorbInner(i, id)
                 }
             }
         }
         when (outcome) {
             is String -> {
-                release(id)
+                releaseSpare()
                 call.resolve(JSObject().put("result", "inside").put("name", outcome))
             }
             is LocalIndex.Folder -> {
@@ -158,7 +147,7 @@ class LocalPlugin : Plugin() {
             }
             if (known) {
                 if (scanning == id) scanner?.cancelled = true
-                release(id)
+                releaseSpare()
                 unreachable.remove(id)
                 emit(done = scanning == null)
             }
@@ -198,7 +187,7 @@ class LocalPlugin : Plugin() {
         scanner?.cancelled = true
         onCalls(call) {
             LocalLibrary.edit(context) { i ->
-                i.folders.forEach { release(it.id) }
+                grants().forEach { release(it) }
                 i.clear()
             }
             unreachable.clear()
@@ -215,6 +204,7 @@ class LocalPlugin : Plugin() {
             val folders = LocalLibrary.edit(context, save = false) { i -> i.folders.filter { ids == null || it.id in ids } }
             for (f in folders) {
                 if (stopped) break
+                if (LocalLibrary.edit(context, save = false) { i -> f !in i.folders }) continue // removed, or held by another, meanwhile
                 val s = LocalScanner(context.applicationContext).also { scanner = it }
                 scanning = f.id
                 emit(found = 0, done = false)
@@ -224,15 +214,12 @@ class LocalPlugin : Plugin() {
                     if (!s.cancelled) unreachable.add(f.id)
                 } else {
                     unreachable.remove(f.id)
-                    LocalLibrary.edit(context) { i ->
-                        // Still chosen (not removed meanwhile): its songs become what was found.
-                        if (i.folders.any { it.id == f.id }) {
-                            val gone = i.entries.values.filter { it.folder == f.id && it.id !in found }
-                            gone.forEach { i.entries.remove(it.id); i.artFile(it.id).delete() }
-                            // Songs found again through this folder leave the folder they were under.
-                            i.entries.putAll(found)
-                        }
+                    LocalLibrary.edit(context) {
+                        // One inside it, chosen while this one couldn't be reached.
+                        absorbInner(it, f.id)
+                        it.take(f.id, found.songs, found.whole)
                     }
+                    releaseSpare()
                 }
             }
             // Covers written for songs that never made it into the list (their folder removed, or local
@@ -300,8 +287,26 @@ class LocalPlugin : Plugin() {
             },
         )
 
-    private fun granted(id: String): Boolean =
-        context.contentResolver.persistedUriPermissions.any { it.uri.toString() == id && it.isReadPermission }
+    private fun granted(id: String): Boolean = id in grants()
+
+    /** The folders the app holds access to: only local music's. */
+    private fun grants(): List<String> = context.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }
+
+    /** Gives back the access nothing needs any more. Not when the list couldn't be read: what it holds isn't known. */
+    private fun releaseSpare() = LocalLibrary.edit(context, save = false) { i ->
+        if (!i.unreadable) LocalRules.spare(grants(), i.folders.map { it.id }, i.entries.values.map { it.uri }).forEach(::release)
+    }
+
+    /** The folder [outer] holds [inner]. */
+    private fun holds(outer: String, inner: String): Boolean =
+        LocalRules.relation(refOf(inner) ?: return false, refOf(outer) ?: return false) == LocalRules.Relation.INSIDE
+
+    /** The chosen folders that [id] holds go: it gives their songs, with the same ids. */
+    private fun absorbInner(i: LocalIndex, id: String) {
+        val inner = i.folders.filter { it.id != id && holds(id, it.id) }
+        i.absorb(id, inner)
+        inner.forEach { unreachable.remove(it.id) }
+    }
 
     private fun release(id: String) {
         try {

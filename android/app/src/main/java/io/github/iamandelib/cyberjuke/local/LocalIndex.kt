@@ -91,6 +91,25 @@ internal class LocalIndex(private val dir: File) {
         File(dir, "art").listFiles()?.forEach { if (it.name !in kept) it.delete() }
     }
 
+    /** The [inner] folders, which the chosen [folderId] holds, go: their songs are its own from now on, playing from where they were till it finds them. */
+    fun absorb(folderId: String, inner: Collection<Folder>) {
+        if (folders.none { it.id == folderId }) return // removed meanwhile
+        folders.removeAll(inner.toSet())
+        val ids = inner.map { it.id }.toSet()
+        entries.values.filter { it.folder in ids }.forEach { entries[it.id] = it.copy(folder = folderId) }
+    }
+
+    /**
+     * [found] under [folderId] becomes its songs. The ones not found go, with their covers, unless the look didn't reach
+     * everything ([whole] false).
+     */
+    fun take(folderId: String, found: Map<String, Entry>, whole: Boolean) {
+        if (folders.none { it.id == folderId }) return // removed meanwhile
+        if (whole) entries.values.filter { it.folder == folderId && it.id !in found }.forEach { entries.remove(it.id); artFile(it.id).delete() }
+        // Songs found again through this folder leave the folder they were under.
+        entries.putAll(found)
+    }
+
     /** Drops [folderId] and its songs (and their covers). */
     fun removeFolder(folderId: String) {
         folders.removeAll { it.id == folderId }

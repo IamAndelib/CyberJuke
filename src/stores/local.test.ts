@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { JukeLocalPlugin } from '../data/local';
+import type { JukeLocalPlugin, LocalFolder } from '../data/local';
 
+const prefs = new Map<string, string>();
 vi.mock('@capacitor/preferences', () => ({
-  Preferences: { get: async () => ({ value: null }), set: async () => undefined, remove: async () => undefined },
+  Preferences: {
+    get: async ({ key }: { key: string }) => ({ value: prefs.get(key) ?? null }),
+    set: async ({ key, value }: { key: string; value: string }) => void prefs.set(key, value),
+    remove: async ({ key }: { key: string }) => void prefs.delete(key),
+  },
 }));
 
 // Vitest runs in Node: a bare `window` for the fake plugin to sit on.
@@ -28,7 +33,7 @@ const plugin: JukeLocalPlugin = {
 };
 vi.stubGlobal('window', { __cyberjukeLocalStub: plugin, addEventListener: () => undefined, removeEventListener: () => undefined });
 
-const { newestLocal, removeFolder, localTracks, localFolderList, startLocal } = await import('./local');
+const { addFolder, newestLocal, removeFolder, localTracks, localFolderList, startLocal } = await import('./local');
 const { updateSettings } = await import('./library');
 const { runToastAction, toasts } = await import('./toast');
 
@@ -39,6 +44,8 @@ describe('Local\u2019s songs', () => {
     await vi.waitFor(() => expect(newestLocal.value.map((x) => x.title)).toEqual(['Two', 'One']));
   });
 });
+
+const folderAt = (i: number): LocalFolder => ({ id: `f${i + 1}`, name: ['Music', 'Albums'][i]!, songs: 1, state: 'ok' });
 
 describe('removing a folder', () => {
   it('hides it and its songs at once; Undo brings them back, and only a toast run out gives its access back', async () => {
@@ -56,5 +63,40 @@ describe('removing a folder', () => {
     await vi.runAllTimersAsync();
     expect(removed).toEqual(['f2']);
     vi.useRealTimers();
+  });
+
+  it('chosen again while its Undo shows, it stays', async () => {
+    const f = folderAt(0);
+    removed.length = 0;
+    vi.useFakeTimers();
+    removeFolder(f);
+    // Gone for good before the picker opens, not after it.
+    vi.spyOn(plugin, 'addFolder').mockImplementation(async () => (expect(removed).toEqual([f.id]), { result: 'added', folder: f }));
+    await addFolder();
+    await vi.runAllTimersAsync();
+    expect(removed).toEqual([f.id]);
+    expect(localFolderList.value.map((x) => x.id)).toContain(f.id);
+    vi.useRealTimers();
+  });
+
+  it('with the app closed while its Undo shows, it is gone at the next start', async () => {
+    const f = folderAt(1);
+    removed.length = 0;
+    vi.useFakeTimers();
+    removeFolder(f);
+    await vi.advanceTimersByTimeAsync(100);
+    vi.useRealTimers();
+    // Closed here: another page starts from what is stored.
+    vi.resetModules();
+    const next = await import('./local');
+    (await import('./library')).updateSettings({ localMusic: true });
+    next.startLocal();
+    await vi.waitFor(() => expect(removed).toEqual(['f2']));
+    vi.resetModules();
+    const after = await import('./local');
+    (await import('./library')).updateSettings({ localMusic: true });
+    after.startLocal();
+    await vi.waitFor(() => expect(after.localTracks.value).toHaveLength(2)); // the fake still has it
+    expect(removed).toEqual(['f2']);
   });
 });

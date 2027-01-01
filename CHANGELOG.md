@@ -12,6 +12,7 @@
 - **Songs you hear after swiping the app away reach Recently played**, as do those started from a headset or the widget.
 - The widget and the notification get a song's cover that didn't load at first a little later, instead of none until the next song.
 - When your phone has under 1 GB free and no more liked tracks are saved, Liked says so.
+- **Local music:** songs no longer vanish, or lose their name, when a folder or a card can't be read for a moment; they keep playing while you add the folder around theirs; one with a huge cover picture shows up; and a folder you remove stays removed when you close the app at once, or stays when you add it again at once.
 - **Liked, playlists and history can't come back empty** after the battery dies or the app is closed while it saves.
 - Signing out leaves no half-saved members-only list on the phone.
 - Members-only likes and plays aren't lost, or shown to another account, when the app is closed or the phone is full while you sign out or in.
