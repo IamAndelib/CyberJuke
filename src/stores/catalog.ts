@@ -390,14 +390,14 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 // ---- Ranking helpers -----------------------------------------------------------------
 
 export type SavedRange = 'month' | 'all';
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const monthAgo = (now: number) => new Date(now - RECENT_MS).toISOString();
 
 /**
  * "Top picks": tracks with at least one save, optionally in one genre and within
  * the last 30 days, by saves, then replies, then newest.
  */
 export function mostSaved(tracks: Track[], opts: { genre?: string | null; range: SavedRange; now?: number }): Track[] {
-  const cutoff = opts.range === 'month' ? new Date((opts.now ?? Date.now()) - MONTH_MS).toISOString() : '';
+  const cutoff = opts.range === 'month' ? monthAgo(opts.now ?? Date.now()) : '';
   return tracks
     .filter((t) => (t.saves ?? 0) > 0 && (opts.genre == null || t.genre === opts.genre) && (!cutoff || t.createdAt >= cutoff))
     .sort((a, b) => (b.saves ?? 0) - (a.saves ?? 0) || (b.replies ?? 0) - (a.replies ?? 0) || byNewest(a, b));

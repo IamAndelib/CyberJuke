@@ -4,6 +4,7 @@
  */
 import { effect } from '@preact/signals';
 import { exposeForTests } from '../core/testHooks';
+import type { LoadError } from '../core/errors';
 import { source } from '../data';
 import type { Track } from '../data/model';
 import { JUKEBOX_FEED_PREFIXES, feedKey, feeds } from './feed';
@@ -28,19 +29,20 @@ source.onLatest = (newest) => freshness.seen(newest);
 /**
  * The pill was tapped: drop the source cache, reload the Jukebox lists on screen (Home's, a
  * genre's) and Latest, which the pill shows (maybe before Home watches it), drop the others'
- * pages, which reload when shown, and hide the pill.
+ * pages, which reload when shown, and hide the pill. What went wrong, if anything did: the pill stays.
  */
-export async function refreshLatest(): Promise<void> {
-  freshness.dismiss();
+export async function refreshLatest(): Promise<LoadError | null> {
   source.invalidateAll();
   const latest = feedKey.home(null, showNsfw.value);
-  const jobs: Promise<unknown>[] = [];
+  const jobs: Promise<LoadError | null>[] = [];
   for (const prefix of JUKEBOX_FEED_PREFIXES)
     for (const [key, feed] of feeds.entries(prefix)) {
       if (feed.watched || key === latest) jobs.push(feed.refresh());
       else feeds.delete(key);
     }
-  await Promise.all(jobs);
+  const failed = (await Promise.all(jobs)).find((e) => e) ?? null;
+  if (!failed) freshness.dismiss();
+  return failed;
 }
 
 /** Runs [refresh] (a pull or the pill on Home), then the posts newer than the newest seen before it glow a moment there (only rows on screen show it). */

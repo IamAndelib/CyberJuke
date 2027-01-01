@@ -14,6 +14,7 @@ import { online } from '../../core/network';
 import { Icon } from '../../ui/icons';
 import { reducedMotion } from '../../core/motion';
 import { plural } from '../../core/text';
+import { sayRefreshFailed } from '../../ui/refresh';
 
 function newTracksLabel(count: number): string {
   if (count >= FRESHNESS_LIMIT) return `${FRESHNESS_LIMIT}+ new tracks`;
@@ -55,7 +56,7 @@ export function NewTracksPill({ toLatest }: { toLatest: () => void }) {
           await scrollEnded(screen, moving, SMOOTH_SCROLL_MS * 2);
           done();
         }
-        await refreshLatest();
+        sayRefreshFailed(await refreshLatest());
       });
     } finally {
       setBusy(false);

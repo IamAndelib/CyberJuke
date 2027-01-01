@@ -33,12 +33,14 @@ async function catalogGenreTracks(genre: string): Promise<Track[]> {
 
 source.genreTracks = catalogGenreTracks;
 
-// A genre opened while the Jukebox was still being read has only its newest songs: now the rest.
+// A genre opened while the Jukebox was still being read has only its newest songs: now the rest. One with none yet
+// looks again as each part comes.
 effect(() => {
-  if (!catalog.complete.value) return;
+  const whole = catalog.complete.value;
+  if (!whole) void catalog.all.value;
   untracked(() => {
     for (const [key, feed] of feeds.entries()) {
-      if (!/^(genre:|home:[^:])/.test(key)) continue;
+      if (!/^(genre:|home:[^:])/.test(key) || (!whole && feed.snapshot.items.length)) continue;
       if (feed.watched) void feed.refresh();
       else feeds.delete(key);
     }
