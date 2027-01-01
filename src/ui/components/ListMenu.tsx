@@ -56,7 +56,7 @@ export function ListActions({
         disabled={!tracks.length && !all}
         onClick={async () => {
           const w = await whole();
-          if (w.tracks.length) addListToPlaylist(name, w.tracks, from);
+          if (w.tracks.length) addListToPlaylist(name, w, from);
         }}
         data-testid="list-add-playlist"
       >

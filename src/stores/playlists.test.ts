@@ -176,6 +176,11 @@ describe('songs in a playlist', () => {
     expect(lastToast().action).toBeUndefined();
     addToPlaylistWithToast(big, [tr('z')]);
     expect(lastToast().text).toBe('Big is full (1,000 tracks)');
+    addToPlaylistWithToast(
+      id,
+      Array.from({ length: 1400 }, (_, i) => tr(`s${i}`)),
+    );
+    expect(lastToast().text).toBe("Added 997 of 1,400 to Night drive: it's full (1,000 tracks)");
   });
 });
 
