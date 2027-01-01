@@ -9,6 +9,7 @@ import {
   setOffline,
   SETTINGS_KEY,
   start,
+  textSize,
   toastsGone,
   touchDrag,
   waitForTracks,
@@ -453,6 +454,34 @@ for (const theme of ['dark', 'c64']) {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(8);
   });
 }
+
+test('the tabs are equally wide, and their names whole up to a third larger text', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await start(page);
+  const tabs = page.locator('.tabbar .tab');
+  const widths = await tabs.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  expect(new Set(widths).size).toBe(1);
+  await textSize(page, 130);
+  expect(await tabs.locator('.tab-label').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))).toEqual([]);
+});
+
+test('at the largest text size the page is no wider than the phone: the tabs and Now Playing stay on it', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await start(page);
+  await textSize(page, 200);
+  // Long tab names made the page wider than the screen, and Now Playing is laid out at the page's width.
+  await page.getByTestId('screen-home').getByTestId('track-row').first().click();
+  await page.getByTestId('tab-radio').click();
+  await expect(page.getByTestId('screen-radio')).toBeVisible();
+  expect(await page.evaluate(() => innerWidth)).toBe(360);
+  // The mini player grows with its two lines, instead of cutting them off.
+  const [mini, text] = [await box(page.getByTestId('mini-player')), await box(page.locator('.mini-text'))];
+  expect(text.y).toBeGreaterThanOrEqual(mini.y);
+  expect(text.y + text.height).toBeLessThanOrEqual(mini.y + mini.height);
+  await page.getByTestId('mini-open').click();
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  for (const id of ['np-like', 'np-repeat']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
+});
 
 test('new posts glow a moment where they land after the pill (a pull lights them the same way); the rows already there do not', async ({ page, backend }) => {
   await start(page);

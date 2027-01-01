@@ -8,9 +8,9 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 0;
-  height: 20px;
+  min-height: 20px;
   padding: 0 10px;
+  line-height: 1.2;
 }
 .chip.np-genre::after {
   inset: calc(-12px - var(--border-w)) -2px;
@@ -75,7 +75,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--mini-h);
+  min-height: var(--mini-h);
   padding: 0 6px 0 0;
   border-top: var(--border-w) solid var(--color-fg);
   background: var(--color-bg);
@@ -114,7 +114,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 100%;
+  align-self: stretch;
   padding-left: 10px;
 }
 .mini-open .art-sm {
@@ -389,7 +389,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
+  min-height: 20px;
   margin-left: auto;
   margin-right: 6px;
   padding: 0 7px;
