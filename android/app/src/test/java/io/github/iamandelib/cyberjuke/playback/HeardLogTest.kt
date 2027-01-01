@@ -66,6 +66,18 @@ class HeardLogTest {
     }
 
     @Test
+    fun signedOutWhileThePageSavesThemNoneComesTwice() {
+        log.add(song("a", membersOnly = true), 1_000L)
+        log.add(song("b"), 2_000L)
+        log.read()
+        log.add(song("c"), 3_000L)
+        log.dropMembersOnly()
+        log.saved()
+        // Only what the page wasn't given yet.
+        assertEquals(listOf(3_000L), log.read().map { it.getLong("at") })
+    }
+
+    @Test
     fun signedOutOnAFullPhoneNoneOfThemStays() {
         log.add(song("a"), 1_000L)
         log.add(song("b", membersOnly = true), 2_000L)
