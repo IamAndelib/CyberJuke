@@ -11,7 +11,7 @@ import { computed, signal } from '@preact/signals';
 import { isLocal, type Track } from '../data/model';
 import { asTrack } from '../core/guards';
 import { jsonFile, type JsonFile } from '../core/storage';
-import { localHere, putBack, removedFrom, showNsfw, signedInAs, type Removed } from './library';
+import { LIST_RETRY_MS, localHere, putBack, removedFrom, showNsfw, signedInAs, type Removed } from './library';
 
 interface Playlist {
   id: string;
@@ -93,18 +93,28 @@ function parsePlaylists(raw: unknown): Playlist[] | null {
 }
 
 let file: JsonFile<unknown> = jsonFile('data', 'playlists', (raw) => raw);
+/** Read, so it may be written. */
 let loaded = false;
+let retry: ReturnType<typeof setTimeout>;
 
 /** Tests: another file. */
 export function setPlaylistsFile(f: JsonFile<unknown>): void {
+  clearTimeout(retry);
   file = f;
   loaded = false;
   playlists.value = [];
 }
 
-/** Reads the file once; a playlist made before it was read is kept. */
-export async function loadPlaylists(): Promise<void> {
+/**
+ * Reads the file once; a playlist made before it was read is kept. One that is there but can't be read is never
+ * replaced: it's read again later, as Liked is.
+ */
+export async function loadPlaylists(attempt = 0): Promise<void> {
   const read = parsePlaylists(await file.load().catch(() => null));
+  if (file.unreadable) {
+    if (attempt < LIST_RETRY_MS.length) retry = setTimeout(() => void loadPlaylists(attempt + 1), LIST_RETRY_MS[attempt]);
+    return;
+  }
   const before = playlists.peek();
   playlists.value = [...(read ?? []).filter((p) => !before.some((b) => b.id === p.id)), ...before];
   loaded = true;
