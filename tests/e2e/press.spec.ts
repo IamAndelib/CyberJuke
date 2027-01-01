@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openNowPlaying, openSearch, openSettings, playAndOpen, start, openLibrary } from '../helpers';
+import { openNowPlaying, openSearch, openSettings, playAndOpen, start, openLibrary, touchTap } from '../helpers';
 
 // U3: press feedback the way Android's View shows it (ui/press.ts).
 
@@ -531,4 +531,48 @@ test("a fold's heading lights up and glows under the finger: a list's in Up next
   await page.getByTestId('settings-back').click();
   await playAndOpen(page);
   await lights(page.getByTestId('upnext-fold').first());
+});
+
+/** Taps `l` quickly with a finger, and says from when to when (ms after the tap) its words glow. */
+async function glowSpan(page: Page, l: Locator): Promise<{ from: number; to: number }> {
+  await l.scrollIntoViewIfNeeded();
+  await l.evaluate((el) => {
+    const w = window as unknown as { __lit: number[] };
+    const rest = getComputedStyle(el).textShadow;
+    w.__lit = [];
+    const t0 = performance.now();
+    const look = () => {
+      const t = performance.now() - t0;
+      if (getComputedStyle(el).textShadow !== rest) w.__lit.push(t);
+      if (t < 2500) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await touchTap(page, l);
+  await page.waitForTimeout(2000);
+  return l.evaluate(() => {
+    const lit = (window as unknown as { __lit: number[] }).__lit;
+    return { from: lit[0], to: lit.at(-1)! };
+  });
+}
+
+test("after a quick tap a fold's heading glows long enough to be seen, fading out, and a theme change doesn't make it lag", async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  const how = page.locator('.prose summary').first();
+  const settings = await glowSpan(page, how);
+  expect(settings.to - settings.from).toBeGreaterThanOrEqual(500);
+  expect(settings.to - settings.from).toBeLessThanOrEqual(1200);
+  // Another theme: its words change colour at once, as all the others do.
+  await page.getByTestId('theme-light').scrollIntoViewIfNeeded();
+  await touchTap(page, page.getByTestId('theme-light'));
+  await expect(page.locator('html')).toHaveAttribute('data-theme', /light/);
+  expect(await how.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.getByTestId('settings-back').click();
+  await playAndOpen(page);
+  const fold = page.getByTestId('upnext-fold').first();
+  const list = await glowSpan(page, fold);
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  expect(list.to - list.from).toBeGreaterThanOrEqual(500);
+  expect(list.to - list.from).toBeLessThanOrEqual(1200);
 });
