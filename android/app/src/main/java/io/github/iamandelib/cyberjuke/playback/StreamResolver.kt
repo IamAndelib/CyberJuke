@@ -243,7 +243,7 @@ internal object StreamResolver {
      * of YouTube); else null. A resume, or a track kept through an outage ([keepFormat]), only in
      * its own format; otherwise the one the quality setting asks for when known and whole, else
      * any whole copy, except on High online, where it must be about as good as the setting asks
-     * ([CacheKeys.wantedBps]: a whole copy always wins on Auto and Low). Not a copy just found
+     * ([CacheKeys.wantedBps]: a whole copy always wins on Auto and Low, and during a back-off, as offline). Not a copy just found
      * missing ([AudioCache.misses]): its retry goes to the network. Recorded as served, so a
      * later resume keeps that file.
      */
@@ -258,7 +258,7 @@ internal object StreamResolver {
         }
         val rungStream = cache.get(ytId, currentRung(), null, now())
         val ladder = before?.ladderBps?.takeIf { it.isNotEmpty() } ?: rungStream?.ladderBps ?: emptyList()
-        val wanted = CacheKeys.wantedBps(quality, rungStream?.itag, ladder, AudioCache.online)
+        val wanted = CacheKeys.wantedBps(quality, rungStream?.itag, ladder, AudioCache.online && !NetBlock.isBlocked())
         val key = AudioCache.wholeKey(ytId, keepKey, rungStream?.itag, wanted) ?: return null
         val keyItag = CacheKeys.itagOf(key) ?: return null
         // No URL: nothing is requested for it.

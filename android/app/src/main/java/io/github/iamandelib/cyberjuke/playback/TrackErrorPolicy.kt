@@ -12,8 +12,9 @@ import io.github.iamandelib.cyberjuke.net.FailureKind
  * the next track would fail too: offline ([io.github.iamandelib.cyberjuke.net.NetRule]), or this track had been playing. A
  * stream refusal
  * (429, or 403 on a fresh URL) gets one fresh link first, over IPv4 when it came over IPv6 and
- * the setting is Auto; only a second refusal is a block. A Jukebox MP3 fails on its own host
- * (latex.gg), where none of YouTube's rules apply ([Facts.mp3]).
+ * the setting is Auto. A second 429 is a block. A second 403 may be this song's alone: it is
+ * skipped, and only when the next one is refused too is it a block ([Facts.otherRefused]). A
+ * Jukebox MP3 fails on its own host (latex.gg), where none of YouTube's rules apply ([Facts.mp3]).
  */
 internal object TrackErrorPolicy {
     /** A 403 within this long of resolving the URL is stream-token enforcement, not expiry. */
@@ -44,6 +45,8 @@ internal object TrackErrorPolicy {
         val resolvedBeforeNetworkChange: Boolean = false,
         /** The item was already re-resolved once after a 403/410. */
         val alreadyReResolved: Boolean = false,
+        /** Another song was [refused] just before this one, with nothing played between: it isn't the song. */
+        val otherRefused: Boolean = false,
         /** The failing stream URL is bound to an IPv6 address ([StreamUrls.boundToIpv6]). */
         val viaIpv6: Boolean = false,
         /** The IPv4 setting is Auto and not on IPv4 yet ([io.github.iamandelib.cyberjuke.net.NetPrefs.canSwitchToIpv4]). */
@@ -118,21 +121,17 @@ internal object TrackErrorPolicy {
             else -> Unit
         }
         f.httpCode?.let { code ->
-            // A 403 on a URL from an earlier network or past its own expire is no refusal: the
-            // URL is bound to the old IP, or simply too old. A fresh one on this network is.
-            val stale = f.urlExpired || f.resolvedBeforeNetworkChange
-            val fresh403 = code == 403 && !stale && f.urlAgeMs != null && f.urlAgeMs < FRESH_URL_MS
-            // A refusal (429, or that fresh 403) over IPv6: try IPv4 first.
-            val refused = code == 429 || fresh403
+            val fresh403 = fresh403(f)
             when {
-                refused && f.viaIpv6 && f.canSwitchToIpv4 && !f.alreadyReResolved -> return Action.SwitchToIpv4
+                // A refusal (429, or a 403 on a fresh link) over IPv6: try IPv4 first.
+                (code == 429 || fresh403) && f.viaIpv6 && f.canSwitchToIpv4 && !f.alreadyReResolved -> return Action.SwitchToIpv4
                 // One fresh link first: the extraction itself tells whether we're blocked.
                 code == 429 && !f.alreadyReResolved -> return Action.ReResolve
                 code == 429 -> return Action.Block(BlockReason.RATE_LIMIT)
                 // An expired URL, or one bound to the old network's IP, is no sign of a block: a
                 // fresh link, even a second time (the network changed again meanwhile).
-                (code == 403 || code == 410) && (stale || !f.alreadyReResolved) -> return Action.ReResolve
-                fresh403 -> return Action.Block(BlockReason.STREAM_FORBIDDEN)
+                (code == 403 || code == 410) && (stale(f) || !f.alreadyReResolved) -> return Action.ReResolve
+                fresh403 && f.otherRefused -> return Action.Block(BlockReason.STREAM_FORBIDDEN)
                 code >= 500 -> return outage(f, freshLink = true)
                 else -> Unit
             }
@@ -149,6 +148,14 @@ internal object TrackErrorPolicy {
         }
         return perVideo(f)
     }
+
+    /** A 403 on a URL from an earlier network or past its own expire is no refusal: it is bound to the old IP, or simply too old. */
+    private fun stale(f: Facts) = f.urlExpired || f.resolvedBeforeNetworkChange
+
+    private fun fresh403(f: Facts) = f.httpCode == 403 && !stale(f) && f.urlAgeMs != null && f.urlAgeMs < FRESH_URL_MS
+
+    /** YouTube refuses this song's links, fresh ones too ([Facts.otherRefused] for the next song). */
+    fun refused(f: Facts): Boolean = fresh403(f) && f.alreadyReResolved && !f.mp3 && !f.local
 
     /**
      * Whether [f] is decided by the unclear I/O failure, so it counts at its spot
@@ -192,22 +199,25 @@ internal object TrackErrorPolicy {
 }
 
 /**
- * What a YouTube back-off holds back, as pure rules (TrackErrorPolicyTest). A Jukebox MP3 isn't
- * YouTube's: it plays through a back-off, so nothing about it waits for one.
+ * What a YouTube back-off holds back, as pure rules (TrackErrorPolicyTest). A song that asks
+ * nothing of YouTube plays through it ([playsOn]), so nothing about it waits for one.
  */
 internal object BackOffHold {
+    /** It isn't YouTube's ([ownFile]: a Jukebox MP3, a local song), or it is a liked song [saved] whole on the phone. */
+    fun playsOn(ownFile: Boolean, audioId: String?, saved: Set<String>): Boolean = ownFile || audioId in saved
+
     /** A resume of the current item (after an outage or the back-off) waits for the back-off to end. */
-    fun resumeWaits(blocked: Boolean, currentIsMp3: Boolean): Boolean = blocked && !currentIsMp3
+    fun resumeWaits(blocked: Boolean, currentPlaysOn: Boolean): Boolean = blocked && !currentPlaysOn
 
     /**
-     * A pause is the user's, so nothing resumes later; during a back-off a pause on a video is
-     * a refused play (the plugin made it one) and keeps its resume.
+     * A pause is the user's, so nothing resumes later; during a back-off a pause on a song it holds
+     * is a refused play (the plugin made it one) and keeps its resume.
      */
-    fun pauseIsUsers(blocked: Boolean, currentIsMp3: Boolean): Boolean = !blocked || currentIsMp3
+    fun pauseIsUsers(blocked: Boolean, currentPlaysOn: Boolean): Boolean = !blocked || currentPlaysOn
 
-    /** Playing again: a pending resume is spent (an outage's, or one an MP3 played through a back-off). */
-    fun playingSpendsResume(waitingForNetwork: Boolean, blocked: Boolean, currentIsMp3: Boolean): Boolean =
-        waitingForNetwork || (blocked && currentIsMp3)
+    /** Playing again: a pending resume is spent (an outage's, or one a song played through a back-off). */
+    fun playingSpendsResume(waitingForNetwork: Boolean, blocked: Boolean, currentPlaysOn: Boolean): Boolean =
+        waitingForNetwork || (blocked && currentPlaysOn)
 
     /**
      * A media key that calls a pending resume off: pause and stop, and a headset's play/pause

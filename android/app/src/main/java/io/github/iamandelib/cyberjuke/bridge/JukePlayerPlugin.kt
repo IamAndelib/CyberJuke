@@ -38,6 +38,7 @@ import io.github.iamandelib.cyberjuke.net.NetPrefs
 import io.github.iamandelib.cyberjuke.playback.ArtStore
 import io.github.iamandelib.cyberjuke.playback.AudioCache
 import io.github.iamandelib.cyberjuke.playback.AudioQuality
+import io.github.iamandelib.cyberjuke.playback.BackOffHold
 import io.github.iamandelib.cyberjuke.playback.Background
 import io.github.iamandelib.cyberjuke.playback.BridgeLimits
 import io.github.iamandelib.cyberjuke.playback.ControllerKey
@@ -532,9 +533,9 @@ class JukePlayerPlugin : Plugin() {
                 if (count == 0) {
                     // Nothing to load.
                 } else if (result.extras.getBoolean(QueueCommands.RESULT_KEPT, false)) {
-                    // The playing song stayed loaded: it plays on, during a back-off too (nothing to extract); paused, it resumes unless blocked.
-                    if (playWhenReady && !mc.playWhenReady && NetBlock.active().second == null) mc.play()
-                } else if (refuseWhileBlocked(mc, play = playWhenReady)) {
+                    // The playing song stayed loaded: it plays on, during a back-off too (nothing to extract); paused, it resumes unless held.
+                    if (playWhenReady && !mc.playWhenReady && !result.held) mc.play()
+                } else if (refuseWhileBlocked(mc, play = playWhenReady, held = result.held)) {
                     // Queue updated, but no extraction until the back-off ends.
                 } else {
                     mc.playWhenReady = playWhenReady
@@ -704,10 +705,8 @@ class JukePlayerPlugin : Plugin() {
             putBoolean(QueueCommands.ARG_AUTO_ONLY, call.getBoolean("autoOnly", false) ?: false)
         }
         withController(call) { c ->
-            sendCommand(call, c, QueueCommands.REMOVE_IDS, args) { mc, _ ->
-                if (mc.playbackState == Player.STATE_IDLE && mc.mediaItemCount > 0 && mc.playWhenReady &&
-                    !blocked(mc)
-                ) {
+            sendCommand(call, c, QueueCommands.REMOVE_IDS, args) { mc, result ->
+                if (mc.playbackState == Player.STATE_IDLE && mc.mediaItemCount > 0 && mc.playWhenReady && !result.held) {
                     mc.prepare()
                 }
                 call.resolve()
@@ -791,8 +790,8 @@ class JukePlayerPlugin : Plugin() {
             putExpect(expectId)
         }
         withController(call) { c ->
-            sendCommand(call, c, QueueCommands.SKIP_TO, args) { mc, _ ->
-                if (mc.playbackState == Player.STATE_IDLE && !blocked(mc)) mc.prepare()
+            sendCommand(call, c, QueueCommands.SKIP_TO, args) { mc, result ->
+                if (mc.playbackState == Player.STATE_IDLE && !result.held) mc.prepare()
                 call.resolve()
             }
         }
@@ -1183,19 +1182,21 @@ class JukePlayerPlugin : Plugin() {
     // ---- YouTube back-off (main thread) ---------------------------------------------------
 
     /**
-     * A YouTube back-off holds [c]'s current item: no prepare (it would extract). A Jukebox MP3
-     * isn't YouTube's, so it plays on through one.
+     * A YouTube back-off holds [c]'s current item: no prepare (it would extract). One that asks
+     * nothing of YouTube plays on through it ([JukeUris.playsOn]).
      */
-    private fun blocked(c: MediaController): Boolean = NetBlock.isBlocked() && !JukeUris.isOwnFile(c.currentMediaItem)
+    private fun blocked(c: MediaController): Boolean = BackOffHold.resumeWaits(NetBlock.isBlocked(), JukeUris.playsOn(c.currentMediaItem))
+
+    /** [blocked] as the service saw it once the command was done, when [blocked] would still go by the song before. */
+    private val SessionResult.held: Boolean get() = extras.getBoolean(QueueCommands.RESULT_HELD, false)
 
     /**
      * While a back-off runs: pause (no prepare, no extraction) and remind the web. [play]: the
-     * user asked to play, so it starts once the back-off is over. Not for a Jukebox MP3.
+     * user asked to play, so it starts once the back-off is over. Not for a song that plays on ([held] false).
      */
-    private fun refuseWhileBlocked(c: MediaController, play: Boolean = true): Boolean {
+    private fun refuseWhileBlocked(c: MediaController, play: Boolean = true, held: Boolean = blocked(c)): Boolean {
         val (until, reason) = NetBlock.active()
-        if (reason == null) return false
-        if (JukeUris.isOwnFile(c.currentMediaItem)) return false
+        if (reason == null || !held) return false
         // Already false in the usual case; the service only cancels a resume on a change.
         if (c.playWhenReady) c.playWhenReady = false
         if (play) NetBlock.wantResume()

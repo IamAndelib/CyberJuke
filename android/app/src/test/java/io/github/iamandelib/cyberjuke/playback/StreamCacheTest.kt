@@ -1,6 +1,5 @@
 package io.github.iamandelib.cyberjuke.playback
 
-import io.github.iamandelib.cyberjuke.net.BlockReason
 import io.github.iamandelib.cyberjuke.net.Family
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,9 +48,9 @@ class StreamCacheTest {
         assertEquals(resolvedAt + StreamUrls.FALLBACK_TTL_MS, StreamUrls.cacheUntil(url, resolvedAt))
         assertFalse(StreamUrls.isExpired(url, resolvedAt, resolvedAt + 5_000L))
         assertTrue(StreamUrls.isExpired(url, resolvedAt, resolvedAt + 6 * StreamUrls.FALLBACK_TTL_MS))
-        // A fresh link refused again is then a refusal, not an old link: the back-off starts.
+        // A fresh link refused again is then a refusal, not an old link.
         val f = TrackErrorPolicy.Facts(kind = null, httpCode = 403, urlAgeMs = 5_000L, urlExpired = StreamUrls.isExpired(url, resolvedAt, resolvedAt + 5_000L), alreadyReResolved = true)
-        assertEquals(TrackErrorPolicy.Action.Block(BlockReason.STREAM_FORBIDDEN), TrackErrorPolicy.decide(f))
+        assertTrue(TrackErrorPolicy.refused(f))
     }
 
     @Test

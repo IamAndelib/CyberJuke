@@ -137,21 +137,27 @@ class TrackErrorPolicyTest {
     }
 
     @Test
-    fun aYouTubeBackOffHoldsVideosButNotJukeboxMp3s() {
-        // A resume waits for the back-off's end, unless what's current is an MP3 (it plays through).
-        assertEquals(true, BackOffHold.resumeWaits(blocked = true, currentIsMp3 = false))
-        assertEquals(false, BackOffHold.resumeWaits(blocked = true, currentIsMp3 = true))
-        assertEquals(false, BackOffHold.resumeWaits(blocked = false, currentIsMp3 = false))
-        // During a back-off a pause on a video is a refused play (its resume stays); on an MP3 it
-        // is the user's, so the MP3 doesn't start again by itself when the back-off ends.
-        assertEquals(false, BackOffHold.pauseIsUsers(blocked = true, currentIsMp3 = false))
-        assertEquals(true, BackOffHold.pauseIsUsers(blocked = true, currentIsMp3 = true))
-        assertEquals(true, BackOffHold.pauseIsUsers(blocked = false, currentIsMp3 = false))
-        // An MP3 playing through a back-off spends the resume a refused video left.
-        assertEquals(true, BackOffHold.playingSpendsResume(waitingForNetwork = false, blocked = true, currentIsMp3 = true))
-        assertEquals(false, BackOffHold.playingSpendsResume(waitingForNetwork = false, blocked = true, currentIsMp3 = false))
-        assertEquals(true, BackOffHold.playingSpendsResume(waitingForNetwork = true, blocked = false, currentIsMp3 = false))
-        assertEquals(false, BackOffHold.playingSpendsResume(waitingForNetwork = false, blocked = false, currentIsMp3 = true))
+    fun aYouTubeBackOffHoldsOnlySongsThatNeedYouTube() {
+        // An MP3 and a local song aren't YouTube's; a liked song saved on the phone asks nothing of it.
+        val saved = setOf("savedvideo1")
+        assertEquals(true, BackOffHold.playsOn(ownFile = true, audioId = null, saved = saved))
+        assertEquals(true, BackOffHold.playsOn(ownFile = false, audioId = "savedvideo1", saved = saved))
+        assertEquals(false, BackOffHold.playsOn(ownFile = false, audioId = "othervideo1", saved = saved))
+        assertEquals(false, BackOffHold.playsOn(ownFile = false, audioId = null, saved = saved))
+        // A resume waits for the back-off's end, unless what's current plays through it.
+        assertEquals(true, BackOffHold.resumeWaits(blocked = true, currentPlaysOn = false))
+        assertEquals(false, BackOffHold.resumeWaits(blocked = true, currentPlaysOn = true))
+        assertEquals(false, BackOffHold.resumeWaits(blocked = false, currentPlaysOn = false))
+        // During a back-off a pause on a song it holds is a refused play (its resume stays); on one that
+        // plays on it is the user's, so that one doesn't start again by itself when the back-off ends.
+        assertEquals(false, BackOffHold.pauseIsUsers(blocked = true, currentPlaysOn = false))
+        assertEquals(true, BackOffHold.pauseIsUsers(blocked = true, currentPlaysOn = true))
+        assertEquals(true, BackOffHold.pauseIsUsers(blocked = false, currentPlaysOn = false))
+        // A song playing through a back-off spends the resume a refused one left.
+        assertEquals(true, BackOffHold.playingSpendsResume(waitingForNetwork = false, blocked = true, currentPlaysOn = true))
+        assertEquals(false, BackOffHold.playingSpendsResume(waitingForNetwork = false, blocked = true, currentPlaysOn = false))
+        assertEquals(true, BackOffHold.playingSpendsResume(waitingForNetwork = true, blocked = false, currentPlaysOn = false))
+        assertEquals(false, BackOffHold.playingSpendsResume(waitingForNetwork = false, blocked = false, currentPlaysOn = true))
     }
 
     @Test
@@ -298,11 +304,24 @@ class TrackErrorPolicyTest {
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(Facts(kind = null, httpCode = 410, urlAgeMs = 1L)))
         // Re-resolved once already and still failing on an old URL: give up on this item.
         assertEquals(Action.Skip, TrackErrorPolicy.decide(old.copy(alreadyReResolved = true)))
-        // The re-resolved URL is fresh: a second 403 means stream-token enforcement.
-        assertEquals(
-            Action.Block(BlockReason.STREAM_FORBIDDEN),
-            TrackErrorPolicy.decide(fresh.copy(alreadyReResolved = true)),
-        )
+    }
+
+    @Test
+    fun aSongYouTubeAlwaysRefusesIsSkippedAndOnlyASecondOneInARowIsABlock() {
+        // New links, each with a new visitor id, and a fresh start were all refused.
+        val refused = Facts(kind = null, httpCode = 403, urlAgeMs = 5_000L, alreadyReResolved = true)
+        assertEquals(Action.Skip, TrackErrorPolicy.decide(refused))
+        assertEquals(Action.PauseAtEnd, TrackErrorPolicy.decide(refused.copy(hasNext = false)))
+        assertEquals(true, TrackErrorPolicy.refused(refused))
+        // The next song too, with nothing played between: it isn't the song, so wait.
+        assertEquals(Action.Block(BlockReason.STREAM_FORBIDDEN), TrackErrorPolicy.decide(refused.copy(otherRefused = true)))
+        // Only a refusal counts: not the first 403, an old link's, an MP3's or a song that is gone.
+        assertEquals(false, TrackErrorPolicy.refused(refused.copy(alreadyReResolved = false)))
+        assertEquals(false, TrackErrorPolicy.refused(refused.copy(urlAgeMs = 3L * 3600_000L)))
+        assertEquals(false, TrackErrorPolicy.refused(refused.copy(mp3 = true)))
+        assertEquals(false, TrackErrorPolicy.refused(refused.copy(httpCode = 404)))
+        // ...and another refused song doesn't turn those into a block.
+        assertEquals(Action.Skip, TrackErrorPolicy.decide(Facts(kind = FailureKind.CONTENT, otherRefused = true)))
     }
 
     @Test
@@ -310,11 +329,8 @@ class TrackErrorPolicyTest {
         // H1: a 60 s old URL bound to the Wi-Fi IP, requested from LTE.
         val switched = Facts(kind = null, httpCode = 403, urlAgeMs = 60_000L, resolvedBeforeNetworkChange = true)
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(switched))
-        // The URL resolved on the new network is refused too: that is enforcement.
-        assertEquals(
-            Action.Block(BlockReason.STREAM_FORBIDDEN),
-            TrackErrorPolicy.decide(switched.copy(resolvedBeforeNetworkChange = false, alreadyReResolved = true)),
-        )
+        // The URL resolved on the new network is refused too: that is a refusal.
+        assertEquals(true, TrackErrorPolicy.refused(switched.copy(resolvedBeforeNetworkChange = false, alreadyReResolved = true)))
         // Y5: a URL past its own expire re-resolves, whatever its age says.
         val expired = Facts(kind = null, httpCode = 403, urlAgeMs = 5_000L, urlExpired = true)
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(expired))
@@ -334,11 +350,8 @@ class TrackErrorPolicyTest {
         // Already on IPv4 (or the setting is Always / Off): one fresh link, as before.
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(fresh403.copy(canSwitchToIpv4 = false)))
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(fresh403.copy(viaIpv6 = false)))
-        // Switched and refused again: a block.
-        assertEquals(
-            Action.Block(BlockReason.STREAM_FORBIDDEN),
-            TrackErrorPolicy.decide(fresh403.copy(alreadyReResolved = true)),
-        )
+        // Switched and refused again: as any refused song.
+        assertEquals(Action.Skip, TrackErrorPolicy.decide(fresh403.copy(alreadyReResolved = true)))
         // An old URL's 403 is expiry, not a refusal: no switch.
         assertEquals(Action.ReResolve, TrackErrorPolicy.decide(fresh403.copy(urlAgeMs = 3L * 3600_000L)))
     }

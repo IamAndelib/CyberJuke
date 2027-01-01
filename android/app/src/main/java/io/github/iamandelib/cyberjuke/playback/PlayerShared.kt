@@ -63,6 +63,9 @@ internal object JukeUris {
     /** Not YouTube's (a Jukebox MP3 or a local song): a back-off, Auto quality and YouTube's error rules leave it alone. */
     fun isOwnFile(item: MediaItem?): Boolean = isMp3(item) || isLocal(item)
 
+    /** Plays through a YouTube back-off ([BackOffHold.playsOn]). */
+    fun playsOn(item: MediaItem?): Boolean = BackOffHold.playsOn(isOwnFile(item), audioIdOf(item), AudioCache.savedLiked)
+
     fun ytIdOf(uri: Uri?): String? {
         if (uri == null || uri.scheme != SCHEME || uri.host != HOST_YT) return null
         return uri.lastPathSegment?.takeIf { it.isNotEmpty() }

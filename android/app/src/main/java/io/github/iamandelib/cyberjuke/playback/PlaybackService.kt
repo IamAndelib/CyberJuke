@@ -102,6 +102,9 @@ class PlaybackService : MediaSessionService() {
     /** mediaIds already re-resolved once after an HTTP 403/410 (expired stream URL). */
     private val expiredRetried = HashSet<String>()
 
+    /** The last song YouTube refused, fresh links too, with nothing played since ([TrackErrorPolicy.refused]). */
+    private var refusedId: String? = null
+
     /** The last item that played (its stream worked): TrackErrorPolicy.Facts.playedThisItem. */
     private var lastReadyId: String? = null
 
@@ -389,12 +392,12 @@ class PlaybackService : MediaSessionService() {
         }
 
         // Stopped by a back-off while playing, or Play pressed during one: where the sound was
-        // going, and the resume's timer, now with its wake lock. An MP3 doesn't wait for the
+        // going, and the resume's timer, now with its wake lock. An MP3 or a saved song doesn't wait for the
         // back-off (its outage tries keep their own wake lock), so nothing stays awake for it.
         override fun onResumeWanted() {
             posts.post {
                 pausedOnExternal = hasExternalOutput()
-                if (!BackOffHold.resumeWaits(blocked = true, currentIsMp3 = JukeUris.isOwnFile(player?.currentMediaItem))) return@post
+                if (!BackOffHold.resumeWaits(blocked = true, currentPlaysOn = JukeUris.playsOn(player?.currentMediaItem))) return@post
                 NetBlock.active().first.takeIf { it > 0L }?.let { scheduleResume(it) }
             }
         }
@@ -494,7 +497,7 @@ class PlaybackService : MediaSessionService() {
         handler.removeCallbacks(blockEnded)
         val p = player ?: return
         val (until, _) = NetBlock.active()
-        if (until > 0L && BackOffHold.resumeWaits(blocked = true, currentIsMp3 = JukeUris.isOwnFile(p.currentMediaItem))) {
+        if (until > 0L && BackOffHold.resumeWaits(blocked = true, currentPlaysOn = JukeUris.playsOn(p.currentMediaItem))) {
             scheduleResume(until)
             return
         }
@@ -1104,6 +1107,7 @@ class PlaybackService : MediaSessionService() {
                 consecutiveFailures = 0
                 outagePauses = 0
                 offlineSkips = 0
+                refusedId = null
                 lastReadyId = player?.currentMediaItem?.mediaId
                 player?.currentMediaItem?.mediaId?.let { expiredRetried.remove(it) }
                 // No NetBlock.success() here: READY from a cached URL or buffered bytes proves
@@ -1119,7 +1123,7 @@ class PlaybackService : MediaSessionService() {
                 // Playing again: an outage's tries are over, and nothing waits for the network
                 // (Play pressed during the wait: the wait goes, and says so).
                 stopOutageRetry()
-                if (BackOffHold.playingSpendsResume(NetBlock.waitingForNetwork(), NetBlock.isBlocked(), JukeUris.isOwnFile(player?.currentMediaItem))) {
+                if (BackOffHold.playingSpendsResume(NetBlock.waitingForNetwork(), NetBlock.isBlocked(), JukeUris.playsOn(player?.currentMediaItem))) {
                     NetBlock.takeResume()
                 }
             }
@@ -1154,9 +1158,9 @@ class PlaybackService : MediaSessionService() {
                 return
             }
             // A pause outside a back-off is the user's: nothing to resume later. (During one,
-            // a refused play the plugin turned into a pause keeps its resume; an MP3 plays
-            // through a back-off, so its pause is the user's.)
-            if (!playWhenReady && BackOffHold.pauseIsUsers(NetBlock.isBlocked(), JukeUris.isOwnFile(player?.currentMediaItem))) {
+            // a refused play the plugin turned into a pause keeps its resume; an MP3 or a saved song
+            // plays through a back-off, so its pause is the user's.)
+            if (!playWhenReady && BackOffHold.pauseIsUsers(NetBlock.isBlocked(), JukeUris.playsOn(player?.currentMediaItem))) {
                 callOffResume()
             }
         }
@@ -1430,6 +1434,7 @@ class PlaybackService : MediaSessionService() {
     private fun resetFailures() {
         consecutiveFailures = 0
         outagePauses = 0
+        refusedId = null
         expiredRetried.clear()
     }
 
@@ -1706,6 +1711,7 @@ class PlaybackService : MediaSessionService() {
             viaIpv6 = served?.let { StreamUrls.boundToIpv6(it.url) } == true,
             canSwitchToIpv4 = NetPrefs.canSwitchToIpv4(),
             alreadyReResolved = trackId in expiredRetried,
+            otherRefused = refusedId != null && refusedId != trackId,
             blocked = error.findCause<BlockedException>() != null,
             ioNetwork = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                 error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
@@ -1730,6 +1736,7 @@ class PlaybackService : MediaSessionService() {
             ?: http?.let { "HTTP ${it.responseCode}: ${error.errorCodeName}" }
             ?: "${error.errorCodeName}: ${error.message ?: error.cause?.message ?: "unknown error"}"
         val action = TrackErrorPolicy.decide(facts)
+        if (TrackErrorPolicy.refused(facts)) refusedId = trackId
         Log.w(TAG, "Player error ${error.errorCodeName} -> ${action.javaClass.simpleName}")
         // Paused on a track that was playing: when it loads again (from byte 0, so not a
         // mid-stream load), it keeps its format, whatever Auto's rung says by then.
@@ -2069,8 +2076,7 @@ class PlaybackService : MediaSessionService() {
                             args.getBoolean(QueueCommands.ARG_SHUFFLE, false),
                             keep = args.containsKey(QueueCommands.ARG_POSITION),
                         )
-                        val result = Bundle().apply { putBoolean(QueueCommands.RESULT_KEPT, kept) }
-                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, result))
+                        return done(p) { putBoolean(QueueCommands.RESULT_KEPT, kept) }
                     }
                     QueueCommands.ACTION_ADD_AUTOPLAY -> addAutoplay(
                         tracks() ?: return bad,
@@ -2102,9 +2108,13 @@ class PlaybackService : MediaSessionService() {
                     QueueCommands.ACTION_REMOVE -> {
                         val index = args.getInt(QueueCommands.ARG_INDEX, -1)
                         refuse(index)?.let { return it }
-                        return removed(queue.remove(index))
+                        val token = queue.remove(index)
+                        return done(p) { putLong(QueueCommands.ARG_REMOVAL, token) }
                     }
-                    QueueCommands.ACTION_CLEAR_QUEUED -> return removed(queue.clearQueued())
+                    QueueCommands.ACTION_CLEAR_QUEUED -> {
+                        val token = queue.clearQueued()
+                        return done(p) { putLong(QueueCommands.ARG_REMOVAL, token) }
+                    }
                     QueueCommands.ACTION_MOVE -> {
                         val from = args.getInt(QueueCommands.ARG_FROM, -1)
                         val to = args.getInt(QueueCommands.ARG_TO, -1)
@@ -2129,7 +2139,15 @@ class PlaybackService : MediaSessionService() {
                 Log.w(TAG, "$action: too large")
                 return failure(QueueCommands.TOO_LARGE)
             }
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            return done(p)
+        }
+
+        /** A command that worked, with [QueueCommands.RESULT_HELD]. */
+        private fun done(p: ExoPlayer, extras: Bundle.() -> Unit = {}): ListenableFuture<SessionResult> {
+            val held = BackOffHold.resumeWaits(NetBlock.isBlocked(), JukeUris.playsOn(p.currentMediaItem))
+            return Futures.immediateFuture(
+                SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply { putBoolean(QueueCommands.RESULT_HELD, held) }.apply(extras)),
+            )
         }
 
         /**
@@ -2153,10 +2171,6 @@ class PlaybackService : MediaSessionService() {
             return Futures.immediateFuture(restored)
         }
     }
-
-    /** A removal's result: its Undo token ([QueueCommands.ARG_REMOVAL]). */
-    private fun removed(token: Long): ListenableFuture<SessionResult> =
-        Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply { putLong(QueueCommands.ARG_REMOVAL, token) }))
 
     /** A failed custom command whose [QueueCommands.RESULT_CODE] the plugin rejects with. */
     private fun failure(code: String): ListenableFuture<SessionResult> = Futures.immediateFuture(
