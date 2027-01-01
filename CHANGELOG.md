@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Soft colours:** the same theme in calmer colours, for the app, the widget, the start screen and the icon. Turn it on in Settings → Theme.
 - **Fold any list in Up next:** tap its heading to see just the song playing and how many are left. It opens again when you play something else. Autoplay stays open.
 
 ### Fixed

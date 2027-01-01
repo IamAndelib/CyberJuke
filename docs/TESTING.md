@@ -192,6 +192,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] Queue a playlist of over 500 tracks, swipe the app away and open it again: the whole queue and its list come back.
 - [ ] The ⋯ menu of a liked track says **Unlike**; of any other track, **Like**. After **Next**, the Now Playing ♥ shows the new track's state.
 - [ ] Every theme (Settings → Theme) is readable.
+- [ ] Settings → Theme → **Soft colours** on, in every theme: text, buttons and covers are calm but easy to read, the previews above show each theme's soft version, and the widget and (with **Match app icon to theme**) the icon follow. Close and open the app: it starts in the soft background, with no flash of the usual one. Off: everything as before.
 - [ ] Settings → Theme → **Match app icon to theme** on, then pick another theme and leave the app with nothing playing: the home-screen icon takes that theme's colours. Off: the usual icon.
 - [ ] Settings → Theme **Light**, then **Bubblegum**: the clock and icons at the top and the navigation buttons or bar at the bottom are dark and easy to see; on **Dark** and **C64** they are light. Turn the phone sideways and back, and switch the phone's dark mode on and off: they stay that way. Close the app completely and open it: the screen doesn't shift down after it shows, and there's no grey or white strip above or below the app.
 
