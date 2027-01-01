@@ -5,15 +5,13 @@
  * playlist at most once.
  *
  * A members-only song keeps the account it was added under (`owners`): it shows only while
- * that account is signed in, and waits in the file otherwise, as liked ones wait in
- * members-kept. As Liked, NSFW songs hide with the setting, and local songs not on the phone now.
+ * that account is signed in, and waits in the file otherwise, as in Liked. As there, NSFW songs hide with the setting, and local songs not on the phone now.
  */
 import { computed, signal } from '@preact/signals';
 import { isLocal, type Track } from '../data/model';
-import { auth } from '../data/auth';
 import { asTrack } from '../core/guards';
 import { jsonFile, type JsonFile } from '../core/storage';
-import { localHere, putBack, removedFrom, showNsfw, type Removed } from './library';
+import { localHere, putBack, removedFrom, showNsfw, signedInAs, type Removed } from './library';
 
 interface Playlist {
   id: string;
@@ -32,8 +30,6 @@ export const PLAYLISTS_MAX = 200;
 export const PLAYLIST_NAME_MAX = 60;
 
 export const playlists = signal<Playlist[]>([]);
-
-const signedInAs = computed(() => (auth.state.value.status === 'signedIn' ? (auth.state.value.user?.uid ?? null) : null));
 
 /** Whether [t] shows in [p] now (see the header). */
 function visible(p: Playlist, t: Track, nsfw: boolean, here: ReadonlySet<string>, uid: string | null): boolean {

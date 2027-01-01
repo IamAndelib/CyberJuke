@@ -53,6 +53,6 @@ describe('history and Liked at startup', () => {
     lib.toggleLike(track('b'));
     await lib.loadLists();
     expect(lib.liked.value.map((t) => t.id)).toEqual(['b', 'new', 'a']);
-    await vi.waitFor(() => expect(JSON.parse(files.get(LIKED_FILE)!).map((t: Track) => t.id)).toEqual(['b', 'new', 'a']));
+    await vi.waitFor(() => expect(JSON.parse(files.get(LIKED_FILE)!).liked.map((t: Track) => t.id)).toEqual(['b', 'new', 'a']));
   });
 });

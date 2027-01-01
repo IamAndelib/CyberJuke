@@ -1,10 +1,11 @@
 import { effect } from '@preact/signals';
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../data/model';
-import { liked, localHere, settings } from './library';
+import { allLikes, localHere, settings } from './library';
 import { isSaved, savedLiked, savedOffline, savedQueue, savedTracks, setSavedOffline } from './savedOffline';
 
 const t = (id: string): Track => ({ id, ytId: id.padEnd(11, '0') }) as Track;
+const setLiked = (tracks: Track[]) => void (allLikes.value = tracks.map((track) => ({ track })));
 const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(t);
 
 describe('savedOffline', () => {
@@ -32,7 +33,7 @@ describe('savedOffline', () => {
   it('knows a saved Jukebox MP3 by its audio id', () => {
     const mp3 = { id: 'p1', ytId: '', mp3: 'https://latex.gg/share/IZq8cMcx.mp3' } as Track;
     const other = { id: 'p2', ytId: '', mp3: 'https://latex.gg/share/FEHdI7AK.mp3' } as Track;
-    liked.value = [other, mp3, a];
+    setLiked([other, mp3, a]);
     setSavedOffline(['mp3:IZq8cMcx.mp3', a.ytId]);
     expect(isSaved(mp3)).toBe(true);
     expect(isSaved(other)).toBe(false);
@@ -42,12 +43,12 @@ describe('savedOffline', () => {
     setSavedOffline(['https://latex.gg/share/IZq8cMcx.mp3', '']);
     expect(isSaved(mp3)).toBe(false);
     expect(isSaved({ id: 'x', ytId: '' } as Track)).toBe(false);
-    liked.value = [];
+    setLiked([]);
     setSavedOffline([]);
   });
 
   it('lists the liked songs that play offline, in Liked order', () => {
-    liked.value = [d, c, b, a];
+    setLiked([d, c, b, a]);
     setSavedOffline([a.ytId, c.ytId, 'notliked00']);
     expect(savedLiked.value).toEqual([c, a]);
     expect(savedLiked.value.length).toBeGreaterThan(0);
@@ -55,22 +56,22 @@ describe('savedOffline', () => {
     expect(savedLiked.value).toEqual([]);
     // Saved, but not liked any more: not offered.
     setSavedOffline([b.ytId]);
-    liked.value = [a];
+    setLiked([a]);
     expect(savedLiked.value).toEqual([]);
-    liked.value = [];
+    setLiked([]);
     setSavedOffline([]);
   });
 
   it('counts only the liked songs Liked shows: a saved NSFW song hidden by Settings doesn\u2019t make Liked playable', () => {
     const hidden = { ...a, nsfw: true };
-    liked.value = [hidden];
+    setLiked([hidden]);
     setSavedOffline([hidden.ytId]);
     expect(settings.peek().showNsfw).toBe(false);
     expect(savedLiked.value).toEqual([]);
     settings.value = { ...settings.peek(), showNsfw: true };
     expect(savedLiked.value).toEqual([hidden]);
     settings.value = { ...settings.peek(), showNsfw: false };
-    liked.value = [];
+    setLiked([]);
     setSavedOffline([]);
   });
 
@@ -112,10 +113,10 @@ describe('savedOffline', () => {
   it('counts a liked local song as saved even while nothing else is saved yet', () => {
     const local = { id: 'loc:0123456789abcdef', ytId: '', source: 'local' } as Track;
     localHere.value = new Set([local.id]);
-    liked.value = [local, a];
+    setLiked([local, a]);
     setSavedOffline([]);
     expect(savedLiked.value).toEqual([local]);
     localHere.value = new Set();
-    liked.value = [];
+    setLiked([]);
   });
 });

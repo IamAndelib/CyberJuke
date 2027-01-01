@@ -185,18 +185,17 @@ async function boot(): Promise<void> {
   // Cyberspace login. Liked and history, files that can be large, are read alongside
   // and may arrive just after it.
   const settingsRead = loadSettings().catch((e) => logError('loadSettings', e));
-  const listsRead = loadLists().catch((e) => logError('loadLists', e));
+  const restored = auth.restore();
+  const listsRead = loadLists(restored).catch((e) => logError('loadLists', e));
   void loadPlaylists().catch((e) => logError('loadPlaylists', e));
   void loadAlbumRefs().catch((e) => logError('loadAlbumRefs', e));
-  const stored = Promise.all([settingsRead, listsRead]).then(() => undefined);
-  await auth.restore();
+  await restored;
   // The listening cache hears Liked and its size once they're read (not an empty list or the
-  // default size first), and before startAccount acts on them: starting signed out drops
-  // members-only audio too.
-  void stored.then(startListeningCache);
+  // default size first).
+  void Promise.all([settingsRead, listsRead]).then(startListeningCache);
   setOpenLibrary(openLibrary);
   // Sign-ins and sign-outs are followed from here on (restore() may already be refreshing the login).
-  startAccount(stored, openSignIn);
+  startAccount(openSignIn);
   // Home's first page is asked for now, not after the first render, and Home's list gets this same request when it mounts (the source shares
   // a load in progress). Always from the network: nothing of Latest is kept on disk.
   const firstPage = auth.signedIn() ? source.latest(null) : Promise.resolve();

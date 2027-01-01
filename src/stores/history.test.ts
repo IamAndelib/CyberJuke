@@ -123,18 +123,18 @@ describe('day groups', () => {
   });
 });
 
-describe('stored shape (v2)', () => {
+describe('stored shape (v3)', () => {
   it('stores each track once and reads it back', () => {
     const es = [
       { track: tr('a'), playedAt: NOW },
-      { track: tr('b'), playedAt: NOW - 1000 },
+      { track: tr('b'), playedAt: NOW - 1000, owner: 'u1' },
       { track: tr('a'), playedAt: NOW - D },
     ];
     const enc = encodeHistory(es);
-    expect(enc.v).toBe(2);
+    expect(enc.v).toBe(3);
     expect(enc.plays).toEqual([
       { id: 'a', playedAt: NOW },
-      { id: 'b', playedAt: NOW - 1000 },
+      { id: 'b', playedAt: NOW - 1000, owner: 'u1' },
       { id: 'a', playedAt: NOW - D },
     ]);
     expect(Object.keys(enc.tracks)).toEqual(['a', 'b']);

@@ -18,7 +18,6 @@ const files = new Map<string, string>();
 };
 const HISTORY_FILE = 'cyberjuke.file:data/cyberjuke/history.json';
 const LIKED_FILE = 'cyberjuke.file:data/cyberjuke/liked.json';
-const KEPT_FILE = 'cyberjuke.file:data/cyberjuke/members-kept.json';
 
 const lib = await import('./library');
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -359,39 +358,6 @@ describe('liked local songs', () => {
   });
 });
 
-describe('members-only tracks dropped at a sign-out', () => {
-  const tr = (id: string, membersOnly = false) => ({
-    id,
-    ytId: id.padEnd(11, 'x'),
-    title: id,
-    artist: 'A',
-    genre: '',
-    by: '',
-    postTitle: '',
-    postUrl: '',
-    createdAt: '',
-    nsfw: false,
-    artworkUrl: '',
-    ...(membersOnly && { membersOnly: true }),
-  });
-
-  it('tells its listeners after each drop, once Liked and history hold none', async () => {
-    files.set(LIKED_FILE, JSON.stringify([tr('pub'), tr('mem1', true)]));
-    await lib.loadLibrary();
-    lib.addRecent(tr('mem2', true));
-    const seen: string[][] = [];
-    const off = lib.onMembersOnlyDropped(() => seen.push([...lib.liked.value.map((t) => t.id), ...lib.history.value.map((e) => e.track.id)]));
-    lib.dropMembersOnly();
-    expect(seen).toEqual([['pub']]);
-    // Nothing left to drop: still told (native drops whatever members-only audio it tagged).
-    lib.dropMembersOnly();
-    expect(seen).toHaveLength(2);
-    off();
-    lib.dropMembersOnly();
-    expect(seen).toHaveLength(2);
-  });
-});
-
 describe('history in the library', () => {
   const tr = (id: string, extra: Record<string, unknown> = {}) => ({
     ...extra,
@@ -415,7 +381,7 @@ describe('history in the library', () => {
     expect(lib.history.value.every((e) => typeof e.playedAt === 'number')).toBe(true);
     await flush();
     const saved = JSON.parse(files.get(HISTORY_FILE)!);
-    expect(saved.v).toBe(2);
+    expect(saved.v).toBe(3);
     expect(saved.plays.map((p: { id: string }) => p.id)).toEqual(['a', 'b', 'c']);
     expect(store.has('recent')).toBe(false);
     expect(store.has('history')).toBe(false);
@@ -455,103 +421,9 @@ describe('history in the library', () => {
     lib.toggleLike(tr('new'));
     await flush();
     expect(store.has('liked')).toBe(false);
-    expect(JSON.parse(files.get(LIKED_FILE)!).map((t: { id: string }) => t.id)).toEqual(['new', 'old']);
+    expect(JSON.parse(files.get(LIKED_FILE)!)).toMatchObject({ v: 2, liked: [{ id: 'new' }, { id: 'old' }] });
     await lib.loadLibrary();
     expect(lib.liked.value.map((t) => t.id)).toEqual(['new', 'old']);
-  });
-
-  it('drops members-only tracks from Liked and history', async () => {
-    await lib.loadLibrary();
-    lib.toggleLike(tr('a', { membersOnly: true }));
-    lib.toggleLike(tr('b'));
-    lib.addRecent(tr('c', { membersOnly: true }));
-    lib.addRecent(tr('d'));
-    lib.dropMembersOnly();
-    expect(lib.liked.value.map((t) => t.id)).toEqual(['b']);
-    expect(lib.recent.value.map((t) => t.id)).toEqual(['d']);
-    await flush();
-    expect(JSON.parse(files.get(LIKED_FILE)!).map((t: { id: string }) => t.id)).toEqual(['b']);
-    expect(Object.keys(JSON.parse(files.get(HISTORY_FILE)!).tracks)).toEqual(['d']);
-  });
-
-  const ids = (l: { id: string }[]) => l.map((t) => t.id);
-
-  it('signed out, members-only likes and plays wait on the phone and come back, in place, when that account signs in again', async () => {
-    await lib.loadLibrary();
-    const now = Date.now();
-    for (const t of [tr('p3'), tr('m2', { membersOnly: true }), tr('p1'), tr('m0', { membersOnly: true })]) lib.toggleLike(t);
-    lib.addRecent(tr('mp', { membersOnly: true }), now - 60_000);
-    lib.addRecent(tr('pp'), now - 30_000);
-    lib.dropMembersOnly('uid-1');
-    expect(ids(lib.liked.value)).toEqual(['p1', 'p3']);
-    expect(ids(lib.recent.value)).toEqual(['pp']);
-    await flush();
-    // Not in Liked's or history's own files: only in the one kept per account.
-    expect(files.get(LIKED_FILE)).not.toMatch(/m0|m2/);
-    expect(files.get(HISTORY_FILE)).not.toMatch(/"mp"/);
-    expect(files.get(KEPT_FILE)).toMatch(/uid-1/);
-    // Liked again while signed out (public) or meanwhile: not doubled.
-    lib.toggleLike(tr('p4'));
-    await lib.returnMembersOnly('uid-1');
-    expect(ids(lib.liked.value)).toEqual(['p4', 'm0', 'p1', 'm2', 'p3']);
-    expect(ids(lib.recent.value)).toEqual(['pp', 'mp']);
-    await flush();
-    expect(files.has(KEPT_FILE)).toBe(false); // nothing else kept: no file
-    expect(ids(JSON.parse(files.get(LIKED_FILE)!))).toEqual(['p4', 'm0', 'p1', 'm2', 'p3']);
-    expect(Object.keys(JSON.parse(files.get(HISTORY_FILE)!).tracks).sort()).toEqual(['mp', 'pp']);
-  });
-
-  it('keeps each account its own: signing in as another one deletes nothing, and each gets back only its own', async () => {
-    await lib.loadLibrary();
-    const now = Date.now();
-    // Account A likes and plays, then signs out.
-    lib.toggleLike(tr('ma', { membersOnly: true }));
-    lib.addRecent(tr('pa', { membersOnly: true }), now - 120_000);
-    lib.dropMembersOnly('uid-a');
-    // Account B signs in (A's stay away), likes and plays its own, signs out.
-    await lib.returnMembersOnly('uid-b');
-    expect(lib.liked.value).toEqual([]);
-    expect(lib.recent.value).toEqual([]);
-    lib.toggleLike(tr('mb', { membersOnly: true }));
-    lib.addRecent(tr('pb', { membersOnly: true }), now - 60_000);
-    lib.dropMembersOnly('uid-b');
-    // A again: exactly A's.
-    await lib.returnMembersOnly('uid-a');
-    expect(ids(lib.liked.value)).toEqual(['ma']);
-    expect(ids(lib.recent.value)).toEqual(['pa']);
-    lib.dropMembersOnly('uid-a');
-    // And B's were kept for B.
-    await lib.returnMembersOnly('uid-b');
-    expect(ids(lib.liked.value)).toEqual(['mb']);
-    expect(ids(lib.recent.value)).toEqual(['pb']);
-  });
-
-  it('plays older than the history keeps (3 days) do not come back; likes do', async () => {
-    await lib.loadLibrary();
-    const now = Date.now();
-    const DAY = 24 * 60 * 60 * 1000;
-    lib.toggleLike(tr('ml', { membersOnly: true }));
-    lib.addRecent(tr('old', { membersOnly: true }), now - 4 * DAY);
-    lib.addRecent(tr('new', { membersOnly: true }), now - DAY);
-    lib.dropMembersOnly('uid-1');
-    await lib.returnMembersOnly('uid-1');
-    expect(ids(lib.liked.value)).toEqual(['ml']);
-    expect(ids(lib.recent.value)).toEqual(['new']);
-  });
-
-  it('keeps members-only records from two sign-outs of one account, and drops them when it is not known whose they are', async () => {
-    await lib.loadLibrary();
-    lib.toggleLike(tr('m1', { membersOnly: true }));
-    lib.dropMembersOnly('uid-1');
-    await lib.returnMembersOnly('uid-1');
-    lib.toggleLike(tr('m2', { membersOnly: true }));
-    lib.dropMembersOnly('uid-1');
-    // Signed out, a start that finds members-only ones (no account known) drops only those.
-    lib.toggleLike(tr('m3', { membersOnly: true }));
-    lib.dropMembersOnly(null);
-    await flush();
-    await lib.returnMembersOnly('uid-1');
-    expect(ids(lib.liked.value)).toEqual(['m2', 'm1']);
   });
 
   it('records plays once per day and clears', async () => {
@@ -624,11 +496,11 @@ describe('a Liked file that cannot be read', () => {
         get unreadable() {
           return failing;
         },
-        load: vi.fn(async () => (failing ? null : [tr('old'), tr('m', { membersOnly: true })])),
-        save: vi.fn(async (v: unknown) => void (failing || saves.push(v))),
+        load: vi.fn(async () => (failing ? null : [tr('old')])),
+        save: vi.fn(async (v: unknown) => !failing && saves.push(v) > 0),
         remove: async () => {},
       };
-      const noHistory = { path: 'h', unreadable: false, load: async () => null, save: async () => {}, remove: async () => {} };
+      const noHistory = { path: 'h', unreadable: false, load: async () => null, save: async () => true, remove: async () => {} };
       lib.setLibraryStorage({ get: async () => null, set: async () => {}, remove: async () => {} }, noHistory, file);
       await lib.loadLists();
       expect(lib.likedUnreadable.value).toBe(true);
@@ -640,7 +512,7 @@ describe('a Liked file that cannot be read', () => {
       expect(lib.likedUnreadable.value).toBe(true);
       failing = false;
       await vi.advanceTimersByTimeAsync(lib.LIST_RETRY_MS[1]);
-      // Merged, this session's likes first; signed out, the members-only like stays out.
+      // Merged, this session's likes first.
       expect(lib.liked.value.map((t) => t.id)).toEqual(['new', 'old']);
       expect(lib.likedUnreadable.value).toBe(false);
       expect(saves).toHaveLength(1);
@@ -686,7 +558,7 @@ describe('a history file that cannot be read', () => {
           return failing;
         },
         load: vi.fn(async () => (failing ? null : stored)),
-        save: vi.fn(async (v: unknown) => void (failing || saves.push(v))),
+        save: vi.fn(async (v: unknown) => !failing && saves.push(v) > 0),
         remove: async () => {},
       };
       lib.setLibraryStorage({ get: async () => null, set: async () => {}, remove: async () => {} }, file);
