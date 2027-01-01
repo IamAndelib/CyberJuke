@@ -533,46 +533,30 @@ test("a fold's heading lights up and glows under the finger: a list's in Up next
   await lights(page.getByTestId('upnext-fold').first());
 });
 
-/** Taps `l` quickly with a finger, and says from when to when (ms after the tap) its words glow. */
-async function glowSpan(page: Page, l: Locator): Promise<{ from: number; to: number }> {
-  await l.scrollIntoViewIfNeeded();
-  await l.evaluate((el) => {
-    const w = window as unknown as { __lit: number[] };
-    const rest = getComputedStyle(el).textShadow;
-    w.__lit = [];
-    const t0 = performance.now();
-    const look = () => {
-      const t = performance.now() - t0;
-      if (getComputedStyle(el).textShadow !== rest) w.__lit.push(t);
-      if (t < 2500) requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-  });
-  await touchTap(page, l);
-  await page.waitForTimeout(2000);
-  return l.evaluate(() => {
-    const lit = (window as unknown as { __lit: number[] }).__lit;
-    return { from: lit[0], to: lit.at(-1)! };
-  });
-}
-
-test("after a quick tap a fold's heading glows long enough to be seen, yet is soon over, and a theme change doesn't make it lag", async ({ page }) => {
+test("a quick tap on a list's heading lights it before the list folds, for as long as any other press, without a fade", async ({ page }) => {
   await start(page);
-  await openSettings(page);
-  const how = page.locator('.prose summary').first();
-  const settings = await glowSpan(page, how);
-  expect(settings.to - settings.from).toBeGreaterThanOrEqual(250);
-  expect(settings.to - settings.from).toBeLessThanOrEqual(550);
-  // Another theme: its words change colour at once, as all the others do.
-  await page.getByTestId('theme-light').scrollIntoViewIfNeeded();
-  await touchTap(page, page.getByTestId('theme-light'));
-  await expect(page.locator('html')).toHaveAttribute('data-theme', /light/);
-  expect(await how.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
-  await page.getByTestId('settings-back').click();
   await playAndOpen(page);
   const fold = page.getByTestId('upnext-fold').first();
-  const list = await glowSpan(page, fold);
+  await fold.scrollIntoViewIfNeeded();
+  await fold.evaluate((el) => {
+    const w = window as unknown as { __seen: { t: number; look: string; open: boolean }[] };
+    w.__seen = [];
+    const t0 = performance.now();
+    const look = () => {
+      const c = getComputedStyle(el);
+      w.__seen.push({ t: performance.now() - t0, look: `${c.color} ${c.textShadow}`, open: el.getAttribute('aria-expanded') === 'true' });
+      if (performance.now() - t0 < 1500) requestAnimationFrame(look);
+    };
+    look();
+  });
+  await touchTap(page, fold);
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  expect(list.to - list.from).toBeGreaterThanOrEqual(250);
-  expect(list.to - list.from).toBeLessThanOrEqual(550);
+  await page.waitForTimeout(1200);
+  const seen = await page.evaluate(() => (window as unknown as { __seen: { t: number; look: string; open: boolean }[] }).__seen);
+  const lit = seen.filter((s) => s.look !== seen[0].look);
+  // Lit while the list still stands, as [Clear] and the rows are: not in the same moment as everything moves.
+  expect(lit.filter((s) => s.open).length).toBeGreaterThanOrEqual(2);
+  // One look, then back: no fade, and no longer than the others (100 ms; more on a busy machine).
+  expect(new Set(lit.map((s) => s.look)).size).toBe(1);
+  expect(lit.at(-1)!.t - lit[0].t).toBeLessThanOrEqual(250);
 });
