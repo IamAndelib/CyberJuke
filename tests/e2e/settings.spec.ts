@@ -9,6 +9,7 @@ import {
   seedStorage,
   SETTINGS_KEY,
   start,
+  textSize,
   waitForTracks,
   windowChrome,
 } from '../helpers';
@@ -738,3 +739,26 @@ test('a switch says On and Off in sentence case, as Crossfade’s Off does', asy
   // The words as written: no CSS turns them to capitals.
   expect(await toggle.evaluate((el) => getComputedStyle(el.querySelector('.toggle-opt')!).textTransform)).toBe('none');
 });
+
+for (const width of [320, 360, 412])
+  test(`at ${width} px the theme names stay clear of each other at every text size, four to a row at the usual one`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await start(page);
+    await openSettings(page);
+    const names = page.getByTestId('theme-picker').locator('.swatch-name');
+    for (const percent of [100, 115, 130, 150, 200]) {
+      await textSize(page, percent);
+      const seen = await names.evaluateAll((els) =>
+        els.map((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const b = r.getBoundingClientRect();
+          return { top: Math.round(b.top), left: b.left, right: b.right };
+        }),
+      );
+      if (percent === 100) expect(seen.filter((n) => n.top === seen[0].top)).toHaveLength(4);
+      const gaps = seen.flatMap((n, i) => (i && seen[i - 1].top === n.top ? [n.left - seen[i - 1].right] : []));
+      expect(Math.min(...gaps), `at ${percent}%`).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...seen.map((n) => n.right)), `at ${percent}%`).toBeLessThanOrEqual(width);
+    }
+  });

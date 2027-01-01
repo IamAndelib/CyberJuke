@@ -491,3 +491,9 @@ export async function toNextPage(page: Page, backend: Parameters<typeof laterPag
     })
     .toBeGreaterThan(asked);
 }
+
+/** Android's text size, in percent: every size in the page's styles grows, those set in vw or cqi too. */
+export const textSize = (page: Page, percent: number) =>
+  page.evaluate((size) => {
+    for (const el of [document.documentElement, document.body]) el.style.setProperty('-webkit-text-size-adjust', `${size}%`);
+  }, percent);

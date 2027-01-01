@@ -8,7 +8,7 @@ internal enum class FailureKind {
     /** Network-wide: YouTube wants a sign-in / captcha from this IP. */
     BOT_CHECK,
 
-    /** Network-wide: HTTP 429 or "try again later". */
+    /** Network-wide: HTTP 429, a page with a 403, or "try again later". */
     RATE_LIMIT,
 
     /** No connection, timeout, HTTP 5xx: retry later, the track is fine. */

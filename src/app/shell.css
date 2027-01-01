@@ -33,7 +33,10 @@
 
 .tabbar {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  /* As wide as the name needs, never wider than the row has room for: names wider than that made the page wider than the screen. */
+  grid-auto-columns: minmax(0, auto);
   border-top: var(--border-w) solid var(--color-border);
   background: var(--color-raised);
   padding: 4px 6px calc(4px + var(--safe-bottom));
@@ -43,7 +46,8 @@
   border-top-color: var(--color-border);
 }
 .tab {
-  flex: 1;
+  /* Wider than any name at the usual text size, so all five are the same there. */
+  min-width: 16vw;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -56,6 +60,14 @@
   /* 12px from 375px; smaller below, with no theme spacing, so "Artists" and "Library" don't run together at 320px. */
   font-size: clamp(10px, 3.2vw, 12px);
   letter-spacing: 0;
+}
+/* With Android's text size turned far up a long name ends in "…". */
+.tab-label {
+  max-width: 100%;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tab.on {
   background: var(--color-tint);
