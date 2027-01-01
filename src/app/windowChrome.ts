@@ -29,7 +29,7 @@ export function styleSystemBars(dark: boolean): void {
 }
 
 /**
- * The theme ([id], as `data-theme`) and its background ([background], its `--color-bg`, `#rgb` or
+ * The theme ([id], as `data-theme`, with "soft" after it under Soft colours) and its background ([background], its `--color-bg`, `#rgb` or
  * `#rrggbb`), kept natively: the window opens in the background, and the splash and the widget
  * follow the theme.
  */

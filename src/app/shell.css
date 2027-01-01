@@ -38,7 +38,7 @@
   /* As wide as the name needs, never wider than the row has room for: names wider than that made the page wider than the screen. */
   grid-auto-columns: minmax(0, auto);
   border-top: var(--border-w) solid var(--color-border);
-  background: var(--color-bg);
+  background: var(--color-raised);
   padding: 4px 6px calc(4px + var(--safe-bottom));
   gap: 4px;
 }
@@ -70,8 +70,8 @@
   white-space: nowrap;
 }
 .tab.on {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 

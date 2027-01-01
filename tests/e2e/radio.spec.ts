@@ -124,6 +124,17 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   await expect(cipher).toHaveAttribute('aria-current', 'true');
   await expect(cipher.getByTestId('station-on')).toBeVisible();
   await expect(screen.locator('[aria-current]')).toHaveCount(1);
+  // The on-air tag keeps its own colours while the card is held: in soft colours the card's would hide it.
+  const tag = screen.locator('.hero-kicker');
+  const ink = () => tag.evaluate((el) => getComputedStyle(el).color);
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-soft', true));
+  const free = await ink();
+  await screen.locator('.hero-text').evaluate((el) => el.setAttribute('data-pressed', ''));
+  expect(await ink()).toBe(free);
+  await page.evaluate(() => {
+    document.documentElement.toggleAttribute('data-soft', false);
+    document.querySelector('.hero-text[data-pressed]')?.removeAttribute('data-pressed');
+  });
 
   // A station is an endless queue (S2): its round (all 50 tracks, once each), the next one near its end.
   const q = await queueState(page);

@@ -25,7 +25,7 @@ const HOLD_MS = 80;
 /** Further than this and the finger is scrolling, not pressing. */
 const SLOP_PX = 10;
 /** What shows a press. */
-const TARGET = 'button, a[href]';
+const TARGET = 'button, a[href], summary';
 /** What scrolls under a finger (CSS overflow auto). */
 const SCROLLER = '.screen, .chips, .shelf, .rail-row, .np-scroll, .lyr-scroll, .sheet';
 

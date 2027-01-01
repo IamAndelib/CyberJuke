@@ -153,7 +153,7 @@
             style="@style/WidgetButton"
             android:minHeight="52dp"
             android:background="@drawable/widget_button_on"
-            android:textColor="?attr/widgetBg"
+            android:textColor="?attr/widgetOnFill"
             android:textSize="15sp" />
 
         <TextView

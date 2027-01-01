@@ -45,7 +45,7 @@
 /* WebView 111+: the state layer is the theme's text colour at 14% (Material uses ~10%), 24% on a held choice. */
 @supports (color: color-mix(in srgb, red 50%, transparent)) {
   :root {
-    --press: color-mix(in srgb, var(--color-fg) 14%, transparent);
-    --press-choice: color-mix(in srgb, var(--color-fg) 24%, transparent);
+    --press: color-mix(in srgb, var(--color-fill) 14%, transparent);
+    --press-choice: color-mix(in srgb, var(--color-fill) 24%, transparent);
   }
 }

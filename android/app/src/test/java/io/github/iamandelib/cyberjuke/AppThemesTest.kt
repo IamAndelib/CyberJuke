@@ -1,6 +1,8 @@
 package io.github.iamandelib.cyberjuke
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppThemesTest {
@@ -16,5 +18,11 @@ class AppThemesTest {
     @Test
     fun anUnknownOrMissingThemeIsDark() {
         for (id in listOf(null, "", "neon", "Dark")) assertEquals("$id", 0, AppThemes.index(id, ids))
+    }
+
+    @Test
+    fun softColoursAreToldByTheId() {
+        assertTrue(AppThemes.isSoft("darksoft"))
+        for (id in ids) assertFalse(id, AppThemes.isSoft(id))
     }
 }

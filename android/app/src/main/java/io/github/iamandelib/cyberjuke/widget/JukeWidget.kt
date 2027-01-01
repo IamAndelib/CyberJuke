@@ -56,8 +56,14 @@ class JukeWidget : AppWidgetProvider() {
         manager.updateAppWidget(id, render(context, current(context), options))
     }
 
-    /** A song's cover, at most [ART_PX] square. */
-    internal class Art(val id: String, val bitmap: Bitmap)
+    /** The cover of song [id]: its [square], at most [ART_PX], as it is; [look] is what a widget shows. */
+    private class Art(val id: String, val square: Bitmap) {
+        private var drawn: Pair<Boolean, Bitmap>? = null
+
+        /** In the app's pixel look, kept till [soft] changes; null when it can't be made. */
+        @Synchronized
+        fun look(soft: Boolean): Bitmap? = drawn?.takeIf { it.first == soft }?.second ?: orNone { styled(square, soft) }?.also { drawn = soft to it }
+    }
 
     companion object {
         private const val TAG = "CyberJukeWidget"
@@ -70,12 +76,12 @@ class JukeWidget : AppWidgetProvider() {
         private const val ART_PX = 384
 
         /**
-         * The cover kept for after the service is gone (no_backup: never backed up), and whose it is.
-         * Grey: the layout tints it in the theme's colours. The first widget builds kept it tinted
-         * in Dark's (a PNG, before that a JPEG): those go.
+         * The cover kept for after the service is gone (no_backup: never backed up), and whose it is:
+         * its square, without the look, which follows the theme. 1.8 kept it in the plain look (before
+         * that tinted, a PNG, and a JPEG): those go.
          */
-        private const val ART_FILE = "widget-art-grey.png"
-        private val OLD_ART_FILES = listOf("widget-art.png", "widget-art.jpg")
+        private const val ART_FILE = "widget-art-square.png"
+        private val OLD_ART_FILES = listOf("widget-art-grey.png", "widget-art.png", "widget-art.jpg")
         private const val PREFS = "widget"
         private const val KEY_ART_ID = "art_id"
 
@@ -176,38 +182,27 @@ class JukeWidget : AppWidgetProvider() {
         }
 
         /**
-         * The cover of song [id] arrived ([bitmap] null: it has none). It's put in the app's pixel
-         * look and kept on disk off the main thread, then shown, unless a newer cover came first.
+         * The cover of song [id] arrived ([bitmap] null: it has none). It's kept on disk and put in the
+         * app's pixel look off the main thread, then shown, unless a newer cover came first.
          */
         internal fun setArt(context: Context, id: String, bitmap: Bitmap?) {
             val app = context.applicationContext
             val asked = ++artAsked
             io.execute {
-                val look = bitmap?.let {
-                    try {
-                        styled(app, it)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Widget cover not styled: ${e.javaClass.simpleName}")
-                        null
-                    } catch (e: OutOfMemoryError) {
-                        // A huge picture on a phone short of memory: no cover, never a crash.
-                        Log.w(TAG, "Widget cover not styled: out of memory")
-                        null
-                    }
-                }
+                val new = bitmap?.let { orNone { Art(id, square(it)) } }?.takeIf { it.look(soft(app)) != null }
                 try {
                     val file = File(app.noBackupFilesDir, ART_FILE)
                     for (old in OLD_ART_FILES) File(app.noBackupFilesDir, old).delete()
                     // The file and its song's id change together, even if the process dies halfway: the
                     // id is cleared first (on disk), the picture replaced whole (written aside, then
-                    // renamed over), and the new id saved last. PNG: JPEG would smear the 1 px dots.
+                    // renamed over), and the new id saved last.
                     val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     prefs.edit().remove(KEY_ART_ID).commit()
-                    if (look == null) {
+                    if (new == null) {
                         file.delete()
                     } else {
                         val part = File(app.noBackupFilesDir, "$ART_FILE.part")
-                        part.outputStream().use { look.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        part.outputStream().use { new.square.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         if (!part.renameTo(file)) throw java.io.IOException("rename")
                         prefs.edit().putString(KEY_ART_ID, id).commit()
                     }
@@ -216,7 +211,7 @@ class JukeWidget : AppWidgetProvider() {
                 }
                 main.post {
                     if (asked != artAsked) return@post
-                    art = look?.let { Art(id, it) }
+                    art = new
                     refresh(app)
                 }
             }
@@ -224,31 +219,48 @@ class JukeWidget : AppWidgetProvider() {
 
         /** The cover the widget has for song [id]: in memory, or (once per process) the one kept on disk. */
         private fun artFor(context: Context, id: String): Bitmap? {
-            art?.takeIf { it.id == id }?.let { return it.bitmap }
+            val soft = soft(context)
+            art?.takeIf { it.id == id }?.let { return it.look(soft) }
             if (savedArtRead) return null
             savedArtRead = true
             if (context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ART_ID, null) != id) return null
-            val bitmap = BitmapFactory.decodeFile(File(context.noBackupFilesDir, ART_FILE).path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 })
-                ?: return null
-            art = Art(id, bitmap)
-            return bitmap
+            val kept = BitmapFactory.decodeFile(File(context.noBackupFilesDir, ART_FILE).path) ?: return null
+            return Art(id, kept).also { art = it }.look(soft)
+        }
+
+        /** Whether the widgets are in a theme's soft colours. */
+        private fun soft(context: Context): Boolean = AppThemes.isSoft(ThemeWindow.savedTheme(context))
+
+        /** What [work] makes of a cover, or null: a broken or huge one, on a phone short of memory, is no cover, never a crash. */
+        private fun <T> orNone(work: () -> T): T? = try {
+            work()
+        } catch (e: Exception) {
+            Log.w(TAG, "Widget cover not styled: ${e.javaClass.simpleName}")
+            null
+        } catch (_: OutOfMemoryError) {
+            Log.w(TAG, "Widget cover not styled: out of memory")
+            null
+        }
+
+        /** The square the app shows of a cover ([ArtLook.square]), at most [ART_PX]. */
+        private fun square(b: Bitmap): Bitmap {
+            // A hardware bitmap's pixels can't be read: a software copy first.
+            val readable = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+            val sq = ArtLook.square(readable.width, readable.height)
+            val side = min(ART_PX, sq.size)
+            return Bitmap.createScaledBitmap(Bitmap.createBitmap(readable, sq.x, sq.y, sq.size, sq.size), side, side, true)
         }
 
         /**
-         * The cover as the app shows it ([ArtLook]): its square, at most [ART_PX], in the pixel look,
-         * grey (white tint: the layout tints it in the theme's colours, widgetArtTint), then RGB_565
-         * (a cover has no transparency).
+         * [square] as the app shows it ([ArtLook]): in the pixel look, grey (white tint: the layout
+         * tints it in the theme's colours, widgetArtTint), then RGB_565 (a cover has no transparency).
          */
-        private fun styled(context: Context, b: Bitmap): Bitmap {
-            // A hardware bitmap's pixels can't be read: a software copy first.
-            val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
-            val sq = ArtLook.square(soft.width, soft.height)
-            val side = min(ART_PX, sq.size)
-            val sized = Bitmap.createScaledBitmap(Bitmap.createBitmap(soft, sq.x, sq.y, sq.size, sq.size), side, side, true)
+        private fun styled(square: Bitmap, soft: Boolean): Bitmap {
+            val side = square.width
             val pixels = IntArray(side * side)
-            sized.getPixels(pixels, 0, side, 0, 0, side, side)
+            square.getPixels(pixels, 0, side, 0, 0, side, side)
             // The page's patterns are in CSS pixels; the art shows at about 160–250 dp.
-            ArtLook.apply(pixels, side, 0xFFFFFF, max(1, side / 160))
+            ArtLook.apply(pixels, side, 0xFFFFFF, max(1, side / 160), soft)
             return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.RGB_565, false)
         }
 

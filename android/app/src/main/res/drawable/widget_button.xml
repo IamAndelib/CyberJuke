@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A widget button: a 2dp border in the theme's text colour (the mockup's chunky buttons). Pressed,
-     it fills with that colour (its glyph turns dark: widget_button_text), as the app's buttons do.
+<!-- A widget button: a 2dp border in the theme's outline colour (the mockup's chunky buttons). Pressed,
+     it is filled as Play is (its glyph too: widget_button_text), as the app's buttons are.
      The box is inset in the button: the 8 dp gaps between buttons are theirs to tap too (a tap
      there used to open the app). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
@@ -11,7 +11,7 @@
             android:insetRight="4dp"
             android:insetBottom="2dp">
             <shape android:shape="rectangle">
-                <solid android:color="?attr/widgetFg" />
+                <solid android:color="?attr/widgetFill" />
             </shape>
         </inset>
     </item>
@@ -22,7 +22,7 @@
             android:insetRight="4dp"
             android:insetBottom="2dp">
             <shape android:shape="rectangle">
-                <stroke android:width="2dp" android:color="?attr/widgetFg" />
+                <stroke android:width="2dp" android:color="?attr/widgetFrame" />
             </shape>
         </inset>
     </item>

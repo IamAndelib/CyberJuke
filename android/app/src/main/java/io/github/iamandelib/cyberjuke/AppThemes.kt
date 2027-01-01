@@ -3,7 +3,7 @@ package io.github.iamandelib.cyberjuke
 import android.content.Context
 
 /**
- * CyberJuke's themes outside the page: the resources made for each theme (the splash, the widget)
+ * CyberJuke's themes outside the page, their soft colours among them ("<id>soft"): the resources made for each theme (the splash, the widget)
  * by media/brand/make_icon.py from src/styles/themes.css are picked by the theme's id
  * (values/theme_styles.xml: theme_ids, and arrays in that order). Dark, the first, is the default.
  */
@@ -11,6 +11,9 @@ object AppThemes {
     /** Where theme [id] is in [ids]; 0 (Dark) when it's missing or unknown. */
     @JvmStatic
     fun index(id: String?, ids: List<String>): Int = ids.indexOf(id).coerceAtLeast(0)
+
+    /** Whether [id] is a theme's soft colours (Settings → Soft colours). */
+    fun isSoft(id: String): Boolean = id.endsWith("soft")
 
     /** The launch splash style of theme [id] (AppTheme.Splash.<id>). */
     @JvmStatic
