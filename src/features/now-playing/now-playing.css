@@ -8,9 +8,9 @@
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  min-height: 0;
-  height: 20px;
+  min-height: 20px;
   padding: 0 10px;
+  line-height: 1.2;
 }
 .chip.np-genre::after {
   inset: calc(-12px - var(--border-w)) -2px;
@@ -75,10 +75,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--mini-h);
+  min-height: var(--mini-h);
   padding: 0 6px 0 0;
-  border-top: var(--border-w) solid var(--color-fg);
-  background: var(--color-bg);
+  border-top: var(--border-w) solid var(--color-frame);
+  background: var(--color-raised);
   flex: none;
 }
 /* The dithered rail, and the filled part as a child scaled from the left: each tick
@@ -90,7 +90,7 @@
   top: 0;
   height: 3px;
   overflow: hidden;
-  background-color: var(--color-bg);
+  background-color: var(--color-raised);
   background-image: var(--dither);
   background-size: 2px 2px;
   pointer-events: none;
@@ -98,7 +98,7 @@
 .mini-progress-fill {
   position: absolute;
   inset: 0;
-  background: var(--color-fg);
+  background: var(--color-fill);
   transform: scaleX(0);
   transform-origin: left;
   will-change: transform;
@@ -114,7 +114,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 100%;
+  align-self: stretch;
   padding-left: 10px;
 }
 .mini-open .art-sm {
@@ -252,8 +252,8 @@
 }
 .np-head-link:is(:active, [data-pressed]),
 .np-head-link:is(:active, [data-pressed]) .np-from {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
 }
 /* Offline: the offline line (ui/ui.css) as a bar across the top, like the app's own
    (app/shell.css .offline-banner), which the sheet covers. */
@@ -306,6 +306,7 @@
   font-family: var(--font-display);
   font-size: 22px;
   line-height: 1.2;
+  color: var(--color-title);
 }
 .np-artist {
   font-size: 15px;
@@ -338,7 +339,7 @@
 .seek-range::-webkit-slider-runnable-track {
   height: 12px;
   background-color: var(--color-bg);
-  background-image: linear-gradient(to right, var(--color-fg) var(--progress), transparent var(--progress)), var(--dither);
+  background-image: linear-gradient(to right, var(--color-fill) var(--progress), transparent var(--progress)), var(--dither);
   background-size:
     100% 100%,
     4px 4px;
@@ -347,7 +348,7 @@
 .seek-range::-moz-range-track {
   height: 12px;
   background-color: var(--color-bg);
-  background-image: linear-gradient(to right, var(--color-fg) var(--progress), transparent var(--progress)), var(--dither);
+  background-image: linear-gradient(to right, var(--color-fill) var(--progress), transparent var(--progress)), var(--dither);
   background-size:
     100% 100%,
     4px 4px;
@@ -358,14 +359,14 @@
   width: 14px;
   height: 26px;
   margin-top: -8px;
-  background: var(--color-fg);
+  background: var(--color-fill);
   border: 3px solid var(--color-bg);
-  outline: 2px solid var(--color-fg);
+  outline: 2px solid var(--color-fill);
 }
 .seek-range::-moz-range-thumb {
   width: 10px;
   height: 22px;
-  background: var(--color-fg);
+  background: var(--color-fill);
   border: 3px solid var(--color-bg);
   border-radius: 0;
 }
@@ -389,7 +390,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 20px;
+  min-height: 20px;
   margin-left: auto;
   margin-right: 6px;
   padding: 0 7px;
@@ -405,8 +406,8 @@
   inset: -15px -8px;
 }
 .np-sleep:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
 }
 
 .np-controls {
@@ -422,7 +423,7 @@
   position: relative;
 }
 .toggle-icon.on {
-  color: var(--color-fg);
+  color: var(--color-title);
 }
 .toggle-icon.on::after {
   content: '';
@@ -445,12 +446,12 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-fill);
+  color: var(--color-on-fill);
   text-shadow: none;
   box-shadow:
     0 0 0 3px var(--color-bg),
-    0 0 0 5px var(--color-fg);
+    0 0 0 5px var(--color-frame);
 }
 .play-btn:is(:active, [data-pressed]) {
   transform: scale(0.94);
@@ -500,12 +501,6 @@
 .upnext {
   margin-top: 10px;
   border-top: var(--border-w) solid var(--color-border);
-}
-/* "Next from Thriller · Shuffled · Repeat all": on the list's heading; when they don't fit, the modes move
-   together to a line under its name. */
-.upnext-modes {
-  display: inline-block;
-  white-space: nowrap;
 }
 .upnext-empty {
   padding: 4px var(--gutter) 12px;
@@ -561,9 +556,9 @@
   z-index: 2;
   min-height: 28px;
   padding: 0 8px;
-  border: 1px solid var(--color-fg);
+  border: 1px solid var(--color-frame);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-raised);
   color: var(--color-fg);
   font-family: var(--font-display);
   font-size: 12px;
@@ -577,8 +572,8 @@
   inset: -10px;
 }
 .np-flip.on {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 .np-art.lyrics .np-flip {
@@ -724,7 +719,10 @@ button.lyr-line {
 
 /* ---- Up Next: its headings, "Queued by you" ------------------------------------- */
 
+/* One line each: the words, and at the end the heading's own button. */
 .upnext-label {
+  display: flex;
+  align-items: baseline;
   list-style: none;
   padding: 10px var(--gutter) 4px;
   font-family: var(--font-display);
@@ -732,32 +730,48 @@ button.lyr-line {
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--color-fg-dim);
-  /* "Next from <list>": a name with no space in it breaks rather than leave the screen. */
-  overflow-wrap: anywhere;
+  white-space: pre;
+}
+.upnext .list > .upnext-label:first-child {
+  padding-top: 18px;
 }
 .upnext-label::before {
   content: '// ' / '';
 }
-/* Queued by you's fold: the heading's own type, its [+]/[-] in place of the //, tall enough to tap without taller rows. */
+.upnext-title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.upnext-name {
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 10px;
+  text-overflow: ellipsis;
+}
+/* A list's fold: the heading's own type, its [+]/[-] in place of the //, tall enough to tap without taller rows. */
 .upnext-label:has(.disclosure)::before {
   content: none;
 }
 .upnext-label .disclosure {
-  display: inline-flex;
+  flex: 1;
+  min-width: 0;
+  align-items: baseline;
   margin: -14px 0;
+  padding: 14px 0;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
 }
-/* Folded, the next heading follows at once: room between their buttons, so a tap on [Clear] can't land on [Turn off Autoplay]. */
+/* Folded, the next heading follows at once: room between their buttons, so a tap on [Clear] can't land on [Save]. */
 .upnext-label:has([aria-expanded='false']) {
   padding-bottom: 18px;
 }
-/* Autoplay's [Turn off] and Queued by you's [Clear], at the heading's right end, in the link buttons' own type. */
+/* [Save], Queued by you's [Clear] and Autoplay's [Turn off], in the link buttons' own type; its words end where the rows' ✕ does. */
 .upnext-turn {
-  float: right;
-  margin: -14px 0 -14px 8px;
+  flex: none;
+  margin: -14px -4px -14px 8px;
   text-transform: none;
   letter-spacing: 0;
 }
@@ -784,14 +798,6 @@ button.lyr-line {
   content: '~ ';
 }
 
-/* [Save as playlist]: on a row of its own at the left, above the first block's heading (Up next has no heading
-   of its own), so every heading has the whole width to wrap in. */
-.upnext-save {
-  display: block;
-  width: fit-content;
-  margin: 4px auto 0 calc(var(--gutter) - 4px);
-}
-
 /* The mini player's sleep timer: a zZ badge on the cover's corner. zZ comes in steps (z, then zZ, over
    again), pixel frames as the icons are, not a glide; still where motion is turned down. */
 .mini-art {
@@ -804,9 +810,9 @@ button.lyr-line {
   right: -5px;
   bottom: -5px;
   padding: 2px;
-  border: 1px solid var(--color-fg);
+  border: 1px solid var(--color-frame);
   border-radius: var(--radius);
-  background: var(--color-bg);
+  background: var(--color-raised);
   color: var(--color-fg);
 }
 .zz {

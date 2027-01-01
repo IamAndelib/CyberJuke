@@ -296,18 +296,18 @@ describe('local music settings', () => {
   });
 });
 
-describe('match app icon to theme', () => {
+describe.each(['matchIcon', 'softColours'] as const)('%s (the theme\u2019s switches)', (key) => {
   it('is off unless chosen, also in settings saved before it; only true turns it on', async () => {
     store.set('settings', JSON.stringify({ theme: 'c64', version: 3 }));
     await lib.loadLibrary();
-    expect(lib.settings.value.matchIcon).toBe(false);
-    lib.updateSettings({ matchIcon: true });
+    expect(lib.settings.value[key]).toBe(false);
+    lib.updateSettings({ [key]: true });
     await flush();
     await lib.loadLibrary();
-    expect(lib.settings.value.matchIcon).toBe(true);
-    store.set('settings', JSON.stringify({ matchIcon: 'yes', version: 3 }));
+    expect(lib.settings.value[key]).toBe(true);
+    store.set('settings', JSON.stringify({ [key]: 'yes', version: 3 }));
     await lib.loadLibrary();
-    expect(lib.settings.value.matchIcon).toBe(false);
+    expect(lib.settings.value[key]).toBe(false);
   });
 });
 

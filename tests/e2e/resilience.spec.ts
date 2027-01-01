@@ -90,8 +90,8 @@ test('"Try now" asks the player to try again at once and hides the toast; a new 
   const calls = await playerCalls(page);
   expect(calls.filter((c) => c[0] === 'retryNow')).toHaveLength(1);
   // YouTube still refuses: native sends the next, longer block.
-  await blockHook(page, (b) => b.blocked({ until: Date.now() + 30 * 60_000, reason: 'BOT_CHECK' }));
-  await expect(page.getByTestId('block-toast')).toContainText('Retrying in 30 min');
+  await blockHook(page, (b) => b.blocked({ until: Date.now() + 8 * 60_000, reason: 'BOT_CHECK' }));
+  await expect(page.getByTestId('block-toast')).toContainText('Retrying in 8 min');
 });
 
 test('"YouTube changed something" links to the releases and can be dismissed', async ({ page }) => {

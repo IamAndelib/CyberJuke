@@ -28,6 +28,8 @@ interface Toast {
  */
 const TOAST_MS = 3000;
 const ACTION_MS = 4000;
+/** How often a message that waits looks whether it may show. */
+const LATER_MS = 250;
 const WAIT_MS = 30_000;
 
 export const toasts = signal<Toast[]>([]);
@@ -78,6 +80,12 @@ export function dropToastActions(match: (a: ToastAction) => boolean): void {
  */
 export function toast(text: string, length?: 'wait', action?: ToastAction): number {
   return show(text, length === 'wait' ? WAIT_MS : action ? ACTION_MS : TOAST_MS, action);
+}
+
+/** A message that can wait: one with a button (Undo) has its time first. */
+export function toastLater(text: string): void {
+  if (toasts.peek().some((t) => t.action)) setTimeout(() => toastLater(text), LATER_MS);
+  else toast(text);
 }
 
 function show(text: string, ms: number, action?: ToastAction): number {

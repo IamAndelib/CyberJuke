@@ -124,6 +124,17 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   await expect(cipher).toHaveAttribute('aria-current', 'true');
   await expect(cipher.getByTestId('station-on')).toBeVisible();
   await expect(screen.locator('[aria-current]')).toHaveCount(1);
+  // The on-air tag keeps its own colours while the card is held: in soft colours the card's would hide it.
+  const tag = screen.locator('.hero-kicker');
+  const ink = () => tag.evaluate((el) => getComputedStyle(el).color);
+  await page.evaluate(() => document.documentElement.toggleAttribute('data-soft', true));
+  const free = await ink();
+  await screen.locator('.hero-text').evaluate((el) => el.setAttribute('data-pressed', ''));
+  expect(await ink()).toBe(free);
+  await page.evaluate(() => {
+    document.documentElement.toggleAttribute('data-soft', false);
+    document.querySelector('.hero-text[data-pressed]')?.removeAttribute('data-pressed');
+  });
 
   // A station is an endless queue (S2): its round (all 50 tracks, once each), the next one near its end.
   const q = await queueState(page);
@@ -140,6 +151,13 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
   await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Next from Signal Radio · CIPHER');
+  // A name that needs two lines never breaks the fold's [-] in two (seen at 360px).
+  const fold = page.getByTestId('upnext-list-label').getByTestId('upnext-fold');
+  const mark = () => fold.evaluate((el) => getComputedStyle(el, '::before').width);
+  const [size, whole] = [page.viewportSize()!, await mark()];
+  await page.setViewportSize({ ...size, width: 320 });
+  expect(await mark()).toBe(whole);
+  await page.setViewportSize(size);
   await page.getByTestId('np-close').click();
 
   // The info button: the station's description and size, and Tune in.

@@ -148,6 +148,110 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_darksoft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_darksoft"
+            android:roundIcon="@mipmap/ic_launcher_darksoft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_lightsoft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_lightsoft"
+            android:roundIcon="@mipmap/ic_launcher_lightsoft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_c64soft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_c64soft"
+            android:roundIcon="@mipmap/ic_launcher_c64soft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_vt320soft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_vt320soft"
+            android:roundIcon="@mipmap/ic_launcher_vt320soft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_matrixsoft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_matrixsoft"
+            android:roundIcon="@mipmap/ic_launcher_matrixsoft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_cryptsoft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_cryptsoft"
+            android:roundIcon="@mipmap/ic_launcher_cryptsoft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_bubblegumsoft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_bubblegumsoft"
+            android:roundIcon="@mipmap/ic_launcher_bubblegumsoft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".MainActivity_brutalistsoft"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/title_activity_main"
+            android:icon="@mipmap/ic_launcher_brutalistsoft"
+            android:roundIcon="@mipmap/ic_launcher_brutalistsoft"
+            android:targetActivity=".AppActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Native player: Media3 MediaSessionService (foreground media notification,
              lock screen controls, headset buttons). Exported so system UI / Bluetooth

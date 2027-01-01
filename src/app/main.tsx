@@ -23,7 +23,7 @@ import { Capacitor } from '@capacitor/core';
 import { installRenderCounter } from '../core/renderCount';
 import { describeError } from '../core/errors';
 import { onUnsaved } from '../core/storage';
-import { toast } from '../stores/toast';
+import { toastLater } from '../stores/toast';
 import { logError } from '../core/log';
 import { TEST_HOOKS } from '../core/testHooks';
 import { mark } from '../core/marks';
@@ -76,22 +76,25 @@ function catchStrays(): void {
 }
 
 function applyTheme(): void {
-  // Only the theme: another setting changing mustn't restyle the page or call the status bar.
-  const theme = computed(() => settings.value.theme);
+  // Only the look: another setting changing mustn't restyle the page or call the status bar. Its id is the theme's, with "soft" after it
+  // under Soft colours; the window, the splash, the widget and the icon go by it.
+  const look = computed(() => settings.value.theme + (settings.value.softColours ? 'soft' : ''));
   effect(() => {
-    const t = theme.value;
+    const id = look.value;
+    const { theme, softColours } = settings.peek();
     const root = document.documentElement;
-    root.dataset.theme = t;
+    root.dataset.theme = theme;
+    root.toggleAttribute('data-soft', softColours);
     const cs = getComputedStyle(root);
     const bg = cs.getPropertyValue('--color-bg').trim();
     const dark = cs.getPropertyValue('--scheme').trim() !== 'light';
     root.style.colorScheme = dark ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
     styleSystemBars(dark);
-    keepTheme(t, bg);
+    keepTheme(id, bg);
   });
   // The icon: its own effect, so turning Match app icon to theme on or off doesn't restyle the page.
-  const icon = computed(() => (settings.value.matchIcon ? settings.value.theme : 'dark'));
+  const icon = computed(() => (settings.value.matchIcon ? look.value : 'dark'));
   effect(() => keepAppIcon(icon.value));
 }
 
@@ -187,7 +190,7 @@ async function boot(): Promise<void> {
   // Read before the first render: the settings and favourites (small keys) and a saved
   // Cyberspace login. Liked and history, files that can be large, are read alongside
   // and may arrive just after it.
-  onUnsaved(() => toast("Couldn't save: is your phone full? The app will try again."));
+  onUnsaved(() => toastLater("Couldn't save: is your phone full? The app will try again."));
   const settingsRead = loadSettings().catch((e) => logError('loadSettings', e));
   const restored = auth.restore();
   const listsRead = loadLists(restored).catch((e) => logError('loadLists', e));

@@ -11,7 +11,7 @@
  *
  * `afterPress` is for a button whose action swaps the screen it is on at once (Settings,
  * the Back arrows, a tile, card or result that opens a page) or takes the button itself away (in a list: [Clear all], ✕, Up next's
- * rows and arrows, Retry): acting at once would take the press away before anyone saw it.
+ * rows, arrows and folds, Retry): acting at once would take the press away before anyone saw it.
  * The action waits until the press has shown for HOLD_MS, counted from a painted frame. A
  * tap, key or Android back that comes sooner runs the waiting action first, so it never
  * lands on the screen the next tap opened.
@@ -25,7 +25,7 @@ const HOLD_MS = 80;
 /** Further than this and the finger is scrolling, not pressing. */
 const SLOP_PX = 10;
 /** What shows a press. */
-const TARGET = 'button, a[href]';
+const TARGET = 'button, a[href], summary';
 /** What scrolls under a finger (CSS overflow auto). */
 const SCROLLER = '.screen, .chips, .shelf, .rail-row, .np-scroll, .lyr-scroll, .sheet';
 

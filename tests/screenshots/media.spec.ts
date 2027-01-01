@@ -133,10 +133,13 @@ test.describe('README highlights', () => {
 });
 
 // One test per theme: each gets a fresh page, so its seeded settings apply.
-for (const theme of THEMES) {
-  test(`theme gallery: ${theme}`, async ({ page }) => {
-    await open(page, theme);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await shot(page, `media-theme-${theme}`);
-  });
+for (const softColours of [false, true]) {
+  for (const theme of THEMES) {
+    const name = softColours ? `soft-${theme}` : theme;
+    test(`theme gallery: ${name}`, async ({ page }) => {
+      await open(page, theme, { softColours });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await shot(page, `media-theme-${name}`);
+    });
+  }
 }

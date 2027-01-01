@@ -36,9 +36,11 @@ import java.security.MessageDigest
 internal object SessionPolicy {
     /**
      * Whether the page is told what song [id] is: one native added itself (Global radio), one from the phone (its
-     * folders may not be read yet), or the last session's ([restored]). The page's own lists know the others.
+     * folders may not be read yet), the last session's ([restored]), or a [membersOnly] one, which the page must know
+     * to take it out of the queue on signing out. The page's own lists know the others.
      */
-    fun toDescribe(id: String, restored: Boolean): Boolean = restored || id.startsWith(QueueCommands.GLOBAL_PREFIX) || LocalRules.isId(id)
+    fun toDescribe(id: String, restored: Boolean, membersOnly: Boolean): Boolean =
+        restored || membersOnly || id.startsWith(QueueCommands.GLOBAL_PREFIX) || LocalRules.isId(id)
 
     enum class Access { FULL, TRANSPORT }
 

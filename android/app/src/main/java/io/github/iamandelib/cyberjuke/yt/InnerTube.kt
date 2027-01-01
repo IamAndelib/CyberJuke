@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets
 /**
  * YouTube Music InnerTube requests (WEB_REMIX client), shared by the lyrics fallback and the
  * artist pages. Client version and headers come from NewPipe's [YoutubeParsingHelper]; the
- * request goes through [DownloaderImpl] (consent cookie; HTTP 429 -> ReCaptchaException).
+ * request goes through [DownloaderImpl] (consent cookie; a refusal -> ReCaptchaException, 5xx -> IOException).
  * Blocking: never call on the main thread.
  */
 internal object InnerTube {
@@ -20,7 +20,7 @@ internal object InnerTube {
 
     /**
      * POST /youtubei/v1/<endpoint>; parsed JSON on 200, null on 404. Throws otherwise:
-     * [RateLimitedException] on 429 (BOT_CHECK), IOException on 5xx (NETWORK: YouTube's side,
+     * [RateLimitedException] on a refusal (BOT_CHECK), IOException on 5xx (NETWORK: YouTube's side,
      * retry later), IllegalStateException on any other status (UNAVAILABLE).
      */
     fun post(endpoint: String, payload: JSONObject): JSONObject? {
@@ -53,8 +53,6 @@ internal object InnerTube {
                 throw IOException("YouTube Music $endpoint: invalid JSON", e)
             }
             404 -> null
-            429 -> throw RateLimitedException(url)
-            in 500..599 -> throw IOException("YouTube Music $endpoint: HTTP ${response.responseCode()}")
             else -> throw IllegalStateException("YouTube Music $endpoint: HTTP ${response.responseCode()}")
         }
     }

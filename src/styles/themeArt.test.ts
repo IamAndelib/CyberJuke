@@ -1,30 +1,19 @@
 /// <reference types="node" />
 /**
  * The launcher icon and splash art per theme (media/brand/make_icon.py --vectors) match the theme's
- * colours in themes.css: the jukebox's three layers are its ink, dim and accent, on its background.
+ * colours in themes.css: the jukebox's three layers are its ink, dim and accent, on its background. Soft colours
+ * (`<theme>soft`) have their own, the jukebox in the theme's colour.
  * Every file draws the same pixels as Dark's splash. Dark keeps today's icon colours exactly.
  */
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { isSoft, readThemes } from './readThemes';
 
-const css = readFileSync(new URL('./themes.css', import.meta.url), 'utf8');
 const RES = new URL('../../android/app/src/main/res/', import.meta.url);
 const res = (path: string) => readFileSync(new URL(path, RES), 'utf8');
 
 /** Today's icon colours: Dark's art keeps them (its accent is a hair off the CSS one). */
 const DARK = ['#FFEFE5C0', '#FFA89984', '#FFE8A040'];
-
-/** `name -> { token: value }` per `[data-theme='name']` block. */
-function themes(): Map<string, Record<string, string>> {
-  const out = new Map<string, Record<string, string>>();
-  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-    const names = [...m[1].matchAll(/\[data-theme='([\w-]+)'\]/g)].map((n) => n[1]);
-    const vars: Record<string, string> = {};
-    for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[d[1]] = d[2].trim();
-    for (const n of names) out.set(n, vars);
-  }
-  return out;
-}
 
 /** `#abc` or `#aabbcc` as Android's opaque `#FFAABBCC`. */
 function argb(hex: string): string {
@@ -38,7 +27,7 @@ function layers(xml: string): { fill: string; data: string }[] {
   return [...xml.matchAll(/android:fillColor="([^"]+)"\s+android:pathData="([^"]+)"/g)].map((m) => ({ fill: m[1], data: m[2] }));
 }
 
-const all = themes();
+const all = readThemes();
 const splash = layers(res('drawable/ic_splash.xml'));
 const others = [...all.keys()].filter((t) => t !== 'dark');
 
@@ -47,9 +36,15 @@ describe('theme art', () => {
     expect(splash.map((l) => l.fill)).toEqual(DARK);
   });
 
-  it.each(others)('%s has a splash and an icon in its ink, dim and accent', (t) => {
+  it('every theme has its soft colours, after all the plain ones', () => {
+    const ids = [...all.keys()];
+    expect(ids.slice(ids.length / 2)).toEqual(ids.slice(0, ids.length / 2).map((t) => `${t}soft`));
+  });
+
+  it.each(others)('%s has a splash and an icon in its ink, dim and accent (soft: accent, dim and ink)', (t) => {
     const v = all.get(t)!;
     const want = [v['--color-fg'], v['--color-fg-dim'], v['--color-accent']].map(argb);
+    if (isSoft(t)) want.reverse();
     for (const file of [`drawable/ic_splash_${t}.xml`, `drawable/ic_launcher_foreground_${t}.xml`]) {
       expect(existsSync(new URL(file, RES)), file).toBe(true);
       const got = layers(res(file));
@@ -130,8 +125,12 @@ describe('widget themes', () => {
       widgetBg: hex(v['--color-bg']),
       widgetFg: hex(v['--color-fg']),
       widgetDim: hex(v['--color-fg-dim']),
-      widgetBorder: hex(v['--color-border']),
+      widgetBorder: hex(v[isSoft(t) ? '--color-frame' : '--color-border']),
       widgetAccent: hex(v['--color-accent']),
+      widgetFrame: hex(v['--color-frame']),
+      widgetFill: hex(v['--color-fill']),
+      widgetOnFill: hex(v['--color-on-fill']),
+      widgetPress: hex(v[isSoft(t) ? '--color-fg' : '--color-accent']),
       widgetArtTint: hex(v['--art-tint']),
       widgetArtBlend: v['--art-blend'],
     });
@@ -144,6 +143,10 @@ describe('widget themes', () => {
       widgetDim: '#A89984',
       widgetBorder: '#3A3A3A',
       widgetAccent: '#E0A044',
+      widgetFrame: '#EFE5C0',
+      widgetFill: '#EFE5C0',
+      widgetOnFill: '#000000',
+      widgetPress: '#E0A044',
       widgetArtTint: '#EFE5C0',
       widgetArtBlend: 'multiply',
     });

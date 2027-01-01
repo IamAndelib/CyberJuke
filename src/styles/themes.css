@@ -20,6 +20,25 @@
  *   --art-tint, --art-blend       duotone treatment for YouTube thumbnails
  */
 
+/* What a colour is for. The app's rules name these roles, not the ink or the background, wherever the two could differ. */
+:root,
+[data-theme] {
+  /* Names in the theme's own colour: the app's, the banner's, the playing track's. */
+  --color-title: var(--color-fg);
+  /* The strong button and what moves: Play, the seek bar, what's playing. */
+  --color-fill: var(--color-fg);
+  --color-on-fill: var(--color-bg);
+  /* What's chosen or held. */
+  --color-tint: var(--color-fg);
+  --color-on-tint: var(--color-bg);
+  /* Outlines; what sits above the page (cards, menus, the mini player); a text field's edge. */
+  --color-frame: var(--color-fg);
+  --color-raised: var(--color-bg);
+  --color-field: var(--color-fg-dim);
+  --dither-shadow: var(--dither);
+  --art-filter: contrast(1.45) brightness(1.08);
+}
+
 :root,
 [data-theme='dark'] {
   --color-bg: #000;
@@ -184,4 +203,142 @@
   --art-tint: #c0d0e8;
   --art-blend: multiply;
   --scheme: dark;
+}
+
+/*
+ * Settings → Soft colours: the same theme, calmer. A quiet background, near-white or near-black text, and the theme's
+ * colour for titles, buttons and what's playing; no glow. Chosen things are a tint of that colour, and what sits above the
+ * page is a shade off it, not outlined in the ink. `data-soft` is on the root, so the themes' previews in Settings follow.
+ * themes.test.ts holds every pair of colours to its contrast.
+ */
+[data-theme]:is([data-soft], [data-soft] *) {
+  --color-title: var(--color-accent);
+  --color-fill: var(--color-accent);
+  --color-field: var(--color-frame);
+  --color-surface: var(--color-border);
+  --glow: none;
+  --glow-soft: none;
+  --art-blend: multiply;
+  --art-filter: contrast(1.15) brightness(1.08);
+  /* A cover's black is the page's, so it doesn't punch a hole in it. */
+  --art-lift: var(--color-bg);
+  --dither: repeating-conic-gradient(var(--color-fg-dim) 0 25%, transparent 0 50%);
+  --dither-shadow: repeating-conic-gradient(var(--color-frame) 0 25%, transparent 0 50%);
+  --off-opacity: 0.6;
+}
+
+[data-theme='dark']:is([data-soft], [data-soft] *) {
+  --color-bg: #1f1d19;
+  --color-fg: #ebe7e1;
+  --color-fg-dim: #bfb8ab;
+  --color-border: #403d36;
+  --color-accent: #e5c580;
+  --color-on-fill: #1d170b;
+  --color-tint: #433b2b;
+  --color-on-tint: #ead9b2;
+  --color-frame: #726853;
+  --color-raised: #292721;
+  --art-tint: #e8d2a4;
+}
+
+[data-theme='light']:is([data-soft], [data-soft] *) {
+  --color-bg: #f3eede;
+  --color-fg: #2b261f;
+  --color-fg-dim: #605649;
+  --color-border: #d7cfba;
+  --color-accent: #844217;
+  --color-on-fill: #fdf9f6;
+  --color-tint: #e7d7ba;
+  --color-on-tint: #693a1a;
+  --color-frame: #99856a;
+  --color-raised: #faf7ec;
+  --art-tint: #f5e6ce;
+  --art-filter: contrast(1.15) brightness(1.14);
+  --art-lift: var(--color-fg);
+}
+
+[data-theme='c64']:is([data-soft], [data-soft] *) {
+  --color-bg: #20233f;
+  --color-fg: #e6e7ef;
+  --color-fg-dim: #b5b8c7;
+  --color-border: #404460;
+  --color-accent: #b2bbff;
+  --color-on-fill: #151724;
+  --color-tint: #363787;
+  --color-on-tint: #ced5fe;
+  --color-frame: #696e91;
+  --color-raised: #282b51;
+  --art-tint: #cad1fe;
+}
+
+[data-theme='vt320']:is([data-soft], [data-soft] *) {
+  --color-bg: #221c17;
+  --color-fg: #ede7e1;
+  --color-fg-dim: #c3b7ab;
+  --color-border: #463b2f;
+  --color-accent: #f1b373;
+  --color-on-fill: #20160c;
+  --color-tint: #52320c;
+  --color-on-tint: #f9cfa6;
+  --color-frame: #806448;
+  --color-raised: #2d251f;
+  --art-tint: #ffc892;
+}
+
+[data-theme='matrix']:is([data-soft], [data-soft] *) {
+  --color-bg: #1b1f19;
+  --color-fg: #e5e9e3;
+  --color-fg-dim: #b3bcaf;
+  --color-border: #374033;
+  --color-accent: #a1d18b;
+  --color-on-fill: #131b0f;
+  --color-tint: #29421d;
+  --color-on-tint: #c3e3b4;
+  --color-frame: #5b7051;
+  --color-raised: #232921;
+  --art-tint: #b8e3a3;
+}
+
+[data-theme='crypt']:is([data-soft], [data-soft] *) {
+  --color-bg: #231b1a;
+  --color-fg: #eee6e4;
+  --color-fg-dim: #c6b4b2;
+  --color-border: #493936;
+  --color-accent: #f47f73;
+  --color-on-fill: #221412;
+  --color-tint: #5a2825;
+  --color-on-tint: #f9c2b9;
+  --color-frame: #985853;
+  --color-raised: #2e2423;
+  --art-tint: #ff9085;
+}
+
+[data-theme='bubblegum']:is([data-soft], [data-soft] *) {
+  --color-bg: #f9eaf0;
+  --color-fg: #2e2227;
+  --color-fg-dim: #65525a;
+  --color-border: #e1cad3;
+  --color-accent: #8e3361;
+  --color-on-fill: #fff8fb;
+  --color-tint: #f6ccdd;
+  --color-on-tint: #6d2f4d;
+  --color-frame: #a77b8d;
+  --color-raised: #fdf4f7;
+  --art-tint: #fed9e8;
+  --art-filter: contrast(1.15) brightness(1.14);
+  --art-lift: var(--color-fg);
+}
+
+[data-theme='brutalist']:is([data-soft], [data-soft] *) {
+  --color-bg: #1a1e22;
+  --color-fg: #e4e8ed;
+  --color-fg-dim: #b1bac4;
+  --color-border: #363e47;
+  --color-accent: #9ac5f6;
+  --color-on-fill: #121921;
+  --color-tint: #253c56;
+  --color-on-tint: #bddbfc;
+  --color-frame: #586b81;
+  --color-raised: #23272d;
+  --art-tint: #b6d8ff;
 }

@@ -316,6 +316,15 @@ export function Settings() {
         </div>
         <div class="setting">
           <div class="setting-text">
+            <div class="setting-name">Soft colours</div>
+            <div class="setting-desc" id="soft-desc">
+              Calmer tone, same theme.
+            </div>
+          </div>
+          <Toggle on={s.softColours} onChange={(v) => updateSettings({ softColours: v })} label="Soft colours" describedBy="soft-desc" testid="soft-toggle" />
+        </div>
+        <div class="setting">
+          <div class="setting-text">
             <div class="setting-name">Match app icon to theme</div>
             <div class="setting-desc" id="icon-desc" data-testid="icon-desc">
               Changes when you leave the app with nothing playing.

@@ -1,27 +1,13 @@
-/// <reference types="node" />
 /**
  * Every theme's secondary text stays readable: --color-fg-dim on --color-bg is at least 4.5:1 (WCAG AA).
  * So does Radio's on-air tag, --color-bg on --color-accent, and an offline row's title, --color-fg dimmed
- * to --off-opacity, at least 3:1.
+ * to --off-opacity, at least 3:1. Soft colours hold each pair of colours to more than that.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { isSoft, readThemes } from './readThemes';
 
-// Read from disk: Vitest turns CSS imports (even ?raw) into empty strings.
-const css = readFileSync(new URL('./themes.css', import.meta.url), 'utf8');
-
-/** `name -> { token: value }` for each `[data-theme='name']` block (`:root` counts as dark). */
-function themes(src: string): Map<string, Record<string, string>> {
-  const out = new Map<string, Record<string, string>>();
-  for (const m of src.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-    const names = [...m[1].matchAll(/\[data-theme='([\w-]+)'\]/g)].map((n) => n[1]);
-    if (!names.length) continue;
-    const vars: Record<string, string> = {};
-    for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[d[1]] = d[2].trim();
-    for (const n of names) out.set(n, vars);
-  }
-  return out;
-}
+const all = new Map([...readThemes()].filter(([t]) => !isSoft(t)));
+const soft = new Map([...readThemes()].filter(([t]) => isSoft(t)));
 
 function rgb(hex: string): [number, number, number] {
   let h = hex.replace('#', '');
@@ -59,8 +45,6 @@ function contrast(a: string, b: string): number {
 }
 
 describe('theme contrast', () => {
-  const all = themes(css);
-
   it('finds every theme', () => {
     expect([...all.keys()].sort()).toEqual(['brutalist', 'bubblegum', 'c64', 'crypt', 'dark', 'light', 'matrix', 'vt320']);
   });
@@ -80,6 +64,36 @@ describe('theme contrast', () => {
     });
     it(`${name}: Radio's on-air tag is at least 4.5:1 (the background on the accent)`, () => {
       expect(contrast(t['--color-bg'], t['--color-accent'])).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
+describe('soft colours', () => {
+  it('every theme has its own', () => {
+    expect([...soft.keys()]).toEqual([...all.keys()].map((t) => `${t}soft`));
+  });
+
+  /** What is seen on what, and the least contrast it has. The page is --color-bg, a card or menu --color-raised. */
+  const PAIRS: [what: string, over: string, least: number][] = [
+    ['--color-fg', '--color-bg', 10.9],
+    ['--color-fg', '--color-raised', 10.9],
+    ['--color-fg-dim', '--color-bg', 6],
+    ['--color-fg-dim', '--color-raised', 6],
+    ['--color-title', '--color-bg', 5.8],
+    ['--color-title', '--color-raised', 5.8],
+    ['--color-accent', '--color-bg', 5.8],
+    ['--color-on-fill', '--color-fill', 6.5],
+    ['--color-on-tint', '--color-tint', 6.5],
+    ['--color-frame', '--color-bg', 3],
+    ['--color-field', '--color-bg', 3],
+    ['--color-frame', '--color-raised', 2.7],
+  ];
+  for (const [name, t] of soft) {
+    it(`${name}: text, titles, buttons and outlines stand out enough`, () => {
+      for (const [what, over, least] of PAIRS) expect(contrast(t[what], t[over]), `${what} on ${over}`).toBeGreaterThanOrEqual(least);
+      expect(contrast(blend(t['--color-fg'], t['--color-bg'], Number(t['--off-opacity'])), t['--color-bg']), "an offline row's title").toBeGreaterThanOrEqual(
+        3,
+      );
     });
   }
 });

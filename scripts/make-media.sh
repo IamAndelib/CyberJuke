@@ -2,6 +2,7 @@
 # Regenerates the repository's media from the app itself (npm run media):
 #   media/screenshots/*.png         README highlights, one per part of the app
 #   media/themes/themes.png         Home in all 8 themes
+#   media/themes/soft.png           the same in soft colours
 #   media/brand/social-preview.png  1280x640 card for GitHub's social preview
 #   fastlane/.../phoneScreenshots/  the store listing's screenshots (F-Droid), full size
 # The shots come from tests/screenshots/media.spec.ts: the app's own web build, at phone
@@ -40,14 +41,18 @@ done
 # ---- Theme gallery --------------------------------------------------------------------------
 THEMES=(dark light c64 vt320 matrix crypt bubblegum brutalist)
 LABELS=(Dark Light C64 VT320 Matrix Crypt Bubblegum Brutalist)
-args=()
-for i in "${!THEMES[@]}"; do
-  t=${THEMES[$i]}
-  shrink "$SHOTS/media-theme-$t.png" "$tmp/$t.png" 360
-  args+=(-label "${LABELS[$i]}" "$tmp/$t.png")
-done
-montage -font "$FONT" -pointsize 20 -fill '#efe5c0' -background '#000000' \
-  "${args[@]}" -tile 4x2 -geometry 270x+14+14 miff:- | convert - "${PNG8[@]}" "PNG8:media/themes/themes.png"
+gallery() { # <prefix of the shots> <picture>
+  local args=() i t
+  for i in "${!THEMES[@]}"; do
+    t=$1${THEMES[$i]}
+    shrink "$SHOTS/media-theme-$t.png" "$tmp/$t.png" 360
+    args+=(-label "${LABELS[$i]}" "$tmp/$t.png")
+  done
+  montage -font "$FONT" -pointsize 20 -fill '#efe5c0' -background '#000000' \
+    "${args[@]}" -tile 4x2 -geometry 270x+14+14 miff:- | convert - "${PNG8[@]}" "PNG8:$2"
+}
+gallery "" media/themes/themes.png
+gallery soft- media/themes/soft.png
 
 # ---- Social preview card --------------------------------------------------------------------
 # Left: the banner's jukebox and wordmark; right: three phone screens; the checkered rule

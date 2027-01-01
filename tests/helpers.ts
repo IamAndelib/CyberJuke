@@ -355,6 +355,17 @@ export async function seedStorage(page: Page, items: Record<string, unknown>): P
   }, items);
 }
 
+/** A full phone: nothing can be written to the app's files any more. */
+export async function fillPhone(page: Page): Promise<void> {
+  await page.evaluate((files) => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k.startsWith(files)) throw new Error('full');
+      set.call(this, k, v);
+    };
+  }, LOCAL_FILE_PREFIX);
+}
+
 /** Settings as the app stores them (Capacitor Preferences on the web). */
 export const SETTINGS_KEY = 'CapacitorStorage.settings';
 
@@ -491,3 +502,9 @@ export async function toNextPage(page: Page, backend: Parameters<typeof laterPag
     })
     .toBeGreaterThan(asked);
 }
+
+/** Android's text size, in percent: every size in the page's styles grows, those set in vw or cqi too. */
+export const textSize = (page: Page, percent: number) =>
+  page.evaluate((size) => {
+    for (const el of [document.documentElement, document.body]) el.style.setProperty('-webkit-text-size-adjust', `${size}%`);
+  }, percent);

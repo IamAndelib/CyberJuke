@@ -4,6 +4,7 @@
 
 .brand {
   letter-spacing: 2px;
+  color: var(--color-title);
 }
 
 /* ---- New tracks pill (Home) ------------------------------------------------------- */
@@ -25,10 +26,10 @@
   min-height: 40px;
   padding: 0 16px 0 12px;
   margin-top: 4px;
-  border: var(--border-w) solid var(--color-fg);
+  border: var(--border-w) solid var(--color-frame);
   border-radius: 999px;
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   font-family: var(--font-display);
   font-size: 14px;
   text-shadow: none;

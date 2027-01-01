@@ -4,8 +4,8 @@ Run: python3 media/brand/make_icon.py   (needs Pillow). Outputs launcher icons, 
 screens, media/brand/icon.png and media/brand/banner.png, then the vectors below.
 
 Run: python3 media/brand/make_icon.py --vectors   (no Pillow). Outputs only the vectors: the
-jukebox in each theme of src/styles/themes.css (splash icon, adaptive icon foreground and
-background colour). src/styles/themeArt.test.ts checks them.
+jukebox in each theme of src/styles/themes.css and in its soft colours, "<theme>soft" (splash
+icon, adaptive icon foreground and background colour). src/styles/themeArt.test.ts checks them.
 """
 import re
 import sys
@@ -118,18 +118,29 @@ def foreground_xml(fills, what: str) -> str:
 
 
 def theme_vars() -> dict:
-    """`id -> {token: value}` per `[data-theme='id']` block of themes.css, in its order."""
+    """`id -> {token: value}` per `[data-theme='id']` block of themes.css, in its order, over what
+    `[data-theme]` gives all of them; a theme's soft colours are `<id>soft`, over the theme's own."""
     css = (ROOT / "src/styles/themes.css").read_text()
-    out = {}
+    out, shared, shared_soft = {}, {}, {}
     for sel, body in re.findall(r"([^{}]+)\{([^}]*)\}", css):
         v = {k: x.strip() for k, x in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", body)}
-        for i in re.findall(r"\[data-theme='([\w-]+)'\]", sel):
-            out[i] = v
+        ids = re.findall(r"\[data-theme='([\w-]+)'\]", sel)
+        soft = "[data-soft]" in sel
+        for i in ids:
+            out[i + "soft" if soft else i] = {**out[i], **shared_soft, **v} if soft else {**shared, **v}
+        if not ids and soft:
+            shared_soft = v
+        elif not ids and "[data-theme]" in sel:
+            shared = v
+    for v in out.values():  # a token that is another one: var(--x)
+        for k, x in v.items():
+            v[k] = v.get(x[4:-1], x) if x.startswith("var(") else x
     return out
 
 
-def theme_colors(keys=("--color-bg", "--color-fg", "--color-fg-dim", "--color-accent")) -> dict:
-    """`id -> (bg, fg, fg-dim, accent)` (or [keys]) as #RRGGBB."""
+def theme_colors() -> dict:
+    """`id -> (bg, fg, fg-dim, accent)` as #RRGGBB."""
+    keys = ("--color-bg", "--color-fg", "--color-fg-dim", "--color-accent")
     return {i: tuple(hexrgb(v[k]) for k in keys) for i, v in theme_vars().items()}
 
 
@@ -148,7 +159,8 @@ def vectors() -> None:
     for t, (bg, fg, dim, accent) in theme_colors().items():
         if t == "dark":
             continue
-        fills = tuple("#FF" + c[1:] for c in (fg, dim, accent))
+        # Soft: the jukebox in the theme's colour, its record in the ink.
+        fills = tuple("#FF" + c[1:] for c in ((accent, dim, fg) if t.endswith("soft") else (fg, dim, accent)))
         (RES / f"drawable/ic_splash_{t}.xml").write_text(splash_xml(fills, f" in the {t} theme"))
         (RES / f"drawable/ic_launcher_foreground_{t}.xml").write_text(foreground_xml(fills, f"the jukebox in the {t} theme's colours"))
         colors.append(f'    <color name="theme_bg_{t}">{bg}</color>')
@@ -199,11 +211,11 @@ def theme_styles(ids) -> None:
             f'        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_{t}</item>\n'
             "    </style>"
         )
-    widget = theme_colors(WIDGET_COLORS)
+    widget = {i: widget_colors(i, v) for i, v in theme_vars().items()}
     blend = {i: v["--art-blend"] for i, v in theme_vars().items()}
     for t in ids:
         assert blend[t] in ("multiply", "screen"), blend[t]  # the widgetArtBlend values (values/widget.xml)
-        items = "".join(f'        <item name="{a}">{c}</item>\n' for a, c in zip(WIDGET_ATTRS, widget[t]))
+        items = "".join(f'        <item name="{a}">{c}</item>\n' for a, c in widget[t].items())
         items += f'        <item name="widgetArtBlend">{blend[t]}</item>\n'
         out.append(f'    <style name="WidgetTheme.{t}" parent="">\n{items}    </style>')
     (RES / "values/theme_styles.xml").write_text(
@@ -218,8 +230,23 @@ def theme_styles(ids) -> None:
 # the theme (WidgetTheme.<id>: the attrs of values/widget.xml) and includes it: RemoteViews can't
 # recolour drawables before Android 12, but a layout's theme works on every version.
 WIDGET_LAYOUTS = ("widget_juke", "widget_juke_row_empty", "widget_juke_strip", "widget_juke_song", "widget_juke_square")
-WIDGET_ATTRS = ("widgetBg", "widgetFg", "widgetDim", "widgetBorder", "widgetAccent", "widgetArtTint")
-WIDGET_COLORS = ("--color-bg", "--color-fg", "--color-fg-dim", "--color-border", "--color-accent", "--art-tint")
+
+
+def widget_colors(theme: str, v: dict) -> dict:
+    """The widget's attrs (values/widget.xml) from a theme's tokens."""
+    soft = theme.endswith("soft")
+    tokens = {
+        "widgetBg": "bg",
+        "widgetFg": "fg",
+        "widgetDim": "fg-dim",
+        "widgetBorder": "frame" if soft else "border",
+        "widgetAccent": "accent",
+        "widgetFrame": "frame",
+        "widgetFill": "fill",
+        "widgetOnFill": "on-fill",
+        "widgetPress": "fg" if soft else "accent",
+    }
+    return {**{a: hexrgb(v[f"--color-{t}"]) for a, t in tokens.items()}, "widgetArtTint": hexrgb(v["--art-tint"])}
 
 
 def widget_layouts(ids) -> None:

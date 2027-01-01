@@ -95,6 +95,8 @@ interface Settings {
   queueFolded: boolean;
   /** Settings → Theme: the home-screen icon in the theme's colours (off: today's Dark icon). Native only. */
   matchIcon: boolean;
+  /** Settings → Theme: the theme's calmer colours (themes.css, `data-soft`). */
+  softColours: boolean;
   /** The saved format's version: each migration below runs once. */
   version: number;
 }
@@ -128,6 +130,7 @@ const DEFAULT_SETTINGS: Settings = {
   localView: 'songs',
   queueFolded: false,
   matchIcon: false,
+  softColours: false,
   version: SETTINGS_VERSION,
 };
 
@@ -439,6 +442,8 @@ export async function loadSettings(): Promise<void> {
   merged.queueFolded = merged.queueFolded === true;
   // Saved before Match app icon to theme (or unknown): off.
   merged.matchIcon = merged.matchIcon === true;
+  // Saved before Soft colours (or unknown): off.
+  merged.softColours = merged.softColours === true;
   settings.value = merged;
   if (upgraded) write(K_SETTINGS, merged);
 }

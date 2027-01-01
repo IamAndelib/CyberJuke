@@ -9,6 +9,7 @@ import {
   seedStorage,
   SETTINGS_KEY,
   start,
+  textSize,
   waitForTracks,
   windowChrome,
 } from '../helpers';
@@ -104,8 +105,8 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
   const toggle = page.getByTestId('icon-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByTestId('icon-desc')).toHaveText('Changes when you leave the app with nothing playing.');
-  // Set off from the swatches by the dashed line every card puts between its settings, as far below them as
-  // that line is below a setting's text (a setting's 10px padding).
+  // The first setting is set off from the swatches by the dashed line every card puts between its settings, as far
+  // below them as that line is below a setting's text (a setting's 10px padding).
   const line = (testid: string) =>
     page
       .getByTestId(testid)
@@ -122,7 +123,7 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
       });
   const other = await line('gapless-toggle');
   expect(other.style).toBe('dashed');
-  expect(await line('icon-toggle')).toEqual(other);
+  expect(await line('soft-toggle')).toEqual(other);
   await page.getByTestId('theme-c64').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'c64');
   expect(await windowChrome(page, 'icon')).toEqual(['dark']);
@@ -136,6 +137,39 @@ test('the app icon follows the theme only when asked, and the choice is kept', a
   await openSettings(page);
   await expect(page.getByTestId('icon-toggle')).toHaveAttribute('aria-checked', 'false');
   expect(await windowChrome(page, 'icon')).toEqual(['dark']);
+});
+
+test('Soft colours: the same theme, calmer, for the page, the previews, the window and the icon, and off again as before', async ({ page }) => {
+  await start(page);
+  await openSettings(page);
+  const toggle = page.getByTestId('soft-toggle');
+  const html = page.locator('html');
+  const look = () =>
+    page.evaluate(() => {
+      const c = (el: Element, p: string) => getComputedStyle(el).getPropertyValue(p).trim();
+      const dark = document.querySelector('[data-testid="theme-light"] .swatch-preview')!;
+      return [c(document.documentElement, '--color-bg'), c(document.documentElement, '--color-fill'), c(dark, '--color-bg')];
+    });
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  const plain = await look();
+  expect(plain[0]).toBe('#000');
+  await page.getByTestId('icon-toggle').click();
+  await toggle.click();
+  await expect(html).toHaveAttribute('data-soft', '');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  expect(await look()).toEqual(['#1f1d19', '#e5c580', '#f3eede']);
+  await expect.poll(() => windowChrome(page, 'theme')).toEqual(['dark #000', 'darksoft #1f1d19']);
+  await expect.poll(() => windowChrome(page, 'icon')).toEqual(['dark', 'darksoft']);
+  await page.getByTestId('theme-light').click();
+  await expect.poll(() => windowChrome(page, 'theme')).toEqual(['dark #000', 'darksoft #1f1d19', 'lightsoft #f3eede']);
+  await page.getByTestId('theme-dark').click();
+  // Kept, and there from the first picture of the next start.
+  await page.reload();
+  await expect(html).toHaveAttribute('data-soft', '');
+  await openSettings(page);
+  await toggle.click();
+  await expect(html).not.toHaveAttribute('data-soft');
+  expect(await look()).toEqual(plain);
 });
 
 test('changing a setting other than the theme leaves the theme alone (no restyle)', async ({ page }) => {
@@ -645,7 +679,7 @@ test.describe('signed out', () => {
   });
 });
 
-test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page }) => {
+test('headings start with "//", not ">"; in Up next with [-] where they fold', async ({ page }) => {
   await start(page);
   const before = (sel: string) =>
     page
@@ -660,12 +694,12 @@ test('headings start with "//", as Up next\'s labels do, not ">"', async ({ page
   await openSettings(page);
   expect(await before('.card-title')).toBe('"// " / ""');
   await expect(page.locator('.card-title').first()).toHaveAccessibleName('Account');
-  // Up next's labels the same way.
+  // Up next's labels in their type; the list's folds, so [-] is in its place there, as silent.
   await page.getByTestId('tab-home').click();
   await page.getByTestId('track-play').first().click();
   await openNowPlaying(page);
   await expect(page.locator('.upnext-label').first()).toBeVisible();
-  expect(await before('.upnext-label')).toBe('"// " / ""');
+  expect(await before('.upnext-label .disclosure')).toBe('"[-]" / ""');
 });
 
 test.describe('with local music on', () => {
@@ -705,3 +739,26 @@ test('a switch says On and Off in sentence case, as Crossfade’s Off does', asy
   // The words as written: no CSS turns them to capitals.
   expect(await toggle.evaluate((el) => getComputedStyle(el.querySelector('.toggle-opt')!).textTransform)).toBe('none');
 });
+
+for (const width of [320, 360, 412])
+  test(`at ${width} px the theme names stay clear of each other at every text size, four to a row at the usual one`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 });
+    await start(page);
+    await openSettings(page);
+    const names = page.getByTestId('theme-picker').locator('.swatch-name');
+    for (const percent of [100, 115, 130, 150, 200]) {
+      await textSize(page, percent);
+      const seen = await names.evaluateAll((els) =>
+        els.map((el) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          const b = r.getBoundingClientRect();
+          return { top: Math.round(b.top), left: b.left, right: b.right };
+        }),
+      );
+      if (percent === 100) expect(seen.filter((n) => n.top === seen[0].top)).toHaveLength(4);
+      const gaps = seen.flatMap((n, i) => (i && seen[i - 1].top === n.top ? [n.left - seen[i - 1].right] : []));
+      expect(Math.min(...gaps), `at ${percent}%`).toBeGreaterThanOrEqual(2);
+      expect(Math.max(...seen.map((n) => n.right)), `at ${percent}%`).toBeLessThanOrEqual(width);
+    }
+  });

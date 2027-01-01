@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -206,6 +207,17 @@ class LastSessionTest {
         assertEquals(listOf(true, false), back.entries.map { it.membersOnly })
         assertEquals(true, back.entries[0].toNativeTrack().optBoolean("membersOnly"))
         assertEquals(false, back.entries[1].toNativeTrack().has("membersOnly"))
+    }
+
+    @Test
+    fun aListThatLostAMembersOnlySongIsKnownByIt() {
+        fun of(vararg e: LastSession.Entry) = LastSession.of(e.toList(), 0, 0L, 0L, false, null, 0, null, null)!!
+        val members = entry(0).copy(membersOnly = true)
+        // Signed out: the one on a full phone's disk still has it, and goes.
+        assertTrue(of(entry(1)).dropsMembersOnly(of(members, entry(1))))
+        // Still there, or a song that was anyone's: the old one may stay.
+        assertFalse(of(members, entry(1)).dropsMembersOnly(of(members)))
+        assertFalse(of(entry(1)).dropsMembersOnly(of(entry(0), entry(1))))
     }
 
     @Test

@@ -20,7 +20,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 
 - **Discover:** the latest posts, Top picks, a shuffle of the whole Jukebox, every genre and every artist people shared.
 - **Easy:** five tabs and a big player. Tap a song and it plays, with similar tracks after it.
-- **Retro:** Cyberspace's terminal look, in eight themes.
+- **Retro:** Cyberspace's terminal look, in eight themes, each in soft colours too.
 
 > **Unofficial.** A fan-made app, not made, endorsed or supported by Cyberspace or its creator.
 
@@ -66,6 +66,10 @@ Every other streaming app suggests songs based on what you already play. The Juk
 Eight Cyberspace themes, switchable any time. The splash screen, the widget and, if you like, the app icon follow your theme.
 
 <p align="center"><img src="media/themes/themes.png" width="720" alt="CyberJuke in the Dark, Light, C64, VT320, Matrix, Crypt, Bubblegum and Brutalist themes"></p>
+
+Too bright? **Soft colours** turns any of them into a calmer version of itself:
+
+<p align="center"><img src="media/themes/soft.png" width="720" alt="The same eight themes in soft colours"></p>
 
 ## Install
 

@@ -11,6 +11,14 @@
         <item>crypt</item>
         <item>bubblegum</item>
         <item>brutalist</item>
+        <item>darksoft</item>
+        <item>lightsoft</item>
+        <item>c64soft</item>
+        <item>vt320soft</item>
+        <item>matrixsoft</item>
+        <item>cryptsoft</item>
+        <item>bubblegumsoft</item>
+        <item>brutalistsoft</item>
     </string-array>
 
     <array name="theme_splash_styles">
@@ -22,6 +30,14 @@
         <item>@style/AppTheme.Splash.crypt</item>
         <item>@style/AppTheme.Splash.bubblegum</item>
         <item>@style/AppTheme.Splash.brutalist</item>
+        <item>@style/AppTheme.Splash.darksoft</item>
+        <item>@style/AppTheme.Splash.lightsoft</item>
+        <item>@style/AppTheme.Splash.c64soft</item>
+        <item>@style/AppTheme.Splash.vt320soft</item>
+        <item>@style/AppTheme.Splash.matrixsoft</item>
+        <item>@style/AppTheme.Splash.cryptsoft</item>
+        <item>@style/AppTheme.Splash.bubblegumsoft</item>
+        <item>@style/AppTheme.Splash.brutalistsoft</item>
     </array>
 
     <array name="widget_layouts_widget_juke">
@@ -33,6 +49,14 @@
         <item>@layout/widget_juke_crypt</item>
         <item>@layout/widget_juke_bubblegum</item>
         <item>@layout/widget_juke_brutalist</item>
+        <item>@layout/widget_juke_darksoft</item>
+        <item>@layout/widget_juke_lightsoft</item>
+        <item>@layout/widget_juke_c64soft</item>
+        <item>@layout/widget_juke_vt320soft</item>
+        <item>@layout/widget_juke_matrixsoft</item>
+        <item>@layout/widget_juke_cryptsoft</item>
+        <item>@layout/widget_juke_bubblegumsoft</item>
+        <item>@layout/widget_juke_brutalistsoft</item>
     </array>
 
     <array name="widget_layouts_widget_juke_row_empty">
@@ -44,6 +68,14 @@
         <item>@layout/widget_juke_row_empty_crypt</item>
         <item>@layout/widget_juke_row_empty_bubblegum</item>
         <item>@layout/widget_juke_row_empty_brutalist</item>
+        <item>@layout/widget_juke_row_empty_darksoft</item>
+        <item>@layout/widget_juke_row_empty_lightsoft</item>
+        <item>@layout/widget_juke_row_empty_c64soft</item>
+        <item>@layout/widget_juke_row_empty_vt320soft</item>
+        <item>@layout/widget_juke_row_empty_matrixsoft</item>
+        <item>@layout/widget_juke_row_empty_cryptsoft</item>
+        <item>@layout/widget_juke_row_empty_bubblegumsoft</item>
+        <item>@layout/widget_juke_row_empty_brutalistsoft</item>
     </array>
 
     <array name="widget_layouts_widget_juke_strip">
@@ -55,6 +87,14 @@
         <item>@layout/widget_juke_strip_crypt</item>
         <item>@layout/widget_juke_strip_bubblegum</item>
         <item>@layout/widget_juke_strip_brutalist</item>
+        <item>@layout/widget_juke_strip_darksoft</item>
+        <item>@layout/widget_juke_strip_lightsoft</item>
+        <item>@layout/widget_juke_strip_c64soft</item>
+        <item>@layout/widget_juke_strip_vt320soft</item>
+        <item>@layout/widget_juke_strip_matrixsoft</item>
+        <item>@layout/widget_juke_strip_cryptsoft</item>
+        <item>@layout/widget_juke_strip_bubblegumsoft</item>
+        <item>@layout/widget_juke_strip_brutalistsoft</item>
     </array>
 
     <array name="widget_layouts_widget_juke_song">
@@ -66,6 +106,14 @@
         <item>@layout/widget_juke_song_crypt</item>
         <item>@layout/widget_juke_song_bubblegum</item>
         <item>@layout/widget_juke_song_brutalist</item>
+        <item>@layout/widget_juke_song_darksoft</item>
+        <item>@layout/widget_juke_song_lightsoft</item>
+        <item>@layout/widget_juke_song_c64soft</item>
+        <item>@layout/widget_juke_song_vt320soft</item>
+        <item>@layout/widget_juke_song_matrixsoft</item>
+        <item>@layout/widget_juke_song_cryptsoft</item>
+        <item>@layout/widget_juke_song_bubblegumsoft</item>
+        <item>@layout/widget_juke_song_brutalistsoft</item>
     </array>
 
     <array name="widget_layouts_widget_juke_square">
@@ -77,6 +125,14 @@
         <item>@layout/widget_juke_square_crypt</item>
         <item>@layout/widget_juke_square_bubblegum</item>
         <item>@layout/widget_juke_square_brutalist</item>
+        <item>@layout/widget_juke_square_darksoft</item>
+        <item>@layout/widget_juke_square_lightsoft</item>
+        <item>@layout/widget_juke_square_c64soft</item>
+        <item>@layout/widget_juke_square_vt320soft</item>
+        <item>@layout/widget_juke_square_matrixsoft</item>
+        <item>@layout/widget_juke_square_cryptsoft</item>
+        <item>@layout/widget_juke_square_bubblegumsoft</item>
+        <item>@layout/widget_juke_square_brutalistsoft</item>
     </array>
 
     <style name="AppTheme.Splash.dark" parent="AppTheme.NoActionBarLaunch">
@@ -118,12 +174,56 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_brutalist</item>
     </style>
 
+    <style name="AppTheme.Splash.darksoft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_darksoft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_darksoft</item>
+    </style>
+
+    <style name="AppTheme.Splash.lightsoft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_lightsoft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_lightsoft</item>
+    </style>
+
+    <style name="AppTheme.Splash.c64soft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_c64soft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_c64soft</item>
+    </style>
+
+    <style name="AppTheme.Splash.vt320soft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_vt320soft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_vt320soft</item>
+    </style>
+
+    <style name="AppTheme.Splash.matrixsoft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_matrixsoft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_matrixsoft</item>
+    </style>
+
+    <style name="AppTheme.Splash.cryptsoft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_cryptsoft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_cryptsoft</item>
+    </style>
+
+    <style name="AppTheme.Splash.bubblegumsoft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_bubblegumsoft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_bubblegumsoft</item>
+    </style>
+
+    <style name="AppTheme.Splash.brutalistsoft" parent="AppTheme.NoActionBarLaunch">
+        <item name="windowSplashScreenBackground">@color/theme_bg_brutalistsoft</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_brutalistsoft</item>
+    </style>
+
     <style name="WidgetTheme.dark" parent="">
         <item name="widgetBg">#000000</item>
         <item name="widgetFg">#EFE5C0</item>
         <item name="widgetDim">#A89984</item>
         <item name="widgetBorder">#3A3A3A</item>
         <item name="widgetAccent">#E0A044</item>
+        <item name="widgetFrame">#EFE5C0</item>
+        <item name="widgetFill">#EFE5C0</item>
+        <item name="widgetOnFill">#000000</item>
+        <item name="widgetPress">#E0A044</item>
         <item name="widgetArtTint">#EFE5C0</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
@@ -134,6 +234,10 @@
         <item name="widgetDim">#3A3A3A</item>
         <item name="widgetBorder">#A89984</item>
         <item name="widgetAccent">#994411</item>
+        <item name="widgetFrame">#000000</item>
+        <item name="widgetFill">#000000</item>
+        <item name="widgetOnFill">#EFE5C0</item>
+        <item name="widgetPress">#994411</item>
         <item name="widgetArtTint">#EFE5C0</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
@@ -144,6 +248,10 @@
         <item name="widgetDim">#ACACE4</item>
         <item name="widgetBorder">#6A6ACD</item>
         <item name="widgetAccent">#AACCFF</item>
+        <item name="widgetFrame">#CACAED</item>
+        <item name="widgetFill">#CACAED</item>
+        <item name="widgetOnFill">#2A2AB8</item>
+        <item name="widgetPress">#AACCFF</item>
         <item name="widgetArtTint">#2A2AB8</item>
         <item name="widgetArtBlend">screen</item>
     </style>
@@ -154,6 +262,10 @@
         <item name="widgetDim">#B96E0B</item>
         <item name="widgetBorder">#563000</item>
         <item name="widgetAccent">#FFA920</item>
+        <item name="widgetFrame">#FF9A10</item>
+        <item name="widgetFill">#FF9A10</item>
+        <item name="widgetOnFill">#170800</item>
+        <item name="widgetPress">#FFA920</item>
         <item name="widgetArtTint">#FF9A10</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
@@ -164,6 +276,10 @@
         <item name="widgetDim">#5C8127</item>
         <item name="widgetBorder">#2F4214</item>
         <item name="widgetAccent">#A0E044</item>
+        <item name="widgetFrame">#90CA3D</item>
+        <item name="widgetFill">#90CA3D</item>
+        <item name="widgetOnFill">#000000</item>
+        <item name="widgetPress">#A0E044</item>
         <item name="widgetArtTint">#90CA3D</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
@@ -174,6 +290,10 @@
         <item name="widgetDim">#C65353</item>
         <item name="widgetBorder">#580101</item>
         <item name="widgetAccent">#FF2A1A</item>
+        <item name="widgetFrame">#EE1100</item>
+        <item name="widgetFill">#EE1100</item>
+        <item name="widgetOnFill">#100202</item>
+        <item name="widgetPress">#FF2A1A</item>
         <item name="widgetArtTint">#EE1100</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
@@ -184,6 +304,10 @@
         <item name="widgetDim">#A04D78</item>
         <item name="widgetBorder">#F5B5D1</item>
         <item name="widgetAccent">#C71585</item>
+        <item name="widgetFrame">#6B1A4A</item>
+        <item name="widgetFill">#6B1A4A</item>
+        <item name="widgetOnFill">#FFE4F1</item>
+        <item name="widgetPress">#C71585</item>
         <item name="widgetArtTint">#F5B5D1</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
@@ -194,7 +318,123 @@
         <item name="widgetDim">#99A9BF</item>
         <item name="widgetBorder">#232735</item>
         <item name="widgetAccent">#E8F0FF</item>
+        <item name="widgetFrame">#C0D0E8</item>
+        <item name="widgetFill">#C0D0E8</item>
+        <item name="widgetOnFill">#080810</item>
+        <item name="widgetPress">#E8F0FF</item>
         <item name="widgetArtTint">#C0D0E8</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.darksoft" parent="">
+        <item name="widgetBg">#1F1D19</item>
+        <item name="widgetFg">#EBE7E1</item>
+        <item name="widgetDim">#BFB8AB</item>
+        <item name="widgetBorder">#726853</item>
+        <item name="widgetAccent">#E5C580</item>
+        <item name="widgetFrame">#726853</item>
+        <item name="widgetFill">#E5C580</item>
+        <item name="widgetOnFill">#1D170B</item>
+        <item name="widgetPress">#EBE7E1</item>
+        <item name="widgetArtTint">#E8D2A4</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.lightsoft" parent="">
+        <item name="widgetBg">#F3EEDE</item>
+        <item name="widgetFg">#2B261F</item>
+        <item name="widgetDim">#605649</item>
+        <item name="widgetBorder">#99856A</item>
+        <item name="widgetAccent">#844217</item>
+        <item name="widgetFrame">#99856A</item>
+        <item name="widgetFill">#844217</item>
+        <item name="widgetOnFill">#FDF9F6</item>
+        <item name="widgetPress">#2B261F</item>
+        <item name="widgetArtTint">#F5E6CE</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.c64soft" parent="">
+        <item name="widgetBg">#20233F</item>
+        <item name="widgetFg">#E6E7EF</item>
+        <item name="widgetDim">#B5B8C7</item>
+        <item name="widgetBorder">#696E91</item>
+        <item name="widgetAccent">#B2BBFF</item>
+        <item name="widgetFrame">#696E91</item>
+        <item name="widgetFill">#B2BBFF</item>
+        <item name="widgetOnFill">#151724</item>
+        <item name="widgetPress">#E6E7EF</item>
+        <item name="widgetArtTint">#CAD1FE</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.vt320soft" parent="">
+        <item name="widgetBg">#221C17</item>
+        <item name="widgetFg">#EDE7E1</item>
+        <item name="widgetDim">#C3B7AB</item>
+        <item name="widgetBorder">#806448</item>
+        <item name="widgetAccent">#F1B373</item>
+        <item name="widgetFrame">#806448</item>
+        <item name="widgetFill">#F1B373</item>
+        <item name="widgetOnFill">#20160C</item>
+        <item name="widgetPress">#EDE7E1</item>
+        <item name="widgetArtTint">#FFC892</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.matrixsoft" parent="">
+        <item name="widgetBg">#1B1F19</item>
+        <item name="widgetFg">#E5E9E3</item>
+        <item name="widgetDim">#B3BCAF</item>
+        <item name="widgetBorder">#5B7051</item>
+        <item name="widgetAccent">#A1D18B</item>
+        <item name="widgetFrame">#5B7051</item>
+        <item name="widgetFill">#A1D18B</item>
+        <item name="widgetOnFill">#131B0F</item>
+        <item name="widgetPress">#E5E9E3</item>
+        <item name="widgetArtTint">#B8E3A3</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.cryptsoft" parent="">
+        <item name="widgetBg">#231B1A</item>
+        <item name="widgetFg">#EEE6E4</item>
+        <item name="widgetDim">#C6B4B2</item>
+        <item name="widgetBorder">#985853</item>
+        <item name="widgetAccent">#F47F73</item>
+        <item name="widgetFrame">#985853</item>
+        <item name="widgetFill">#F47F73</item>
+        <item name="widgetOnFill">#221412</item>
+        <item name="widgetPress">#EEE6E4</item>
+        <item name="widgetArtTint">#FF9085</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.bubblegumsoft" parent="">
+        <item name="widgetBg">#F9EAF0</item>
+        <item name="widgetFg">#2E2227</item>
+        <item name="widgetDim">#65525A</item>
+        <item name="widgetBorder">#A77B8D</item>
+        <item name="widgetAccent">#8E3361</item>
+        <item name="widgetFrame">#A77B8D</item>
+        <item name="widgetFill">#8E3361</item>
+        <item name="widgetOnFill">#FFF8FB</item>
+        <item name="widgetPress">#2E2227</item>
+        <item name="widgetArtTint">#FED9E8</item>
+        <item name="widgetArtBlend">multiply</item>
+    </style>
+
+    <style name="WidgetTheme.brutalistsoft" parent="">
+        <item name="widgetBg">#1A1E22</item>
+        <item name="widgetFg">#E4E8ED</item>
+        <item name="widgetDim">#B1BAC4</item>
+        <item name="widgetBorder">#586B81</item>
+        <item name="widgetAccent">#9AC5F6</item>
+        <item name="widgetFrame">#586B81</item>
+        <item name="widgetFill">#9AC5F6</item>
+        <item name="widgetOnFill">#121921</item>
+        <item name="widgetPress">#E4E8ED</item>
+        <item name="widgetArtTint">#B6D8FF</item>
         <item name="widgetArtBlend">multiply</item>
     </style>
 </resources>

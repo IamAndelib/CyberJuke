@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
-import { openNowPlaying, openSearch, openSettings, start, openLibrary } from '../helpers';
+import { openNowPlaying, openSearch, openSettings, playAndOpen, start, openGenres, openLibrary, toListEnd, touchTap } from '../helpers';
 
 // U3: press feedback the way Android's View shows it (ui/press.ts).
 
@@ -185,6 +185,15 @@ const tagged = async (p: Page) => {
   await openNowPlayingOnTagged(p);
 };
 
+/** Now Playing on a genre's songs, Autoplay's after them. */
+const withAutoplay = async (p: Page) => {
+  await start(p);
+  await openGenres(p);
+  await p.getByTestId('genre-tile').nth(5).click();
+  await p.locator('[data-testid="genre-play-all"]:visible').click();
+  await openNowPlaying(p);
+};
+
 // These restyle themselves when tapped (on, liked, chosen): the press survives that re-render.
 for (const { name, open, target } of [
   { name: 'a Home genre chip', open: start, target: (p: Page) => p.getByTestId('genre-chip').first() },
@@ -228,6 +237,16 @@ for (const { name, open, target } of [
 const upNextRow = (p: Page, n: number) => p.getByTestId('upnext-row').nth(n);
 for (const { name, open, target } of [
   { name: "Up next's ✕", open: tagged, target: (p: Page) => upNextRow(p, 1).getByTestId('upnext-remove') },
+  { name: "Autoplay's [Turn off]", open: withAutoplay, target: (p: Page) => p.getByTestId('upnext-autoplay-off') },
+  {
+    name: "Autoplay's [Turn on]",
+    open: async (p: Page) => {
+      await withAutoplay(p);
+      await p.getByTestId('upnext-autoplay-off').click();
+      await toListEnd(p);
+    },
+    target: (p: Page) => p.getByTestId('upnext-autoplay-on'),
+  },
   { name: 'an Up next row (plays it)', open: tagged, target: (p: Page) => upNextRow(p, 1).locator('.row-main') },
   { name: 'the art (opens the lyrics)', open: tagged, target: (p: Page) => p.getByTestId('np-art') },
   { name: 'a recent search', open: withRecentSearches, target: (p: Page) => p.getByTestId('recent-search').first() },
@@ -507,4 +526,56 @@ test('a held Shuffle is tinted like a held choice and keeps its push; Play keeps
   const playHeld = await style(play);
   expect(playHeld.bg).toBe(playRest.bg);
   expect(playHeld.t).toBe('matrix(1, 0, 0, 1, 2, 2)');
+});
+
+test("a fold's heading lights up and glows under the finger: a list's in Up next, and Settings' own", async ({ page }) => {
+  await start(page);
+  const lights = async (fold: Locator) => {
+    await expect(fold).toHaveCSS('text-shadow', 'none');
+    expect((await quickTap(fold)).seen).toBe(true);
+    // Held, to read it.
+    const [color, title] = await fold.evaluate((el) => {
+      el.setAttribute('data-pressed', '');
+      const probe = el.appendChild(document.createElement('i'));
+      probe.style.color = 'var(--color-title)';
+      const colours = [getComputedStyle(el).color, getComputedStyle(probe).color];
+      probe.remove();
+      return colours;
+    });
+    expect(color).toBe(title);
+    await expect(fold).toHaveCSS('text-shadow', /8px/);
+  };
+  await openSettings(page);
+  await lights(page.locator('.prose summary').first());
+  await page.getByTestId('settings-back').click();
+  await playAndOpen(page);
+  await lights(page.getByTestId('upnext-fold').first());
+});
+
+test("a quick tap on a list's heading lights it before the list folds, for as long as any other press, without a fade", async ({ page }) => {
+  await start(page);
+  await playAndOpen(page);
+  const fold = page.getByTestId('upnext-fold').first();
+  await fold.scrollIntoViewIfNeeded();
+  await fold.evaluate((el) => {
+    const w = window as unknown as { __seen: { t: number; look: string; open: boolean }[] };
+    w.__seen = [];
+    const t0 = performance.now();
+    const look = () => {
+      const c = getComputedStyle(el);
+      w.__seen.push({ t: performance.now() - t0, look: `${c.color} ${c.textShadow}`, open: el.getAttribute('aria-expanded') === 'true' });
+      if (performance.now() - t0 < 1500) requestAnimationFrame(look);
+    };
+    look();
+  });
+  await touchTap(page, fold);
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await page.waitForTimeout(1200);
+  const seen = await page.evaluate(() => (window as unknown as { __seen: { t: number; look: string; open: boolean }[] }).__seen);
+  const lit = seen.filter((s) => s.look !== seen[0].look);
+  // Lit while the list still stands, as [Clear] and the rows are: not in the same moment as everything moves.
+  expect(lit.filter((s) => s.open).length).toBeGreaterThanOrEqual(2);
+  // One look, then back: no fade, and no longer than the others (100 ms; more on a busy machine).
+  expect(new Set(lit.map((s) => s.look)).size).toBe(1);
+  expect(lit.at(-1)!.t - lit[0].t).toBeLessThanOrEqual(250);
 });

@@ -3,6 +3,7 @@
 /* ---- Settings --------------------------------------------------------------------- */
 
 .card {
+  background: var(--color-raised);
   margin: 16px var(--gutter);
   padding: 14px;
   border: var(--border-w) solid var(--color-border);
@@ -20,10 +21,22 @@
   color: var(--color-fg-dim);
 }
 
+/* Four to a row, the names sized to fit (the longest, "Bubblegum", is 9 letters of 0.67em); fewer once Android's
+   text size makes them wider than that: a ch grows with it, a px or a cqi doesn't. */
 .swatches {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(9ch, (100% - 30px) / 4), 1fr));
   gap: 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+}
+@supports (width: 1cqi) {
+  .card:has(> .swatches) {
+    container-type: inline-size;
+  }
+  .swatches {
+    font-size: min(12px, calc((100cqi - 30px) / 4 / 6.1));
+  }
 }
 .swatch {
   display: flex;
@@ -33,8 +46,6 @@
   min-height: 44px;
   padding: 0;
   background: none;
-  font-family: var(--font-display);
-  font-size: 12px;
   text-align: center;
   color: var(--color-fg-dim);
 }
@@ -54,10 +65,10 @@
   text-shadow: var(--glow);
 }
 .swatch.on .swatch-preview {
-  border-color: var(--color-fg);
+  border-color: var(--color-frame);
   box-shadow:
     0 0 0 2px var(--color-bg),
-    0 0 0 4px var(--color-fg);
+    0 0 0 4px var(--color-frame);
 }
 .swatch-art {
   flex: none;
@@ -65,7 +76,7 @@
   height: 20px;
   background-image: var(--dither);
   background-size: 4px 4px;
-  border: 2px solid var(--color-fg);
+  border: 2px solid var(--color-frame);
 }
 .swatch-lines {
   flex: 1;
@@ -80,25 +91,15 @@
   height: 4px;
 }
 .swatch-lines .l1 {
-  background: var(--color-fg);
+  background: var(--color-title);
 }
 .swatch-lines .l2 {
   width: 60%;
   background: var(--color-fg-dim);
 }
-/* The whole name fits the swatch: sized to it (the longest, "Bubblegum", is 9 letters of
-   about 0.67em), and the selected one's brackets hang outside the name, into the gap. */
+/* The selected one's brackets hang outside its name, into the gap. */
 .swatch-name {
   white-space: nowrap;
-  font-size: 11px;
-}
-@supports (width: 1cqi) {
-  .swatch {
-    container-type: inline-size;
-  }
-  .swatch .swatch-name {
-    font-size: min(12px, calc(100cqi / 6.1));
-  }
 }
 .swatch.on .swatch-name::before {
   content: '[';
@@ -169,6 +170,7 @@
 .prose summary::before,
 .disclosure::before {
   content: '[+]' / '';
+  flex: none;
   font-family: var(--font-display);
   margin-right: 8px;
   color: var(--color-fg-dim);
@@ -176,6 +178,12 @@
 .prose details[open] summary::before,
 .disclosure[aria-expanded='true']::before {
   content: '[-]' / '';
+}
+/* Under the finger its words light up and glow, in every theme: no box, which would cover the rows around Up next's. */
+:is(.disclosure, .prose summary):is(:active, [data-pressed]),
+:is(.disclosure, .prose summary):is(:active, [data-pressed])::before {
+  color: var(--color-title);
+  text-shadow: 0 0 8px currentColor;
 }
 .prose code {
   font-family: var(--font-display);
@@ -203,7 +211,7 @@
 .seg-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border: var(--border-w) solid var(--color-fg);
+  border: var(--border-w) solid var(--color-frame);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -219,17 +227,21 @@
   text-align: center;
 }
 .seg-grid button + button {
-  border-left: var(--border-w) solid var(--color-fg);
+  border-left: var(--border-w) solid var(--color-frame);
 }
 .seg-grid button.wide {
   grid-column: 1 / -1;
   border-left: 0;
-  border-top: var(--border-w) solid var(--color-fg);
+  border-top: var(--border-w) solid var(--color-frame);
 }
 .seg-grid button.on {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
+}
+/* Soft colours: the chosen one stands out by its colour alone, so the others step back. */
+[data-soft] .seg-grid button:not(.on) {
+  color: var(--color-fg-dim);
 }
 /* The frame clips anything outside a segment: its ring goes inside, in the segment's own ink. */
 .seg-grid button:focus-visible {
