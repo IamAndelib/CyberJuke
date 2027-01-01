@@ -36,6 +36,15 @@ describe('MusicQueue', () => {
     expect(q.items[0]).toBe(q.current);
   });
 
+  it('the only song, removed, comes back with Undo', () => {
+    const q = new MusicQueue<{ id: string }>();
+    q.setList([t('A')], 0);
+    const token = q.remove(0);
+    expect(ids(q)).toEqual([]);
+    expect(q.restore(token)).toBe(true);
+    expect(ids(q)).toEqual(['A']);
+  });
+
   it("says each entry's kind: a list song, queued, the played queued one playing, autoplay", () => {
     const q = new MusicQueue<{ id: string }>();
     q.setList(range(2, 'l'), 0);

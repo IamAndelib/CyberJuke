@@ -261,9 +261,12 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     if (all.value.length) status.value = 'ready';
   }
 
+  /** How long ago `at` was; a time in the future (the phone's clock was ahead once) counts as past too, or nothing would be due until then. */
+  const since = (at: number) => Math.abs(now() - at);
+
   /** The newest posts, if asked for or due. With nothing on the phone, or a list too old to top up: the first page of the whole list. */
   async function newest(force: boolean): Promise<void> {
-    const age = now() - checkedAt;
+    const age = since(checkedAt);
     if (!all.value.length || age >= FULL_AFTER_MS) {
       const s = fromTop(-Infinity);
       await read(s, 1, true);
@@ -279,8 +282,8 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 
   /** What else is due, read while nobody waits. */
   async function rest(): Promise<void> {
-    if (!whole && now() - fullAt >= FULL_AFTER_MS) whole = fromTop(-Infinity, all.value);
-    const s = whole ?? (now() - recentAt >= RECENT_AFTER_MS ? fromTop(now() - RECENT_MS, all.value) : null);
+    if (!whole && since(fullAt) >= FULL_AFTER_MS) whole = fromTop(-Infinity, all.value);
+    const s = whole ?? (since(recentAt) >= RECENT_AFTER_MS ? fromTop(now() - RECENT_MS, all.value) : null);
     if (!s) return;
     try {
       while (!s.done) {

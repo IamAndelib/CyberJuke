@@ -209,6 +209,19 @@ describe('createCatalog', () => {
     expect(s.calls).toHaveLength(2);
   });
 
+  it("checks again when the last check is in the future (the phone's clock was ahead)", async () => {
+    const s = setup();
+    await s.cat.refresh();
+    await settle();
+    s.tick(-2 * FULL_AFTER_MS);
+    s.calls.length = 0;
+    await s.cat.refresh();
+    await settle();
+    expect(s.calls.length).toBeGreaterThan(0);
+    // From then on by the right time.
+    expect(meta(s).checkedAt).toBe(NOW - 2 * FULL_AFTER_MS);
+  });
+
   it('after an hour reads only as far as the newest post it has, and merges', async () => {
     const list = many(PAGE * 4);
     const s = setup({ tracks: list });
