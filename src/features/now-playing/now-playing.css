@@ -743,8 +743,11 @@ button.lyr-line {
   content: none;
 }
 .upnext-label .disclosure {
-  display: inline-flex;
+  /* A box of its own, so beside [Turn off Autoplay] a long name wraps rather than go under it. */
+  display: flex;
+  align-items: baseline;
   margin: -14px 0;
+  padding: 14px 0;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;

@@ -780,6 +780,10 @@ test("Up next has no heading of its own nor a count: [Save as playlist] at the l
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('np-shuffle')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Similar tracks · Shuffled');
+  // Beside [Turn off Autoplay], not under it.
+  const [name, off] = [await box(page.getByTestId('upnext-fold')), await box(page.getByTestId('upnext-autoplay-off'))];
+  expect(name.x + name.width).toBeLessThanOrEqual(off.x);
+  expect(Math.abs(name.y - off.y)).toBeLessThanOrEqual(4);
   await page.getByTestId('np-shuffle').click();
   await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Similar tracks');
 });
@@ -806,13 +810,33 @@ test("Shuffle and Repeat both show on the list's heading, whole, never on Queued
   await page.setViewportSize({ width: 600, height: 800 });
   const gap = await list.evaluate((el) => {
     const r = document.createRange();
-    r.selectNodeContents(el.querySelector('.upnext-title')!.firstChild!);
+    r.selectNodeContents(document.createTreeWalker(el.querySelector('.upnext-title')!, NodeFilter.SHOW_TEXT).nextNode()!);
     const name = [...r.getClientRects()].at(-1)!;
     const modes = el.querySelector('.upnext-modes')!.getBoundingClientRect();
     return { sameLine: modes.top < name.bottom - 1, gap: modes.left - name.right };
   });
   expect(gap.sameLine).toBe(true);
   expect(gap.gap).toBeGreaterThan(3);
+  // A name too long for one line wraps, as on a phone "Next from Better Call Saul Soundtrack": no line runs into another, or into the rows.
+  await page.setViewportSize({ width: 320, height: 800 });
+  await list.evaluate((el) => {
+    const name = document.createTreeWalker(el.querySelector('.upnext-title')!, NodeFilter.SHOW_TEXT).nextNode()!;
+    name.textContent = 'Next from Better Call Saul Soundtrack';
+  });
+  const lines = await list.evaluate((el) => {
+    const text = document.createTreeWalker(el.querySelector('.upnext-title')!, NodeFilter.SHOW_TEXT);
+    const rects: DOMRect[] = [];
+    while (text.nextNode()) {
+      const r = document.createRange();
+      r.selectNodeContents(text.currentNode);
+      rects.push(...r.getClientRects());
+    }
+    const tops = [...new Set(rects.filter((r) => r.width > 0).map((r) => Math.round(r.top)))].sort((a, b) => a - b);
+    return { tops, bottom: Math.max(...rects.map((r) => r.bottom)), end: el.getBoundingClientRect().bottom };
+  });
+  expect(lines.tops.length).toBeGreaterThan(2);
+  for (const [i, top] of lines.tops.entries()) if (i) expect(top - lines.tops[i - 1]).toBeGreaterThanOrEqual(12);
+  expect(lines.bottom).toBeLessThanOrEqual(lines.end);
 });
 
 test('Add to queue says "Added to queue"; a song ahead in the list is under Queued by you too, and the list stays whole (QB2), going on after them (QB6)', async ({
