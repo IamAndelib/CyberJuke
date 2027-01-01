@@ -136,7 +136,7 @@ class QueueOpsTest {
 
     @Test
     fun offlineNextOnTheLastSongUnderRepeatAllGoesThroughTheWrapAndDropsAPlayedQueuedSong() {
-        // x, played, left as c began (QB4); Next from c goes through a, not saved, on to b (nextSaved).
+        // x, played, left as c began (QB4); Next from c goes through a, not saved, on to b (nextOffline).
         val r = rig(listOf("a", "b", "c"), start = 1)
         r.player.setRepeatMode(Player.REPEAT_MODE_ALL)
         r.queue.addToQueue(listOf("x")) // a b x c
@@ -144,7 +144,7 @@ class QueueOpsTest {
         r.player.next()
         assertEquals("c", r.playing)
         r.unsaved = setOf("a")
-        assertTrue(r.nextSaved())
+        assertTrue(r.nextOffline())
         assertEquals("b", r.playing)
         assertEquals(listOf("a", "b", "c"), r.player.ids)
         r.assertInStep()

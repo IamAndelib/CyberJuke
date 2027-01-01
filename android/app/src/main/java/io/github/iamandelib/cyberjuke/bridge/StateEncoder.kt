@@ -12,6 +12,7 @@ import io.github.iamandelib.cyberjuke.playback.MusicQueue
 import io.github.iamandelib.cyberjuke.playback.QueueInfo
 import io.github.iamandelib.cyberjuke.playback.SleepInfo
 import io.github.iamandelib.cyberjuke.playback.kindOf
+import io.github.iamandelib.cyberjuke.playback.nextLoaded
 import org.json.JSONObject
 
 /**
@@ -60,6 +61,8 @@ internal object StateEncoder {
         state.put("durationMs", duration.coerceAtLeast(0L))
         // None for a restored session not loaded yet: offline, an unsaved one then can't resume.
         state.put("bufferedAheadMs", if (index >= 0) StateEvents.bufferedAheadMs(c.bufferedPosition, c.currentPosition) else 0L)
+        // Offline, Next may go to it though it isn't saved.
+        state.put("nextLoaded", c.nextLoaded())
         state.put("shuffle", c.shuffleModeEnabled)
         state.put(
             "repeat",

@@ -16,11 +16,13 @@ import io.github.iamandelib.cyberjuke.net.NetBlock
 
 /**
  * The item a crossfade goes into: this one again on Repeat one (as Metrolist), else the next
- * (offline, the next saved one: [offlineNext]); C.INDEX_UNSET when none.
+ * (offline, the next saved one: [offlineNext]); C.INDEX_UNSET when none. Offline, a next song that
+ * isn't saved but is loaded to its end comes without a fade: only the player that loaded it can play it.
  */
 internal fun crossfadeTarget(p: Player): Int = when {
     p.repeatMode == Player.REPEAT_MODE_ONE -> p.currentMediaItemIndex
     AudioCache.online -> p.nextMediaItemIndex
+    p.nextLoaded() && !p.savedAt(p.nextMediaItemIndex) -> C.INDEX_UNSET
     else -> p.offlineNext() ?: C.INDEX_UNSET
 }
 

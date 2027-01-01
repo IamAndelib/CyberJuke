@@ -51,6 +51,7 @@ describe('parseNativeState', () => {
       currentAuto: true,
       waitingForNetwork: true,
       bufferedAheadMs: 4000,
+      nextLoaded: true,
       sleepMs: 90_000,
       sleepEndOfTrack: false,
     };
@@ -61,6 +62,7 @@ describe('parseNativeState', () => {
     expect(parseNativeState({ index: -1 })?.bufferedAheadMs).toBe(0);
     for (const junk of [-1, NaN, Infinity, '5000', null]) expect(parseNativeState({ index: -1, bufferedAheadMs: junk })?.bufferedAheadMs).toBe(0);
     expect(parseNativeState({ index: -1, bufferedAheadMs: 5000 })?.bufferedAheadMs).toBe(5000);
+    expect(parseNativeState({ index: -1 })?.nextLoaded).toBe(false);
   });
 
   it('is not waiting for the network unless native says so (older natives send nothing)', () => {
@@ -174,6 +176,7 @@ describe('parseNativeState', () => {
       currentAuto: false,
       waitingForNetwork: false,
       bufferedAheadMs: 0,
+      nextLoaded: false,
       sleepMs: null,
       sleepEndOfTrack: false,
     });

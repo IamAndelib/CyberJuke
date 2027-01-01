@@ -97,8 +97,9 @@ import kotlin.math.roundToInt
  * - state also carries `upNextKinds` (one letter per upNextIds entry: l = a list song,
  *   q = queued by you (QB6), a = autoplay), `queueKinds` (one letter per list entry: the same and o = a queued
  *   song playing), `filling` (the radio's next page is on its way), `upNextIndex` (K1: each
- *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId` and `bufferedAheadMs` (how much of the
- *   current track is loaded past the position; 0 for a restored session not loaded yet).
+ *   entry's index in the list, always sent), `context` ({ label, mode } or null), `seedId`, `bufferedAheadMs` (how much of the
+ *   current track is loaded past the position; 0 for a restored session not loaded yet) and `nextLoaded` (the next one is loaded
+ *   to its end).
  * - skipToIndex, removeItem and moveItem take an optional `expectId` (K2: the id the caller
  *   sees at `index` / `from`); if the item there has another id, or there is none (past the
  *   end), the call rejects with code STALE_INDEX and nothing changes. Checked in the service, on

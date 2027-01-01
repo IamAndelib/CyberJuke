@@ -820,16 +820,16 @@ class PlaybackService : MediaSessionService() {
      * The session's view of [player] (Media3's ForwardingPlayer, for every controller: the app,
      * the notification, headphones). A Next during a crossfade goes to the track fading in, where
      * it is (Crossfader.takeNext), instead of that track starting again from its start. Offline,
-     * Next goes to the next saved song ([offlineNext]), and Previous to the nearest saved one before
+     * Next goes to the next song that plays ([OfflineNext.next]), and Previous to the nearest saved one before
      * ([previousTarget]); online, Previous is Media3's own.
      */
     private inner class SessionPlayer(p: ExoPlayer) : ForwardingPlayer(p) {
         override fun seekToNext() {
-            if (!takeNext() && !nextSaved()) super.seekToNext()
+            if (!takeNext() && !nextOffline()) super.seekToNext()
         }
 
         override fun seekToNextMediaItem() {
-            if (!takeNext() && !nextSaved()) super.seekToNextMediaItem()
+            if (!takeNext() && !nextOffline()) super.seekToNextMediaItem()
         }
 
         override fun seekToPrevious() = if (AudioCache.online) super.seekToPrevious() else previous(previousTarget { savedAt(it) })
@@ -844,8 +844,9 @@ class PlaybackService : MediaSessionService() {
 
         private fun takeNext() = crossfade?.takeNext(repeatOne = repeatMode == Player.REPEAT_MODE_ONE) == true
 
-        private fun nextSaved(): Boolean {
-            seekToDefaultPosition(offlineNext() ?: return false)
+        private fun nextOffline(): Boolean {
+            val to = OfflineNext.next(AudioCache.online, nextLoaded()) { offlineNext() } ?: return false
+            if (to != C.INDEX_UNSET) seekToDefaultPosition(to)
             return true
         }
     }
@@ -1178,12 +1179,12 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // Offline, a song ending moves on to the next saved one, past those that aren't; that seek's own
-            // transition does the rest, the queue's too (OfflineNext.skipOnArrival).
+            // Offline, a song ending moves on to the next saved one, past those that aren't (nor loaded to their end
+            // already); that seek's own transition does the rest, the queue's too (OfflineNext.skipOnArrival).
             val p = player
             val auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO
-            val playable = JukeUris.audioIdOf(mediaItem) in AudioCache.savedLiked || JukeUris.isLocal(mediaItem)
             if (p != null) {
+                val playable = JukeUris.audioIdOf(mediaItem) in AudioCache.savedLiked || JukeUris.isLocal(mediaItem) || p.currentLoaded()
                 OfflineNext.skipOnArrival(auto, AudioCache.online, playable) { p.offlineNext() }?.let {
                     p.seekToDefaultPosition(it)
                     return
@@ -1748,7 +1749,7 @@ class PlaybackService : MediaSessionService() {
             TrackErrorPolicy.Action.WaitBlocked -> {
                 // A back-off is running (or was, when this load failed): stay here, paused,
                 // without a request. Playback resumes by itself once it ends.
-                pauseToResume(p, afterBlock = true)
+                if (!movedOn(p, index)) pauseToResume(p, afterBlock = true)
             }
             is TrackErrorPolicy.Action.Block -> {
                 Log.i(TAG, "BLOCKED ${action.reason} on $trackId: $message")
@@ -1758,7 +1759,7 @@ class PlaybackService : MediaSessionService() {
                 StreamResolver.cancelPrefetch()
                 // The rejected URL must not be tried again from the cache (L1).
                 ytId?.let { StreamResolver.reResolve(it) }
-                pauseToResume(p, afterBlock = true)
+                if (!movedOn(p, index)) pauseToResume(p, afterBlock = true)
             }
             TrackErrorPolicy.Action.SwitchToIpv4, TrackErrorPolicy.Action.ReResolve -> {
                 // Only a video has a link to fetch again; the policy decides neither for an MP3 or a local song.
@@ -1775,6 +1776,7 @@ class PlaybackService : MediaSessionService() {
                 reResolveAndRetry(p, index, item, trackId, yt)
             }
             is TrackErrorPolicy.Action.Pause -> {
+                if (movedOn(p, index)) return
                 // Offline, the song can't load: the next saved one plays instead (OfflineNext),
                 // at most once round the list before a song gets going.
                 val saved = if (action.network && index == p.currentMediaItemIndex && offlineSkips < p.mediaItemCount) p.offlineNext() else null
@@ -1798,6 +1800,19 @@ class PlaybackService : MediaSessionService() {
             TrackErrorPolicy.Action.Skip, TrackErrorPolicy.Action.PauseAtEnd, TrackErrorPolicy.Action.Stop ->
                 perVideoFailure(p, index, trackId, ytId, message, error, action)
         }
+    }
+
+    /**
+     * The song at [failed] is behind ([OfflineNext.behind]): at its turn the player had gone on already (offline, to the next
+     * saved one, or the user's Next), and only then heard that it couldn't load. What is current plays: load it, no pause.
+     */
+    private fun movedOn(p: ExoPlayer, failed: Int): Boolean {
+        val now = p.currentMediaItemIndex
+        if (!OfflineNext.behind(failed, now, p.nextMediaItemIndex)) return false
+        if (!OfflineNext.playsNow(AudioCache.online, NetBlock.isBlocked(), p.savedAt(now), JukeUris.playsOn(p.currentMediaItem))) return false
+        Log.i(TAG, "The failed item is behind: going on with the current one")
+        p.prepare()
+        return true
     }
 
     /** Fetches a fresh stream link for the item once and loads it again at the same position. */

@@ -5,7 +5,7 @@
  * it was), and `refuse` says why:
  *  - a list, from wherever it was started, plays its saved songs, from the tapped one; when that
  *    one isn't saved, 'unsaved' for a liked song, 'offline' for anything else;
- *  - Next while a saved song is ahead (native goes to it, past the unsaved ones: OfflineNext.kt),
+ *  - Next while the next song is loaded to its end or a saved one is ahead (native goes to it, past the unsaved ones: OfflineNext.kt),
  *    Previous and a tap in Up next only onto a saved song ('unsaved' for a liked one);
  *  - with nothing loaded, Add to queue starts a list (the players do), so the list rule (not before
  *    native's first state: it goes to it, a queue edit, as its queue may be a restored session);
@@ -24,12 +24,12 @@ import { RESTART_MS } from './queue';
 import { isEmpty, livePosition, wantsPlay, type Player, type PlayerState } from './types';
 
 /**
- * Offline, Next has somewhere to go: a saved song ahead (with Repeat all, anywhere in the queue but here).
+ * Offline, Next has somewhere to go: the next song, loaded to its end, or a saved song ahead (with Repeat all, anywhere in the queue but here).
  * Up next holds the first UP_NEXT_MAX rows; when full, the rest ahead is in the queue too (a whole station
  * on the way): after this song in play order.
  */
-function savedAhead(s: Pick<PlayerState, 'upNext' | 'queue' | 'index' | 'repeat'>, saved: ReadonlySet<string>): boolean {
-  if (s.upNext.some((u) => isSaved(u.track, saved))) return true;
+function playsAhead(s: Pick<PlayerState, 'upNext' | 'queue' | 'index' | 'repeat' | 'nextLoaded'>, saved: ReadonlySet<string>): boolean {
+  if (s.nextLoaded || s.upNext.some((u) => isSaved(u.track, saved))) return true;
   if (s.repeat === 'all') return s.queue.some((t, i) => i !== s.index && isSaved(t, saved));
   return s.upNext.length >= UP_NEXT_MAX && s.queue.some((t, i) => i > s.index && isSaved(t, saved));
 }
@@ -103,7 +103,7 @@ export function offlineGuard(p: Player, o: OfflinePolicy): Player {
     },
     next: () => {
       const s = p.state.peek();
-      return o.online() || savedAhead(s, o.saved()) ? p.next() : refused(why(s.upNext[0]?.track));
+      return o.online() || playsAhead(s, o.saved()) ? p.next() : refused(why(s.upNext[0]?.track));
     },
     prev: () => onto(behind(), () => p.prev()),
     skipTo: (index, expectId) => onto(p.state.peek().queue[index], () => p.skipTo(index, expectId)),
