@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Why YouTube is refusing us. The names are the `reason` of the JukePlayer `blocked` event.
  * - BOT_CHECK: "Sign in to confirm you're not a bot" (or a reCAPTCHA page).
  * - RATE_LIMIT: HTTP 429 (or "content isn't available, try again later").
- * - STREAM_FORBIDDEN: HTTP 403 on a stream URL we had only just resolved.
+ * - STREAM_FORBIDDEN: HTTP 403 on stream URLs we had only just resolved, two songs in a row.
  */
 internal enum class BlockReason { BOT_CHECK, RATE_LIMIT, STREAM_FORBIDDEN }
 
@@ -17,8 +17,10 @@ internal enum class BlockReason { BOT_CHECK, RATE_LIMIT, STREAM_FORBIDDEN }
  * so a refused search must not stop the music:
  * - PLAYBACK: resolving streams. A playback block also stops MUSIC (the same IP is flagged).
  * - MUSIC: search, artist pages, playlists, radio and the lyrics' YouTube fallback.
+ * - BACKGROUND: what nobody waits for (saving liked songs, a song's loudness). A limit it meets holds only itself,
+ *   without a word; a playback block stops it too.
  */
-internal enum class Surface { PLAYBACK, MUSIC }
+internal enum class Surface { PLAYBACK, MUSIC, BACKGROUND }
 
 /** Extraction is paused by [NetBlock]; thrown instead of making a request. Never retried. */
 internal class BlockedException(
@@ -32,16 +34,16 @@ internal class BlockedException(
  * of the track, so nothing is requested for a while instead of skipping ahead (which would fire
  * more requests from an already flagged IP).
  *
- * Ladder: 1, 3, 10, then 30 minutes. A trip while a back-off is running does not escalate (a
+ * Ladder ([LADDER_MS]): 30 seconds, 1, 3, then 8 minutes. A trip while a back-off is running does not escalate (a
  * prefetch and the playing item failing together count once); the first trip after one has run
  * out does, unless the ladder relaxed meanwhile: one step per [DECAY_MS] since the last back-off
  * ended. [success] (YouTube answered) ends the "unproven" state but keeps the ladder, so a
- * network that is let through once and refused again does not start over at 1 minute.
+ * network that is let through once and refused again does not start over at the bottom.
  * [reset] lifts a running back-off at once (new network, IPv4 setting changed, "Try now").
  *
  * Pure: the clock is passed in, so the state machine is unit-tested (NetBlockTest). Thread-safe.
  */
-internal class BlockState {
+internal class BlockState(private val ladderMs: LongArray = LADDER_MS) {
     data class Snapshot(val until: Long, val reason: BlockReason?, val level: Int)
 
     private var level = 0          // steps up the ladder; 0 = at the bottom
@@ -50,7 +52,7 @@ internal class BlockState {
     private var unproven = false   // tripped, and nothing succeeded since
 
     /** Never longer than the top of the ladder: a back-off that looks longer began before the phone's clock was put back, and is over. */
-    private fun running(now: Long): Boolean = now < until && until - now <= LADDER_MIN.last() * 60_000L
+    private fun running(now: Long): Boolean = now < until && until - now <= ladderMs.last()
 
     /** Tests only. */
     @Synchronized
@@ -77,9 +79,8 @@ internal class BlockState {
         if (level > 0 && until > 0L) {
             level = maxOf(0, level - ((now - until) / DECAY_MS).toInt().coerceAtLeast(0))
         }
-        val step = LADDER_MIN[minOf(level, LADDER_MIN.size - 1)]
-        level = minOf(level + 1, LADDER_MIN.size - 1)
-        until = now + step * 60_000L
+        until = now + ladderMs[level]
+        level = minOf(level + 1, ladderMs.size - 1)
         this.reason = reason
         unproven = true
         return until
@@ -116,7 +117,14 @@ internal class BlockState {
     }
 
     companion object {
-        val LADDER_MIN = longArrayOf(1, 3, 10, 30)
+        /**
+         * Someone waits for it: short, and the longest ends well within [NetBlock.RESUME_WINDOW_MS], so the music
+         * always comes back by itself, as the message says.
+         */
+        val LADDER_MS = longArrayOf(30_000L, 60_000L, 3 * 60_000L, 8 * 60_000L)
+
+        /** Nobody waits for it ([Surface.BACKGROUND]). */
+        val BACKGROUND_LADDER_MS = longArrayOf(60_000L, 3 * 60_000L, 10 * 60_000L, 30 * 60_000L)
 
         /** The ladder relaxes one step per this long without a block. */
         const val DECAY_MS = 30L * 60_000L
@@ -147,6 +155,7 @@ internal object NetBlock {
 
     private val playback = BlockState()
     private val music = BlockState()
+    private val background = BlockState(BlockState.BACKGROUND_LADDER_MS)
     private val listeners = CopyOnWriteArraySet<Listener>()
 
     @Volatile
@@ -173,37 +182,33 @@ internal object NetBlock {
      */
     const val RESUME_WINDOW_MS = 9L * 60_000L
 
-    private fun state(s: Surface) = if (s == Surface.PLAYBACK) playback else music
+    private fun state(s: Surface) = when (s) {
+        Surface.PLAYBACK -> playback
+        Surface.MUSIC -> music
+        Surface.BACKGROUND -> background
+    }
 
     fun add(l: Listener) = listeners.add(l)
     fun remove(l: Listener) = listeners.remove(l)
 
-    /** A MUSIC check also sees a playback block (the same IP is flagged). */
-    fun isBlocked(surface: Surface = Surface.PLAYBACK): Boolean {
-        val now = clock()
-        return playback.isBlocked(now) || (surface == Surface.MUSIC && music.isBlocked(now))
-    }
+    /** The others also see a playback block (the same IP is flagged). */
+    fun isBlocked(surface: Surface = Surface.PLAYBACK): Boolean = active(surface).second != null
 
-    fun isQuiet(): Boolean = playback.isQuiet(clock())
+    /** See [BlockState.isQuiet]. BACKGROUND's own back-off is over once it ran out: nothing else would prove it is. */
+    fun isQuiet(surface: Surface = Surface.PLAYBACK): Boolean = playback.isQuiet(clock()) || isBlocked(surface)
 
     /** The back-off in force for [surface] (a playback one first), or (0, null). */
     fun active(surface: Surface = Surface.PLAYBACK): Pair<Long, BlockReason?> {
         val now = clock()
         val p = playback.active(now)
-        if (p.second != null || surface == Surface.PLAYBACK) return p
-        return music.active(now)
+        return if (p.second != null) p else state(surface).active(now)
     }
 
     /** Throws [BlockedException] while a back-off for [surface] is running. */
     fun check(surface: Surface = Surface.PLAYBACK) {
-        val now = clock()
-        playback.active(now).let { (until, reason) ->
-            if (reason != null) throw BlockedException(until, reason, Surface.PLAYBACK)
-        }
-        if (surface == Surface.MUSIC) {
-            music.active(now).let { (until, reason) ->
-                if (reason != null) throw BlockedException(until, reason, Surface.MUSIC)
-            }
+        for (s in setOf(Surface.PLAYBACK, surface)) {
+            val (until, reason) = state(s).active(clock())
+            if (reason != null) throw BlockedException(until, reason, s)
         }
     }
 
@@ -232,6 +237,7 @@ internal object NetBlock {
     fun reset(keepLevel: Boolean) {
         val now = clock()
         music.reset(now, keepLevel)
+        background.reset(now, keepLevel)
         if (playback.reset(now, keepLevel)) listeners.forEach { it.onUnblocked() }
     }
 
@@ -275,6 +281,7 @@ internal object NetBlock {
     internal fun resetForTest() {
         playback.clear()
         music.clear()
+        background.clear()
         listeners.clear()
         lastLimit = null
         resume.set(null)

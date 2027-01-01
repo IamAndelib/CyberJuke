@@ -310,7 +310,7 @@ export interface NetStatus {
   /** 'auto' has switched this network to IPv4. */
   autoIpv4: boolean;
   /** The last time YouTube limited us. */
-  lastLimit?: { at: number; reason: string; surface: 'playback' | 'music' };
+  lastLimit?: { at: number; reason: string; surface: 'playback' | 'music' | 'background' };
 }
 
 /** Nothing loaded, as far as is known: Add to queue then starts a list (Q3). */

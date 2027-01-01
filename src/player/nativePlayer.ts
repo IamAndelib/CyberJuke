@@ -582,7 +582,7 @@ export class NativePlayer implements Player {
       autoIpv4: s.autoIpv4 === true,
       lastLimit:
         l && Number.isFinite(Number(l.at)) && typeof l.reason === 'string'
-          ? { at: Number(l.at), reason: l.reason, surface: l.surface === 'music' ? 'music' : 'playback' }
+          ? { at: Number(l.at), reason: l.reason, surface: l.surface === 'music' || l.surface === 'background' ? l.surface : 'playback' }
           : undefined,
     };
   }

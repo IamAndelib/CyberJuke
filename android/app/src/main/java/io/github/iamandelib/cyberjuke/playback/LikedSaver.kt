@@ -11,6 +11,7 @@ import androidx.media3.datasource.cache.CacheWriter
 import io.github.iamandelib.cyberjuke.findCause
 import io.github.iamandelib.cyberjuke.net.Http
 import io.github.iamandelib.cyberjuke.net.NetBlock
+import io.github.iamandelib.cyberjuke.net.Surface
 import java.io.IOException
 
 /**
@@ -229,16 +230,19 @@ internal class LikedSaver(private val handler: Handler, private val host: Host) 
             online = online && !blocked,
             unmetered = unmetered,
             mobileDataAllowed = AudioCache.downloadOnMobileData,
-            quiet = NetBlock.isQuiet(),
+            quiet = NetBlock.isQuiet(Surface.BACKGROUND),
             playbackNeedsNetwork = host.playbackNeedsNetwork(),
             busy = job != null,
             lowSpace = AudioCache.freeBytes() < LikedSaverPolicy.FREE_FLOOR_BYTES,
             sinceLastMs = if (lastExtractionAt == 0L) Long.MAX_VALUE else now - lastExtractionAt,
-            retryInMs = strikes.nextDueInMs(now),
+            retryInMs = listOfNotNull(strikes.nextDueInMs(now), backOffLeftMs()).minOrNull(),
             denied = AudioCache::isDenied,
             cache = !AudioCache.startFailed && !AudioCache.savedFailed,
         )
     }
+
+    /** Until a back-off of the saver's own (or playback's) ends, or null: nothing else says so. */
+    private fun backOffLeftMs(): Long? = (NetBlock.active(Surface.BACKGROUND).first - System.currentTimeMillis()).takeIf { it > 0L }
 
     private fun start(audioId: String, isFresh: Boolean, copy: Boolean) {
         // An MP3's download counts like an extraction: the backfill stays spaced out either way.
@@ -367,7 +371,7 @@ internal class LikedSaver(private val handler: Handler, private val host: Host) 
 
         /** The app's: [NetBlock], [AudioCache], [StreamResolver] and a [CacheWriter]. */
         class Live : Deps {
-            override fun quiet() = NetBlock.isQuiet()
+            override fun quiet() = NetBlock.isQuiet(Surface.BACKGROUND)
 
             override fun isDenied(audioId: String) = AudioCache.isDenied(audioId)
 
@@ -382,10 +386,10 @@ internal class LikedSaver(private val handler: Handler, private val host: Host) 
             override fun discard(audioId: String) = AudioCache.discard(audioId)
 
             // An extraction, like playing it would be (it counts toward YouTube's limits, hence
-            // one at a time and spaced out); a back-off stops it (BlockedException). At the save
-            // quality, not Auto's rung of the moment.
+            // one at a time and spaced out); a back-off stops it (BlockedException), and a limit it
+            // meets holds the saves only, never the music. At the save quality, not Auto's rung of the moment.
             override fun resolve(ytId: String): ResolvedStream =
-                StreamResolver.resolve(ytId, rung = QualityLadder.saveRung(StreamResolver.quality))
+                StreamResolver.resolve(ytId, rung = QualityLadder.saveRung(StreamResolver.quality), surface = Surface.BACKGROUND)
 
             override fun writer(ytId: String, stream: ResolvedStream, progress: Progress): Writer? =
                 writerOf(YtDataSpecResolver.streamSpec(DataSpec.Builder().setUri(JukeUris.forYt(ytId)).build(), ytId, stream), progress)

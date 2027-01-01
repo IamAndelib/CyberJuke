@@ -15,39 +15,41 @@ class NetBlockTest {
     fun reset() = NetBlock.resetForTest()
 
     @Test
-    fun ladderIsOneThreeTenThirtyMinutes() {
+    fun theWaitsAreShortAndEndWhileTheMusicStillResumesByItself() {
         val s = BlockState()
         var now = 1_000_000L
         val steps = ArrayList<Long>()
         repeat(6) {
             val until = s.trip(BlockReason.BOT_CHECK, now)!!
-            steps.add((until - now) / min)
+            steps.add((until - now) / 1000)
             now = until // the back-off ran out; the next attempt fails again
         }
-        assertEquals(listOf(1L, 3L, 10L, 30L, 30L, 30L), steps)
+        assertEquals(listOf(30L, 60L, 180L, 480L, 480L, 480L), steps)
+        // The message promises it: even the longest wait ends well before the resume is given up on.
+        assertTrue(steps.max() * 1000 + 30_000L < NetBlock.RESUME_WINDOW_MS)
     }
 
     @Test
     fun theLadderRelaxesOneStepPerHalfHourWithoutABlock() {
         val s = BlockState()
         var now = 0L
-        repeat(3) { now = s.trip(BlockReason.BOT_CHECK, now)!! } // 1, 3, 10: next would be 30
-        // 30 minutes clean: one step down (10 again); 60 minutes: two steps (3).
-        assertEquals(10 * min, s.trip(BlockReason.BOT_CHECK, now + 30 * min)!! - (now + 30 * min))
+        repeat(3) { now = s.trip(BlockReason.BOT_CHECK, now)!! } // half a minute, 1, 3: next would be 8
+        // 30 minutes clean: one step down (3 again); 60 minutes: two steps (1).
+        assertEquals(3 * min, s.trip(BlockReason.BOT_CHECK, now + 30 * min)!! - (now + 30 * min))
         val s2 = BlockState()
         now = 0L
         repeat(3) { now = s2.trip(BlockReason.BOT_CHECK, now)!! }
-        assertEquals(3 * min, s2.trip(BlockReason.BOT_CHECK, now + 60 * min)!! - (now + 60 * min))
-        // At the top (30 minutes), half an hour clean relaxes one step too: 10, not 30 again.
+        assertEquals(1 * min, s2.trip(BlockReason.BOT_CHECK, now + 60 * min)!! - (now + 60 * min))
+        // At the top (8 minutes), half an hour clean relaxes one step too: 3, not 8 again.
         val top = BlockState()
         now = 0L
         repeat(5) { now = top.trip(BlockReason.BOT_CHECK, now)!! }
-        assertEquals(10 * min, top.trip(BlockReason.BOT_CHECK, now + 30 * min)!! - (now + 30 * min))
+        assertEquals(3 * min, top.trip(BlockReason.BOT_CHECK, now + 30 * min)!! - (now + 30 * min))
         // Hours later: back to the bottom.
         val s3 = BlockState()
         now = 0L
         repeat(4) { now = s3.trip(BlockReason.BOT_CHECK, now)!! }
-        assertEquals(1 * min, s3.trip(BlockReason.BOT_CHECK, now + 5 * 60 * min)!! - (now + 5 * 60 * min))
+        assertEquals(min / 2, s3.trip(BlockReason.BOT_CHECK, now + 5 * 60 * min)!! - (now + 5 * 60 * min))
     }
 
     @Test
@@ -72,8 +74,8 @@ class NetBlockTest {
         assertTrue(s.success(until))
         assertFalse(s.isQuiet(until))
         assertFalse(s.success(until)) // nothing to announce twice
-        // Let through once and refused again right after: the next step, not 1 minute again.
-        assertEquals(3 * min, s.trip(BlockReason.BOT_CHECK, until + min)!! - (until + min))
+        // Let through once and refused again right after: the next step, not half a minute again.
+        assertEquals(1 * min, s.trip(BlockReason.BOT_CHECK, until + min)!! - (until + min))
     }
 
     @Test
@@ -84,10 +86,10 @@ class NetBlockTest {
         assertFalse(s.isBlocked(10L))
         assertFalse(s.reset(11L, keepLevel = true)) // nothing running: nothing to announce
         // "Try now" keeps the ladder: refused again, the next step.
-        assertEquals(3 * min, s.trip(BlockReason.BOT_CHECK, 20L)!! - 20L)
+        assertEquals(1 * min, s.trip(BlockReason.BOT_CHECK, 20L)!! - 20L)
         // A new network starts over.
         assertTrue(s.reset(30L, keepLevel = false))
-        assertEquals(1 * min, s.trip(BlockReason.BOT_CHECK, 40L)!! - 40L)
+        assertEquals(min / 2, s.trip(BlockReason.BOT_CHECK, 40L)!! - 40L)
         assertTrue(until > 0)
     }
 
@@ -130,6 +132,38 @@ class NetBlockTest {
     }
 
     @Test
+    fun aLimitOnBackgroundWorkHoldsOnlyThatWithoutAWord() {
+        var now = 0L
+        NetBlock.clock = { now }
+        val events = recordEvents()
+        NetBlock.trip(BlockReason.BOT_CHECK, Surface.BACKGROUND)
+        assertTrue(NetBlock.isBlocked(Surface.BACKGROUND))
+        assertTrue(NetBlock.isQuiet(Surface.BACKGROUND))
+        assertFalse(NetBlock.isBlocked())
+        assertFalse(NetBlock.isQuiet())
+        assertFalse(NetBlock.isBlocked(Surface.MUSIC))
+        NetBlock.check(Surface.PLAYBACK) // no throw: the music plays on
+        // Run out: it may try again, with nothing else there to prove YouTube answers.
+        now = min
+        assertFalse(NetBlock.isQuiet(Surface.BACKGROUND))
+        // Nobody waits for it, so its waits are the long ones: 1, 3, 10, 30 minutes.
+        val waits = (1..4).map {
+            NetBlock.trip(BlockReason.BOT_CHECK, Surface.BACKGROUND)
+            val until = NetBlock.active(Surface.BACKGROUND).first
+            ((until - now) / min).also { now = until }
+        }
+        assertEquals(listOf(3L, 10L, 30L, 30L), waits)
+        assertEquals(emptyList<String>(), events)
+        // A playback block stops it too, and it stays quiet until YouTube has answered.
+        NetBlock.trip(BlockReason.BOT_CHECK)
+        assertTrue(NetBlock.isBlocked(Surface.BACKGROUND))
+        now = NetBlock.active().first
+        assertTrue(NetBlock.isQuiet(Surface.BACKGROUND))
+        NetBlock.requestSucceeded()
+        assertFalse(NetBlock.isQuiet(Surface.BACKGROUND))
+    }
+
+    @Test
     fun resetLiftsBothSurfacesAndAnnouncesTheEnd() {
         NetBlock.clock = { 0L }
         val events = recordEvents()
@@ -137,7 +171,7 @@ class NetBlockTest {
         NetBlock.trip(BlockReason.BOT_CHECK, Surface.MUSIC)
         NetBlock.reset(keepLevel = false)
         assertFalse(NetBlock.isBlocked(Surface.MUSIC))
-        assertEquals(listOf("blocked $min BOT_CHECK", "unblocked"), events)
+        assertEquals(listOf("blocked ${min / 2} BOT_CHECK", "unblocked"), events)
     }
 
     @Test
@@ -267,7 +301,7 @@ class NetBlockTest {
         NetBlock.check() // ran out: extraction may try once
         NetBlock.requestSucceeded()
         NetBlock.requestSucceeded()
-        assertEquals(listOf("blocked $min BOT_CHECK", "unblocked"), events)
+        assertEquals(listOf("blocked ${min / 2} BOT_CHECK", "unblocked"), events)
     }
 
     private fun recordEvents(): MutableList<String> {
@@ -294,7 +328,7 @@ class NetBlockTest {
         assertEquals(0L to null, s.active(day))
         // Still as careful as after any back-off, and the next one starts at once, a step up.
         assertTrue(s.isQuiet(day))
-        assertEquals(day + 3 * min, s.trip(BlockReason.BOT_CHECK, day)!!)
-        assertTrue(s.isBlocked(day + min))
+        assertEquals(day + min, s.trip(BlockReason.BOT_CHECK, day)!!)
+        assertTrue(s.isBlocked(day + min / 2))
     }
 }

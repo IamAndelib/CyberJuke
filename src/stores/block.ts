@@ -2,7 +2,7 @@
  * YouTube resilience state for the UI (Y1).
  *
  * - `blocked`: YouTube is refusing requests from this network (bot check, HTTP 429,
- *   a 403 on a fresh stream), after native tried IPv4 and one retry. Native pauses
+ *   fresh links refused for two songs in a row), after native tried IPv4 and one retry. Native pauses
  *   playback and backs off until `until`, then resumes by itself; a toast says when
  *   and offers "Try now". It clears on `unblocked` (also sent when the network or the
  *   IPv4 setting changes), or by itself once `until` has passed.
@@ -142,6 +142,9 @@ const REASON_TEXT: Record<string, string> = {
   STREAM_FORBIDDEN: 'stream refused',
 };
 
+/** What was limited, when it wasn't the music itself. */
+const SURFACE_TEXT = { playback: '', music: ' (Global)', background: ' (saving songs)' };
+
 /** "14:02": a time today, or "3 Oct 14:02" on another day (the device's locale). */
 function when(at: number, now: number): string {
   const d = new Date(at);
@@ -159,7 +162,7 @@ export function netStatusText(s: Pick<NetStatus, 'family' | 'autoIpv4' | 'lastLi
   // Auto's switch applies from the next request: say IPv4 even if the last one was IPv6.
   const family = s.autoIpv4 ? 'IPv4 (switched by Auto)' : (s.family ?? 'not used yet');
   const l = s.lastLimit;
-  const limit = l ? `last limit ${when(l.at, now)}, ${REASON_TEXT[l.reason] ?? 'limit'}${l.surface === 'music' ? ' (Global)' : ''}` : 'no limits so far';
+  const limit = l ? `last limit ${when(l.at, now)}, ${REASON_TEXT[l.reason] ?? 'limit'}${SURFACE_TEXT[l.surface]}` : 'no limits so far';
   return `Connection: ${family} · ${limit}`;
 }
 

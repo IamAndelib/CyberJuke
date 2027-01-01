@@ -50,7 +50,7 @@ Install **CyberJuke Preview** from <https://github.com/IamAndelib/CyberJuke/rele
 
 What "gapless" does not do: the app inserts nothing between two tracks, but Media3 leaves the codec's own padding, some 10 to 50 ms, on YouTube's streams (its fMP4 reader turns no edit list into gapless info; Opus's tail padding is only trimmed in offload). A very tight musical join may still be heard as a tiny bump; no player built on these does better. Media3's own preloading of the next item (`setPreloadConfiguration`) isn't used: the app already buffers the next track ahead.
 - [ ] Settings → **IPv4**: Always, then Off, then back to **Auto**: tracks play each time.
-- [ ] On a phone or network that showed "YouTube is limiting requests" before: play for a while with IPv4 on **Auto**. The message should rarely show; if it does, playback **resumes by itself** when a short countdown (1 or 3 min) ends, also with the screen off (keep the app in the background to check). Unplug your headphones during the countdown: it then stays paused.
+- [ ] On a phone or network that showed "YouTube is limiting requests" before: play for a while with IPv4 on **Auto**. The message should rarely show; if it does, playback **resumes by itself** when the countdown (8 min at most) ends, also with the screen off (keep the app in the background to check). Unplug your headphones during the countdown: it then stays paused.
 - [ ] If the message shows: tap **[Try now]**. It goes away; music resumes, or the message comes back with a longer wait. Swiped away, it comes back when you press Play and YouTube still refuses. Switching Wi-Fi ↔ mobile data also lifts it at once.
 - [ ] Settings shows a **Connection** line under IPv4 (IPv4 or IPv6, and the last limit, if any).
 - [ ] In **Library → Recently played**, scroll far down and play a song there: it moves to the top, and the rows you see stay where they were (no jump). At the very top, a song played shows on top; scrolling a long history down never jumps back up.
@@ -58,6 +58,7 @@ What "gapless" does not do: the app inserts nothing between two tracks, but Medi
 - [ ] A song's ⋯ in Recently played → **Remove from Recently played**: it goes; **Undo** brings it back where it was.
 - [ ] Tap a track on Home, let it play 30 seconds, then tap it in **Library → Recently played**: Recently played plays from it ("Playing from Recently played") and the track starts over. Offline it opens Now Playing instead. Tap it there again: Now Playing opens (paused: it resumes).
 - [ ] The same, but on an album page, tap **Play** while its first track is the one playing: the track starts over, as a tap on its row does. Let an album play to its end, then tap its last track in Recently played: it plays from its start, not skipped.
+- [ ] While "YouTube is limiting requests" shows, play a liked song saved on the phone: it plays, and so does a saved one after it.
 - [ ] While "YouTube is limiting requests" shows, tap the playing track in another list: Now Playing opens and it keeps playing, as offline.
 - [ ] Pause a track right after starting it: it stays paused once it has loaded.
 - [ ] Fling a long list and tap the search button (or a tab) while it is still moving: it opens on the first tap.
