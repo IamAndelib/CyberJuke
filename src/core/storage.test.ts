@@ -3,7 +3,7 @@ import type { FileBackend, KV } from './storage';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
 
-const { jsonFile, textFile, localFiles, filePath, writeJson, LOCAL_FILE_PREFIX } = await import('./storage');
+const { jsonFile, onUnsaved, textFile, localFiles, filePath, writeJson, LOCAL_FILE_PREFIX, SAVE_RETRY_MS } = await import('./storage');
 
 function memKV(init: Record<string, string> = {}) {
   const data = new Map(Object.entries(init));
@@ -275,5 +275,65 @@ describe('browser fallback', () => {
     expect(await b.read('cache', 'cyberjuke-cache/lyrics.json')).toBe('x');
     await b.remove('cache', 'cyberjuke-cache/lyrics.json');
     expect(m.size).toBe(0);
+  });
+});
+
+describe('a list that cannot be saved (a full phone)', () => {
+  it('is reported once, and saved again by itself as it last was; the next failure is reported again', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const fs = memFiles();
+      const f = jsonFile<number[]>('data', 'x', (r) => r as number[], { backend: fs, kv: memKV() });
+      const unsaved = vi.fn();
+      onUnsaved(unsaved);
+      const save = async (v: number[]) => {
+        const saved = f.save(v);
+        await vi.advanceTimersByTimeAsync(5);
+        return saved;
+      };
+      fs.fail = true;
+      expect(await save([1])).toBe(false);
+      expect(await save([1, 2])).toBe(false);
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(unsaved).toHaveBeenCalledTimes(1);
+      fs.fail = false;
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(fs.writes).toEqual(['[1,2]']);
+      // Saved: no more tries, and a later failure is a new one.
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS * 3);
+      expect(fs.write).toHaveBeenCalledTimes(4);
+      fs.fail = true;
+      await save([3]);
+      expect(unsaved).toHaveBeenCalledTimes(2);
+      // A save that works meanwhile leaves the older one untried.
+      fs.fail = false;
+      expect(await save([4])).toBe(true);
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(fs.writes.at(-1)).toBe('[4]');
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("a file that can't be read is not that: it isn't written to, tried again or reported", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const fs = memFiles();
+      fs.read = vi.fn(async () => Promise.reject(new Error('EIO')));
+      const f = jsonFile('data', 'x', (r) => r, { backend: fs, kv: memKV() });
+      const unsaved = vi.fn();
+      onUnsaved(unsaved);
+      await f.load();
+      expect(await f.save([1])).toBe(false);
+      await vi.advanceTimersByTimeAsync(SAVE_RETRY_MS);
+      expect(fs.write).not.toHaveBeenCalled();
+      expect(unsaved).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
   });
 });

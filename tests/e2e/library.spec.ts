@@ -471,3 +471,22 @@ test('a song can be removed from Recently played, every day it shows, with Undo;
   await expect(page.getByTestId('track-menu').getByTestId('menu-add-playlist')).toBeVisible();
   await expect(page.getByTestId('track-menu').getByTestId('menu-remove-recent')).toHaveCount(0);
 });
+
+test('a like the phone has no room for says so', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('track-more').first().click();
+  // A full phone: nothing can be written to the app's files.
+  await page.evaluate(() => {
+    const w = window as unknown as { full: boolean };
+    w.full = true;
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (w.full && k.startsWith('cyberjuke.file:')) throw new Error('full');
+      set.call(this, k, v);
+    };
+  });
+  await page.getByTestId('menu-like').click();
+  await expect(page.getByTestId('toast')).toContainText("Couldn't save: is your phone full? The app will try again.");
+  const saved = () => page.evaluate((k) => localStorage.getItem(k), fileKey('data/cyberjuke/liked.json'));
+  expect(await saved()).toBeNull();
+});

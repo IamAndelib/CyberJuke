@@ -247,19 +247,42 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
   };
 }
 
-/** A JSON value in a file (see textFile). `parse` checks what was read. */
+/** How long after a save that failed it's tried again, until one works. */
+export const SAVE_RETRY_MS = 60_000;
+
+/** Told when a list couldn't be saved (a full phone), once until a save of it works: the app says so. */
+let unsaved: () => void = () => {};
+export function onUnsaved(fn: () => void): void {
+  unsaved = fn;
+}
+
+/** A JSON value in a file (see textFile): the person's own lists. `parse` checks what was read. */
 export interface JsonFile<T> {
   readonly path: string;
   load(): Promise<T | null>;
-  /** As TextFile.write: whether it's saved. */
+  /** As TextFile.write: whether it's saved. One that failed is tried again by itself (and see onUnsaved). */
   save(value: T): Promise<boolean>;
-  remove(): Promise<void>;
   /** The last load failed for a reason other than a missing file (see TextFile.unreadable). */
   readonly unreadable?: boolean;
 }
 
 export function jsonFile<T>(area: Area, name: string, parse: (raw: unknown) => T | null, opts: TextFileOptions = {}): JsonFile<T> {
   const file = textFile(area, name, opts);
+  let retry: ReturnType<typeof setTimeout>;
+  let failing = false;
+  async function save(value: T): Promise<boolean> {
+    clearTimeout(retry);
+    const saved = await file.write(JSON.stringify(value));
+    if (saved) failing = false;
+    // A file that can't be read isn't written to: whoever loads it reads it again first.
+    else if (!file.unreadable) {
+      if (!failing) unsaved();
+      failing = true;
+      clearTimeout(retry);
+      retry = setTimeout(() => void save(value), SAVE_RETRY_MS);
+    }
+    return saved;
+  }
   return {
     path: file.path,
     get unreadable() {
@@ -274,7 +297,6 @@ export function jsonFile<T>(area: Area, name: string, parse: (raw: unknown) => T
         return null; // corrupt: start over (the next save replaces it)
       }
     },
-    save: (value) => file.write(JSON.stringify(value)),
-    remove: () => file.remove(),
+    save,
   };
 }

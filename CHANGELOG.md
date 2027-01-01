@@ -10,6 +10,7 @@
 - The Jukebox no longer misses songs for days after the phone was full, or the app was closed, while it saved the list.
 - A playlist that can't take every song says how many went in, and Add to playlist says when only the first part of a long list loaded.
 - Removing your last like also deletes its saved audio and cover from the phone, as with any other like.
+- When your phone is full and a like or playlist can't be saved, a message says so, and the app saves it once there is room.
 
 ## [1.8.10] - 2026-12-30
 

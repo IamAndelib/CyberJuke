@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const plugin = { read: vi.fn(), write: vi.fn(), remove: vi.fn() };
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true }, registerPlugin: () => plugin }));
 vi.mock('@capacitor/preferences', () => ({ Preferences: {} }));
-const { jsonFile, textFile } = await import('./storage');
+const { textFile } = await import('./storage');
 
 beforeEach(() => {
   plugin.read.mockReset().mockResolvedValue({ text: null });
@@ -14,10 +14,10 @@ beforeEach(() => {
 
 describe('files on the phone', () => {
   it('reads, writes and removes the same path', async () => {
-    const f = jsonFile('data', 'liked', (raw) => raw);
-    expect(await f.load()).toBeNull();
+    const f = textFile('data', 'liked');
+    expect(await f.read()).toBeNull();
     expect(f.unreadable).toBe(false);
-    await f.save([1]);
+    await f.write('[1]');
     await f.remove();
     expect(plugin.read).toHaveBeenCalledWith({ path: 'cyberjuke/liked.json' });
     expect(plugin.write).toHaveBeenCalledWith({ path: 'cyberjuke/liked.json', text: '[1]' });

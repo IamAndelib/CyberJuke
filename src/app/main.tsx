@@ -22,6 +22,8 @@ import { computed, effect } from '@preact/signals';
 import { Capacitor } from '@capacitor/core';
 import { installRenderCounter } from '../core/renderCount';
 import { describeError } from '../core/errors';
+import { onUnsaved } from '../core/storage';
+import { toast } from '../stores/toast';
 import { logError } from '../core/log';
 import { TEST_HOOKS } from '../core/testHooks';
 import { mark } from '../core/marks';
@@ -184,6 +186,7 @@ async function boot(): Promise<void> {
   // Read before the first render: the settings and favourites (small keys) and a saved
   // Cyberspace login. Liked and history, files that can be large, are read alongside
   // and may arrive just after it.
+  onUnsaved(() => toast("Couldn't save: is your phone full? The app will try again."));
   const settingsRead = loadSettings().catch((e) => logError('loadSettings', e));
   const restored = auth.restore();
   const listsRead = loadLists(restored).catch((e) => logError('loadLists', e));
