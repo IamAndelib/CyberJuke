@@ -18,6 +18,7 @@
 - The Jukebox keeps up to date on a phone whose clock was once set ahead.
 - On Home, a song you start while Shuffle is still loading keeps playing, **N new tracks** says so and stays when it couldn't load them, and a genre still being read no longer says "Nothing here yet".
 - Long Arabic and Hebrew titles show their first words.
+- Settings always opens on Settings, not on an artist or genre page left open there, and says what Gapless and Normalise volume really do.
 
 ## [1.8.10] - 2026-12-30
 

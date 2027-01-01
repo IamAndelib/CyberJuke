@@ -364,12 +364,14 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Gapless playback</div>
             <div class="setting-desc" id="gapless-desc">
-              {/* What you get, each way: off the next track loads only once one ends; with a crossfade set, on keeps an album's tracks unfaded. */}
-              {!s.gapless
-                ? 'A short pause while the next track loads.'
-                : s.crossfadeMs > 0
+              {/* What you get, each way: with a crossfade set, whether an album's tracks are faded; without, whether the next track loads only once one ends. */}
+              {s.crossfadeMs > 0
+                ? s.gapless
                   ? "An album's tracks run on, without a crossfade."
-                  : 'Tracks follow each other without a pause.'}
+                  : "An album's tracks crossfade too."
+                : s.gapless
+                  ? 'Tracks follow each other without a pause.'
+                  : 'A short pause while the next track loads.'}
             </div>
           </div>
           <Toggle on={s.gapless} onChange={(v) => updateSettings({ gapless: v })} label="Gapless playback" describedBy="gapless-desc" testid="gapless-toggle" />
@@ -379,7 +381,7 @@ export function Settings() {
           <div class="setting-text">
             <div class="setting-name">Normalise volume</div>
             <div class="setting-desc" id="normalise-desc">
-              Tracks play at an even volume.
+              Tracks play at an even volume. MP3s stay as they are.
             </div>
           </div>
           <Toggle

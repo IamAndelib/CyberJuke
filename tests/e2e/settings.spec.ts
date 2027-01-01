@@ -273,6 +273,9 @@ test('Gapless playback: on by default, sent to the player, kept when turned off'
   // Off says what you get instead.
   await expect(toggle).toHaveAccessibleDescription('A short pause while the next track loads.');
   await expect.poll(sent).toEqual([{ enabled: true }, { enabled: false }]);
+  // With a crossfade there is no pause: an album's tracks are faded like the others.
+  await page.getByTestId('crossfade-6000').click();
+  await expect(toggle).toHaveAccessibleDescription("An album's tracks crossfade too.");
   await page.reload();
   await expect.poll(sent).toEqual([{ enabled: false }]);
   await openSettings(page);
@@ -286,7 +289,7 @@ test('Normalise volume: off by default, says what it does, sent to the player, k
   await openSettings(page);
   const toggle = page.getByTestId('normalise-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(toggle).toHaveAccessibleDescription('Tracks play at an even volume.');
+  await expect(toggle).toHaveAccessibleDescription('Tracks play at an even volume. MP3s stay as they are.');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect.poll(sent).toEqual([{ enabled: false }, { enabled: true }]);

@@ -530,6 +530,8 @@ let settingsOpener: HTMLElement | null = null;
 export function openSettings(): void {
   signingIn = false;
   closeOverlays();
+  // Settings itself, not a page left open on it (an artist, from Now Playing).
+  popToRoot('settings');
   if (tab.value !== 'settings') {
     settingsFrom = tab.value;
     settingsOpener = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
