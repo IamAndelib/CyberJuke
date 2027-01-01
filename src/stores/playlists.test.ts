@@ -12,7 +12,7 @@ const authState = signal<{ status: 'signedIn' | 'signedOut'; user: { uid: string
 vi.mock('../data/auth', () => ({ auth: { state: authState, signedIn: () => authState.value.status === 'signedIn', onChange: () => () => undefined } }));
 
 const pl = await import('./playlists');
-const { localHere, settings } = await import('./library');
+const { LIST_RETRY_MS, localHere, settings } = await import('./library');
 const { addToPlaylistWithToast, removeFromPlaylistWithUndo } = await import('./undo');
 const { runToastAction, toasts } = await import('./toast');
 
@@ -228,5 +228,36 @@ describe('the playlists file', () => {
     await pl.loadPlaylists();
     expect(pl.playlists.value.map((p) => p.id).sort()).toEqual([id, 'old'].sort());
     expect((f.value as { playlists: unknown[] }).playlists).toHaveLength(2);
+  });
+
+  it("one that can't be read is never replaced: it is read again later, and what was made or changed meanwhile joins it", async () => {
+    vi.useFakeTimers();
+    try {
+      const f = { ...memoryFile({ version: 1, playlists: [{ id: 'old', name: 'Old', created: 1, updated: 1, tracks: [tr('a')] }] }), unreadable: true };
+      const inFile = () => (f.value as { playlists: { name: string }[] }).playlists.map((p) => p.name);
+      f.load = vi.fn(async () => (f.unreadable ? null : f.value));
+      f.save = vi.fn(async (v: unknown) => !f.unreadable && ((f.value = JSON.parse(JSON.stringify(v))), true));
+      pl.setPlaylistsFile(f);
+      await pl.loadPlaylists();
+      const id = idOf(pl.createPlaylist('New', [tr('b')]));
+      // Still failing at the first try: it tries again later.
+      await vi.advanceTimersByTimeAsync(LIST_RETRY_MS[0]);
+      expect(f.load).toHaveBeenCalledTimes(2);
+      expect(shownTitles(id)).toEqual(['b']);
+      pl.addAllToPlaylist(id, [tr('c')]);
+      expect(f.save).not.toHaveBeenCalled();
+      f.unreadable = false;
+      await vi.advanceTimersByTimeAsync(LIST_RETRY_MS[1]);
+      expect(pl.playlistsShown.value.map((p) => p.name)).toEqual(['New', 'Old']);
+      expect(shownTitles(id)).toEqual(['b', 'c']);
+      expect(inFile()).toEqual(['Old', 'New']);
+      // Read now: no more tries, and a change is saved as always.
+      await vi.advanceTimersByTimeAsync(LIST_RETRY_MS[3]);
+      expect(f.load).toHaveBeenCalledTimes(3);
+      pl.renamePlaylist('old', 'Older');
+      expect(inFile()).toEqual(['Older', 'New']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
