@@ -8,6 +8,7 @@ import type { CrossfadeMs, Quality } from '../stores/library';
 /**
  * `album`: the album the track was opened from (Track.album), for the same-album rule of
  * Crossfade. Native keeps it with the last session and echoes it in `tracks`.
+ * `genre`, `nsfw`: as in Track; kept and echoed the same way, for a page that doesn't know the track.
  * `mp3`: a Jukebox MP3 (Track.mp3, a latex.gg share link matching MP3_URL_RE), played
  * from that URL; its `ytId` is ''. Native keeps it with the last session and echoes it.
  * `artworkUrl` is then the post's cover (https://bunker.cyberspace.online/uploads/…).
@@ -24,6 +25,8 @@ export interface NativeTrack {
   by?: string;
   postUrl?: string;
   membersOnly?: boolean;
+  nsfw?: boolean;
+  genre?: string;
   album?: string;
   mp3?: string;
   local?: boolean;

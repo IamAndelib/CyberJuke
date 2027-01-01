@@ -68,6 +68,9 @@ internal data class LastSession(
         val local: Boolean = false,
         /** A Global song's credited artists ([TrackExtras.Extra.artists]): its artist page opens by channel. */
         val artists: List<YtMusic.Credit> = emptyList(),
+        val genre: String? = null,
+        /** The page hides it with the NSFW setting, from Recently played too. */
+        val nsfw: Boolean = false,
     ) {
         /** Its kind in the queue. */
         val kind: MusicQueue.Kind get() = when {
@@ -91,6 +94,8 @@ internal data class LastSession(
             if (membersOnly) put("membersOnly", true)
             album?.let { put("album", it) }
             if (artists.isNotEmpty()) put("artists", MusicText.creditsJson(artists))
+            genre?.let { put("genre", it) }
+            if (nsfw) put("nsfw", true)
         }
     }
 
@@ -272,6 +277,8 @@ internal data class LastSession(
                     membersOnly = t.optBoolean("membersOnly", false),
                     album = t.str("album"),
                     artists = MusicText.creditsOf(t.optJSONArray("artists")),
+                    genre = t.str("genre"),
+                    nsfw = t.optBoolean("nsfw", false),
                     local = local,
                 )
             }

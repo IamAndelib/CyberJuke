@@ -130,13 +130,15 @@ internal object TrackExtras {
      * [mp3]: the MP3's link, as rebuilt from its file name ([SessionPolicy.mp3UrlForFile]).
      */
     data class Extra(
-        val by: String?,
-        val postUrl: String?,
+        val by: String? = null,
+        val postUrl: String? = null,
         val membersOnly: Boolean = false,
         val restored: Boolean = false,
         val mp3: String? = null,
         /** A Global song's credited artists and their channels (NativeTrack `artists`). */
         val artists: List<YtMusic.Credit> = emptyList(),
+        val genre: String? = null,
+        val nsfw: Boolean = false,
     )
 
     /** A bounded LRU, far above what one session holds (a 2000-track list, plus queued and autoplay tracks). */
@@ -145,22 +147,8 @@ internal object TrackExtras {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Extra>?) = size > MAX
     }
 
-    fun put(
-        mediaId: String,
-        by: String?,
-        postUrl: String?,
-        membersOnly: Boolean = false,
-        restored: Boolean = false,
-        mp3: String? = null,
-        artists: List<YtMusic.Credit> = emptyList(),
-    ) {
-        synchronized(map) {
-            if (by == null && postUrl == null && !membersOnly && !restored && mp3 == null && artists.isEmpty()) {
-                map.remove(mediaId)
-            } else {
-                map[mediaId] = Extra(by, postUrl, membersOnly, restored, mp3, artists)
-            }
-        }
+    fun put(mediaId: String, extra: Extra) {
+        synchronized(map) { if (extra == Extra()) map.remove(mediaId) else map[mediaId] = extra }
     }
 
     fun get(mediaId: String): Extra? = synchronized(map) { map[mediaId] }
@@ -278,8 +266,17 @@ internal object JukeTracks {
             o.str("artworkUrl")?.takeIf { SessionPolicy.isAllowedArtwork(it) }?.let { Uri.parse(it) }
         }
         TrackExtras.put(
-            id, o.str("by"), o.str("postUrl"), o.optBoolean("membersOnly", false), restored, SessionPolicy.mp3UrlForFile(mp3File),
-            MusicText.creditsOf(o.optJSONArray("artists")),
+            id,
+            TrackExtras.Extra(
+                by = o.str("by"),
+                postUrl = o.str("postUrl"),
+                membersOnly = o.optBoolean("membersOnly", false),
+                restored = restored,
+                mp3 = SessionPolicy.mp3UrlForFile(mp3File),
+                artists = MusicText.creditsOf(o.optJSONArray("artists")),
+                genre = o.str("genre"),
+                nsfw = o.optBoolean("nsfw", false),
+            ),
         )
         val extras = Bundle().apply { ytId?.let { putString(JukeUris.EXTRA_YT_ID, it) } }
         val metadata = MediaMetadata.Builder()

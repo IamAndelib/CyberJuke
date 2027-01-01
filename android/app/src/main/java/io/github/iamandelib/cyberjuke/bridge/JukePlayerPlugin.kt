@@ -1283,6 +1283,8 @@ class JukePlayerPlugin : Plugin() {
             extra?.by?.let { o.put("by", it) }
             extra?.postUrl?.let { o.put("postUrl", it) }
             if (extra?.membersOnly == true) o.put("membersOnly", true)
+            extra?.genre?.let { o.put("genre", it) }
+            if (extra?.nsfw == true) o.put("nsfw", true)
             item.mediaMetadata.albumTitle?.toString()?.let { o.put("album", it) }
             extra?.artists?.takeIf { it.isNotEmpty() }?.let { o.put("artists", MusicText.creditsJson(it)) }
             arr.put(o)

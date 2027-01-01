@@ -393,6 +393,17 @@ describe('NativePlayer: a session native restored after a restart', () => {
     expect('membersOnly' in toNative(tr('A'))).toBe(false);
   });
 
+  it("a song's genre and NSFW mark go to native and come back with a restored session (strings and true only)", () => {
+    const sent = toNative(tr('M', { genre: 'metal', nsfw: true }));
+    expect([sent.genre, sent.nsfw]).toEqual(['metal', true]);
+    expect(['genre' in toNative(tr('A')), 'nsfw' in toNative(tr('A'))]).toEqual([false, false]);
+    const p = new NativePlayer();
+    emit('tracks', { tracks: [sent, { ...toNative(tr('B')), genre: 7, nsfw: 'yes' }] });
+    emit('state', state({ trackId: 'M', queueIds: ['M', 'B'], upNextIds: ['B'], upNextKinds: 'l', upNextIndex: [1] }));
+    expect(p.state.value.current).toMatchObject({ genre: 'metal', nsfw: true });
+    expect(p.state.value.upNext[0].track).toMatchObject({ genre: '', nsfw: false });
+  });
+
   it("sends an album track's album to native (clipped like the other text), none otherwise", () => {
     expect(toNative(tr('M', { album: 'Blue Lines' })).album).toBe('Blue Lines');
     expect(toNative(tr('M', { album: 'x'.repeat(BRIDGE_MAX_STRING + 1) })).album).toHaveLength(BRIDGE_MAX_STRING);
