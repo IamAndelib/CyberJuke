@@ -469,7 +469,12 @@ export function UpNext() {
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
                   <span class="upnext-title">
                     {folds(view.runs[k]) ? (
-                      <button class="disclosure" aria-expanded={!folded[r.heading]} onClick={() => fold(r.heading)} data-testid="upnext-fold">
+                      <button
+                        class="disclosure"
+                        aria-expanded={!folded[r.heading]}
+                        onClick={(e) => afterPress(e.currentTarget, () => fold(r.heading))}
+                        data-testid="upnext-fold"
+                      >
                         {heading(view.runs[k])}
                       </button>
                     ) : (

@@ -179,27 +179,11 @@
 .disclosure[aria-expanded='true']::before {
   content: '[-]' / '';
 }
-/* Under the finger its words light up at once and glow, in every theme: no box, which would cover the rows around
-   Up next's. Lifted, they fade, so a quick tap shows too (at 0.6 s the maintainer found it slow). Only the one tapped
-   (it has the focus): a change of theme must not lag on the others. */
-:is(.disclosure, .prose summary):focus,
-:is(.disclosure, .prose summary):focus::before {
-  transition:
-    color 0.25s ease-in,
-    text-shadow 0.25s ease-in;
-}
+/* Under the finger its words light up and glow, in every theme: no box, which would cover the rows around Up next's. */
 :is(.disclosure, .prose summary):is(:active, [data-pressed]),
 :is(.disclosure, .prose summary):is(:active, [data-pressed])::before {
   color: var(--color-title);
   text-shadow: 0 0 8px currentColor;
-  transition: none;
-}
-/* No fade with reduced motion: it shows a moment longer, then goes. */
-@media (prefers-reduced-motion: reduce) {
-  :is(.disclosure, .prose summary):focus,
-  :is(.disclosure, .prose summary):focus::before {
-    transition-timing-function: steps(1, end);
-  }
 }
 .prose code {
   font-family: var(--font-display);
