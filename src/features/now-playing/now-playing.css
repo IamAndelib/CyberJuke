@@ -502,12 +502,6 @@
   margin-top: 10px;
   border-top: var(--border-w) solid var(--color-border);
 }
-/* "Next from Thriller · Shuffled · Repeat all": on the list's heading; when they don't fit, the modes move
-   together to a line under its name. */
-.upnext-modes {
-  display: inline-block;
-  white-space: nowrap;
-}
 .upnext-empty {
   padding: 4px var(--gutter) 12px;
 }
@@ -725,7 +719,10 @@ button.lyr-line {
 
 /* ---- Up Next: its headings, "Queued by you" ------------------------------------- */
 
+/* One line each: the words, and at the end the heading's own button. */
 .upnext-label {
+  display: flex;
+  align-items: baseline;
   list-style: none;
   padding: 10px var(--gutter) 4px;
   font-family: var(--font-display);
@@ -733,19 +730,32 @@ button.lyr-line {
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--color-fg-dim);
-  /* "Next from <list>": a name with no space in it breaks rather than leave the screen. */
-  overflow-wrap: anywhere;
+  white-space: pre;
+}
+.upnext .list > .upnext-label:first-child {
+  padding-top: 18px;
 }
 .upnext-label::before {
   content: '// ' / '';
+}
+.upnext-title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.upnext-name {
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 10px;
+  text-overflow: ellipsis;
 }
 /* Queued by you's fold: the heading's own type, its [+]/[-] in place of the //, tall enough to tap without taller rows. */
 .upnext-label:has(.disclosure)::before {
   content: none;
 }
 .upnext-label .disclosure {
-  /* A box of its own, so beside [Turn off Autoplay] a long name wraps rather than go under it. */
-  display: flex;
+  flex: 1;
+  min-width: 0;
   align-items: baseline;
   margin: -14px 0;
   padding: 14px 0;
@@ -754,14 +764,14 @@ button.lyr-line {
   text-transform: inherit;
   color: inherit;
 }
-/* Folded, the next heading follows at once: room between their buttons, so a tap on [Clear] can't land on [Turn off Autoplay]. */
+/* Folded, the next heading follows at once: room between their buttons, so a tap on [Clear] can't land on [Save]. */
 .upnext-label:has([aria-expanded='false']) {
   padding-bottom: 18px;
 }
-/* Autoplay's [Turn off] and Queued by you's [Clear], at the heading's right end, in the link buttons' own type. */
+/* [Save], Queued by you's [Clear] and Autoplay's [Turn off], in the link buttons' own type; its words end where the rows' ✕ does. */
 .upnext-turn {
-  float: right;
-  margin: -14px 0 -14px 8px;
+  flex: none;
+  margin: -14px -4px -14px 8px;
   text-transform: none;
   letter-spacing: 0;
 }
@@ -786,14 +796,6 @@ button.lyr-line {
 }
 .upnext-label.auto::before {
   content: '~ ';
-}
-
-/* [Save as playlist]: on a row of its own at the left, above the first block's heading (Up next has no heading
-   of its own), so every heading has the whole width to wrap in. */
-.upnext-save {
-  display: block;
-  width: fit-content;
-  margin: 4px auto 0 calc(var(--gutter) - 4px);
 }
 
 /* The mini player's sleep timer: a zZ badge on the cover's corner. zZ comes in steps (z, then zZ, over
