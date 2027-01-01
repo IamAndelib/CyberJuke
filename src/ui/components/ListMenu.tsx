@@ -5,7 +5,7 @@ import { online } from '../../core/network';
 import { loadThis } from '../../core/offlineText';
 import { addToQueue } from '../addToQueue';
 import { Icon } from '../icons';
-import { listMenuFor, type ListMenuRequest } from '../nav';
+import { afterNaming, listMenuFor, type ListMenuRequest } from '../nav';
 import { toast } from '../../stores/toast';
 import { useModal, useSheetContent } from '../useModal';
 import { addListToPlaylist } from './AddToPlaylistSheet';
@@ -56,7 +56,7 @@ export function ListActions({
         disabled={!tracks.length && !all}
         onClick={async () => {
           const w = await whole();
-          if (w.tracks.length) addListToPlaylist(name, w, from);
+          if (w.tracks.length) afterNaming(() => addListToPlaylist(name, w, from));
         }}
         data-testid="list-add-playlist"
       >

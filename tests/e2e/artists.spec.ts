@@ -624,6 +624,26 @@ test.describe('an album that has more pages than are loaded', () => {
 
   test.describe('while the rest loads', () => {
     test.use({ musicOptions: { albumPages: 3, holdSongPages: true } });
+    test("Add to playlist that loaded late waits for the name being typed: it doesn't take its place", async ({ page }) => {
+      await start(page);
+      await page.getByTestId('tab-artists').click();
+      await page.getByTestId('artist-grid').getByTestId('artist-tile').first().click();
+      await page.getByTestId('artist-albums').getByTestId('release-card').first().click();
+      await expect(page.getByTestId('screen-album').getByTestId('track-row')).toHaveCount(8);
+      await page.getByTestId('album-more').click();
+      await page.getByTestId('list-add-playlist').click();
+      await page.getByTestId('tab-library').click();
+      await page.getByTestId('lib-make-playlist').click();
+      await page.getByTestId('name-input').fill('Road trip');
+      await page.evaluate(() => window.__cyberjukeReleaseSongPages!());
+      await page.waitForTimeout(500);
+      await expect(page.getByTestId('name-input')).toHaveValue('Road trip');
+      await expect(page.getByTestId('name-sheet')).not.toContainText('With ');
+      await page.getByTestId('name-ok').click();
+      // Then it asks, with the new playlist to choose.
+      await expect(page.getByTestId('add-to-playlist').getByTestId('pl-pick')).toContainText('Road trip');
+    });
+
     test('Play waits, once, and a song started meanwhile keeps playing', async ({ page }) => {
       await start(page);
       await page.getByTestId('tab-artists').click();
@@ -665,6 +685,24 @@ test.describe('a See all that comes back empty', () => {
     await screen.getByTestId('releases-retry').click();
     await expect(screen.getByTestId('release-card')).toHaveCount(6);
   });
+});
+
+test("a pull on an artist page asks for the artist's own page again, and says when that fails", async ({ page }) => {
+  await openFirstArtist(page);
+  const top = page.getByTestId('artist-top').getByTestId('track-row');
+  await expect(top.first()).toBeVisible();
+  const asked = async () => (await musicCalls(page, 'artistPage')).length;
+  const before = await asked();
+  await touchDrag(page, 200, 320, 720, 400);
+  await expect.poll(asked).toBe(before + 1);
+  await expect(page.locator('[data-testid="ptr"][aria-busy="true"]')).toHaveCount(0);
+  await expect(page.getByTestId('toast')).toHaveCount(0);
+  await page.evaluate(
+    () => ((window as unknown as { __cyberjukeMusicStubOptions: { noArtistPage?: boolean } }).__cyberjukeMusicStubOptions.noArtistPage = true),
+  );
+  await touchDrag(page, 200, 320, 720, 400);
+  await expect(page.getByTestId('toast')).toContainText("Couldn't refresh");
+  await expect(top.first()).toBeVisible();
 });
 
 test('a See all page\'s back arrow is "Back", as every page\'s', async ({ page }) => {

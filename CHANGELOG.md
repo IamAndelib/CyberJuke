@@ -19,6 +19,8 @@
 - On Home, a song you start while Shuffle is still loading keeps playing, **N new tracks** says so and stays when it couldn't load them, and a genre still being read no longer says "Nothing here yet".
 - Long Arabic and Hebrew titles show their first words.
 - Settings always opens on Settings, not on an artist or genre page left open there, and says what Gapless and Normalise volume really do.
+- A pull on an artist page brings the artist's own page up to date too, and says when it couldn't.
+- Small fixes: a menu open while the phone turns can be scrolled, Recently played moves on from Today at midnight, and Add to playlist for a long album no longer wipes a name you are typing.
 
 ## [1.8.10] - 2026-12-30
 

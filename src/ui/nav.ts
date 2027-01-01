@@ -124,6 +124,18 @@ export function openMenu(track: Track, row: UpItem | null = null, playlist: stri
 /** Artist chooser (a track credits several artists), opened from Now Playing. */
 export const artistChoice = signal<CreditedArtist[] | null>(null);
 
+/** Runs `fn` now, or while a name is being typed once that is done: a sheet that comes late doesn't take its place. */
+export function afterNaming(fn: () => void): void {
+  if (!nameRequest.peek()) return fn();
+  const stop = nameRequest.subscribe((r) => {
+    if (r) return;
+    queueMicrotask(() => {
+      stop();
+      fn();
+    });
+  });
+}
+
 /** A question in a confirm sheet (M3): Clear history, Sign out. */
 interface ConfirmRequest {
   title: string;
