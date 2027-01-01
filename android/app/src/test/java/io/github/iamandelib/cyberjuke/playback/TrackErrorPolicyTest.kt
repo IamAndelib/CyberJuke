@@ -1,6 +1,8 @@
 package io.github.iamandelib.cyberjuke.playback
 
 import android.view.KeyEvent
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.StuckPlayerException
 import io.github.iamandelib.cyberjuke.net.BlockReason
 import io.github.iamandelib.cyberjuke.net.FailureKind
 import io.github.iamandelib.cyberjuke.playback.TrackErrorPolicy.Action
@@ -340,6 +342,22 @@ class TrackErrorPolicyTest {
             Action.Block(BlockReason.RATE_LIMIT),
             TrackErrorPolicy.decide(switched.copy(httpCode = 429, alreadyReResolved = true)),
         )
+    }
+
+    @Test
+    fun aFailedSoundOutputOrAStuckPlayerPausesInsteadOfSkippingSongAfterSong() {
+        val failed = Facts(kind = null, outputFailed = true)
+        assertEquals(Action.Pause(resume = false, network = false), TrackErrorPolicy.decide(failed))
+        assertEquals(Action.Pause(resume = false, network = false), TrackErrorPolicy.decide(failed.copy(mp3 = true)))
+        // A file on the phone may have a sound format the phone can't play: that one's own fault.
+        assertEquals(Action.Skip, TrackErrorPolicy.decide(failed.copy(local = true)))
+
+        for (code in 5001..5004) assertEquals("$code", true, TrackErrorPolicy.outputFailed(code, stuck = null))
+        assertEquals(true, TrackErrorPolicy.outputFailed(PlaybackException.ERROR_CODE_TIMEOUT, StuckPlayerException.STUCK_PLAYING_NO_PROGRESS))
+        // The song's own: a decoder error, a broken file, or sound running on past its end.
+        assertEquals(false, TrackErrorPolicy.outputFailed(PlaybackException.ERROR_CODE_DECODING_FAILED, stuck = null))
+        assertEquals(false, TrackErrorPolicy.outputFailed(PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED, stuck = null))
+        assertEquals(false, TrackErrorPolicy.outputFailed(PlaybackException.ERROR_CODE_TIMEOUT, StuckPlayerException.STUCK_PLAYING_NOT_ENDING))
     }
 
     @Test

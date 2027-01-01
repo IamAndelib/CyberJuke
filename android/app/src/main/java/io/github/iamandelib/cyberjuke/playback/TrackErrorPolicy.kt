@@ -1,12 +1,16 @@
 package io.github.iamandelib.cyberjuke.playback
 
 import android.view.KeyEvent
+import androidx.annotation.OptIn
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.util.StuckPlayerException
+import androidx.media3.common.util.UnstableApi
 import io.github.iamandelib.cyberjuke.net.BlockReason
 import io.github.iamandelib.cyberjuke.net.FailureKind
 
 /**
  * The decision part of PlaybackService's error handling, as a pure function (TrackErrorPolicyTest).
- * Only real per-video failures skip ahead; a block, a network failure or a broken extractor
+ * Only real per-video failures skip ahead; a block, a network failure, a broken extractor or a failed sound output
  * pauses on the item, because every other track would fail the same way. So does an I/O
  * failure that is not clearly the network (a reset connection, a stream that ends early) when
  * the next track would fail too: offline ([io.github.iamandelib.cyberjuke.net.NetRule]), or this track had been playing. A
@@ -16,6 +20,7 @@ import io.github.iamandelib.cyberjuke.net.FailureKind
  * skipped, and only when the next one is refused too is it a block ([Facts.otherRefused]). A
  * Jukebox MP3 fails on its own host (latex.gg), where none of YouTube's rules apply ([Facts.mp3]).
  */
+@OptIn(UnstableApi::class)
 internal object TrackErrorPolicy {
     /** A 403 within this long of resolving the URL is stream-token enforcement, not expiry. */
     const val FRESH_URL_MS = 2L * 60L * 1000L
@@ -76,6 +81,8 @@ internal object TrackErrorPolicy {
         val mp3: Boolean = false,
         /** The item is a song from a folder on the phone: no network is involved, so a failure is the file's. */
         val local: Boolean = false,
+        /** The phone's sound output failed, or the player got stuck: every song would fail the same way. */
+        val outputFailed: Boolean = false,
     )
 
     sealed class Action {
@@ -93,9 +100,9 @@ internal object TrackErrorPolicy {
 
         /**
          * Pause on the item without skipping. [resume]: an outage, so it plays on by itself once
-         * the network is back (not for a broken extractor, nor an outage that keeps coming back).
+         * the network is back (not for a broken extractor, a failed sound output, nor an outage that keeps coming back).
          * [freshLink]: the stream's server failed, so that resume must not reuse its URL.
-         * [network]: an outage (the connection failed, not the track); false for a broken extractor.
+         * [network]: an outage (the connection failed, not the track); false for the other two.
          */
         data class Pause(val resume: Boolean, val freshLink: Boolean = false, val network: Boolean = true) : Action()
 
@@ -112,6 +119,7 @@ internal object TrackErrorPolicy {
     fun decide(f: Facts): Action {
         // A file on the phone that can't be read (deleted, the card taken out): skip it.
         if (f.local) return perVideo(f)
+        if (f.outputFailed) return Action.Pause(resume = false, network = false)
         if (f.mp3) return mp3(f)
         if (f.blocked) return Action.WaitBlocked
         f.kind?.blockReason?.let { return Action.Block(it) }
@@ -148,6 +156,14 @@ internal object TrackErrorPolicy {
         }
         return perVideo(f)
     }
+
+    /**
+     * [Facts.outputFailed] from the player's [errorCode] and, of a player that got [stuck] (Media3's
+     * StuckPlayerDetector), how: one playing on past the song's declared end is that song's fault.
+     */
+    fun outputFailed(errorCode: Int, stuck: Int?): Boolean =
+        errorCode in PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED..PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_INIT_FAILED ||
+            (stuck != null && stuck != StuckPlayerException.STUCK_PLAYING_NOT_ENDING)
 
     /** A 403 on a URL from an earlier network or past its own expire is no refusal: it is bound to the old IP, or simply too old. */
     private fun stale(f: Facts) = f.urlExpired || f.resolvedBeforeNetworkChange

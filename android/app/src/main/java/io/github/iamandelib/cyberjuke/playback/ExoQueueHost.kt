@@ -7,9 +7,9 @@ import androidx.media3.exoplayer.ExoPlayer
 
 /**
  * [QueueHost] over the service's ExoPlayer: the queue ([NativeQueue]) acts through it. [player]
- * gives the one the service has now (a crossfade swaps it: PlaybackService.adopt).
+ * gives the one the service has now (a crossfade swaps it: PlaybackService.adopt). [stopped]: an edit left nothing to play.
  */
-internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<MediaItem> {
+internal class ExoQueueHost(private val stopped: () -> Unit, private val player: () -> ExoPlayer) : QueueHost<MediaItem> {
     private val p: ExoPlayer get() = player()
 
     override val count: Int get() = p.mediaItemCount
@@ -52,7 +52,10 @@ internal class ExoQueueHost(private val player: () -> ExoPlayer) : QueueHost<Med
 
     override val ended: Boolean get() = p.playbackState == Player.STATE_ENDED
 
-    override fun pause() = p.pause()
+    override fun pause() {
+        p.pause()
+        stopped()
+    }
 
     /**
      * [item] with its [QueueCommands.EXTRA_AUTOPLAY], [QueueCommands.EXTRA_QUEUED] and [QueueCommands.EXTRA_ONCE] extras set

@@ -30,6 +30,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.StuckPlayerException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceBitmapLoader
@@ -397,14 +398,15 @@ class PlaybackService : MediaSessionService() {
         override fun onResumeWanted() {
             posts.post {
                 pausedOnExternal = hasExternalOutput()
+                otherAudioSince = 0L
                 if (!BackOffHold.resumeWaits(blocked = true, currentPlaysOn = JukeUris.playsOn(player?.currentMediaItem))) return@post
                 NetBlock.active().first.takeIf { it > 0L }?.let { scheduleResume(it) }
             }
         }
 
-        // Paused in the app (or anywhere else) while a resume waited: no reason to stay awake.
+        // Paused in the app (or anywhere else) while a resume waited: no more tries, and no reason to stay awake.
         override fun onResumeCancelled() {
-            posts.post { releaseResumeWakeLock() }
+            posts.post { if (!NetBlock.resumePending()) stopOutageRetry() }
         }
     }
 
@@ -423,6 +425,9 @@ class PlaybackService : MediaSessionService() {
 
     /** Headphones or Bluetooth were connected when the resume was asked for. */
     private var pausedOnExternal = false
+
+    /** Since when the resume's tries hear other audio (elapsedRealtime), 0 when they don't. */
+    private var otherAudioSince = 0L
 
     private fun hasExternalOutput(): Boolean = try {
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -444,8 +449,7 @@ class PlaybackService : MediaSessionService() {
         return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
     }
 
-    /** When the list last played to its end (elapsedRealtime). */
-    private var endedAt = 0L
+    private val endWatch = EndWatch()
 
     /** The last network-triggered resume (elapsedRealtime), from the network's thread and the main one. */
     private val netResume = ResumeGap(NET_RESUME_GAP_MS)
@@ -490,8 +494,8 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * The back-off is over: if it stopped playback (within [NetBlock.RESUME_WINDOW_MS]), play
-     * again. That load is also the probe: if YouTube still refuses, the next, longer back-off
-     * starts and playback waits again.
+     * again, or as soon as a call ends ([ResumeCheck]). That load is also the probe: if YouTube
+     * still refuses, the next, longer back-off starts and playback waits again.
      */
     private fun resumeAfterBlock() {
         handler.removeCallbacks(blockEnded)
@@ -501,25 +505,25 @@ class PlaybackService : MediaSessionService() {
             scheduleResume(until)
             return
         }
+        if (!NetBlock.resumePending() || p.mediaItemCount == 0 || p.isPlaying) return callOffResume()
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val now = SystemClock.elapsedRealtime()
+        otherAudioSince = if (!audio.isMusicActive) 0L else if (otherAudioSince > 0L) otherAudioSince else now
+        val verdict = ResumeCheck.verdict(
+            onCall = audio.mode != AudioManager.MODE_NORMAL,
+            otherAudioMs = if (otherAudioSince > 0L) now - otherAudioSince else null,
+            // The becoming-noisy broadcast isn't sent while nothing plays.
+            outputGone = pausedOnExternal && !hasExternalOutput(),
+            mayStart = mayStartPlaybackNow(),
+        )
+        Log.i(TAG, "A resume after a back-off or an outage: $verdict")
+        when (verdict) {
+            ResumeCheck.Verdict.WAIT -> return scheduleResume(System.currentTimeMillis() + RESUME_RETRY_MS)
+            ResumeCheck.Verdict.GIVE_UP -> return callOffResume()
+            ResumeCheck.Verdict.PLAY -> Unit
+        }
         releaseResumeWakeLock()
-        if (!NetBlock.takeResume() || p.mediaItemCount == 0) return
-        // Another app is playing now: leave it be (and keep our audio focus request out of it).
-        val audio = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        if (audio?.isMusicActive == true) {
-            Log.i(TAG, "Back-off over, but other audio is playing: not resuming")
-            return
-        }
-        // Headphones unplugged or Bluetooth gone meanwhile (the becoming-noisy broadcast isn't
-        // sent while nothing plays): not on the speaker.
-        if (pausedOnExternal && !hasExternalOutput()) {
-            Log.i(TAG, "Back-off over, but the headphones or Bluetooth output is gone: not resuming")
-            return
-        }
-        if (!mayStartPlaybackNow()) {
-            Log.i(TAG, "Back-off over, but the app is in the background: not resuming")
-            return
-        }
-        Log.i(TAG, "Resuming after a back-off or an outage")
+        NetBlock.takeResume()
         when (p.playbackState) {
             Player.STATE_IDLE -> p.prepare()
             Player.STATE_ENDED -> return
@@ -630,7 +634,7 @@ class PlaybackService : MediaSessionService() {
 
         adopt(buildPlayer())
         val exo = checkNotNull(player)
-        queue = NativeQueue(ExoQueueHost { checkNotNull(player) }, { it.mediaId }, settle = { crossfade?.settle() }, changed = ::listChanged)
+        queue = NativeQueue(ExoQueueHost(stopped = ::callOffResume) { checkNotNull(player) }, { it.mediaId }, settle = { crossfade?.settle() }, changed = ::listChanged)
 
         // A tap on the media notification (or the lock screen's player) opens Now Playing.
         val sessionActivity = PendingIntent.getActivity(
@@ -1096,7 +1100,7 @@ class PlaybackService : MediaSessionService() {
             // A stall stops a liked save; ready (or idle), one may start.
             likedSaver.check()
             if (playbackState == Player.STATE_ENDED) {
-                endedAt = now
+                endWatch.onEnded(now, player?.mediaItemCount ?: 0)
                 sleep?.onPausedAtEnd()
             }
             // Loading again (a restored session's first Play, or a retry): autoplay may top up.
@@ -1443,7 +1447,10 @@ class PlaybackService : MediaSessionService() {
     private fun removeIds(p: ExoPlayer, ids: Set<String>, autoOnly: Boolean) {
         val r = queue.removeIds(ids, autoOnly)
         Log.i(TAG, "removeIds: ${r.removed} item(s) removed, stopped=${r.stopped}")
-        if (r.stopped) p.pause()
+        if (r.stopped) {
+            p.pause()
+            callOffResume()
+        }
         if (p.mediaItemCount == 0) {
             context = null
             reseed(null)
@@ -1462,13 +1469,11 @@ class PlaybackService : MediaSessionService() {
         // The crossfade looks at the next track (CrossfadeEvents leaves edits to us): removing or
         // moving the track fading in drops it, and the old one plays on.
         crossfade?.onListChanged()
-        // Something was added after the list had played to its end (late autoplay, Add to
-        // queue, Undo): ExoPlayer stays ENDED, so go on to it.
-        // Only soon after the end: a batch arriving much later (after a long back-off, or on
-        // reopening the app) must not start music by itself.
         val p = player ?: return
-        if (p.playbackState == Player.STATE_ENDED && p.playWhenReady && p.hasNextMediaItem() &&
-            SystemClock.elapsedRealtime() - endedAt < CONTINUE_AFTER_END_MS
+        // Nothing left: a resume still waiting would start what is added next.
+        if (p.mediaItemCount == 0) callOffResume()
+        if (p.playbackState == Player.STATE_ENDED && endWatch.goesOn(SystemClock.elapsedRealtime(), p.mediaItemCount) &&
+            p.playWhenReady && p.hasNextMediaItem()
         ) {
             Log.i(TAG, "Items added after the end: continuing")
             p.seekToNextMediaItem()
@@ -1725,6 +1730,7 @@ class PlaybackService : MediaSessionService() {
             outagePauses = outagePauses,
             mp3 = JukeUris.isMp3(item),
             local = JukeUris.isLocal(item),
+            outputFailed = TrackErrorPolicy.outputFailed(error.errorCode, error.findCause<StuckPlayerException>()?.stuckType),
         )
         // A track broken at one spot fails there again after each resume (READY in between).
         // Counted only where the unclear failure decides (not a connection failure, say).
@@ -1854,8 +1860,7 @@ class PlaybackService : MediaSessionService() {
         stopOutageRetry()
         // The resume's timer and wake lock, now that it is wanted. A back-off that already
         // ran out by the time its error surfaced (at a track change): try again at once.
-        val until = NetBlock.active().first
-        if (until > 0L) scheduleResume(until) else handler.post { resumeAfterBlock() }
+        scheduleResume(NetBlock.active().first)
     }
 
     /**
@@ -2240,8 +2245,8 @@ class PlaybackService : MediaSessionService() {
         /** The resume wake lock outlasts the wait by this much (then it times out by itself). */
         private const val WAKE_SLACK_MS = 15_000L
 
-        /** Items added this soon after the list ended play on; later ones wait for Play. */
-        private const val CONTINUE_AFTER_END_MS = 2L * 60_000L
+        /** A resume held back by a call or other audio looks again this much later. */
+        private const val RESUME_RETRY_MS = 3_000L
 
         /** At most one network-triggered resume per this long. */
         private const val NET_RESUME_GAP_MS = 10_000L

@@ -6,6 +6,9 @@
 - **YouTube's limits stop the music less, and for a shorter time:** a wait is 8 minutes at most and always ends by itself, liked songs saved on your phone keep playing meanwhile, and saving songs in the background never causes one.
 - A song YouTube always refuses is skipped, instead of stopping the music for minutes.
 - **With no signal the music goes on more often:** a next song that had fully loaded plays, a saved song after ones that aren't is no longer left paused, and Next on a headset, the notification or the widget stays on the playing song when nothing after it can play.
+- **Music a limit or a lost signal paused comes back more reliably:** after a call that came meanwhile, never during one, and no longer given up because the last song's sound was still fading out. Closing the player or removing its last song ends the wait.
+- When the phone's sound output fails, the music pauses on the song instead of skipping through your list.
+- Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
 - **Liked, playlists and history can't come back empty** after the battery dies or the app is closed while it saves.
 - Signing out leaves no half-saved members-only list on the phone.
 - Members-only likes and plays aren't lost, or shown to another account, when the app is closed or the phone is full while you sign out or in.
