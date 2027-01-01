@@ -7,6 +7,7 @@
 - A song YouTube always refuses is skipped, instead of stopping the music for minutes.
 - **With no signal the music goes on more often:** a next song that had fully loaded plays, a saved song after ones that aren't is no longer left paused, and Next on a headset, the notification or the widget stays on the playing song when nothing after it can play.
 - **Music a limit or a lost signal paused comes back more reliably:** after a call that came meanwhile, never during one, and no longer given up because the last song's sound was still fading out. Closing the player or removing its last song ends the wait.
+- **When YouTube answers with an error page, the music goes on by itself a little later** instead of stopping as if the app needed an update.
 - When the phone's sound output fails, the music pauses on the song instead of skipping through your list.
 - Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
 - **Songs you hear after swiping the app away reach Recently played**, as do those started from a headset or the widget.
