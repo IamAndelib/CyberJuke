@@ -27,7 +27,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: var(--border-w) solid var(--color-fg);
+  border: var(--border-w) solid var(--color-frame);
   border-radius: var(--radius);
   color: var(--color-fg);
 }
@@ -48,7 +48,7 @@
 /* Each tile, a list's mark or a playlist's cover, is a cover card: framed, with its shadow, and
    pressed in as a whole (as .shelf-btn .art). */
 .lib-cell > :is(.lib-tile, .mosaic) {
-  border: var(--border-w) solid var(--color-fg);
+  border: var(--border-w) solid var(--color-frame);
   box-shadow: 4px 4px 0 var(--color-border);
 }
 .lib-cell:is(:active, [data-pressed]) > :is(.lib-tile, .mosaic) {

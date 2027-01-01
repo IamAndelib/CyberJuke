@@ -3,6 +3,7 @@
 /* ---- Settings --------------------------------------------------------------------- */
 
 .card {
+  background: var(--color-raised);
   margin: 16px var(--gutter);
   padding: 14px;
   border: var(--border-w) solid var(--color-border);
@@ -54,10 +55,10 @@
   text-shadow: var(--glow);
 }
 .swatch.on .swatch-preview {
-  border-color: var(--color-fg);
+  border-color: var(--color-frame);
   box-shadow:
     0 0 0 2px var(--color-bg),
-    0 0 0 4px var(--color-fg);
+    0 0 0 4px var(--color-frame);
 }
 .swatch-art {
   flex: none;
@@ -65,7 +66,7 @@
   height: 20px;
   background-image: var(--dither);
   background-size: 4px 4px;
-  border: 2px solid var(--color-fg);
+  border: 2px solid var(--color-frame);
 }
 .swatch-lines {
   flex: 1;
@@ -80,7 +81,7 @@
   height: 4px;
 }
 .swatch-lines .l1 {
-  background: var(--color-fg);
+  background: var(--color-title);
 }
 .swatch-lines .l2 {
   width: 60%;
@@ -204,7 +205,7 @@
 .seg-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border: var(--border-w) solid var(--color-fg);
+  border: var(--border-w) solid var(--color-frame);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -220,16 +221,16 @@
   text-align: center;
 }
 .seg-grid button + button {
-  border-left: var(--border-w) solid var(--color-fg);
+  border-left: var(--border-w) solid var(--color-frame);
 }
 .seg-grid button.wide {
   grid-column: 1 / -1;
   border-left: 0;
-  border-top: var(--border-w) solid var(--color-fg);
+  border-top: var(--border-w) solid var(--color-frame);
 }
 .seg-grid button.on {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 /* The frame clips anything outside a segment: its ring goes inside, in the segment's own ink. */

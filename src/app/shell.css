@@ -35,7 +35,7 @@
   flex: none;
   display: flex;
   border-top: var(--border-w) solid var(--color-border);
-  background: var(--color-bg);
+  background: var(--color-raised);
   padding: 4px 6px calc(4px + var(--safe-bottom));
   gap: 4px;
 }
@@ -58,8 +58,8 @@
   letter-spacing: 0;
 }
 .tab.on {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 

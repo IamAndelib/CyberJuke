@@ -134,20 +134,20 @@ h3 {
 /* [data-pressed] (ui/press.ts) is the press of a quick tap, which :active alone never paints;
    every :active style has it too. Small controls invert; rows take the --press layer. */
 .icon-btn:is(:active, [data-pressed]):not(:disabled) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 /* A held choice is tinted (Material's state layer), so it never looks like the chosen one. */
 :is(.chip, .seg-grid button):is(:active, [data-pressed]):not(.on, :disabled) {
   background: var(--press-choice);
-  border-color: var(--color-fg);
+  border-color: var(--color-frame);
   color: var(--color-fg);
 }
 :is(.np-flip, .field-reveal):is(:active, [data-pressed]):not(:disabled) {
-  background: var(--color-fg);
-  border-color: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  border-color: var(--color-frame);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 /* Already inverted (the chosen one), a toggle or a theme: dimmed while pressed. */
@@ -169,16 +169,16 @@ h3 {
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border: var(--border-w) solid var(--color-fg);
+  border: var(--border-w) solid var(--color-frame);
   border-radius: var(--radius);
   font-family: var(--font-display);
   font-size: 15px;
-  background: var(--color-bg);
+  background: var(--color-raised);
   box-shadow: 3px 3px 0 var(--color-border);
 }
 .btn.primary {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-fill);
+  color: var(--color-on-fill);
   text-shadow: none;
 }
 .btn:is(:active, [data-pressed]):not(:disabled) {
@@ -199,8 +199,8 @@ h3 {
   color: var(--color-fg);
 }
 .link-btn:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
 }
 
 .actions {
@@ -240,19 +240,19 @@ h3 {
 .dos-frame {
   position: relative;
   z-index: 1;
-  background: var(--color-bg);
-  border: var(--border-w) solid var(--color-fg);
+  background: var(--color-raised);
+  border: var(--border-w) solid var(--color-frame);
   border-radius: var(--radius-lg);
   box-shadow:
     0 0 0 var(--border-w) var(--color-bg),
-    0 0 0 calc(var(--border-w) * 2) var(--color-fg);
+    0 0 0 calc(var(--border-w) * 2) var(--color-frame);
 }
 .dos-shadow {
   position: absolute;
   inset: 0;
   transform: translate(10px, 10px);
   border-radius: var(--radius-lg);
-  background-image: var(--dither);
+  background-image: var(--dither-shadow);
   background-size: var(--dos-d) var(--dos-d);
   z-index: 0;
 }

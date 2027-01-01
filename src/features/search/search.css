@@ -49,7 +49,7 @@
   align-items: center;
   height: 44px;
   padding-left: 10px;
-  border: var(--border-w) solid var(--color-fg-dim);
+  border: var(--border-w) solid var(--color-field);
   border-radius: var(--radius);
   background: var(--color-bg);
   cursor: text;
@@ -101,8 +101,8 @@
   color: var(--color-fg-dim);
 }
 .search-clear:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
 }
 .search .chips {
   padding-top: 4px;
@@ -165,8 +165,8 @@
   text-align: left;
 }
 .recent-q:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 .recent-text {
@@ -203,7 +203,7 @@
   position: absolute;
   inset: 0;
   width: 30%;
-  background: var(--color-fg);
+  background: var(--color-fill);
   animation: progress-run 0.9s steps(8) infinite;
 }
 @keyframes progress-run {
@@ -250,8 +250,8 @@
   text-align: left;
 }
 .place-row:is(:active, [data-pressed]) {
-  background: var(--color-fg);
-  color: var(--color-bg);
+  background: var(--color-tint);
+  color: var(--color-on-tint);
   text-shadow: none;
 }
 .place-name {

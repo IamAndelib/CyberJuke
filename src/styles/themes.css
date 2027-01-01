@@ -20,6 +20,25 @@
  *   --art-tint, --art-blend       duotone treatment for YouTube thumbnails
  */
 
+/* What a colour is for. The app's rules name these roles, not the ink or the background, wherever the two could differ. */
+:root,
+[data-theme] {
+  /* Names in the theme's own colour: the app's, the banner's, the playing track's. */
+  --color-title: var(--color-fg);
+  /* The strong button and what moves: Play, the seek bar, what's playing. */
+  --color-fill: var(--color-fg);
+  --color-on-fill: var(--color-bg);
+  /* What's chosen or held. */
+  --color-tint: var(--color-fg);
+  --color-on-tint: var(--color-bg);
+  /* Outlines; what sits above the page (cards, menus, the mini player); a text field's edge. */
+  --color-frame: var(--color-fg);
+  --color-raised: var(--color-bg);
+  --color-field: var(--color-fg-dim);
+  --dither-shadow: var(--dither);
+  --art-filter: contrast(1.45) brightness(1.08);
+}
+
 :root,
 [data-theme='dark'] {
   --color-bg: #000;
