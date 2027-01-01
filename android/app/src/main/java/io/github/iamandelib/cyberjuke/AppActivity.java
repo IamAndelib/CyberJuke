@@ -24,6 +24,7 @@ import io.github.iamandelib.cyberjuke.bridge.NetworkPlugin;
 import io.github.iamandelib.cyberjuke.bridge.LocalPlugin;
 import io.github.iamandelib.cyberjuke.bridge.SecureStorePlugin;
 import io.github.iamandelib.cyberjuke.playback.LaunchOptions;
+import io.github.iamandelib.cyberjuke.playback.PlayerBus;
 import io.github.iamandelib.cyberjuke.widget.JukeWidget;
 
 public class AppActivity extends BridgeActivity {
@@ -253,6 +254,8 @@ public class AppActivity extends BridgeActivity {
                 recreate();
             } else {
                 recreateOnResume = true;
+                // Until then no page hears what plays: the service keeps it for Recently played.
+                PlayerBus.INSTANCE.setHasPage(false);
             }
             return true;
         }
