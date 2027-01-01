@@ -49,9 +49,9 @@ class FilesPlugin : Plugin() {
     private fun onFiles(call: PluginCall, work: (PageFiles, String) -> JSObject?) = io.execute {
         try {
             call.resolve(work(PageFiles(context.filesDir, context.cacheDir), call.getString("path").orEmpty()) ?: JSObject())
-        } catch (e: Exception) {
+        } catch (t: Throwable) { // also out of memory on a very large list: the music plays on
             // The kind of failure only: a message could name the phone's folders.
-            call.reject(e.javaClass.simpleName)
+            call.reject(t.javaClass.simpleName)
         }
     }
 

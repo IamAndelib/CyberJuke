@@ -73,8 +73,11 @@ class PageFilesTest {
     fun anUnfinishedSaveOfAnEarlierRunGoes() {
         files.write("cyberjuke/liked.json", "[1]")
         unfinished.writeText("[1,")
+        files.write("cyberjuke-cache/lyrics.json", "{}")
+        val inCache = File(dir.root, "cache/cyberjuke-cache/lyrics.json.tmp").apply { writeText("{") }
         files.dropUnfinished()
         assertFalse(unfinished.exists())
+        assertFalse(inCache.exists())
         assertEquals("[1]", files.read("cyberjuke/liked.json"))
     }
 
