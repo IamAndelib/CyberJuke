@@ -169,6 +169,7 @@
 .prose summary::before,
 .disclosure::before {
   content: '[+]' / '';
+  flex: none;
   font-family: var(--font-display);
   margin-right: 8px;
   color: var(--color-fg-dim);

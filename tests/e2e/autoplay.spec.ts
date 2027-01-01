@@ -1036,7 +1036,7 @@ test('Queued by you folds to its heading, which says how many wait; the playing 
   await openNowPlaying(page);
   const queued = page.locator('[data-testid="upnext-row"][data-section="queued"]');
   const rest = page.locator('[data-testid="upnext-row"]:not([data-section="queued"]) .row-title');
-  const fold = page.getByTestId('upnext-fold');
+  const fold = page.getByTestId('upnext-queued-label').getByTestId('upnext-fold');
   const waiting = await queued.locator('.row-title').allTextContents();
   const others = await rest.allTextContents();
   await expect(fold).toHaveText('Queued by you');
@@ -1066,6 +1066,43 @@ test('Queued by you folds to its heading, which says how many wait; the playing 
   await fold.click();
   await expect(queued.locator('.row-title')).toHaveText(waiting.slice(1));
   await expect(fold).toHaveText('Queued by you');
+});
+
+test('the list folds to its heading and the playing row, as Queued by you does, and opens again with another list; Autoplay does not fold', async ({
+  page,
+}) => {
+  await start(page);
+  await playGenre(page);
+  await openNowPlaying(page);
+  const fold = page.getByTestId('upnext-list-label').getByTestId('upnext-fold');
+  const rows = page.locator('[data-testid="upnext-row"][data-section="list"]');
+  const auto = page.locator('[data-testid="upnext-row"][data-section="autoplay"]');
+  await expect(auto.first()).toBeVisible();
+  const [count, name] = [await rows.count(), await fold.textContent()];
+  await expect(page.getByTestId('upnext-autoplay-label').getByTestId('upnext-fold')).toHaveCount(0);
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(fold).toHaveText(`${name} · ${count}`);
+  await expect(fold).toBeFocused();
+  await expect(rows).toHaveCount(0);
+  await expect(auto.first()).toBeVisible();
+  // The playing one stays in sight; the count is of those still to come.
+  await page.getByTestId('np-next').click();
+  await expect(page.getByTestId('upnext-playing')).toHaveAttribute('data-section', 'list');
+  await expect(fold).toHaveText(`${name} · ${count - 1}`);
+  await expect(rows).toHaveCount(0);
+  // Closed and opened again: as it was left.
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('mini-player')).toBeVisible();
+  await openNowPlaying(page);
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  // Another list starts: open.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('tab-home').click();
+  await page.getByTestId('track-row').first().locator('.row-main').click();
+  await openNowPlaying(page);
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await expect(rows.first()).toBeVisible();
 });
 
 test('a list with nothing left to come says "From", not "Next from"; under Repeat all it comes round again', async ({ page }) => {
@@ -1107,7 +1144,7 @@ test("a second quick tap on [Clear] doesn't turn off Autoplay, whose button move
   await expect(off).toBeVisible();
   // Folded, the two headings follow each other: their buttons don't overlap.
   await page.getByTestId('toast').filter({ hasText: 'Queue cleared' }).getByTestId('toast-action').click();
-  await page.getByTestId('upnext-fold').click();
+  await page.getByTestId('upnext-queued-label').getByTestId('upnext-fold').click();
   const [above, below] = [(await page.getByTestId('upnext-clear').boundingBox())!, (await off.boundingBox())!];
   expect(above.y + above.height).toBeLessThanOrEqual(below.y + 1);
   // A moment later it works.

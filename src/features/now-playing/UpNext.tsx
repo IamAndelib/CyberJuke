@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { Fragment } from 'preact';
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -13,6 +14,7 @@ import {
   repeatMode,
   shuffleOn,
   wrapsTo,
+  type PlayContext,
   type QueueRow,
   type QueueRun,
   type QueueView,
@@ -177,6 +179,9 @@ function saveQueue(): void {
     run: (name) => createPlaylistWith(name, songs),
   });
 }
+
+/** The list whose rows are folded: another one starts open. Queued by you's own fold is kept as you left it (settings). */
+const foldedList = signal<PlayContext | null>(null);
 
 /** The player's state when ✕ removed the playing row, until a new one comes. */
 let removingFrom: unknown = null;
@@ -373,8 +378,8 @@ function runRows(run: QueueRun, n: number, shuffle: boolean, lit: QueueRow | und
  * heading (AP1). Under Repeat all, the list's end closes with the song the wrap plays. A row's handle
  * (⋮⋮, after ✕) moves it under its heading, past the playing row too, which moves as well (a queued one within Queued by you,
  * QB5; shuffled, only those): dragged, or focused, with the ↑ ↓ keys; a tap on it opens the row's menu, with Move
- * up and Move down (TalkBack). Queued by you folds to its heading ([-]/[+], QB10), only when you fold it, and the playing
- * row in it stays. ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
+ * up and Move down (TalkBack). Queued by you (QB10) and the list fold to their heading ([-]/[+]), only when you fold them, and the playing
+ * row in them stays. ✕ removes a row, and held, a row offers Remove from queue (Queued by you) or Remove
  * from Up next (any other row) (U3, J2); both offer Undo. Nothing scrolls by itself.
  */
 export function UpNext() {
@@ -417,14 +422,26 @@ export function UpNext() {
   const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs);
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
   // Opening Now Playing, or Next, renders a chunk of rows, not all of them, wherever the playing one is.
-  const folded = settings.value.queueFolded;
-  const runs = view.runs.map((r) => (folded && r.heading === 'queued' ? { ...r, rows: r.rows.filter((x) => x.playing) } : r));
+  const folded = { queued: settings.value.queueFolded, list: !!ctx && foldedList.value === ctx, autoplay: false };
+  const runs = view.runs.map((r) => (folded[r.heading] ? { ...r, rows: r.rows.filter((x) => x.playing) } : r));
   const { shown, sentinel, more } = useChunks(
     runs.reduce((n, r) => n + r.rows.length, 0),
     null,
   );
-  // Queued songs still to come: not the one of them playing.
-  const waiting = view.runs.find((r) => r.heading === 'queued')?.rows.filter((x) => !x.playing).length ?? 0;
+  // A heading's songs still to come: of the queued ones and under Repeat all, all but the one playing.
+  const waiting = (r: QueueRun) => r.rows.filter((x) => (r.heading === 'queued' || repeat === 'all' ? !x.playing : x.index > playing)).length;
+  // Nothing under it but the playing one: nothing to fold.
+  const folds = (r: QueueRun) => r.heading !== 'autoplay' && r.rows.some((x) => !x.playing);
+  const fold = (kind: Kind) => {
+    if (kind === 'queued') updateSettings({ queueFolded: !folded.queued });
+    else foldedList.value = folded.list ? null : ctx;
+  };
+  const title = (r: QueueRun) => {
+    const n = waiting(r);
+    // Nothing of it is still to come, so not "Next"; nor "Played", started further down.
+    const name = repeat !== 'all' && r.rows.every((x) => x.index < playing) ? titles[r.heading].replace(/^Next from/, 'From') : titles[r.heading];
+    return folded[r.heading] && n ? `${name} · ${n}` : name;
+  };
   // The list's run (the one with the playing track's list): its heading says Shuffle and Repeat.
   const listRun = view.runs.findIndex((r) => r.heading === 'list');
   // Each run's first row's place in the list as shown.
@@ -463,7 +480,7 @@ export function UpNext() {
                     </button>
                   )}
                   {/* Not over the playing one alone: nothing of it waits. */}
-                  {r.heading === 'queued' && waiting > 0 && (
+                  {r.heading === 'queued' && waiting(view.runs[k]) > 0 && (
                     <button
                       class="link-btn upnext-turn"
                       aria-label="Clear queue"
@@ -481,15 +498,12 @@ export function UpNext() {
                   )}
                   {/* The heading's words, without the button: its title, and on the list's the modes. */}
                   <span class="upnext-title">
-                    {r.heading === 'queued' && waiting > 0 ? (
-                      <button class="disclosure" aria-expanded={!folded} onClick={() => updateSettings({ queueFolded: !folded })} data-testid="upnext-fold">
-                        {titles.queued + (folded ? ` · ${waiting}` : '')}
+                    {folds(view.runs[k]) ? (
+                      <button class="disclosure" aria-expanded={!folded[r.heading]} onClick={() => fold(r.heading)} data-testid="upnext-fold">
+                        {title(view.runs[k])}
                       </button>
-                    ) : repeat !== 'all' && r.rows.every((x) => x.index < playing) ? (
-                      // Nothing of it is still to come, so not "Next"; nor "Played", started further down.
-                      titles[r.heading].replace(/^Next from/, 'From')
                     ) : (
-                      titles[r.heading]
+                      title(view.runs[k])
                     )}
                     {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
                     {/* The space goes before the span: one starting an inline-block collapses. */}

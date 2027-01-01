@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Fold any list in Up next:** tap its heading to see just the song playing and how many are left. It opens again when you play something else. Autoplay stays open.
+
 ### Fixed
 - **YouTube's limits stop the music less, and for a shorter time:** a wait is 8 minutes at most and always ends by itself, liked songs saved on your phone keep playing meanwhile, and saving songs in the background never causes one.
 - A song YouTube always refuses is skipped, instead of stopping the music for minutes.

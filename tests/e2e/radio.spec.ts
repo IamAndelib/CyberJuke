@@ -140,6 +140,13 @@ test('the Radio tab lists both bands; tuning in plays the station and Now Playin
   await expect(page.getByTestId('np-post')).toHaveCount(0);
   await expect(page.getByTestId('np-genre')).toHaveCount(0);
   await expect(page.getByTestId('upnext-list-label').locator('.upnext-title')).toHaveText('Next from Signal Radio · CIPHER');
+  // A name that needs two lines never breaks the fold's [-] in two (seen at 360px).
+  const fold = page.getByTestId('upnext-list-label').getByTestId('upnext-fold');
+  const mark = () => fold.evaluate((el) => getComputedStyle(el, '::before').width);
+  const [size, whole] = [page.viewportSize()!, await mark()];
+  await page.setViewportSize({ ...size, width: 320 });
+  expect(await mark()).toBe(whole);
+  await page.setViewportSize(size);
   await page.getByTestId('np-close').click();
 
   // The info button: the station's description and size, and Tune in.
