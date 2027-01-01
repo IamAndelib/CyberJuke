@@ -749,7 +749,7 @@ button.lyr-line {
   overflow-clip-margin: 10px;
   text-overflow: ellipsis;
 }
-/* Queued by you's fold: the heading's own type, its [+]/[-] in place of the //, tall enough to tap without taller rows. */
+/* A list's fold: the heading's own type, its [+]/[-] in place of the //, tall enough to tap without taller rows. */
 .upnext-label:has(.disclosure)::before {
   content: none;
 }
