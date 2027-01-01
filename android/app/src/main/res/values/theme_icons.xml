@@ -8,4 +8,12 @@
     <color name="theme_bg_crypt">#100202</color>
     <color name="theme_bg_bubblegum">#FFE4F1</color>
     <color name="theme_bg_brutalist">#080810</color>
+    <color name="theme_bg_darksoft">#1F1D19</color>
+    <color name="theme_bg_lightsoft">#F3EEDE</color>
+    <color name="theme_bg_c64soft">#20233F</color>
+    <color name="theme_bg_vt320soft">#221C17</color>
+    <color name="theme_bg_matrixsoft">#1B1F19</color>
+    <color name="theme_bg_cryptsoft">#231B1A</color>
+    <color name="theme_bg_bubblegumsoft">#F9EAF0</color>
+    <color name="theme_bg_brutalistsoft">#1A1E22</color>
 </resources>

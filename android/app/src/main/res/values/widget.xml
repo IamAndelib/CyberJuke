@@ -7,6 +7,11 @@
     <attr name="widgetDim" format="color" />
     <attr name="widgetBorder" format="color" />
     <attr name="widgetAccent" format="color" />
+    <!-- The cover's and the buttons' outlines; Play's fill, what's on it, and Play pressed. -->
+    <attr name="widgetFrame" format="color" />
+    <attr name="widgetFill" format="color" />
+    <attr name="widgetOnFill" format="color" />
+    <attr name="widgetPress" format="color" />
     <!-- The covers' duotone tint and how it blends in (themes.css art-tint and art-blend): the cover is kept
          grey with its scanlines and dots (ArtLook) and its ImageView tints it. The values are
          android:tintMode's. -->

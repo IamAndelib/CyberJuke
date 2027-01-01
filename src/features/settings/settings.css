@@ -233,6 +233,10 @@
   color: var(--color-on-tint);
   text-shadow: none;
 }
+/* Soft colours: the chosen one stands out by its colour alone, so the others step back. */
+[data-soft] .seg-grid button:not(.on) {
+  color: var(--color-fg-dim);
+}
 /* The frame clips anything outside a segment: its ring goes inside, in the segment's own ink. */
 .seg-grid button:focus-visible {
   outline-color: currentColor;

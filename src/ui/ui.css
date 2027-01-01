@@ -214,6 +214,10 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 45%, transparent);
   animation: row-glow 1.5s ease-out forwards;
 }
+/* Soft colours have no glow: its wash is enough. */
+[data-soft] .row.moved::after {
+  box-shadow: none;
+}
 @keyframes row-glow {
   to {
     opacity: 0;
@@ -447,11 +451,11 @@
     2px 2px;
   mix-blend-mode: var(--art-blend);
 }
-/* A screen blend (c64) can't darken, so there the texture stays a layer of its own on top. */
-[data-theme='c64'] .art::after {
+/* A screen blend (c64, but not its soft colours) can't darken, so there the texture stays a layer of its own on top. */
+:root[data-theme='c64']:not([data-soft]) .art::after {
   background-image: none;
 }
-[data-theme='c64'] .art::before {
+:root[data-theme='c64']:not([data-soft]) .art::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -462,6 +466,16 @@
   background-size:
     100% 3px,
     2px 2px;
+}
+/* Soft colours: no darker than the page (--art-lift). */
+[data-soft] .art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--art-lift);
+  mix-blend-mode: lighten;
 }
 .art-ph {
   position: absolute;
@@ -1127,7 +1141,7 @@
 /* ---- Hero card: Home's Shuffle, Radio's on-air card -------------------------------- */
 /* Home's is one button, and so is Radio's with nothing on air. On air, Radio's holds two: its text
    and Scan, the round one. Pressed, the card inverts (a one-button card anywhere, Radio's on air on
-   its text); Scan shows only its own press. */
+   its text, but for the lit tag); Scan shows only its own press. */
 
 .hero {
   display: flex;
@@ -1146,7 +1160,7 @@
   color: inherit;
   text-shadow: none;
 }
-:is(button.hero:is(:active, [data-pressed]), .hero:has(> .hero-text:is(:active, [data-pressed]))) :is(.hero-kicker, .hero-sub) {
+:is(button.hero:is(:active, [data-pressed]), .hero:has(> .hero-text:is(:active, [data-pressed]))) :is(.hero-kicker:not(.radio-card *), .hero-sub) {
   color: inherit;
 }
 .hero-text {
