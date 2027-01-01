@@ -158,6 +158,7 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
       const text = pending;
       pending = null;
       try {
+        if (unreadable) throw new Error('skipped: the file could not be read'); // found out since it was asked for
         await backend().write(area, path, text);
         saved = true;
       } catch (e) {

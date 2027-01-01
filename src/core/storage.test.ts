@@ -196,6 +196,18 @@ describe('writes', () => {
     expect(fs.data.get('data:cyberjuke/history.json')).toBe('["one"]');
   });
 
+  it('a write asked for while a read was failing does not replace the file either', async () => {
+    const fs = memFiles();
+    fs.data.set('data:cyberjuke/x.json', 'real');
+    vi.mocked(fs.read).mockRejectedValueOnce(new Error('EIO'));
+    const f = textFile('data', 'x', { backend: fs, kv: memKV() });
+    const [, saved] = await Promise.all([f.read(), f.write('new')]);
+    expect([saved, f.unreadable, fs.data.get('data:cyberjuke/x.json')]).toEqual([false, true, 'real']);
+    // Read after all, the same text is written.
+    await f.read();
+    expect([await f.write('new'), fs.data.get('data:cyberjuke/x.json')]).toEqual([true, 'new']);
+  });
+
   it('once removed, a file that could not be read is written again', async () => {
     const fs = memFiles();
     fs.data.set('data:cyberjuke/x.json', 'old');
