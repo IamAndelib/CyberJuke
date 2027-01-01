@@ -7,7 +7,7 @@
   - sharedpref/cyberjuke_secure.xml: the SecureStore ciphertext (Cyberspace refresh token). Its
     Keystore key never leaves the device, so a copy is useless elsewhere anyway.
   - files/cyberjuke/: the web side's data files (catalog-public.json, catalog-members.json,
-    history.json, liked.json, playlists.json, lyrics-saved.json). The members-only catalog, and
+    history.json, liked.json, playlists.json, lyrics-saved.json, local-removing.json). The members-only catalog, and
     history, liked tracks and playlists that can contain members-only tracks, must not end up
     in a cloud backup or on another device. (Liked was in
     CapacitorStorage.xml before 1.1.1; the app moves it on first start.)

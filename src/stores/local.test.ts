@@ -10,6 +10,14 @@ vi.mock('@capacitor/preferences', () => ({
   },
 }));
 
+/** The page's own files, never backed up. */
+const files = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+  getItem: (k: string) => files.get(k) ?? null,
+  setItem: (k: string, v: string) => void files.set(k, v),
+  removeItem: (k: string) => void files.delete(k),
+});
+
 // Vitest runs in Node: a bare `window` for the fake plugin to sit on.
 const removed: string[] = [];
 const plugin: JukeLocalPlugin = {
@@ -86,6 +94,8 @@ describe('removing a folder', () => {
     removeFolder(f);
     await vi.advanceTimersByTimeAsync(100);
     vi.useRealTimers();
+    // Its id is the folder's address: kept with the files that are never backed up, not in Preferences.
+    expect(JSON.stringify([...prefs])).not.toContain('f2');
     // Closed here: another page starts from what is stored.
     vi.resetModules();
     const next = await import('./local');
