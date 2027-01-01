@@ -218,10 +218,20 @@ describe('writes', () => {
     const fs = memFiles();
     const f = textFile('data', 'x', { backend: fs, kv: memKV() });
     fs.fail = true;
-    await f.write('a');
+    expect(await f.write('a')).toBe(false);
     fs.fail = false;
-    await f.write('a');
+    expect(await f.write('a')).toBe(true);
     expect(fs.writes).toEqual(['a']);
+  });
+
+  it('says whether a text is saved: also the same one again, one asked for while another is written, and not one removed meanwhile', async () => {
+    const fs = memFiles();
+    const f = textFile('data', 'x', { backend: fs, kv: memKV() });
+    expect(await Promise.all([f.write('a'), f.write('b'), f.write('b')])).toEqual([true, true, true]);
+    expect(await f.write('b')).toBe(true);
+    const cut = f.write('c');
+    await f.remove();
+    expect(await cut).toBe(false);
   });
 
   it('a corrupt file loads as null', async () => {

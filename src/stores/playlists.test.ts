@@ -23,7 +23,7 @@ function memoryFile(initial: unknown = null): JsonFile<unknown> & { value: unkno
     path: 'mem',
     unreadable: false,
     load: async () => f.value,
-    save: async (v: unknown) => void (f.value = JSON.parse(JSON.stringify(v))),
+    save: async (v: unknown) => ((f.value = JSON.parse(JSON.stringify(v))), true),
     remove: async () => void (f.value = null),
   };
   return f;

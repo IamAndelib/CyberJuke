@@ -5,6 +5,7 @@
 ### Fixed
 - **Liked, playlists and history can't come back empty** after the battery dies or the app is closed while it saves.
 - Signing out leaves no half-saved members-only list on the phone.
+- Members-only likes and plays aren't lost, or shown to another account, when the app is closed or the phone is full while you sign out or in.
 
 ## [1.8.10] - 2026-12-30
 

@@ -399,7 +399,7 @@ const CATALOG_FILES: Record<string, TextFile> = {
 
 const appStorage: KV = {
   get: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].read() : kv.get(key)),
-  set: (key, value) => (CATALOG_FILES[key] ? CATALOG_FILES[key].write(value) : kv.set(key, value)),
+  set: async (key, value) => void (await (CATALOG_FILES[key] ? CATALOG_FILES[key].write(value) : kv.set(key, value))),
   remove: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].remove() : kv.remove(key)),
 };
 

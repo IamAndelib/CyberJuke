@@ -23,7 +23,7 @@ import { exposeForTests, record } from '../core/testHooks';
 import { auth } from '../data/auth';
 import { lyrics } from '../data/lyrics';
 import { isCoverUrl, type Track } from '../data/model';
-import { liked, likedIds, likedUnreadable, onMembersOnlyDropped, settings, type CacheMb } from '../stores/library';
+import { liked, likedIds, likedUnreadable, settings, type CacheMb } from '../stores/library';
 import { savedLiked, setSavedOffline } from '../stores/savedOffline';
 import { BRIDGE_MAX_ITEMS, JukePlayer } from './native';
 
@@ -129,18 +129,28 @@ export function startListeningCache(): void {
   const mobileData = computed(() => settings.value.downloadOnMobileData);
   effect(() => sendMobileData(mobileData.value));
 
-  // Signed out (or starting signed out), the members-only tracks just left Liked: native hears
-  // the new Liked first, at once, then drops all members-only audio.
-  onMembersOnlyDropped(() => {
-    if (!likedUnreadable.peek()) {
-      const o = likedPayload(liked.peek());
-      sendNow(o, keyOf(o));
-    }
+  const likedNow = () => {
+    if (likedUnreadable.peek()) return;
+    const o = likedPayload(liked.peek());
+    sendNow(o, keyOf(o));
+  };
+  // Signed out (or starting signed out): native hears Liked without the members-only tracks first, at once, then
+  // drops all members-only audio.
+  const signedOut = () => {
+    likedNow();
     sendSignedOut();
-  });
+  };
+  // The saved login couldn't be read: it may still be there, so its audio stays. Whoever signs in next may be
+  // another account: the audio goes then, before their Liked.
+  let unknown = auth.loginUnread();
   if (auth.signedIn()) sendSignedIn();
+  else if (!unknown) signedOut();
   auth.onChange((signedIn) => {
-    if (signedIn) sendSignedIn();
+    if (!signedIn) return signedOut();
+    if (unknown) sendSignedOut();
+    unknown = false;
+    sendSignedIn();
+    likedNow();
   });
 
   if (!native) {

@@ -1,8 +1,26 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { signal } from '@preact/signals';
 import type { Track } from '../data/model';
 
 vi.mock('@capacitor/preferences', () => ({ Preferences: { get: async () => ({ value: null }), set: async () => {}, remove: async () => {} } }));
 vi.mock('@capacitor/core', async (orig) => ({ ...(await orig<object>()), Capacitor: { isNativePlatform: () => true } }));
+
+/** The login, signed in as u1 at the start. */
+const authState = signal<{ status: string; user: { uid: string } | null }>({ status: 'signedIn', user: { uid: 'u1' } });
+const login = { unread: false, hear: [] as ((signedIn: boolean) => void)[] };
+vi.mock('../data/auth', () => ({
+  auth: {
+    state: authState,
+    signedIn: () => !!authState.value.user,
+    loginUnread: () => login.unread,
+    onChange: (fn: (signedIn: boolean) => void) => login.hear.push(fn),
+  },
+}));
+const signIn = (uid: string | null) => {
+  login.unread = false;
+  authState.value = { status: uid ? 'signedIn' : 'signedOut', user: uid ? { uid } : null };
+  for (const fn of login.hear) fn(!!uid);
+};
 
 /** The fake JukePlayer plugin: the cache calls it got (name, argument), and the listeners added. */
 const fake = vi.hoisted(() => {
@@ -43,10 +61,11 @@ const { savedOffline } = await import('../stores/savedOffline');
 const { LIKED_SEND_DELAY_MS, audioIdsOf, clearListeningCache, likedPayload, startListeningCache } = await import('./listeningCache');
 
 const t = (id: string, membersOnly = false): Track => ({ id, ytId: id.padEnd(11, 'x'), membersOnly }) as Track;
+const setLiked = (tracks: Track[]) => void (lib.allLikes.value = tracks.map((track) => ({ track, ...(track.membersOnly && { owner: 'u1' }) })));
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  lib.liked.value = [t('b'), t('a')];
+  setLiked([t('b'), t('a')]);
   startListeningCache();
 });
 afterAll(() => {
@@ -68,16 +87,16 @@ describe('the listening cache wiring', () => {
 
   it('sends a burst of likes once, a moment after the last', () => {
     fake.calls.length = 0;
-    lib.liked.value = [t('c'), t('b'), t('a')];
-    lib.liked.value = [t('d'), t('c'), t('b'), t('a')];
+    setLiked([t('c'), t('b'), t('a')]);
+    setLiked([t('d'), t('c'), t('b'), t('a')]);
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS - 1);
     expect(fake.of('setLikedIds')).toEqual([]);
-    lib.liked.value = [t('e'), t('d'), t('c'), t('b'), t('a')];
+    setLiked([t('e'), t('d'), t('c'), t('b'), t('a')]);
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
     expect(fake.of('setLikedIds')).toHaveLength(1);
     expect(fake.of('setLikedIds')[0].ytIds).toHaveLength(5);
     // The same list again: nothing new to send.
-    lib.liked.value = [...lib.liked.value];
+    lib.allLikes.value = [...lib.allLikes.value];
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
     expect(fake.of('setLikedIds')).toHaveLength(1);
   });
@@ -130,16 +149,22 @@ describe('the listening cache wiring', () => {
   });
 
   it('signing out sends the new Liked at once, then signedOut, so native drops members-only audio', () => {
-    lib.liked.value = [t('m1', true), t('pub')];
+    setLiked([t('m1', true), t('pub')]);
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
     fake.calls.length = 0;
-    lib.dropMembersOnly();
+    signIn(null);
     // No debounce: native has the Liked without m1 before it drops members-only audio.
     expect(fake.names()).toEqual(['setLikedIds', 'signedOut']);
     expect(fake.of('setLikedIds')).toEqual([{ ytIds: ['pubxxxxxxxx'], membersOnly: [], covers: {} }]);
     // And nothing more after the delay.
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
     expect(fake.names()).toEqual(['setLikedIds', 'signedOut']);
+    // Signed in again: members-only audio is allowed first, then Liked has it back.
+    fake.calls.length = 0;
+    signIn('u1');
+    vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
+    expect(fake.names()).toEqual(['signedIn', 'setLikedIds']);
+    expect(fake.of('setLikedIds')).toMatchObject([{ membersOnly: ['m1xxxxxxxxx'] }]);
   });
 
   it('while Liked could not be read, sends none of it (native keeps the Liked it has), then all of it once read', async () => {
@@ -150,22 +175,69 @@ describe('the listening cache wiring', () => {
       get unreadable() {
         return failing;
       },
-      load: async () => (failing ? null : [{ ...t('old'), title: 'Old' }]),
-      save: async () => {},
+      load: async () => (failing ? null : { v: 2, liked: [{ ...t('old'), title: 'Old' }] }),
+      save: async () => true,
       remove: async () => {},
     };
-    const noHistory = { path: 'h', unreadable: false, load: async () => null, save: async () => {}, remove: async () => {} };
+    const noHistory = { path: 'h', unreadable: false, load: async () => null, save: async () => true, remove: async () => {} };
     lib.setLibraryStorage({ get: async () => null, set: async () => {}, remove: async () => {} }, noHistory, file);
     fake.calls.length = 0;
     await lib.loadLists();
-    lib.liked.value = [t('new')];
+    setLiked([t('new')]);
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
-    lib.dropMembersOnly();
+    signIn(null);
     expect(fake.names()).toEqual(['signedOut']);
     failing = false;
     await vi.advanceTimersByTimeAsync(lib.LIST_RETRY_MS[0]);
     vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
     expect(fake.of('setLikedIds')).toEqual([{ ytIds: ['newxxxxxxxx', 'oldxxxxxxxx'], membersOnly: [], covers: {} }]);
+  });
+
+  it('Liked read only on a later try: native first hears all of it, never just what was liked meanwhile (it drops the audio of the rest)', async () => {
+    vi.resetModules();
+    login.hear.length = 0;
+    let failing = true;
+    const file = (raw: unknown) => ({
+      path: 'x',
+      get unreadable() {
+        return failing;
+      },
+      load: async () => (failing ? null : raw),
+      save: async () => true,
+      remove: async () => {},
+    });
+    const again = await import('../stores/library');
+    again.setLibraryStorage(
+      { get: async () => null, set: async () => {}, remove: async () => {} },
+      file(null),
+      file({ v: 2, liked: [{ ...t('old'), title: 'Old' }] }),
+    );
+    await again.loadLists();
+    fake.calls.length = 0;
+    (await import('./listeningCache')).startListeningCache();
+    again.toggleLike(t('new'));
+    failing = false;
+    await vi.advanceTimersByTimeAsync(again.LIST_RETRY_MS[0] + LIKED_SEND_DELAY_MS);
+    expect(fake.of('setLikedIds').map((o) => o.ytIds)).toEqual([['newxxxxxxxx', 'oldxxxxxxxx']]);
+  });
+
+  it("after a saved login that couldn't be read: nothing until a sign-in, then the old account's audio goes before the new one's Liked is sent", async () => {
+    vi.resetModules();
+    login.unread = true;
+    login.hear.length = 0;
+    const again = await import('../stores/library');
+    again.allLikes.value = [
+      { track: t('m1', true), owner: 'u1' },
+      { track: t('m2', true), owner: 'u2' },
+    ];
+    fake.calls.length = 0;
+    (await import('./listeningCache')).startListeningCache();
+    vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
+    expect(fake.names()).toEqual(['setCacheLimit', 'setDownloadOnMobileData']);
+    signIn('u2');
+    vi.advanceTimersByTime(LIKED_SEND_DELAY_MS);
+    expect(fake.names().slice(-3)).toEqual(['signedOut', 'signedIn', 'setLikedIds']);
+    expect(fake.of('setLikedIds').at(-1)).toMatchObject({ ytIds: ['m2xxxxxxxxx'] });
   });
 
   it('Clear cache asks native', async () => {

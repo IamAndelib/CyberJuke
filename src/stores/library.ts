@@ -4,14 +4,18 @@
  * `cyberjuke/liked.json` and `cyberjuke/history.json` (see core/storage), migrated once from
  * Preferences: they can hold members-only tracks, and that folder is kept out of backups
  * (android/app/src/main/res/xml/data_extraction_rules.xml), unlike Preferences.
+ *
+ * A members-only track in them has an `owner`, the account it was liked or played under, and
+ * shows only while that account is signed in (as in ./playlists). Signing in or out writes
+ * nothing: it only changes what shows.
  */
-import { computed, signal, type ReadonlySignal, type Signal } from '@preact/signals';
+import { computed, signal, type Signal } from '@preact/signals';
 import { isLocal, type Track } from '../data/model';
 import { artistKey } from '../data/artists';
 import { auth } from '../data/auth';
-import { asTrack, asTracks } from '../core/guards';
+import { asTrack, asTracks, isObj } from '../core/guards';
 import { uniqueBy } from '../core/unique';
-import { jsonFile, kv, readJson, writeJson, type JsonFile, type KV } from '../core/storage';
+import { jsonFile, kv, readJson, textFile, writeJson, type JsonFile, type KV } from '../core/storage';
 import { addPlay, dayKey, decodeHistory, encodeHistory, pruneHistory, uniqueTracks, withinHistoryDays, type HistoryEntry } from './history';
 
 export const THEMES = ['dark', 'light', 'c64', 'vt320', 'matrix', 'crypt', 'bubblegum', 'brutalist'] as const;
@@ -135,15 +139,31 @@ const K_SETTINGS = 'settings';
 const K_FAV_GENRES = 'favGenres';
 const K_FAV_ARTISTS = 'favArtists';
 
-export const liked = signal<Track[]>([]);
-const likedUnreadableSignal = signal(false);
-/**
- * Liked is on the phone but couldn't be read (yet): `liked` holds only this session's likes,
- * until a later read merges the rest in (loadLists). The listening cache waits for it.
- */
-export const likedUnreadable: ReadonlySignal<boolean> = likedUnreadableSignal;
+const trackId = (t: Track) => t.id;
+
+/** The account signed in, if any. */
+export const signedInAs = computed(() => (auth.state.value.status === 'signedIn' ? (auth.state.value.user?.uid ?? null) : null));
+
+/** A liked track, and a members-only one's account. */
+export interface Like {
+  track: Track;
+  owner?: string;
+}
+/** Every account's likes, newest first, and plays: what the files hold. */
+export const allLikes = signal<Like[]>([]);
+export const allPlays = signal<HistoryEntry[]>([]);
+/** Whether a like or play shows now (see the header). */
+const isMine = (x: Like): boolean => !x.track.membersOnly || (!!x.owner && x.owner === signedInAs.value);
+
+/** Liked, newest first. */
+export const liked = computed<Track[]>(() =>
+  uniqueBy(
+    allLikes.value.filter(isMine).map((x) => x.track),
+    trackId,
+  ),
+);
 /** Listening history, newest first (see ./history for the retention rules). */
-export const history = signal<HistoryEntry[]>([]);
+export const history = computed<HistoryEntry[]>(() => pruneHistory(allPlays.value.filter(isMine), Date.now()));
 /** History as a plain track list, each track once. */
 export const recent = computed<Track[]>(() => uniqueTracks(history.value));
 export const settings = signal<Settings>({ ...DEFAULT_SETTINGS });
@@ -180,11 +200,19 @@ export const favoriteArtists = signal<string[]>([]);
 /** Liked track ids. */
 export const likedIds = computed(() => new Set(liked.value.map((t) => t.id)));
 
+/**
+ * Liked isn't all here: its file couldn't be read (yet; `liked` holds only this session's likes
+ * until a later read merges the rest in), or the saved login couldn't, so whose members-only likes
+ * to show isn't known. The listening cache waits for it.
+ */
+export const likedUnreadable = computed(() => likesList.unread.value || (!signedInAs.value && auth.loginUnread()));
+
 let store: KV = kv;
 let historyFile: JsonFile<unknown> = jsonFile('data', 'history', (raw) => raw, { legacyKeys: HISTORY_LEGACY_KEYS });
 let likedFile: JsonFile<unknown> = jsonFile('data', 'liked', (raw) => raw, { legacyKeys: LIKED_LEGACY_KEYS });
-/** Members-only likes and plays kept while signed out, per account (dropMembersOnly). */
-const keptFile: JsonFile<unknown> = jsonFile('data', 'members-kept', (raw) => raw);
+/** Up to 1.8: whose members-only tracks the two lists held, and every other account's own, kept apart. */
+const ownerFile = textFile('data', 'account-owner');
+const keptFile = textFile('data', 'members-kept');
 
 /** Tests: use other storage. */
 export function setLibraryStorage(s: KV, history: JsonFile<unknown>, likes: JsonFile<unknown> = likedFile): void {
@@ -197,20 +225,147 @@ function write(key: string, value: unknown): void {
   writeJson(store, key, value);
 }
 
-/** loadLists ran: Liked and history may be written, and later loads replace them outright. */
-let loadedOnce = false;
-
-/** Like saveHistory: not before the file was first read (that load replaces Liked anyway). */
-function saveLiked(tracks: Track[]): void {
-  if (loadedOnce) void likedFile.save(tracks);
+/** One account's in 1.8's members-kept: likes with where each one was, and plays. */
+interface Kept {
+  uid: string;
+  likes: Removed<Track>[];
+  plays: HistoryEntry[];
+}
+interface Old {
+  /** Whose members-only tracks the lists hold, if it says. */
+  owner: string | null;
+  kept: Kept[];
+  /** Either file is there. */
+  found: boolean;
 }
 
-function saveHistory(entries: HistoryEntry[]): void {
-  // Before the file was first read, a write would replace the history in it: loadLists
-  // merges what was played meanwhile and saves then.
-  if (!loadedOnce) return;
-  void historyFile.save(encodeHistory(entries));
+function parseKept(text: string | null): Kept[] {
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(text ?? 'null');
+  } catch {
+    /* corrupt: nothing kept */
+  }
+  const accounts = isObj(raw) && isObj(raw.accounts) ? raw.accounts : {};
+  return Object.entries(accounts).map(([uid, a]) => {
+    const { liked, plays } = isObj(a) ? a : {};
+    const likes = (Array.isArray(liked) ? (liked as Removed<unknown>[]) : []).flatMap((r) => {
+      const item = asTrack(r?.item);
+      return item ? [{ index: r.index, next: r.next, prev: r.prev, item }] : [];
+    });
+    return { uid, likes, plays: decodeHistory(plays, Date.now()) };
+  });
 }
+
+/** What 1.8 kept beside the lists; null while it can't be read. */
+async function readOld(): Promise<Old | null> {
+  const [owner, kept] = await Promise.all([ownerFile.read(), keptFile.read()]);
+  if (ownerFile.unreadable || keptFile.unreadable) return null;
+  return { owner, kept: parseKept(kept), found: owner != null || kept != null };
+}
+
+/** The account signed in at this start, null for none, undefined when the saved login couldn't be read. */
+let atStart: string | null | undefined;
+
+/**
+ * [list] with its members-only tracks that have no owner (from before 1.9) given [uid]. With none
+ * signed in they can't be given to anyone, and go; not known, they wait for a start that knows.
+ */
+function withOwner<T extends Like>(list: T[], uid = atStart): T[] {
+  const orphan = (x: T) => x.track.membersOnly && !x.owner;
+  if (uid === undefined || !list.some(orphan)) return list;
+  return uid ? list.map((x) => (orphan(x) ? { ...x, owner: uid } : x)) : list.filter((x) => !orphan(x));
+}
+
+/** Waits before each new attempt at reading a Liked or history file that couldn't be read. */
+export const LIST_RETRY_MS = [5_000, 30_000, 120_000, 600_000];
+
+interface ListSpec<T> {
+  file: () => JsonFile<unknown>;
+  all: Signal<T[]>;
+  /** The file's version since its members-only tracks have owners. */
+  version: number;
+  decode(raw: unknown): T[];
+  encode(all: T[]): unknown;
+  /** What an older file held, with what 1.8 kept apart put back in. */
+  migrate(raw: unknown, old: Old): T[];
+  merge(mine: T[], stored: T[]): T[];
+}
+
+/**
+ * Liked or history, in its file. What's liked or played before the file is read is merged with it,
+ * and one that is there but can't be read is never replaced: it's read again later.
+ */
+function savedList<T extends Like>(l: ListSpec<T>) {
+  /** Read, so it may be written; a later load replaces the list outright. */
+  let read = false;
+  const unread = signal(false);
+  let retry: ReturnType<typeof setTimeout>;
+  const save = async (): Promise<boolean> => read && l.file().save(l.encode(l.all.value));
+  /** Resolves to whether the file holds all there is, in today's shape. */
+  async function load(old: Promise<Old | null>, attempt = 0): Promise<boolean> {
+    clearTimeout(retry);
+    const file = l.file();
+    const [raw, before] = await Promise.all([file.load().catch(() => null), old]);
+    const mine = read ? [] : l.all.value;
+    const current = isObj(raw) && raw.v === l.version;
+    read = !file.unreadable && (current || !!before);
+    if (!read) {
+      l.all.value = mine;
+      unread.value = true;
+      if (attempt < LIST_RETRY_MS.length) retry = setTimeout(() => void load(readOld(), attempt + 1), LIST_RETRY_MS[attempt]);
+      return false;
+    }
+    const held = current ? l.decode(raw) : [];
+    const stored = current ? withOwner(held) : l.migrate(raw, before!);
+    l.all.value = mine.length ? l.merge(mine, stored) : stored;
+    // Only now: whoever waits for it must not take what was there before for all of it.
+    unread.value = false;
+    const same = !mine.length && (current ? stored === held : raw == null && !stored.length);
+    return same || save();
+  }
+  return { load, save, unread };
+}
+
+const sameLike = (a: Like, b: Like): boolean => a.track.id === b.track.id && a.owner === b.owner;
+
+const likesList = savedList<Like>({
+  file: () => likedFile,
+  all: allLikes,
+  version: 2,
+  decode: (raw) => {
+    const { liked: stored } = raw as { liked?: unknown };
+    return (Array.isArray(stored) ? (stored as unknown[]) : []).flatMap((x) => {
+      const track = asTrack(x);
+      return track ? [{ track, ...(isObj(x) && typeof x.owner === 'string' && { owner: x.owner }) }] : [];
+    });
+  },
+  encode: (all) => ({ v: 2, liked: all.map(({ track, owner }) => (owner ? { ...track, owner } : track)) }),
+  migrate: (raw, old) => {
+    let all = withOwner(
+      asTracks(raw).map((track): Like => ({ track })),
+      old.owner || atStart,
+    );
+    for (const { uid, likes } of old.kept)
+      for (const r of likes) {
+        const item = { track: r.item, owner: uid };
+        if (!all.some((x) => sameLike(x, item))) all = putBack(all, { ...r, item }, (x) => x.track.id);
+      }
+    return all;
+  },
+  merge: (mine, stored) => [...mine, ...stored.filter((x) => !mine.some((m) => sameLike(m, x)))],
+});
+
+const playsList = savedList<HistoryEntry>({
+  file: () => historyFile,
+  all: allPlays,
+  version: 3,
+  decode: (raw) => decodeHistory(raw, Date.now()),
+  encode: encodeHistory,
+  migrate: (raw, old) =>
+    old.kept.reduce((all, { uid, plays }) => mergePlays(all, withOwner(plays, uid)), withOwner(decodeHistory(raw, Date.now()), old.owner || atStart)),
+  merge: mergePlays,
+});
 
 /**
  * Tests: read the whole library at once. The app reads the small keys first (loadSettings,
@@ -220,49 +375,13 @@ export async function loadLibrary(): Promise<void> {
   await Promise.all([loadSettings(), loadLists()]);
 }
 
-/** Liked and history, from their files. A like or play from before the first read is kept. */
-export async function loadLists(): Promise<void> {
-  const [l, h] = await Promise.all([likedFile.load().catch(() => null), historyFile.load().catch(() => null)]);
-  // The screen shows before the first read is done: what was liked or played meanwhile
-  // (the app reopened mid-song) is kept, not overwritten.
-  const earlyLikes = loadedOnce ? [] : liked.value;
-  const early = loadedOnce ? [] : history.value;
-  loadedOnce = true;
-  liked.value = mergeLiked(earlyLikes, asTracks(l));
-  if (earlyLikes.length) saveLiked(liked.value);
-  history.value = early.length ? mergeHistory(early, decodeHistory(h, Date.now()), Date.now()) : decodeHistory(h, Date.now());
-  // Rewrites a migrated (old-shape) history in the current one, and keeps early plays; skipped when unchanged.
-  if (h != null || early.length) saveHistory(history.value);
-  // There but unreadable (not missing): what's liked and played now is kept in memory, and
-  // the file is read again later and merged, never replaced.
-  likedUnreadableSignal.value = likedFile.unreadable === true;
-  if (likedFile.unreadable) retryRead(likedFile, mergeLikedFile);
-  if (historyFile.unreadable) retryRead(historyFile, mergeHistoryFile);
-}
-
-/** This session's likes first (newest first), then those from the file that aren't among them. */
-function mergeLiked(mine: Track[], stored: Track[]): Track[] {
-  return mine.length ? [...mine, ...stored.filter((t) => !mine.some((e) => e.id === t.id))] : stored;
-}
-
-/** Whether members-only tracks may be in the lists: signed in, or the saved login couldn't be read this time (they stay, account.ts). */
-const membersAllowed = (): boolean => auth.signedIn() || auth.loginUnread();
-
-/** Signed out, a members-only track read late stays out, as at start (dropMembersOnly). */
-const openable = <T>(items: T[], track: (x: T) => Track): T[] => (membersAllowed() ? items : items.filter((x) => !track(x).membersOnly));
-
-function mergeLikedFile(raw: unknown): void {
-  const merged = openable(mergeLiked(liked.value, asTracks(raw)), (t) => t);
-  liked.value = merged;
-  likedUnreadableSignal.value = false;
-  saveLiked(merged);
-}
-
-function mergeHistoryFile(raw: unknown): void {
-  const now = Date.now();
-  const merged = openable(mergeHistory(history.value, decodeHistory(raw, now), now), (e) => e.track);
-  history.value = merged;
-  saveHistory(merged);
+/** Liked and history, from their files; the login must be [restored] by the time they're taken in. */
+export async function loadLists(restored: Promise<unknown> = Promise.resolve()): Promise<void> {
+  const login = restored.then(() => (atStart = signedInAs.peek() ?? (auth.loginUnread() ? undefined : null)));
+  const old = Promise.all([readOld(), login]).then(([o]) => o);
+  const saved = await Promise.all([likesList.load(old), playsList.load(old)]);
+  // 1.8's two files go once both lists have what was in them.
+  if (saved.every(Boolean) && (await old)?.found) await Promise.all([keptFile.remove(), ownerFile.remove()]);
 }
 
 /** The settings and favourites: small keys, read before the first render (the theme, the NSFW setting). */
@@ -322,34 +441,12 @@ export async function loadSettings(): Promise<void> {
   if (upgraded) write(K_SETTINGS, merged);
 }
 
-/** Waits before each new attempt at reading a Liked or history file that couldn't be read. */
-export const LIST_RETRY_MS = [5_000, 30_000, 120_000, 600_000];
-const retries = new Map<JsonFile<unknown>, ReturnType<typeof setTimeout>>();
-
-/** Reads [file] again after each wait while it stays unreadable; [merge] takes what it held. */
-function retryRead(file: JsonFile<unknown>, merge: (raw: unknown) => void, attempt = 0): void {
-  clearTimeout(retries.get(file));
-  retries.delete(file);
-  if (attempt >= LIST_RETRY_MS.length) return;
-  retries.set(
-    file,
-    setTimeout(() => {
-      retries.delete(file);
-      void file
-        .load()
-        .catch(() => null)
-        .then((raw) => (file.unreadable ? retryRead(file, merge, attempt + 1) : merge(raw)));
-    }, LIST_RETRY_MS[attempt]),
-  );
-}
-
-/** Both lists of plays, newest first; a track played twice on one day is listed once, at its newest play. */
-function mergeHistory(a: HistoryEntry[], b: HistoryEntry[], now: number): HistoryEntry[] {
-  const merged = uniqueBy(
+/** Both lists of plays, newest first; a track an account played twice on one day is listed once, at its newest play. */
+function mergePlays(a: HistoryEntry[], b: HistoryEntry[]): HistoryEntry[] {
+  return uniqueBy(
     [...a, ...b].sort((x, y) => y.playedAt - x.playedAt),
-    (e) => e.track.id + '|' + dayKey(e.playedAt),
+    (e) => [e.track.id, dayKey(e.playedAt), e.owner].join('|'),
   );
-  return pruneHistory(merged, now);
 }
 
 /**
@@ -381,8 +478,6 @@ export function putBack<T>(list: T[], r: Removed<T>, key: (x: T) => string): T[]
   if (i < 0) i = Math.max(0, Math.min(r.index, list.length));
   return [...list.slice(0, i), r.item, ...list.slice(i)];
 }
-
-const trackId = (t: Track) => t.id;
 
 /**
  * A favourites list kept in [sig] and saved under [storageKey]: matched by [key], stored as [clean]
@@ -434,35 +529,49 @@ export function isLiked(id: string): boolean {
   return likedIds.value.has(id);
 }
 
+/** The account a like or play of [track] is kept under (none for any but a members-only one); null: nobody's, signed out. */
+const ownerOf = (track: Track): string | undefined | null => (track.membersOnly ? signedInAs.value : undefined);
+
 /** Toggle like; returns the new liked state. */
 export function toggleLike(track: Track): boolean {
   const was = isLiked(track.id);
-  liked.value = was ? liked.value.filter((t) => t.id !== track.id) : [track, ...liked.value];
-  saveLiked(liked.value);
+  const owner = ownerOf(track);
+  if (!was && owner === null) return false;
+  allLikes.value = was ? allLikes.value.filter((x) => x.track.id !== track.id || !isMine(x)) : [{ track, ...(owner && { owner }) }, ...allLikes.value];
+  void likesList.save();
   return !was;
 }
 
+/** The history as it shows becomes [mine]; other accounts' plays wait on, while still within its days. */
+function setHistory(mine: HistoryEntry[]): void {
+  allPlays.value = [
+    ...mine,
+    ...withinHistoryDays(
+      allPlays.value.filter((e) => !isMine(e)),
+      Date.now(),
+    ),
+  ];
+  void playsList.save();
+}
+
 export function addRecent(track: Track, now = Date.now()): void {
-  const next = addPlay(history.value, track, now);
-  if (next === history.value) return;
-  history.value = next;
-  saveHistory(next);
+  const owner = ownerOf(track);
+  if (owner === null) return;
+  const next = addPlay(history.value, track, now, owner);
+  if (next !== history.value) setHistory(next);
 }
 
 /** Takes every play of track [id] out of the history; returns them (for Undo, restoreHistory). */
 export function removeRecent(id: string): HistoryEntry[] {
   const gone = history.value.filter((e) => e.track.id === id);
-  if (!gone.length) return gone;
-  history.value = history.value.filter((e) => e.track.id !== id);
-  saveHistory(history.value);
+  if (gone.length) setHistory(history.value.filter((e) => e.track.id !== id));
   return gone;
 }
 
 /** Clear history; returns the entries that were there (for Undo). */
 export function clearRecent(): HistoryEntry[] {
   const old = history.value;
-  history.value = [];
-  saveHistory([]);
+  setHistory([]);
   return old;
 }
 
@@ -470,132 +579,10 @@ export function clearRecent(): HistoryEntry[] {
  * Undo a clear: the old entries come back, merged with anything played since (a
  * track played again today is listed once, at its newest play).
  */
-export function restoreHistory(old: HistoryEntry[], now = Date.now()): void {
+export function restoreHistory(old: HistoryEntry[]): void {
   // Signed out since: members-only plays don't come back (S8).
-  if (!membersAllowed()) old = old.filter((e) => !e.track.membersOnly);
-  if (!old.length) return;
-  history.value = mergeHistory(history.value, old, now);
-  saveHistory(history.value);
-}
-
-/** One account's members-only records put away at a sign-out: likes with where each one was, and plays. */
-interface KeptAccount {
-  liked: Removed<Track>[];
-  plays: HistoryEntry[];
-}
-
-function asRemovedTracks(x: unknown): Removed<Track>[] {
-  const out: Removed<Track>[] = [];
-  for (const r of Array.isArray(x) ? (x as Partial<Removed<unknown>>[]) : []) {
-    const item = asTrack(r?.item);
-    if (!item || typeof r.index !== 'number') continue;
-    out.push({ item, index: r.index, ...(typeof r.next === 'string' && { next: r.next }), ...(typeof r.prev === 'string' && { prev: r.prev }) });
-  }
-  return out;
-}
-
-/** The kept file by account uid; anything unreadable reads as nothing kept. */
-function asKept(raw: unknown, now: number): Map<string, KeptAccount> {
-  const out = new Map<string, KeptAccount>();
-  const o = raw as { v?: unknown; accounts?: unknown } | null;
-  if (!o || o.v !== 1 || !o.accounts || typeof o.accounts !== 'object') return out;
-  for (const [uid, a] of Object.entries(o.accounts as Record<string, { liked?: unknown; plays?: unknown } | null>)) {
-    const entry = { liked: asRemovedTracks(a?.liked), plays: withinHistoryDays(decodeHistory(a?.plays, now), now) };
-    if (entry.liked.length || entry.plays.length) out.set(uid, entry);
-  }
-  return out;
-}
-
-async function loadKept(now: number): Promise<Map<string, KeptAccount>> {
-  return asKept(await keptFile.load().catch(() => null), now);
-}
-
-/** Writes what is kept; plays past the history's days go (no account keeps them longer). */
-async function saveKept(kept: Map<string, KeptAccount>, now: number): Promise<void> {
-  const accounts: Record<string, { liked: Removed<Track>[]; plays: unknown }> = {};
-  for (const [uid, a] of kept) {
-    const plays = withinHistoryDays(a.plays, now);
-    if (a.liked.length || plays.length) accounts[uid] = { liked: a.liked, plays: encodeHistory(plays) };
-  }
-  if (Object.keys(accounts).length) await keptFile.save({ v: 1, accounts });
-  else await keptFile.remove();
-}
-
-/** The kept file's reads and writes, one at a time, in call order. */
-let keptJob: Promise<void> = Promise.resolve();
-const queueKept = (job: () => Promise<void>): Promise<void> => (keptJob = keptJob.then(job, job));
-
-const membersDropped = new Set<() => void>();
-
-/**
- * Called after every dropMembersOnly (a sign-out, or starting signed out), once Liked and
- * history hold no members-only track: the listening cache drops their audio. Returns an
- * unsubscribe.
- */
-export function onMembersOnlyDropped(cb: () => void): () => void {
-  membersDropped.add(cb);
-  return () => membersDropped.delete(cb);
-}
-
-/**
- * Signed out of Cyberspace: members-only tracks leave Liked and history (they can't be
- * opened signed out). [uid], the account just signed out: its members-only likes and plays
- * are kept on the phone for it, apart from every other account's (in a file outside
- * backups, like Liked and history), and come back when it signs in again
- * (returnMembersOnly). Unknown (null), they go for good.
- */
-export function dropMembersOnly(uid: string | null = null): void {
-  const all = liked.value;
-  const likes = uid ? all.flatMap((t, i) => (t.membersOnly ? [removedFrom(all, i, trackId)] : [])) : [];
-  const plays = uid ? history.value.filter((e) => e.track.membersOnly) : [];
-  if (all.some((t) => t.membersOnly)) {
-    liked.value = all.filter((t) => !t.membersOnly);
-    saveLiked(liked.value);
-  }
-  if (history.value.some((e) => e.track.membersOnly)) {
-    history.value = history.value.filter((e) => !e.track.membersOnly);
-    saveHistory(history.value);
-  }
-  for (const cb of membersDropped) cb();
-  if (!uid || (!likes.length && !plays.length)) return;
-  void queueKept(async () => {
-    const now = Date.now();
-    const kept = await loadKept(now);
-    // Signed out twice without signing in again in between: both sign-outs' records are kept.
-    const before = kept.get(uid);
-    kept.set(uid, {
-      liked: [...likes, ...(before?.liked ?? []).filter((r) => !likes.some((x) => x.item.id === r.item.id))],
-      plays: mergeHistory(plays, before?.plays ?? [], now),
-    });
-    await saveKept(kept, now);
-  });
-}
-
-/**
- * Signed in as [uid]: its members-only likes from before its last sign-out go back where
- * they were, and its plays back into history (those still within its days). Every other
- * account's stay kept for it.
- */
-export function returnMembersOnly(uid: string): Promise<void> {
-  return queueKept(async () => {
-    const now = Date.now();
-    const kept = await loadKept(now);
-    const mine = kept.get(uid);
-    if (!mine) return;
-    kept.delete(uid);
-    await saveKept(kept, now);
-    let list = liked.value;
-    // In their old order: each finds the neighbour it had, or the one put back before it.
-    for (const r of mine.liked) if (!list.some((t) => t.id === r.item.id)) list = putBack(list, r, trackId);
-    if (list !== liked.value) {
-      liked.value = list;
-      saveLiked(list);
-    }
-    if (mine.plays.length) {
-      history.value = mergeHistory(history.value, mine.plays, now);
-      saveHistory(history.value);
-    }
-  });
+  old = old.filter(isMine);
+  if (old.length) setHistory(mergePlays(history.value, old));
 }
 
 export function updateSettings(patch: Partial<Settings>): void {

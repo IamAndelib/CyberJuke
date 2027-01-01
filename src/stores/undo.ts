@@ -6,7 +6,7 @@
  */
 import type { Track } from '../data/model';
 import { hasAudio } from '../core/guards';
-import { type Removed, clearRecent, favArtists, favGenres, isLiked, removeRecent, restoreHistory, toggleLike } from './library';
+import { type Removed, clearRecent, favArtists, favGenres, isLiked, removeRecent, restoreHistory, signedInAs, toggleLike } from './library';
 import { glowRow } from './glow';
 import { toast } from './toast';
 import { PLAYLIST_MAX_SONGS, addAllToPlaylist, playlistHasAll, playlists, removeFromPlaylist, restoreToPlaylist } from './playlists';
@@ -18,6 +18,10 @@ export function toggleLikeWithToast(track: Track): boolean {
   // A track not known yet (a placeholder while the player's list resolves) can't be saved.
   if (!hasAudio(track) && !isLiked(track.id)) {
     toast('Still loading this track. Try again in a moment.');
+    return false;
+  }
+  if (track.membersOnly && !signedInAs.peek()) {
+    toast('Sign in to like members-only tracks.');
     return false;
   }
   const now = toggleLike(track);

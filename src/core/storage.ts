@@ -120,11 +120,12 @@ export interface TextFile {
    */
   read(): Promise<string | null>;
   /**
-   * Write unless it's what the file already holds. Never rejects (failures are logged).
+   * Write unless it's what the file already holds. Never rejects (failures are logged):
+   * true when the file holds it, or what was asked for after it.
    * Skipped while `unreadable`: a file we couldn't read isn't replaced by what we have
    * without it. A later read() that works lifts that.
    */
-  write(text: string): Promise<void>;
+  write(text: string): Promise<boolean>;
   /** Delete the file, after any write still going (it can't come back). */
   remove(): Promise<void>;
   /** The last read failed for a reason other than a missing file. */
@@ -139,7 +140,7 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
   /** What the file holds, as far as we know (undefined: unknown). */
   let last: string | null | undefined;
   let pending: string | null = null;
-  let writing: Promise<void> | null = null;
+  let writing: Promise<boolean> | null = null;
   let unreadable = false;
   /** Bumped by remove(): a write loop from before it stops. */
   let gen = 0;
@@ -151,18 +152,23 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
     return p;
   };
 
-  async function drain(g: number): Promise<void> {
+  async function drain(g: number): Promise<boolean> {
+    let saved = false;
     while (pending != null && g === gen) {
       const text = pending;
       pending = null;
       try {
         await backend().write(area, path, text);
+        saved = true;
       } catch (e) {
         logError(`storage.write ${path}`, e);
+        saved = false;
         if (last === text) last = undefined; // retry next time, even with the same text
       }
     }
-    if (g === gen) writing = null;
+    if (g !== gen) return false; // removed meanwhile
+    writing = null;
+    return saved;
   }
 
   async function dropLegacy(): Promise<void> {
@@ -213,9 +219,9 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
     write(text) {
       if (unreadable) {
         logError(`storage.write ${path}`, new Error('skipped: the file could not be read'));
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
-      if (text === last || text === pending) return writing ?? Promise.resolve();
+      if (text === last || text === pending) return writing ?? Promise.resolve(true);
       last = text;
       pending = text;
       const g = gen;
@@ -244,7 +250,8 @@ export function textFile(area: Area, name: string, opts: TextFileOptions = {}): 
 export interface JsonFile<T> {
   readonly path: string;
   load(): Promise<T | null>;
-  save(value: T): Promise<void>;
+  /** As TextFile.write: whether it's saved. */
+  save(value: T): Promise<boolean>;
   remove(): Promise<void>;
   /** The last load failed for a reason other than a missing file (see TextFile.unreadable). */
   readonly unreadable?: boolean;

@@ -409,13 +409,13 @@ const keptFile = textFile('data', 'lyrics-saved');
 /** One cache file; the key is kept in the interface for tests. */
 const fileStorage: LyricsStorage = {
   get: () => cacheFile.read(),
-  set: (_key, value) => cacheFile.write(value),
+  set: async (_key, value) => void (await cacheFile.write(value)),
 };
 
 /** The app's lyrics client. */
 export const lyrics = createLyricsClient({
   plugin: appPlugin,
   storage: fileStorage,
-  keptStorage: { get: () => keptFile.read(), set: (_key, value) => keptFile.write(value) },
+  keptStorage: { get: () => keptFile.read(), set: async (_key, value) => void (await keptFile.write(value)) },
   isOffline: () => !online.peek(),
 });

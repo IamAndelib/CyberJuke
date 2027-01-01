@@ -19,8 +19,8 @@ async function signIn(page: Page, email = AUTH_USER.email, password = AUTH_USER.
   await page.getByTestId('signin-submit').click();
 }
 
-/** Where members-only likes and plays wait while signed out, per account (the browser stand-in for the app file). */
-const KEPT = fileKey('data/cyberjuke/members-kept.json');
+/** Liked and history, where members-only likes and plays wait while signed out (the browser stand-in for the app files). */
+const LISTS = ['liked', 'history'].map((f) => fileKey(`data/cyberjuke/${f}.json`));
 
 const homeRow = (page: Page, title: string) =>
   page
@@ -138,7 +138,7 @@ test('signing in shows every post in Latest, search and Now Playing; signing out
   expect(stored).toContain('cyberjuke/catalog-members.json');
 
   // Sign out: members posts are gone from Home, search, Liked, history, the lyrics cache and
-  // storage, apart from the like kept, out of sight, for this account's next sign-in.
+  // storage, apart from the like and play kept, out of sight, for this account's next sign-in.
   await openSettings(page);
   // Sign out asks first (M3).
   await page.getByTestId('signout').click();
@@ -165,12 +165,15 @@ test('signing in shows every post in Latest, search and Now Playing; signing out
   await expect
     .poll(() =>
       page.evaluate(
-        ([keptKey, ids]) => {
-          const { [keptKey]: kept, ...rest } = { ...localStorage };
-          const all = JSON.stringify(rest);
-          return ids.some((id) => all.includes(id)) || all.includes('cyberjuke/catalog-members.json') || !kept?.includes(ids[0]);
+        ([lists, ids]) => {
+          const rest = JSON.stringify(Object.entries({ ...localStorage }).filter(([k]) => !lists.includes(k)));
+          return (
+            ids.some((id) => rest.includes(id)) ||
+            rest.includes('cyberjuke/catalog-members.json') ||
+            !lists.every((k) => localStorage.getItem(k)?.includes(ids[0]))
+          );
         },
-        [KEPT, MEMBERS_POSTS.map((p) => p.id)] as const,
+        [LISTS, MEMBERS_POSTS.map((p) => p.id)] as const,
       ),
     )
     .toBe(false);
@@ -267,10 +270,11 @@ test('members-only likes and plays come back for the account that had them, and 
   lib = await library();
   expect(lib.recent).toContain(a);
   expect(lib.recent).not.toContain(b);
-  // B's are still kept for B, A's no longer (they're back in the app).
-  const kept = () => page.evaluate((k) => localStorage.getItem(k) ?? '', KEPT);
-  await expect.poll(kept).toContain(AUTH_USER_B.uid);
-  expect(await kept()).not.toContain(AUTH_USER.uid);
+  // After a restart (here the browser forgets the login: signed out) too: hidden, then back.
+  await page.reload();
+  expect((await library()).liked).toEqual([publicTitle]);
+  await signInAs(AUTH_USER);
+  await expect.poll(async () => (await library()).liked).toEqual([a, publicTitle]);
 });
 
 test('signed out at startup: members-only tracks restored from a backup are dropped', async ({ page }) => {

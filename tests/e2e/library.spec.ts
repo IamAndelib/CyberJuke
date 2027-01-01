@@ -105,7 +105,7 @@ test('history saved by older versions moves into a file once, grouped by day; ne
   // Migrated: the old key is gone; the file holds each track once.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('CapacitorStorage.history'))).toBeNull();
   const saved = JSON.parse((await page.evaluate((k) => localStorage.getItem(k), HISTORY_FILE))!);
-  expect(saved.v).toBe(2);
+  expect(saved.v).toBe(3);
   expect(saved.plays).toHaveLength(4);
   expect(Object.keys(saved.tracks).sort()).toEqual(['s1', 's2', 's3']);
 

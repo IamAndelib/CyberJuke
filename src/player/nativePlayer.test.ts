@@ -98,8 +98,8 @@ beforeEach(() => {
   fake.order.length = 0;
   vi.clearAllMocks();
   fake.plugin.getState.mockImplementation(() => new Promise(() => {}));
-  lib.liked.value = [];
-  lib.history.value = [];
+  lib.allLikes.value = [];
+  lib.allPlays.value = [];
   (catalog.all as Signal<Track[]>).value = [];
   toasts.value = [];
 });
@@ -172,7 +172,7 @@ describe('NativePlayer: after the WebView is recreated (K4)', () => {
       state({ positionMs: pos, queueIds: ['A', 'B', 'C'], upNextIds: ['B', 'C'], upNextKinds: 'll', upNextIndex: [1, 2], ...more });
     emit('state', st(0));
     expect(p.state.value.current?.title).toBe('Unknown track');
-    lib.liked.value = [tr('A')];
+    lib.allLikes.value = [{ track: tr('A') }];
     expect(p.state.value.current?.title).toBe('Title A');
     expect(p.state.value.current?.ytId).toBe(tr('A').ytId);
     (catalog.all as Signal<Track[]>).value = [tr('B'), tr('C')];

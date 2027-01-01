@@ -13,6 +13,8 @@ export interface HistoryEntry {
   track: Track;
   /** Epoch ms. */
   playedAt: number;
+  /** A members-only track's: the account it was played under (see ./library). */
+  owner?: string;
 }
 
 const HISTORY_DAYS = 3;
@@ -44,12 +46,12 @@ export function withinHistoryDays(entries: HistoryEntry[], now: number): History
 }
 
 /** Record a play. Returns the same array when nothing changes (already on top today). */
-export function addPlay(entries: HistoryEntry[], track: Track, now: number): HistoryEntry[] {
+export function addPlay(entries: HistoryEntry[], track: Track, now: number, owner?: string): HistoryEntry[] {
   const today = dayKey(now);
   const top = entries[0];
   if (top && top.track.id === track.id && dayKey(top.playedAt) === today) return entries;
   const rest = entries.filter((e) => !(e.track.id === track.id && dayKey(e.playedAt) === today));
-  return pruneHistory([{ track, playedAt: now }, ...rest], now);
+  return pruneHistory([{ track, playedAt: now, ...(owner && { owner }) }, ...rest], now);
 }
 
 /**
@@ -75,11 +77,12 @@ export function migrateHistory(raw: unknown, now: number): HistoryEntry[] {
 
 /**
  * How history is stored: plays as `{ id, playedAt }`, newest first, and each track
- * once in a table (a track played on many days is stored once).
+ * once in a table (a track played on many days is stored once). Version 2 (up to 1.8) had no
+ * owners: one account's plays.
  */
 interface StoredHistory {
-  v: 2;
-  plays: { id: string; playedAt: number }[];
+  v: 3;
+  plays: { id: string; playedAt: number; owner?: string }[];
   tracks: Record<string, Track>;
 }
 
@@ -87,15 +90,15 @@ export function encodeHistory(entries: HistoryEntry[]): StoredHistory {
   const tracks: Record<string, Track> = {};
   const plays = entries.map((e) => {
     tracks[e.track.id] ??= e.track;
-    return { id: e.track.id, playedAt: e.playedAt };
+    return { id: e.track.id, playedAt: e.playedAt, ...(e.owner && { owner: e.owner }) };
   });
-  return { v: 2, plays, tracks };
+  return { v: 3, plays, tracks };
 }
 
-/** Stored history in any shape it was ever saved in (v2, timed entries, a plain track list). */
+/** Stored history in any shape it was ever saved in (v3, v2, timed entries, a plain track list): all of it, every account's. */
 export function decodeHistory(raw: unknown, now: number): HistoryEntry[] {
   if (Array.isArray(raw)) return migrateHistory(raw, now);
-  if (!isObj(raw) || raw.v !== 2 || !Array.isArray(raw.plays) || !isObj(raw.tracks)) return [];
+  if (!isObj(raw) || (raw.v !== 2 && raw.v !== 3) || !Array.isArray(raw.plays) || !isObj(raw.tracks)) return [];
   const table = raw.tracks as Record<string, unknown>;
   const cache = new Map<string, Track | null>();
   const out: HistoryEntry[] = [];
@@ -106,9 +109,9 @@ export function decodeHistory(raw: unknown, now: number): HistoryEntry[] {
       cache.set(p.id, t && t.id === p.id ? t : null);
     }
     const track = cache.get(p.id);
-    if (track) out.push({ track, playedAt: p.playedAt });
+    if (track) out.push({ track, playedAt: p.playedAt, ...(typeof p.owner === 'string' && { owner: p.owner }) });
   }
-  return pruneHistory(out, now);
+  return out;
 }
 
 /** Tracks in history order, each once (for Play all, search and id lookups). */
