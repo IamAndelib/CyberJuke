@@ -30,7 +30,7 @@
 </ul>
 
 <p><b>Easy and retro</b></p>
-<p>Five tabs and a big player, made for thumbs. Cyberspace's terminal look in eight themes; the splash screen, the widget and, if you like, the app icon follow your theme.</p>
+<p>Five tabs and a big player, made for thumbs. Cyberspace's terminal look in eight themes, each in calmer soft colours too; the splash screen, the widget and, if you like, the app icon follow your theme.</p>
 
 <p><b>Privacy</b></p>
 <p>No analytics, no tracking, no ads. CyberJuke talks only to Cyberspace (the login, the track list and MP3 covers), YouTube and Google's image servers (audio, artwork, Global search, artist pages and some lyrics), latex.gg (Jukebox MP3s) and LRCLIB (lyrics); and, from GitHub installs only if you turn it on, GitHub once a day for a new release. Your password goes only to Cyberspace's own login and is never stored; the login token is encrypted on the phone. Your liked songs, playlists and history stay on this phone, outside backups.</p>
