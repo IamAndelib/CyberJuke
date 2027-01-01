@@ -791,7 +791,7 @@ test('a message that wraps hugs its longest line, with Undo too and after the ph
 test('a long unbroken word wraps inside a message, and stays inside an Up next heading', async ({ page }) => {
   const word = 'Supercalifragilisticexpialidociousness';
   await start(page);
-  // Wrapped, or (the heading beside [Save as playlist]) cut with "…".
+  // Wrapped, or (the heading, beside [Save]) cut with "…".
   const inside = (l: ReturnType<Page['getByTestId']>) =>
     l.evaluate((el) => {
       const r = el.getBoundingClientRect();

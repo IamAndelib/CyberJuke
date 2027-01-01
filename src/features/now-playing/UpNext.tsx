@@ -168,7 +168,7 @@ function RowBody({ track, playing }: { track: Track; playing: boolean }) {
 }
 
 /**
- * [Save as playlist]: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
+ * [Save], on the list's heading: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
  */
 function saveQueue(): void {
   const songs = uniqueBy(player.state.peek().queue, (t) => t.id);
@@ -436,32 +436,24 @@ export function UpNext() {
     if (kind === 'queued') updateSettings({ queueFolded: !folded.queued });
     else foldedList.value = folded.list ? null : ctx;
   };
-  const title = (r: QueueRun) => {
+  // [Save] is on the list's heading, or with no list on the first one.
+  const saveAt = Math.max(
+    0,
+    view.runs.findIndex((r) => r.heading === 'list'),
+  );
+  // A heading's words, on one line: a long name ends in "…", how many wait under a folded one always shows.
+  // Shuffle and Repeat aren't said here: their buttons are lit just above (the maintainer, 2027-01-02).
+  const heading = (r: QueueRun) => {
     const n = waiting(r);
     // Nothing of it is still to come, so not "Next"; nor "Played", started further down.
-    const name = repeat !== 'all' && r.rows.every((x) => x.index < playing) ? titles[r.heading].replace(/^Next from/, 'From') : titles[r.heading];
-    return folded[r.heading] && n ? `${name} · ${n}` : name;
+    const over = repeat !== 'all' && r.rows.every((x) => x.index < playing);
+    return (
+      <>
+        <span class="upnext-name">{over ? titles[r.heading].replace(/^Next from/, 'From') : titles[r.heading]}</span>
+        {folded[r.heading] && n > 0 && <span class="upnext-count">{` · ${n}`}</span>}
+      </>
+    );
   };
-  // The list's run (the one with the playing track's list): its heading says Shuffle and Repeat.
-  const listRun = view.runs.findIndex((r) => r.heading === 'list');
-  // A heading's title, and on the list's own the modes: never on Queued by you or Autoplay (M4).
-  const heading = (k: number) => (
-    <>
-      {title(view.runs[k])}
-      {/* The space goes before the span: one starting an inline-block collapses. */}
-      {k === listRun && (shuffle || repeat !== 'off') && (
-        <>
-          {' '}
-          <span class="upnext-modes" data-testid="upnext-modes">
-            {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
-              .filter(Boolean)
-              .map((m) => '· ' + m)
-              .join(' ')}
-          </span>
-        </>
-      )}
-    </>
-  );
   // Each run's first row's place in the list as shown.
   const starts = runs.map((_, k) => runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
   // Each run keyed by its heading and how many came before it, so Queued by you showing or going doesn't remount the list.
@@ -469,32 +461,31 @@ export function UpNext() {
   return (
     // No heading of its own and no count (the maintainer: redundant); the region keeps its name for screen readers.
     <section ref={root} class="upnext" aria-label="Up next" data-testid="up-next">
-      {/* On a row of its own, at the left, above the first block's heading. */}
-      {total > 0 && (
-        <button class="link-btn upnext-save" onClick={saveQueue} data-testid="upnext-save">
-          [Save as playlist]
-        </button>
-      )}
       <ol class="list compact">
         {runs.map(
           (r, k) =>
             starts[k] < shown && (
               <Fragment key={keys[k]}>
                 <li class={'upnext-label' + (r.heading === 'autoplay' ? ' auto' : '')} data-testid={`upnext-${r.heading}-label`}>
-                  {/* What Autoplay brings (its own run, or a song radio's similar tracks) can be turned off where it shows, as the end line turns it on. */}
-                  {settings.value.autoplay && (r.heading === 'autoplay' || (r.heading === 'list' && ctx?.mode === 'song')) && (
+                  <span class="upnext-title">
+                    {folds(view.runs[k]) ? (
+                      <button class="disclosure" aria-expanded={!folded[r.heading]} onClick={() => fold(r.heading)} data-testid="upnext-fold">
+                        {heading(view.runs[k])}
+                      </button>
+                    ) : (
+                      heading(view.runs[k])
+                    )}
+                  </span>
+                  {k === saveAt && (
                     <button
                       class="link-btn upnext-turn"
-                      aria-label="Turn off Autoplay"
+                      aria-label="Save as playlist"
                       onClick={() => {
-                        if (performance.now() < guardUntil) return;
-                        updateSettings({ autoplay: false });
-                        focusTitle();
+                        if (performance.now() >= guardUntil) saveQueue();
                       }}
-                      data-testid="upnext-autoplay-off"
+                      data-testid="upnext-save"
                     >
-                      {/* Under Similar tracks it says what goes off: Autoplay, everywhere, as in Settings. */}
-                      {r.heading === 'autoplay' ? '[Turn off]' : '[Turn off Autoplay]'}
+                      [Save]
                     </button>
                   )}
                   {/* Not over the playing one alone: nothing of it waits. */}
@@ -514,16 +505,21 @@ export function UpNext() {
                       [Clear]
                     </button>
                   )}
-                  {/* The heading's words, without the button beside them. */}
-                  <span class="upnext-title">
-                    {folds(view.runs[k]) ? (
-                      <button class="disclosure" aria-expanded={!folded[r.heading]} onClick={() => fold(r.heading)} data-testid="upnext-fold">
-                        <span>{heading(k)}</span>
-                      </button>
-                    ) : (
-                      heading(k)
-                    )}
-                  </span>
+                  {/* Autoplay can be turned off where its tracks show, as the end line turns it on (a song radio's similar tracks: in Settings). */}
+                  {r.heading === 'autoplay' && settings.value.autoplay && (
+                    <button
+                      class="link-btn upnext-turn"
+                      aria-label="Turn off Autoplay"
+                      onClick={() => {
+                        if (performance.now() < guardUntil) return;
+                        updateSettings({ autoplay: false });
+                        focusTitle();
+                      }}
+                      data-testid="upnext-autoplay-off"
+                    >
+                      [Turn off]
+                    </button>
+                  )}
                 </li>
                 {runRows(r, shown - starts[k], shuffle, glowing?.item, g?.scope === 'started')}
               </Fragment>
