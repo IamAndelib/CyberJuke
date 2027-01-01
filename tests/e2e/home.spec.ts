@@ -16,6 +16,7 @@ import {
   isFreshnessQuery,
   newerPosts,
   homeSettled,
+  isCatalogQuery,
 } from '../helpers';
 import { AUTOPLAY_BATCH } from '../../src/player/types';
 
@@ -322,6 +323,87 @@ test("Shuffle follows the genre chip: that genre's songs, and more of them after
   // Back to All: the whole Jukebox again.
   await page.getByTestId('chip-all').click();
   await expect(hero).toContainText('Shuffle the Jukebox');
+});
+
+test('a song started while Shuffle is still loading keeps playing', async ({ page, backend }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let holdAll = false;
+  // The Jukebox isn't read yet: Shuffle asks for posts of its own.
+  await page.route(POSTS_URL, async (route) => {
+    if (holdAll || isCatalogQuery(postsQuery(route))) await held;
+    return route.fallback().catch(() => {});
+  });
+  await start(page);
+  holdAll = true;
+  const asked = backend.calls.posts;
+  await page.getByTestId('shuffle-all').click();
+  await expect(page.getByTestId('shuffle-all')).toHaveAttribute('aria-busy', 'true');
+  const title = (await page.getByTestId('track-title').first().innerText()).trim();
+  await page.getByTestId('track-play').first().click();
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+  const starts = (await playerCalls(page, 'setQueue')).length;
+  release();
+  await expect(page.getByTestId('shuffle-all')).toHaveAttribute('aria-busy', 'false');
+  expect(backend.calls.posts).toBeGreaterThan(asked);
+  expect((await playerCalls(page, 'setQueue')).length).toBe(starts);
+  await expect(page.getByTestId('mini-title')).toHaveText(title);
+});
+
+test('the new-tracks pill that could not load the new posts says so and stays', async ({ page, backend }) => {
+  await page.route(POSTS_URL, async (route) => {
+    if (isFreshnessQuery(postsQuery(route))) return route.fulfill(apiJson(200, newerPosts(2)));
+    return route.fallback();
+  });
+  await start(page);
+  await homeSettled(page, backend);
+  await page.evaluate(() => window.__cyberjukeFreshness.check());
+  const pill = page.getByTestId('new-tracks-pill');
+  await expect(pill).toHaveText(/2 new tracks/);
+  backend.offline = true;
+  await pill.click();
+  await expect(page.getByTestId('toast')).toContainText('refresh');
+  await expect(pill).toHaveText(/2 new tracks/);
+  // And it works once they can be read.
+  backend.offline = false;
+  await pill.click();
+  await expect(pill).toHaveCount(0);
+});
+
+test('a long right-to-left title shows its first words, at the left like every other; the "…" is at its end', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const long = 'أغنية طويلة جدا عن القمر والبحر والليل والنجوم التي لا تنتهي أبدا في هذا المساء الجميل';
+  await page.route(POSTS_URL, async (route) => {
+    if (!isFeedQuery(postsQuery(route))) return route.fallback();
+    const posts = [long, 'قمر'].map(
+      (title, i) => newPost({ id: `rtl${i}`, title, artist: title, genre: 'rock', yt: `rtlrtlrtl0${i}`, createdAt: new Date().toISOString() }).entry,
+    );
+    return route.fulfill(apiJson(200, { data: posts, cursor: null }));
+  });
+  await start(page);
+  /** Where the first letter is drawn, in the line's own box. */
+  const letter = (sel: string, i: number) =>
+    page
+      .locator(sel)
+      .nth(i)
+      .evaluate((el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const r = document.createRange();
+        const node = walk.nextNode()!;
+        r.setStart(node, 0);
+        r.setEnd(node, 1);
+        const [l, b] = [r.getBoundingClientRect(), el.getBoundingClientRect()];
+        return { shown: l.left >= b.left - 1 && l.right <= b.right + 1, fromLeft: l.left - b.left, width: b.width };
+      });
+  for (const sel of ['#app .row-title', '#app .row-artist']) {
+    expect((await letter(sel, 0)).shown, sel).toBe(true);
+    // A short one stays by the cover, not across the row.
+    expect((await letter(sel, 1)).fromLeft, sel).toBeLessThan(80);
+  }
+  // The mini player's line scrolls from its first words too.
+  await page.getByTestId('track-play').first().click();
+  await expect(page.locator('[data-testid="mini-title"] .marquee')).toHaveClass(/run/);
+  for (const sel of ['[data-testid="mini-title"] .marquee', '.mini-artist']) expect((await letter(sel, 0)).shown, sel).toBe(true);
 });
 
 test('pressed, the Shuffle card inverts and its round button keeps its whole size', async ({ page }) => {

@@ -45,13 +45,19 @@ export function useModal(open: boolean, sheet: { current: HTMLElement | null }, 
     const made = inertBehind ? [...document.querySelectorAll<HTMLElement>(BEHIND)].filter((b) => (!b.inert || isHeldInert(b)) && !b.contains(el)) : [];
     const owner = {};
     for (const b of made) holdInert(b, owner);
+    const fit = () => {
+      if (el?.classList.contains('sheet')) el.classList.toggle('scrolls', el.scrollHeight > el.clientHeight + 1);
+    };
     const frame = requestAnimationFrame(() => {
       if (!el) return;
-      if (el.classList.contains('sheet')) el.classList.toggle('scrolls', el.scrollHeight > el.clientHeight + 1);
+      fit();
       (el.querySelector<HTMLElement>('[data-autofocus]') ?? el.querySelector<HTMLElement>('button:not([disabled]), [href]'))?.focus({ preventScroll: true });
     });
+    // The phone turned, or the keyboard came up.
+    window.addEventListener('resize', fit);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener('resize', fit);
       for (const b of made) releaseInert(b, owner);
       const to = focusNext;
       focusNext = null;

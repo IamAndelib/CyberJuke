@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { artistKey } from '../../data/artists';
 import type { Track } from '../../data/model';
 import { mergeTracks } from '../../data/search';
-import { SHELF_LABEL, SHELF_ORDER, shelfToken, type MusicItem, type ReleaseKind } from '../../data/ytmusic';
+import { SHELF_LABEL, SHELF_ORDER, music, shelfToken, type MusicItem, type ReleaseKind } from '../../data/ytmusic';
 import { catalog } from '../../stores/catalog';
 import { displayArtist, jukeboxTracksBy } from '../../stores/artists';
 import { toggleFavoriteArtistWithUndo } from '../../stores/undo';
@@ -16,7 +16,7 @@ import { Screen } from '../../ui/components/Screen';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
 import { LinkRow, ListTile } from '../../ui/components/LinkRow';
 import { isSignedIn } from '../../data/auth';
-import { refreshCatalog } from '../../ui/refresh';
+import { refreshCatalog, sayRefreshFailed } from '../../ui/refresh';
 import { PageStar } from '../../ui/components/FavTile';
 import { AlbumShelf, GlobalError, LoadMore, ReleaseShelf, releaseRef } from '../../ui/components/Music';
 import {
@@ -87,7 +87,11 @@ export function ArtistPage({ name: raw }: { name: string }) {
       right={notFound ? undefined : <ArtistFavButton name={name} />}
       // Both halves of the page: the Jukebox's tracks and the artist's own page (a fallback
       // showing after it failed gets another try).
-      onRefresh={() => Promise.all([refreshCatalog(), page.feed.refresh()]).then(() => {})}
+      onRefresh={async () => {
+        if (meta?.channelId) music.forget(meta.channelId);
+        const [, err] = await Promise.all([refreshCatalog(), page.feed.refresh()]);
+        sayRefreshFailed(err);
+      }}
     >
       <OfflineGate seen={seen || catalogReady}>
         {notFound ? (

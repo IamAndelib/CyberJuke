@@ -261,9 +261,12 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     if (all.value.length) status.value = 'ready';
   }
 
+  /** How long ago `at` was; a time in the future (the phone's clock was ahead once) counts as past too, or nothing would be due until then. */
+  const since = (at: number) => Math.abs(now() - at);
+
   /** The newest posts, if asked for or due. With nothing on the phone, or a list too old to top up: the first page of the whole list. */
   async function newest(force: boolean): Promise<void> {
-    const age = now() - checkedAt;
+    const age = since(checkedAt);
     if (!all.value.length || age >= FULL_AFTER_MS) {
       const s = fromTop(-Infinity);
       await read(s, 1, true);
@@ -279,8 +282,8 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 
   /** What else is due, read while nobody waits. */
   async function rest(): Promise<void> {
-    if (!whole && now() - fullAt >= FULL_AFTER_MS) whole = fromTop(-Infinity, all.value);
-    const s = whole ?? (now() - recentAt >= RECENT_AFTER_MS ? fromTop(now() - RECENT_MS, all.value) : null);
+    if (!whole && since(fullAt) >= FULL_AFTER_MS) whole = fromTop(-Infinity, all.value);
+    const s = whole ?? (since(recentAt) >= RECENT_AFTER_MS ? fromTop(now() - RECENT_MS, all.value) : null);
     if (!s) return;
     try {
       while (!s.done) {
@@ -387,14 +390,14 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 // ---- Ranking helpers -----------------------------------------------------------------
 
 export type SavedRange = 'month' | 'all';
-const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+const monthAgo = (now: number) => new Date(now - RECENT_MS).toISOString();
 
 /**
  * "Top picks": tracks with at least one save, optionally in one genre and within
  * the last 30 days, by saves, then replies, then newest.
  */
 export function mostSaved(tracks: Track[], opts: { genre?: string | null; range: SavedRange; now?: number }): Track[] {
-  const cutoff = opts.range === 'month' ? new Date((opts.now ?? Date.now()) - MONTH_MS).toISOString() : '';
+  const cutoff = opts.range === 'month' ? monthAgo(opts.now ?? Date.now()) : '';
   return tracks
     .filter((t) => (t.saves ?? 0) > 0 && (opts.genre == null || t.genre === opts.genre) && (!cutoff || t.createdAt >= cutoff))
     .sort((a, b) => (b.saves ?? 0) - (a.saves ?? 0) || (b.replies ?? 0) - (a.replies ?? 0) || byNewest(a, b));

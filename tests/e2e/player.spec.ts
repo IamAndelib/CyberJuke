@@ -19,6 +19,8 @@ import {
   touchTap,
   waitingForNetwork,
   openGenres,
+  fileKey,
+  waitForTracks,
 } from '../helpers';
 
 /** Mini player, Now Playing (controls, swipe, links), the queue, lyrics and Share. */
@@ -584,6 +586,27 @@ test('lyrics replace the art: synced lines follow the position, a tap seeks, oth
   expect(await page.getByTestId('now-playing').innerText()).not.toMatch(/youtube/i);
 });
 
+test('lyrics kept ahead of playing, looked up without the length, show at once and are matched again with it', async ({ page }) => {
+  await start(page);
+  const id = (await page.getByTestId('track-row').first().getAttribute('data-track-id'))!;
+  await page.evaluate(
+    ([key, v]) => localStorage.setItem(key, v),
+    [
+      fileKey('cache/cyberjuke-cache/lyrics.json'),
+      JSON.stringify([[id, { at: Date.now(), l: { found: true, plain: 'Another version of it' }, nd: true, mx: true }]]),
+    ],
+  );
+  await page.reload();
+  await waitForTracks(page);
+  await setLyricsMode(page, 'spanish');
+  await playAndOpen(page, 0);
+  await page.getByTestId('np-lyrics-toggle').click();
+  await expect(page.getByTestId('np-lyrics')).toContainText('Bajo la luna bailamos');
+  const asked = (await musicCalls(page, 'lyrics')).map((c) => (c[1] as { durationSec?: number }).durationSec);
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).toBeGreaterThan(0);
+});
+
 test('lyrics are fetched only while the lyrics panel shows', async ({ page }) => {
   await start(page);
   await setLyricsMode(page, 'spanish');
@@ -968,6 +991,15 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toContainText('Playing from');
   await expect(page.getByTestId('np-from-open')).toHaveCount(0);
+  // In the middle, under "Now Playing".
+  const middle = (sel: string) =>
+    page.locator(sel).evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const b = r.getBoundingClientRect();
+      return (b.left + b.right) / 2;
+    });
+  expect(Math.abs((await middle('.np-from .marquee-text')) - (await middle('.np-kicker')))).toBeLessThan(2);
   await page.getByTestId('np-close').click();
 
   await page.getByTestId('tab-genres').click();

@@ -1,7 +1,7 @@
 import { computed, type ReadonlySignal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { libraryLayout, likedOrder } from '../../stores/prefs';
-import { useCallback, useMemo, useRef } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Track } from '../../data/model';
 import type { PlayContext } from '../../player/types';
 import { historyShown, likedShown, recentShown } from '../../stores/library';
@@ -306,6 +306,21 @@ export function RecentPage() {
   );
 }
 
+/** Today (dayKey), also past midnight with the page open, and when the app is back in front the next morning. */
+function useToday(): string {
+  const [day, setDay] = useState(() => dayKey(Date.now()));
+  useEffect(() => {
+    const look = () => setDay(dayKey(Date.now()));
+    const timer = setInterval(look, 60_000);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
+  return day;
+}
+
 /** Recently played's day headings and rows, for useKeepPlace. */
 function historyItems(root: HTMLElement): { el: HTMLElement; key: string }[] {
   return [...root.querySelectorAll<HTMLElement>('[data-day]')].flatMap((day) => [
@@ -323,7 +338,7 @@ function HistoryDays() {
   const root = useRef<HTMLDivElement>(null);
   useKeepPlace(root, historyShown, historyItems);
   const entries = historyShown.value;
-  const today = dayKey(Date.now());
+  const today = useToday();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `today`: the labels change at midnight
   const days = useMemo(() => groupByDay(entries, Date.now()), [entries, today]);
   const all = useMemo(() => days.flatMap((d) => d.tracks), [days]);

@@ -275,6 +275,14 @@
   flex: 1;
   min-width: 0;
 }
+/* A name in Arabic or Hebrew: cut off at its own end (the left), so its first words show. Still at the left, as every row. */
+.row-title,
+.row-artist,
+.topbar-title,
+.sheet-text {
+  unicode-bidi: plaintext;
+  text-align: left;
+}
 .row-title {
   font-weight: 700;
   font-size: 15px;

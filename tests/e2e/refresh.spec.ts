@@ -1,5 +1,5 @@
-import { POSTS_URL, expect, postsQuery, test } from '../fixtures';
-import { CATALOG_META, fileKey, homeSettled, isCatalogQuery, openSearch, start, touchDrag } from '../helpers';
+import { POSTS_URL, apiJson, expect, newPost, postsQuery, test } from '../fixtures';
+import { CATALOG_META, fileKey, homeSettled, isCatalogQuery, openSearch, seedStorage, start, touchDrag } from '../helpers';
 import type { Page } from '@playwright/test';
 
 /**
@@ -51,6 +51,59 @@ test('a pull to refresh ends once the newest posts are in, on every page of the 
   await expect(page.getByTestId('saved-list')).toBeVisible();
   await pull('Top picks');
   release();
+});
+
+test('a genre with nothing read yet is still loading, on Home and in Top picks: never "Nothing here yet"', async ({ page }) => {
+  // A favourite the newest posts have none of.
+  const genre = 'sea shanties';
+  await seedStorage(page, { 'CapacitorStorage.favGenres': [genre] });
+  const release = await holdLaterPages(page);
+  await start(page);
+  await expect(page.getByTestId('genre-chip').nth(2)).toBeVisible();
+  const home = page.getByTestId('screen-home');
+  await page.locator(`[data-testid="genre-chip"][data-genre="${genre}"]`).click();
+  await expect(home.getByTestId('skeleton').first()).toBeVisible();
+  await expect(home.getByTestId('empty')).toHaveCount(0);
+  await page.getByTestId('sort-saved').click();
+  await page.getByTestId('range-all').click();
+  await expect(home.getByTestId('skeleton').first()).toBeVisible();
+  await expect(home.getByTestId('empty')).toHaveCount(0);
+  // All of it read: now there is nothing.
+  release();
+  await expect(home.getByTestId('empty')).toContainText('No saves yet');
+  await page.getByTestId('sort-latest').click();
+  await expect(home.getByTestId('empty')).toContainText('Nothing here yet');
+});
+
+test('a genre picked before its songs are read shows them as soon as they are, while the rest is still coming', async ({ page }) => {
+  const genre = 'sea shanties';
+  await seedStorage(page, { 'CapacitorStorage.favGenres': [genre] });
+  let more!: () => void;
+  const picked = new Promise<void>((r) => (more = r));
+  // One post a page, the genre's on the third; the page after the first part never comes.
+  await page.route(POSTS_URL, async (route) => {
+    const q = postsQuery(route);
+    if (!isCatalogQuery(q)) return route.fallback();
+    const n = Number(String(q?.cursor ?? 'part0').replace('part', ''));
+    if (n) await picked;
+    if (n > 10) return; // catalog.ts PAGES_AT_ONCE
+    const post = newPost({
+      id: `old${n}`,
+      title: `Old song ${n}`,
+      artist: 'Old crew',
+      genre: n === 2 ? genre : 'rock',
+      yt: `oldsongs${String(n).padStart(3, '0')}`,
+      createdAt: new Date(Date.UTC(2020, 0, 31 - n)).toISOString(),
+    });
+    return route.fulfill(apiJson(200, { data: [post.entry], cursor: `part${n + 1}` }));
+  });
+  await start(page);
+  const home = page.getByTestId('screen-home');
+  await page.locator(`[data-testid="genre-chip"][data-genre="${genre}"]`).click();
+  await expect(home.getByTestId('skeleton').first()).toBeVisible();
+  more();
+  await expect(home.getByTestId('track-title')).toHaveText(['Old song 2']);
+  await expect(home.getByTestId('empty')).toHaveCount(0);
 });
 
 test('a first sign-in shows genres and artists from the first posts on, not only once the whole Jukebox is read', async ({ page }) => {

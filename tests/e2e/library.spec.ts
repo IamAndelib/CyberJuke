@@ -71,6 +71,20 @@ const tr = (id: string, title: string) => ({
   artworkUrl: '',
 });
 
+test('at midnight the songs under Today move to Yesterday by themselves', async ({ page }) => {
+  const evening = new Date();
+  evening.setHours(23, 58, 0, 0);
+  await page.clock.install({ time: evening });
+  await seedStorage(page, { 'CapacitorStorage.history': [{ track: tr('s1', 'Late song'), playedAt: evening.getTime() - 60_000 }] });
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await openLibrary(page, 'recent');
+  const label = page.getByTestId('history-day-label');
+  await expect(label).toHaveText(/today/i);
+  await page.clock.runFor(5 * 60_000);
+  await expect(label).toHaveText(/yesterday/i);
+});
+
 test('history saved by older versions moves into a file once, grouped by day; new plays land in Today', async ({ page }) => {
   const D = 86_400_000;
   const at = (daysAgo: number) => {

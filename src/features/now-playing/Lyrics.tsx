@@ -51,19 +51,16 @@ function useLyrics(track: Track, durationMs: number): [LyricsOutcome | null, () 
   useEffect(() => {
     let live = true;
     const hit = client.peek(track);
-    if (hit) {
-      setState({ id: track.id, outcome: { status: 'ok', lyrics: hit } });
-      return;
-    }
-    setState({ id: track.id, outcome: null });
+    setState({ id: track.id, outcome: hit ? { status: 'ok', lyrics: hit } : null });
     // Not known yet (a placeholder while the list resolves): wait for the real track.
+    // Those there already show meanwhile: looked up without the length, they are matched again with it.
     if (!durReady || !hasAudio(track)) return;
     void client.get(track, durationMs).then((outcome) => live && setState({ id: track.id, outcome }));
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Keyed by the track's id: a new Track object for the same id (or a duration update) mustn't refetch.
-  }, [track.id, hasAudio(track), durReady, attempt]);
+  }, [track.id, hasAudio(track), durReady, durationMs > 0, attempt]);
   return [state.id === track.id ? state.outcome : null, () => setAttempt((n) => n + 1)];
 }
 

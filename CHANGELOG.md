@@ -14,6 +14,13 @@
 - Signing out on a full phone no longer leaves your login, encrypted, on it.
 - **Songs from your phone keep their name and cover** when you reopen the app while they play, instead of "Unknown track". So do songs you play from a playlist while signed out.
 - A song resumed from a headset or the widget with the app closed keeps its genre and its NSFW mark, so Recently played hides it when it should.
+- **Lyrics match better**: those saved ahead for your liked tracks were found without the track's length and never matched again, so some were another version's or ran out of time.
+- The Jukebox keeps up to date on a phone whose clock was once set ahead.
+- On Home, a song you start while Shuffle is still loading keeps playing, **N new tracks** says so and stays when it couldn't load them, and a genre still being read no longer says "Nothing here yet".
+- Long Arabic and Hebrew titles show their first words.
+- Settings always opens on Settings, not on an artist or genre page left open there, and says what Gapless and Normalise volume really do.
+- A pull on an artist page brings the artist's own page up to date too, and says when it couldn't.
+- Small fixes: a menu open while the phone turns can be scrolled, Recently played moves on from Today at midnight, and Add to playlist for a long album no longer wipes a name you are typing.
 
 ## [1.8.10] - 2026-12-30
 

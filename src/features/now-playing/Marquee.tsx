@@ -8,7 +8,8 @@
  * a Web Animation moves both left by one copy and its gap, then starts over: it holds
  * still for MARQUEE_HOLD_MS at the start of every loop and moves at MARQUEE_PX_S, so
  * long and short titles go at the same pace. A transform animation runs on the
- * compositor; it pauses while the page is hidden.
+ * compositor; it pauses while the page is hidden. Arabic or Hebrew (dir="auto") starts
+ * at its first words, at the right, and moves the other way.
  */
 import { useEffect, useRef } from 'preact/hooks';
 import { reducedMotion } from '../../core/motion';
@@ -50,6 +51,7 @@ export function Marquee({ text, active = true }: { text: string; active?: boolea
       stop();
       width = w;
       const shift = w + MARQUEE_GAP_PX;
+      const to = getComputedStyle(el).direction === 'rtl' ? shift : -shift;
       const travel = (shift / MARQUEE_PX_S) * 1000;
       const total = MARQUEE_HOLD_MS + travel;
       el.classList.add('run');
@@ -58,7 +60,7 @@ export function Marquee({ text, active = true }: { text: string; active?: boolea
         [
           { transform: 'translateX(0)', offset: 0 },
           { transform: 'translateX(0)', offset: MARQUEE_HOLD_MS / total },
-          { transform: `translateX(${-shift}px)`, offset: 1 },
+          { transform: `translateX(${to}px)`, offset: 1 },
         ],
         { duration: total, iterations: Infinity, easing: 'linear' },
       );
@@ -88,7 +90,7 @@ export function Marquee({ text, active = true }: { text: string; active?: boolea
   }, [text, active]);
 
   return (
-    <span class="marquee" ref={box}>
+    <span class="marquee" dir="auto" ref={box}>
       <span class="marquee-text" ref={inner} data-text={text}>
         {text}
       </span>

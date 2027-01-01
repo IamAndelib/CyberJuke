@@ -12,7 +12,7 @@ import { toast } from '../../stores/toast';
 import { updateAvailable } from '../../stores/updates';
 import { freshness, lightNew } from '../../stores/newTracks';
 import { Icon } from '../../ui/icons';
-import { CatalogError, EmptyState, PagedTracks, Tracks } from '../../ui/components/TrackList';
+import { CatalogError, CatalogPending, EmptyState, PagedTracks, Tracks } from '../../ui/components/TrackList';
 import { OfflineGate, useSeenOnline } from '../../ui/components/OfflineGate';
 import { OFFLINE_REASON_ID } from '../../ui/components/OfflineLine';
 import { online } from '../../core/network';
@@ -32,7 +32,7 @@ import { localTracks } from '../../stores/local';
 import { LinkRow, ListTile } from '../../ui/components/LinkRow';
 import { SignInHero } from '../../ui/components/SignIn';
 import { AUTOPLAY_BATCH, canStartPlayback, shuffleLabel } from '../../player';
-import { list as listCtx, playAll, radio, withRest } from '../../ui/playAll';
+import { list as listCtx, playAll, radio, startedSoFar, withRest } from '../../ui/playAll';
 
 /** Selected genre chip on Home (null = All). Survives tab switches. */
 const homeGenre = signal<string | null>(null);
@@ -53,9 +53,12 @@ const SHUFFLE_SIZE = AUTOPLAY_BATCH;
  * off, so the next album you play isn't shuffled too.
  */
 async function shuffleJukebox(genre: string | null): Promise<void> {
+  const before = startedSoFar();
   const all = genre ? (await source.byGenre(genre)).tracks : catalog.tracks.value;
   const tracks = all.length || genre ? shuffled(all).slice(0, SHUFFLE_SIZE) : await source.shuffle(SHUFFLE_SIZE);
   if (!tracks.length) throw new Error('No tracks found');
+  // Something else started playing meanwhile: that stays.
+  if (startedSoFar() !== before) return;
   await playAll(tracks, { shuffle: false, ctx: radio(shuffleLabel(genre)) });
 }
 
@@ -180,6 +183,8 @@ function MostSaved({ genre }: { genre: string | null }) {
     return <SkeletonRows />;
   }
   if (!list.length) {
+    // What is still to be read may have some.
+    if (!catalog.complete.value) return <CatalogPending />;
     return (
       <EmptyState title={range === 'month' ? 'No saves in the past 30 days' : 'No saves yet'}>
         {range === 'month' ? (
@@ -264,7 +269,11 @@ function LatestOrSaved({
   if (shown?.length) return <Tracks tracks={shown} ctx={ctx} chunkKey={chunkKey} glow="home" />;
   return (
     <OfflineGate seen={seen}>
-      <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} glow="home" />
+      {genre != null && !paged.tracks.length && !catalog.complete.value ? (
+        <CatalogPending />
+      ) : (
+        <PagedTracks paged={paged} ctx={ctx} queue={queue} chunkKey={chunkKey} glow="home" />
+      )}
     </OfflineGate>
   );
 }

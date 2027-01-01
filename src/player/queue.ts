@@ -385,7 +385,7 @@ export class MusicQueue<T extends { id: string }> {
     this.i = Math.min(Math.max(index, -1), restored.length - 1);
     this.original = this.shuf ? canonical : restored;
     // Decided by Metrolist's index-only "nothing moved on" check (same), as is which song plays.
-    if (same && r.requeue === current) current.kind = 'queued';
+    if (same && current && r.requeue === current) current.kind = 'queued';
     this.keepQueuedNext();
     return true;
   }

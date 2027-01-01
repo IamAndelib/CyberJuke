@@ -109,7 +109,7 @@ export function GenreDetail({ genre }: { genre: string }) {
       <OfflineGate>
         <SignInGate>
           <PlayShuffle tracks={full} ctx={ctx} testid="genre" disabled={!paged.tracks.length} playTestid="genre-play-all" />
-          {!all.length && !genresComplete.value ? <CatalogPending /> : <PagedTracks paged={paged} ctx={ctx} queue={full} hideGenre chunkKey={key} />}
+          {!paged.tracks.length && !genresComplete.value ? <CatalogPending /> : <PagedTracks paged={paged} ctx={ctx} queue={full} hideGenre chunkKey={key} />}
         </SignInGate>
       </OfflineGate>
     </Screen>

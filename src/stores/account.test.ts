@@ -38,7 +38,7 @@ const fakeCatalog = vi.hoisted(() => ({
   error: { value: null },
 }));
 vi.mock('./catalog', () => ({ catalog: fakeCatalog }));
-vi.mock('./feed', () => ({ feeds: { deletePrefix: vi.fn() }, JUKEBOX_FEED_PREFIXES: [] }));
+vi.mock('./feed', () => ({ feeds: { deletePrefix: vi.fn(), entries: () => [] }, JUKEBOX_FEED_PREFIXES: [] }));
 vi.mock('./genres', () => ({ forgetSeenGenres: vi.fn() }));
 vi.mock('./newTracks', () => ({ freshness: { reset: vi.fn() } }));
 vi.mock('./toast', () => ({ toast: vi.fn(), dropToastActions: vi.fn() }));

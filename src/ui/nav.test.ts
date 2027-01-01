@@ -103,6 +103,18 @@ describe('Settings (its own screen, opened from Home)', () => {
     }
   });
 
+  it('shows Settings itself, not a page left open on it (an artist from Now Playing)', () => {
+    openSettings();
+    openGenrePage('Rock');
+    selectTab('home');
+    openSettings();
+    expect(topEntry.value).toBeNull();
+    // Asked for from that page too (a prompt's Sign in).
+    openGenrePage('Rock');
+    openSettings();
+    expect(topEntry.value).toBeNull();
+  });
+
   it('goes back to the tab and the page it was opened from, on Back, Android back or Escape', () => {
     for (const switchTab of [true, false]) {
       selectTab('library');

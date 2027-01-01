@@ -9,9 +9,7 @@
       Audio elements may load latex.gg MP3s and the app's own files (the browser build's
       player, and the test build's local songs; on the phone the native player plays all of
       them, and the page loads no audio itself). Styles set from
-      code (style properties) are not affected. The preconnect below only opens the
-      connection the cover art is about to use a little sooner: a host already allowed here,
-      nothing sent.
+      code (style properties) are not affected.
     -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; img-src 'self' data: https://*.ytimg.com https://*.googleusercontent.com https://*.ggpht.com https://bunker.cyberspace.online; connect-src 'self' https://api.cyberspace.online/v1/; style-src 'self'; font-src 'self'; media-src 'self' https://latex.gg; worker-src 'none'; manifest-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -19,8 +17,6 @@
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Unofficial player for the Cyberspace Jukebox" />
     <title>CyberJuke</title>
-    <!-- A plain <img> connection (no crossorigin). -->
-    <link rel="preconnect" href="https://i.ytimg.com" />
     <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/departure-mono-regular.woff2" as="font" type="font/woff2" crossorigin />

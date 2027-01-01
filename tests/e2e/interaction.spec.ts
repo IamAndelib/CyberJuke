@@ -113,6 +113,19 @@ test('a tap on the tab you are on scrolls to the top even right after the app st
   await expect.poll(() => scrollTopOf(page, 'screen-genre')).toBe(0);
 });
 
+test('a menu open while the phone turns can be scrolled once it no longer fits', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  await start(page);
+  await page.getByTestId('track-more').first().click();
+  const menu = page.getByTestId('track-menu');
+  await expect(menu).toBeVisible();
+  await expect(menu).not.toHaveClass(/scrolls/);
+  await page.setViewportSize({ width: 900, height: 300 });
+  await expect(menu).toHaveClass(/scrolls/);
+  await page.setViewportSize({ width: 400, height: 900 });
+  await expect(menu).not.toHaveClass(/scrolls/);
+});
+
 test('Back closes lyrics, then Now Playing; the app is inert only while the sheet is open (M10, SM5)', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
