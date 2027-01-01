@@ -7,7 +7,7 @@ vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
 
-const { CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, PAGES_AT_ONCE, RECENT_AFTER_MS, createCatalog, genreCounts, mergeById, mostSaved } =
+const { CATALOG_KEY, FULL_AFTER_MS, INCREMENTAL_AFTER_MS, PAGES_AT_ONCE, RECENT_AFTER_MS, catalogStorage, createCatalog, genreCounts, mergeById, mostSaved } =
   await import('./catalog');
 
 function t(id: string, createdAt: string, p: Partial<Track> = {}): Track {
@@ -562,5 +562,73 @@ describe('saving', () => {
     s.tick(INCREMENTAL_AFTER_MS + 1);
     await s.cat.refresh();
     expect(trackWrites()).toBe(2);
+  });
+
+  /** A list longer than one save, its newest page saved already, and a way to make saving the tracks fail or wait. */
+  async function firstPageSaved() {
+    const list = Array.from({ length: PAGE * (PAGES_AT_ONCE + 5) }, (_, i) => t(`p${i}`, new Date(Date.UTC(2026, 9, 7) - i * 1000).toISOString()));
+    const s = setup({ tracks: list });
+    s.hold();
+    await s.cat.refresh();
+    await settle();
+    const setTracks = (job: (write: () => void) => Promise<void>) =>
+      s.storage.set.mockImplementation(async (k, v) => {
+        const write = () => void s.storage.data.set(k, v);
+        await (k === CATALOG_KEY ? job(write) : write());
+      });
+    return { ...s, list, setTracks, meta: () => s.storage.data.get(CATALOG_KEY + '.meta') };
+  }
+
+  it("tracks a full phone couldn't save are read again after a restart: how far the list goes is saved only with them", async () => {
+    const s = await firstPageSaved();
+    s.setTracks(() => Promise.reject(new Error('full')));
+    s.release();
+    await settle();
+    expect(s.ids()).toHaveLength(s.list.length);
+    const again = setup({ tracks: s.list, saved: Object.fromEntries(s.storage.data) });
+    await again.cat.refresh();
+    await settle();
+    expect(again.ids()).toEqual(s.list.map((x) => x.id));
+  });
+
+  it('tracks that were not saved are saved with the next check, also when it finds nothing new', async () => {
+    const s = await firstPageSaved();
+    s.setTracks(() => Promise.reject(new Error('full')));
+    s.release();
+    await settle();
+    s.setTracks(async (write) => write());
+    await s.cat.refresh({ force: true });
+    await settle();
+    expect((JSON.parse(s.storage.data.get(CATALOG_KEY)!) as { tracks: Track[] }).tracks).toHaveLength(s.list.length);
+    expect(JSON.parse(s.meta()!)).toMatchObject({ fullAt: expect.any(Number), whole: null });
+  });
+
+  it('a check that finds nothing new while the tracks are still being saved waits for them; a sign-out then leaves nothing', async () => {
+    const s = await firstPageSaved();
+    const before = s.meta();
+    let saved = () => {};
+    s.setTracks(() => new Promise<void>((r) => (saved = r)));
+    s.release();
+    await settle();
+    await s.cat.refresh({ force: true });
+    await settle();
+    expect(s.meta()).toBe(before);
+    s.setSignedIn(false);
+    await s.cat.reset();
+    saved();
+    await settle();
+    expect(s.meta()).toBeUndefined();
+  });
+
+  it("the app's storage says so when a track list isn't saved", async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      removeItem: () => {},
+      setItem: () => {
+        throw new Error('full');
+      },
+    });
+    await expect(catalogStorage.set(CATALOG_KEY, 'x')).rejects.toThrow();
+    vi.unstubAllGlobals();
   });
 });

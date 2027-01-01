@@ -20,8 +20,9 @@
  *
  * Saved as two parts: the tracks under the key (in the app, the file
  * cyberjuke/catalog-members.json), and the times and how far the list has been read under
- * `<key>.meta` (a small Preferences key). The tracks are written only when they changed, so an
- * hourly check that finds nothing new writes a few bytes, not the whole catalog.
+ * `<key>.meta` (a small Preferences key), always after the tracks they are about. The tracks
+ * are written only when they changed, so an hourly check that finds nothing new writes a few
+ * bytes, not the whole catalog.
  */
 import { computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { Track } from '../data/model';
@@ -188,6 +189,8 @@ export function createCatalog(deps: CatalogDeps): Catalog {
 
   /** The track list last saved (or restored): unchanged lists aren't written again. */
   let saved: Track[] | null = null;
+  /** The saves asked for, one after another. */
+  let saving: Promise<void> = Promise.resolve();
 
   function restore(): Promise<void> {
     if (!deps.signedIn()) return Promise.resolve();
@@ -205,12 +208,27 @@ export function createCatalog(deps: CatalogDeps): Catalog {
     return restored;
   }
 
+  /**
+   * The tracks first, and how far they go only once they're saved: on a full phone, or cut short, the saved list
+   * must not pass for more than it is. Tracks that weren't saved go with the next save.
+   */
   function persist(): void {
-    if (saved !== all.value) {
-      saved = all.value;
-      writeJson(deps.storage, CATALOG_KEY, { v: 1, tracks: all.value });
-    }
-    writeJson(deps.storage, metaKey(CATALOG_KEY), { fullAt, recentAt, checkedAt, whole: whole?.cursor ? { cursor: whole.cursor, to: whole.to } : null });
+    const { signal: stopped } = stop;
+    const list = all.value;
+    const meta = { fullAt, recentAt, checkedAt, whole: whole?.cursor ? { cursor: whole.cursor, to: whole.to } : null };
+    saving = saving.then(async () => {
+      if (stopped.aborted) return;
+      if (saved !== list) {
+        try {
+          await deps.storage.set(CATALOG_KEY, JSON.stringify({ v: 1, tracks: list }));
+        } catch {
+          return; // the file has logged why
+        }
+        if (stopped.aborted) return;
+        saved = list;
+      }
+      writeJson(deps.storage, metaKey(CATALOG_KEY), meta);
+    });
   }
 
   /**
@@ -397,18 +415,22 @@ const CATALOG_FILES: Record<string, TextFile> = {
   [PUBLIC_CATALOG_KEY]: textFile('data', 'catalog-public'),
 };
 
-const appStorage: KV = {
+/** Where the app's catalog is kept (exported for the tests). `set` rejects when a list isn't saved. */
+export const catalogStorage: KV = {
   get: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].read() : kv.get(key)),
-  set: async (key, value) => void (await (CATALOG_FILES[key] ? CATALOG_FILES[key].write(value) : kv.set(key, value))),
+  set: async (key, value) => {
+    if (!CATALOG_FILES[key]) return kv.set(key, value);
+    if (!(await CATALOG_FILES[key].write(value))) throw new Error('not saved');
+  },
   remove: (key) => (CATALOG_FILES[key] ? CATALOG_FILES[key].remove() : kv.remove(key)),
 };
 
 /** The app's catalog. */
 export const catalog = createCatalog({
   source,
-  storage: appStorage,
+  storage: catalogStorage,
   showNsfw: () => showNsfw.value,
   signedIn: () => auth.signedIn(),
 });
 
-export const dropPublicCatalog = (): Promise<void> => drop(appStorage, PUBLIC_CATALOG_KEY);
+export const dropPublicCatalog = (): Promise<void> => drop(catalogStorage, PUBLIC_CATALOG_KEY);

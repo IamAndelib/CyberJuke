@@ -7,6 +7,7 @@
 - Signing out leaves no half-saved members-only list on the phone.
 - Members-only likes and plays aren't lost, or shown to another account, when the app is closed or the phone is full while you sign out or in.
 - When the phone can't read your playlists for a moment at start, they show as soon as it can, and a playlist made meanwhile isn't lost.
+- The Jukebox no longer misses songs for days after the phone was full, or the app was closed, while it saved the list.
 
 ## [1.8.10] - 2026-12-30
 
