@@ -85,9 +85,9 @@ export function addToPlaylistWithToast(id: string, tracks: readonly Track[]): vo
   // Each song once, however often the list has it.
   const total = new Set(tracks.map((t) => t.id)).size;
   // Some still not in it: the limit cut it short. How many went in, and why.
-  if (added.length && !playlistHasAll(id, tracks)) toast(`Added ${added.length} of ${total} to ${name}: it's full (${full})`);
+  if (added.length && !playlistHasAll(id, tracks)) toast(`Added ${added.length} of ${total.toLocaleString('en')} to ${name}: it's full (${full})`);
   // Some were in it already: how many went in.
-  else if (added.length && added.length < total) toast(`Added ${added.length} of ${total} to ${name}`);
+  else if (added.length && added.length < total) toast(`Added ${added.length} of ${total.toLocaleString('en')} to ${name}`);
   else if (added.length) toast(`Added to ${name}`);
   else if (playlistHasAll(id, tracks)) toast(`Already in ${name}`);
   else toast(`${name} is full (${full})`);

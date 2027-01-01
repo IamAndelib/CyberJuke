@@ -797,6 +797,21 @@ test.describe('adding songs', () => {
     expect(made.tracks.map((t) => t.id)).toEqual([...ids.slice(0, 3), 'post10', ...ids.slice(3)]);
   });
 
+  test('Save as playlist with more songs than a playlist takes says how many went in, and why', async ({ page }) => {
+    const likes = Array.from({ length: 1200 }, (_, n) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` }));
+    await seedStorage(page, { [fileKey('data/cyberjuke/liked.json')]: likes, [SETTINGS_KEY]: { autoplay: false } });
+    await start(page);
+    await openLibrary(page, 'liked');
+    await page.locator('[data-testid="track-play"]:visible').first().click();
+    await openNowPlaying(page);
+    await page.getByTestId('upnext-save').click();
+    await expect(page.getByTestId('name-sheet')).toContainText('With 1200 tracks');
+    await page.getByTestId('name-input').fill('Everything');
+    await page.getByTestId('name-ok').click();
+    await expect(page.getByTestId('toast').last()).toContainText("Created Everything with 1,000 of 1,200 tracks: it's full");
+    expect((await saved(page)).playlists[0].tracks).toHaveLength(1000);
+  });
+
   test('Save as playlist keeps a shuffled Up next, 50 songs in: the whole queue in play order', async ({ page }) => {
     // YouTube ids are 11 characters: tr(n)'s are only up to tr(9).
     const song = (n: number) => ({ ...tr(n), ytId: `abcdefg${String(n).padStart(4, '0')}` });

@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks';
 import type { Track } from '../../data/model';
-import { PLAYLISTS_MAX, createPlaylist, playlistHasAll, playlistShown, playlists, playlistsShown } from '../../stores/playlists';
+import { PLAYLISTS_MAX, PLAYLIST_MAX_SONGS, createPlaylist, playlistHasAll, playlistShown, playlists, playlistsShown } from '../../stores/playlists';
 import { toast } from '../../stores/toast';
 import { addToPlaylistWithToast } from '../../stores/undo';
 import { Icon } from '../icons';
@@ -12,13 +12,17 @@ import { Mosaic } from './Mosaic';
 
 /**
  * A new playlist named [name] holding [tracks], made from a menu or Up next: you stay where you are, and "Created
- * Night drive" offers [Open], its page on the Library tab. (Library's own New playlist opens the page at once.)
+ * Night drive" offers [Open], its page on the Library tab. Songs past the limit stay out, and it says so. (Library's
+ * own New playlist opens the page at once.)
  */
 export function createPlaylistWith(name: string, tracks: readonly Track[]): void {
   const r = createPlaylist(name, tracks);
   if (r.result === 'full') toast(`Couldn't create a playlist: ${PLAYLISTS_MAX} is the most`);
   if (r.result !== 'created') return;
-  toast(`Created ${playlistShown(r.id)?.name ?? name}`, undefined, { label: 'Open', run: () => openPlaylistInLibrary(r.id) });
+  // Each song once, however often the list has it.
+  const total = new Set(tracks.map((t) => t.id)).size;
+  const cut = total > PLAYLIST_MAX_SONGS ? ` with ${PLAYLIST_MAX_SONGS.toLocaleString('en')} of ${total.toLocaleString('en')} tracks: it's full` : '';
+  toast(`Created ${playlistShown(r.id)?.name ?? name}${cut}`, undefined, { label: 'Open', run: () => openPlaylistInLibrary(r.id) });
 }
 
 /** New playlist with the request's songs in it. */
@@ -38,9 +42,12 @@ export function addToPlaylist(track: Track): void {
   ask({ tracks: [track], label: `${track.title} · ${track.artist}` });
 }
 
-/** Add to playlist for a whole album or playlist (its ⋯); `from`, the playlist itself, isn't offered. */
-export function addListToPlaylist(name: string, tracks: Track[], from?: string): void {
-  ask({ tracks, label: `${name} · ${plural(tracks.length, 'track')}`, from });
+/**
+ * Add to playlist for a whole album or playlist (its ⋯); `from`, the playlist itself, isn't offered. One that couldn't
+ * load whole says so ("Hits · the first 100 tracks"), as Add to queue does.
+ */
+export function addListToPlaylist(name: string, { tracks, complete }: { tracks: Track[]; complete: boolean }, from?: string): void {
+  ask({ tracks, label: `${name} · ${complete ? '' : 'the first '}${plural(tracks.length, 'track')}`, from });
 }
 
 /**

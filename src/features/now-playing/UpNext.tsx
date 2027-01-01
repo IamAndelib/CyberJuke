@@ -24,7 +24,6 @@ import { settings, updateSettings } from '../../stores/library';
 import { isSaved, savedOffline } from '../../stores/savedOffline';
 import { glow, glowRow, type Glow } from '../../stores/glow';
 import { toast } from '../../stores/toast';
-import { PLAYLIST_MAX_SONGS } from '../../stores/playlists';
 import { createPlaylistWith } from '../../ui/components/AddToPlaylistSheet';
 import { Icon } from '../../ui/icons';
 import { afterPress } from '../../ui/press';
@@ -170,7 +169,7 @@ function RowBody({ track, playing }: { track: Track; playing: boolean }) {
  * [Save as playlist]: New playlist with the whole queue in play order, shuffled or not, each song once (D26).
  */
 function saveQueue(): void {
-  const songs = uniqueBy(player.state.peek().queue, (t) => t.id).slice(0, PLAYLIST_MAX_SONGS);
+  const songs = uniqueBy(player.state.peek().queue, (t) => t.id);
   askName({
     title: 'New playlist',
     note: `With ${plural(songs.length, 'track')}`,
