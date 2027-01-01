@@ -17,7 +17,9 @@ import {
   SETTINGS_KEY,
   start,
   queueState,
+  expectStable,
   fileKey,
+  fillPhone,
   pastOpenGuard,
   openGenres,
 } from '../helpers';
@@ -361,6 +363,20 @@ test.describe('a playlist', () => {
     await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Late night drive', 'Road trip']);
     await page.getByTestId('lib-playlist').filter({ hasText: 'Late night drive' }).click();
     await expect(titles(page)).toHaveCount(3);
+  });
+
+  test("on a full phone, the message that it couldn't be saved waits for Delete's Undo to go", async ({ page }) => {
+    await openPlaylist(page, 'Night drive');
+    await fillPhone(page);
+    await page.getByTestId('pl-more').click();
+    await page.getByTestId('pl-delete').click();
+    await page.getByTestId('confirm-ok').click();
+    const toast = page.getByTestId('toast');
+    await expectStable(() => toast.textContent(), 1000);
+    await expect(toast).toContainText('Deleted Night drive');
+    await toast.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByTestId('lib-playlist-name')).toHaveText(['Night drive', 'Road trip']);
+    await expect(toast).toContainText("Couldn't save: is your phone full?");
   });
 
   test('⋯ adds the whole playlist to the queue, in order, or to another playlist (not to itself, and with no Undo), before Edit, Rename and Delete', async ({

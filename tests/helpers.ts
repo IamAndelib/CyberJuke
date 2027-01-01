@@ -355,6 +355,17 @@ export async function seedStorage(page: Page, items: Record<string, unknown>): P
   }, items);
 }
 
+/** A full phone: nothing can be written to the app's files any more. */
+export async function fillPhone(page: Page): Promise<void> {
+  await page.evaluate((files) => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k.startsWith(files)) throw new Error('full');
+      set.call(this, k, v);
+    };
+  }, LOCAL_FILE_PREFIX);
+}
+
 /** Settings as the app stores them (Capacitor Preferences on the web). */
 export const SETTINGS_KEY = 'CapacitorStorage.settings';
 
