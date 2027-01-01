@@ -545,7 +545,7 @@ export function toggleLike(track: Track): boolean {
 }
 
 /** The history as it shows becomes [mine]; other accounts' plays wait on, while still within its days. */
-function setHistory(mine: HistoryEntry[]): void {
+function setHistory(mine: HistoryEntry[]): Promise<boolean> {
   allPlays.value = [
     ...mine,
     ...withinHistoryDays(
@@ -553,27 +553,36 @@ function setHistory(mine: HistoryEntry[]): void {
       Date.now(),
     ),
   ];
-  void playsList.save();
+  return playsList.save();
 }
 
 export function addRecent(track: Track, now = Date.now()): void {
   const owner = ownerOf(track);
   if (owner === null) return;
   const next = addPlay(history.value, track, now, owner);
-  if (next !== history.value) setHistory(next);
+  if (next !== history.value) void setHistory(next);
+}
+
+/** What played while the app was closed (player/heard), at its time; resolves to whether it is saved. */
+export async function addHeard(plays: HistoryEntry[]): Promise<boolean> {
+  const mine = plays.flatMap((p) => {
+    const owner = ownerOf(p.track);
+    return owner === null ? [] : [{ ...p, ...(owner && { owner }) }];
+  });
+  return !mine.length || setHistory(mergePlays(history.value, mine));
 }
 
 /** Takes every play of track [id] out of the history; returns them (for Undo, restoreHistory). */
 export function removeRecent(id: string): HistoryEntry[] {
   const gone = history.value.filter((e) => e.track.id === id);
-  if (gone.length) setHistory(history.value.filter((e) => e.track.id !== id));
+  if (gone.length) void setHistory(history.value.filter((e) => e.track.id !== id));
   return gone;
 }
 
 /** Clear history; returns the entries that were there (for Undo). */
 export function clearRecent(): HistoryEntry[] {
   const old = history.value;
-  setHistory([]);
+  void setHistory([]);
   return old;
 }
 
@@ -584,7 +593,7 @@ export function clearRecent(): HistoryEntry[] {
 export function restoreHistory(old: HistoryEntry[]): void {
   // Signed out since: members-only plays don't come back (S8).
   old = old.filter(isMine);
-  if (old.length) setHistory(mergePlays(history.value, old));
+  if (old.length) void setHistory(mergePlays(history.value, old));
 }
 
 export function updateSettings(patch: Partial<Settings>): void {

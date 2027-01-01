@@ -48,7 +48,7 @@ vi.mock('../stores/catalog', async () => {
   return { catalog: { all: sig<Track[]>([]) } };
 });
 
-const { NativePlayer, bridgeWindow, toNative } = await import('./nativePlayer');
+const { NativePlayer, bridgeWindow, namedTrack, toNative } = await import('./nativePlayer');
 const { catalog } = await import('../stores/catalog');
 const lib = await import('../stores/library');
 const { BRIDGE_MAX_ITEMS, BRIDGE_MAX_STRING } = await import('./native');
@@ -337,6 +337,9 @@ describe('NativePlayer: a session native restored after a restart', () => {
     const cur = p.state.value.current!;
     expect([cur.source, cur.title, cur.album, cur.artworkUrl]).toEqual(['local', 'Night Shift', 'Basement Weather', '/_local/art/0123456789abcdef.jpg']);
     expect(p.state.value.upNext[0].track.artworkUrl).toBe('');
+    // As the player itself names it, in what was heard with the app closed.
+    const own = { id: 'loc:00000000000000aa', ytId: '', local: true, title: 'Own', artist: 'X', artworkUrl: 'cyberjuke://local-art/00000000000000aa' };
+    expect(namedTrack(own)?.artworkUrl).toBe('/_local/art/00000000000000aa.jpg');
   });
 
   const MP3 = 'https://latex.gg/share/IZq8cMcx.mp3';

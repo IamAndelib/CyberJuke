@@ -202,6 +202,17 @@ internal object AudioCache {
     /** Free space where the stores are, in bytes (0 before [init]): saves keep [LikedSaverPolicy.FREE_FLOOR_BYTES] of it. */
     fun freeBytes(): Long = appContext?.noBackupFilesDir?.usableSpace ?: 0L
 
+    /** Too little room on the phone to save more ([LikedSaverPolicy.FREE_FLOOR_BYTES]), as the saver last saw it; its change is announced as the saved songs' is. */
+    @Volatile
+    var lowSpace: Boolean = false
+        private set
+
+    fun onSpace(low: Boolean) {
+        if (low == lowSpace) return
+        lowSpace = low
+        listeners.forEach { it.onSavedChanged() }
+    }
+
     /** Settings' Download using mobile data: liked songs are saved on any network, not only Wi-Fi. */
     @Volatile
     var downloadOnMobileData: Boolean = false

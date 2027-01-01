@@ -9,6 +9,9 @@
 - **Music a limit or a lost signal paused comes back more reliably:** after a call that came meanwhile, never during one, and no longer given up because the last song's sound was still fading out. Closing the player or removing its last song ends the wait.
 - When the phone's sound output fails, the music pauses on the song instead of skipping through your list.
 - Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
+- **Songs you hear after swiping the app away reach Recently played**, as do those started from a headset or the widget.
+- The widget and the notification get a song's cover that didn't load at first a little later, instead of none until the next song.
+- When your phone has under 1 GB free and no more liked tracks are saved, Liked says so.
 - **Liked, playlists and history can't come back empty** after the battery dies or the app is closed while it saves.
 - Signing out leaves no half-saved members-only list on the phone.
 - Members-only likes and plays aren't lost, or shown to another account, when the app is closed or the phone is full while you sign out or in.
