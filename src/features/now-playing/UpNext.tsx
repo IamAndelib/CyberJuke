@@ -444,6 +444,24 @@ export function UpNext() {
   };
   // The list's run (the one with the playing track's list): its heading says Shuffle and Repeat.
   const listRun = view.runs.findIndex((r) => r.heading === 'list');
+  // A heading's title, and on the list's own the modes: never on Queued by you or Autoplay (M4).
+  const heading = (k: number) => (
+    <>
+      {title(view.runs[k])}
+      {/* The space goes before the span: one starting an inline-block collapses. */}
+      {k === listRun && (shuffle || repeat !== 'off') && (
+        <>
+          {' '}
+          <span class="upnext-modes" data-testid="upnext-modes">
+            {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
+              .filter(Boolean)
+              .map((m) => '· ' + m)
+              .join(' ')}
+          </span>
+        </>
+      )}
+    </>
+  );
   // Each run's first row's place in the list as shown.
   const starts = runs.map((_, k) => runs.slice(0, k).reduce((n, r) => n + r.rows.length, 0));
   // Each run keyed by its heading and how many came before it, so Queued by you showing or going doesn't remount the list.
@@ -496,27 +514,14 @@ export function UpNext() {
                       [Clear]
                     </button>
                   )}
-                  {/* The heading's words, without the button: its title, and on the list's the modes. */}
+                  {/* The heading's words, without the button beside them. */}
                   <span class="upnext-title">
                     {folds(view.runs[k]) ? (
                       <button class="disclosure" aria-expanded={!folded[r.heading]} onClick={() => fold(r.heading)} data-testid="upnext-fold">
-                        {title(view.runs[k])}
+                        <span>{heading(k)}</span>
                       </button>
                     ) : (
-                      title(view.runs[k])
-                    )}
-                    {/* The list's own heading says Shuffle and Repeat, never Queued by you or Autoplay (M4). */}
-                    {/* The space goes before the span: one starting an inline-block collapses. */}
-                    {k === listRun && (shuffle || repeat !== 'off') && (
-                      <>
-                        {' '}
-                        <span class="upnext-modes" data-testid="upnext-modes">
-                          {[shuffle && 'Shuffled', repeat === 'one' && 'Repeat one', repeat === 'all' && 'Repeat all']
-                            .filter(Boolean)
-                            .map((m) => '· ' + m)
-                            .join(' ')}
-                        </span>
-                      </>
+                      heading(k)
                     )}
                   </span>
                 </li>
