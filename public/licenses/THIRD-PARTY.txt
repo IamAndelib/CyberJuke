@@ -8,8 +8,6 @@ Web app (the interface)
   Preact                         MIT           Copyright (c) 2015-present Jason Miller
   @preact/signals, signals-core  MIT           Copyright (c) 2022-present Preact Team
   Capacitor and its plugins      MIT           Copyright (c) 2017-present Drifty Co.
-  Ionic filesystem library       MIT           Copyright (c) 2025 Ionic
-    (ionfilesystem-android)
   Apache Cordova framework       Apache-2.0    Copyright The Apache Software Foundation
     (Capacitor's plugin bridge)
   JetBrains Mono (font)          OFL-1.1       see fonts/OFL.txt
@@ -136,33 +134,6 @@ MIT License: jsoup
 The MIT License
 
 Copyright (c) 2009-2026 Jonathan Hedley <https://jsoup.org/>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-
-================================================================================
-MIT License: Ionic filesystem library (ionfilesystem-android)
-================================================================================
-
-MIT License
-
-Copyright (c) 2025 Ionic
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

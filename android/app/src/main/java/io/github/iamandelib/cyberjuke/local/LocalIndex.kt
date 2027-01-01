@@ -1,14 +1,14 @@
 package io.github.iamandelib.cyberjuke.local
 
+import io.github.iamandelib.cyberjuke.writeWhole
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 
 /**
  * The chosen folders and the songs found in them, kept in `no_backup/local/index.json` (never
- * backed up), and the songs' covers in `no_backup/local/art/`. Written whole and atomically
- * (a temp file, synced, then a rename); a file that can't be read, or of another version, reads
+ * backed up), and the songs' covers in `no_backup/local/art/`. Written whole or not at all
+ * ([writeWhole]); a file that can't be read, or of another version, reads
  * as empty.
  * Used from one thread at a time (LocalLibrary's). Pure but for the files (LocalIndexTest).
  */
@@ -77,13 +77,9 @@ internal class LocalIndex(private val dir: File) {
 
     /** Writes the file; false when it can't be (a full disk): what's in memory stays as it is. */
     fun save(): Boolean = try {
-        dir.mkdirs()
-        val tmp = File(dir, "index.json.tmp")
-        FileOutputStream(tmp).use {
-            it.write(encode(folders, entries.values).toByteArray())
-            it.fd.sync()
-        }
-        (tmp.renameTo(file) || (file.delete() && tmp.renameTo(file))).also { if (it) unreadable = false }
+        file.writeWhole(encode(folders, entries.values).toByteArray())
+        unreadable = false
+        true
     } catch (_: Exception) {
         false
     }

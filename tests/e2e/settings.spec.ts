@@ -460,7 +460,6 @@ test('Licenses: every bundled library is listed and the full texts open in the a
     'Kotlin',
     'kotlinx.coroutines',
     'Apache Cordova',
-    'Ionic filesystem',
     'Rhino',
     'jsoup',
     'Protocol Buffers',
@@ -478,7 +477,6 @@ test('Licenses: every bundled library is listed and the full texts open in the a
     'Version 3, 29 June 2007',
     'CLASSPATH',
     'Copyright (c) 2015-present Jason Miller',
-    'Copyright (c) 2025 Ionic',
     'Copyright 2008 Google Inc.',
     'MusicBrainz and ListenBrainz  CC0-1.0',
   ]) {
