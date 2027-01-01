@@ -84,10 +84,11 @@ class LocalPlugin : Plugin() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         // Opens on the folder asked for again, else on Music: left to itself, Android 10's picker opens on an empty
-        // Downloads and doesn't list the phone's own storage. A phone without a Music folder: where it likes, as before.
+        // Downloads and doesn't list the phone's own storage. As a document's address: Android 10 passes over a tree's.
+        // A phone without a Music folder: where it likes, as before.
         val again = initial?.takeIf { id -> LocalLibrary.edit(context, save = false) { i -> i.folders.any { it.id == id } } }
-        val start = if (again != null) Uri.parse(again) else DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE, "primary:Music")
-        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, start)
+        val start = again?.let(::refOf) ?: LocalRules.TreeRef(EXTERNAL_STORAGE, "primary:Music")
+        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(start.authority, start.docId))
         try {
             startActivityForResult(call, intent, "folderPicked")
         } catch (e: ActivityNotFoundException) {
