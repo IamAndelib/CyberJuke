@@ -556,13 +556,13 @@ async function glowSpan(page: Page, l: Locator): Promise<{ from: number; to: num
   });
 }
 
-test("after a quick tap a fold's heading glows long enough to be seen, fading out, and a theme change doesn't make it lag", async ({ page }) => {
+test("after a quick tap a fold's heading glows long enough to be seen, yet is soon over, and a theme change doesn't make it lag", async ({ page }) => {
   await start(page);
   await openSettings(page);
   const how = page.locator('.prose summary').first();
   const settings = await glowSpan(page, how);
-  expect(settings.to - settings.from).toBeGreaterThanOrEqual(500);
-  expect(settings.to - settings.from).toBeLessThanOrEqual(1200);
+  expect(settings.to - settings.from).toBeGreaterThanOrEqual(250);
+  expect(settings.to - settings.from).toBeLessThanOrEqual(550);
   // Another theme: its words change colour at once, as all the others do.
   await page.getByTestId('theme-light').scrollIntoViewIfNeeded();
   await touchTap(page, page.getByTestId('theme-light'));
@@ -573,6 +573,6 @@ test("after a quick tap a fold's heading glows long enough to be seen, fading ou
   const fold = page.getByTestId('upnext-fold').first();
   const list = await glowSpan(page, fold);
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  expect(list.to - list.from).toBeGreaterThanOrEqual(500);
-  expect(list.to - list.from).toBeLessThanOrEqual(1200);
+  expect(list.to - list.from).toBeGreaterThanOrEqual(250);
+  expect(list.to - list.from).toBeLessThanOrEqual(550);
 });
