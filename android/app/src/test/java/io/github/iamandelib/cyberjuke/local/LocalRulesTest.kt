@@ -46,6 +46,17 @@ class LocalRulesTest {
     }
 
     @Test
+    fun accessIsSpareOnceNoChosenFolderAndNoSongNeedsIt() {
+        fun tree(id: String) = "content://storage/tree/primary%3A$id"
+        val grants = listOf(tree("Music"), tree("Music%2FAlbums"), tree("Music%2FLive"))
+        // Music was added around the other two; the songs of Live are not found through it yet.
+        val songs = listOf("${tree("Music")}/document/primary%3AMusic%2FAlbums%2F1.mp3", "${tree("Music%2FLive")}/document/primary%3AMusic%2FLive%2F2.mp3")
+        assertEquals(listOf(tree("Music%2FAlbums")), LocalRules.spare(grants, chosen = listOf(tree("Music")), songs))
+        // All removed.
+        assertEquals(grants, LocalRules.spare(grants, emptyList(), emptyList()))
+    }
+
+    @Test
     fun aFileIsReadAgainOnlyWhenNewOrChanged() {
         val e = LocalIndex.Entry("loc:0123456789abcdef", "t", "u", "a.mp3", "A", "B", "", 1000, 10, 20, false)
         assertTrue(LocalRules.needsRead(null, 10, 20))

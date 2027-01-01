@@ -152,6 +152,7 @@ The player's rules, one tick each, in order, then a few checks around them.
 - [ ] An SD card: choose a folder on it, then take the card out (or turn it off in Android's storage settings) and reopen the app: Local says "Can't reach …" and hides its tracks, and Settings says "Can't reach this folder". Put it back and tap **[Choose it again]**: the tracks return.
 - [ ] ✕ on a folder: its row and tracks go at once; **Undo** brings them back. Without Undo, it stays gone after the app restarts.
 - [ ] A local album's and a local artist's ⋯ (on their page, or hold their cover or row): **Add to queue** and **Add to playlist** work as a Global album's. A local song's ⋯: **Go to album** and **Go to artist** open the local pages. An artist with more than 10 albums shows **Show all**, every album as a grid. Their page lists songs album by album, newest album first, and **Play** goes the same way.
+- [ ] Choose a folder inside your music folder, play a track from it, then add the whole music folder: the track plays on, and Settings shows the one folder. ✕ it and add it again at once: it stays. ✕ it and swipe the app away at once: it is gone when you open the app again.
 - [ ] Turn local music off: it asks first; then Local stays in Library with 0 tracks, local tracks leave the queue, and choosing folders again starts from nothing.
 
 ## Browsing and gestures

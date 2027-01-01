@@ -23,12 +23,21 @@ import { stillPlays } from '../core/offlineText';
 import { savedLiked } from './savedOffline';
 import { localHere, settings, updateSettings } from './library';
 import { byName, groupLocal, UNKNOWN_ALBUM_KEY } from '../data/localGroups';
-import { toast } from './toast';
+import { kv, readJson, writeJson } from '../core/storage';
+import { dismissToast, toast } from './toast';
 
 const folders = signal<LocalFolder[]>([]);
 const songs = signal<LocalSong[]>([]);
-/** Folders removed while their Undo shows: hidden now, given back once the toast goes. */
-const removing = signal<ReadonlySet<string>>(new Set());
+/**
+ * Folders removed while their Undo shows, each with its toast: hidden now, given back once the toast goes. Kept on the
+ * phone too: the app closed meanwhile, the next start gives them back.
+ */
+const removing = signal<ReadonlyMap<string, number>>(new Map());
+const K_REMOVING = 'localRemoving';
+function setRemoving(next: ReadonlyMap<string, number>): void {
+  removing.value = next;
+  writeJson(kv, K_REMOVING, [...next.keys()]);
+}
 /** The folder being looked through, and the songs found in it so far. */
 export const localScan = signal<{ folder: string; found: number } | null>(null);
 /** The first read of the list (after start-up or turning on) hasn't come back yet. */
@@ -112,6 +121,8 @@ export async function lookAgain(): Promise<void> {
  * again). A folder inside one already chosen isn't added: "Already in Music".
  */
 export async function addFolder(again?: string): Promise<void> {
+  // Undo is over: what was removed goes first, so that it, or one inside it, can be chosen anew.
+  for (const undo of removing.peek().values()) dismissToast(undo);
   try {
     const r = await addLocalFolder(again);
     if (r.result === 'inside') toast(`Already in ${r.name}`);
@@ -122,27 +133,39 @@ export async function addFolder(again?: string): Promise<void> {
   }
 }
 
+/** The folder isn't on its way out any more, nor its toast. */
+function settle(id: string, undo: number): void {
+  const next = new Map(removing.peek());
+  next.delete(id);
+  setRemoving(next);
+  dismissToast(undo);
+}
+
 /** ✕ on a folder: it and its songs go at once, with Undo; its access is given back once the toast goes. */
 export function removeFolder(f: LocalFolder): void {
-  removing.value = new Set([...removing.peek(), f.id]);
-  const keep = () => {
-    const next = new Set(removing.peek());
-    next.delete(f.id);
-    removing.value = next;
-  };
-  toast(`Removed ${f.name}`, undefined, {
+  const undo = toast(`Removed ${f.name}`, undefined, {
     label: 'Undo',
-    run: keep,
+    run: () => settle(f.id, undo),
     done: () => {
+      if (removing.peek().get(f.id) !== undo) return;
       removeLocalFolder(f.id)
         .catch((e) => logError('localRemoveFolder', e))
         .finally(() => {
           folders.value = folders.peek().filter((x) => x.id !== f.id);
           songs.value = songs.peek().filter((s) => s.folder !== f.id);
-          keep();
+          settle(f.id, undo);
         });
     },
   });
+  setRemoving(new Map([...removing.peek(), [f.id, undo]]));
+}
+
+/** The folders whose removal the last run didn't get to finish. */
+async function finishRemovals(): Promise<void> {
+  const ids = await readJson<unknown>(kv, K_REMOVING, []);
+  if (!Array.isArray(ids) || !ids.length) return;
+  for (const id of ids) if (typeof id === 'string') await removeLocalFolder(id).catch((e) => logError('localRemoveFolder', e));
+  setRemoving(removing.peek());
 }
 
 /** The toggle on: the picker opens at once (backing out leaves it on, with no folder). */
@@ -156,7 +179,7 @@ export async function turnOff(): Promise<void> {
   updateSettings({ localMusic: false });
   folders.value = [];
   songs.value = [];
-  removing.value = new Set();
+  setRemoving(new Map());
   localScan.value = null;
   try {
     await disableLocal();
@@ -180,5 +203,5 @@ export function startLocal(): void {
   });
   if (!settings.peek().localMusic) return;
   localLoading.value = true;
-  void refresh().then(lookAgain);
+  void finishRemovals().then(refresh).then(lookAgain);
 }

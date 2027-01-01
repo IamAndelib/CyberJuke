@@ -57,6 +57,47 @@ class LocalIndexTest {
     }
 
     @Test
+    fun aFolderTakesOverTheSongsOfTheOnesItHolds() {
+        val d = dir()
+        val i = LocalIndex(d)
+        val inner = LocalIndex.Folder("tree-a", "Albums")
+        i.folders += inner
+        i.folders += LocalIndex.Folder("tree-b", "Other")
+        i.entries[entry(1).id] = entry(1)
+        i.entries[entry(2).id] = entry(2, folder = "tree-b")
+        i.folders += LocalIndex.Folder("tree-all", "Music")
+        i.absorb("tree-all", listOf(inner))
+        assertEquals(listOf("tree-b", "tree-all"), i.folders.map { it.id })
+        // Still there, and played from where it was, also if the app is closed before the look is done.
+        i.save()
+        val after = LocalIndex(d).apply { load() }
+        assertEquals(entry(1).copy(folder = "tree-all"), after.entries[entry(1).id])
+        assertEquals("tree-b", after.entries[entry(2).id]?.folder)
+        // Not by one removed meanwhile.
+        i.absorb("tree-gone", i.folders.toList())
+        assertEquals(2, i.folders.size)
+    }
+
+    @Test
+    fun aLookThatMissedAFolderInsideRemovesNothing() {
+        val i = LocalIndex(dir())
+        i.folders += LocalIndex.Folder("tree-a", "Music")
+        for (n in 1..3) i.entries[entry(n).id] = entry(n)
+        val art = i.artFile(entry(2).id).apply { parentFile!!.mkdirs(); writeText("x") }
+        val found = mapOf(entry(1).id to entry(1), entry(4).id to entry(4))
+        i.take("tree-a", found, whole = false)
+        assertEquals(listOf(1, 2, 3, 4).map { entry(it).id }, i.entries.keys.toList())
+        assertTrue(art.exists())
+        i.take("tree-a", found, whole = true)
+        assertEquals(listOf(1, 4).map { entry(it).id }, i.entries.keys.toList())
+        assertFalse(art.exists())
+        // Removed while it was looked through.
+        i.removeFolder("tree-a")
+        i.take("tree-a", found, whole = true)
+        assertTrue(i.entries.isEmpty())
+    }
+
+    @Test
     fun aSongWithABadIdOrOfAFolderNoLongerChosenIsDropped() {
         val text = LocalIndex.encode(listOf(LocalIndex.Folder("tree-a", "Music")), listOf(entry(1), entry(2, "tree-gone"), entry(3).copy(id = "loc:bad")))
         val (_, songs) = LocalIndex.decode(text)!!

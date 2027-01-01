@@ -24,18 +24,25 @@ internal class LocalScanner(private val context: Context) {
     @Volatile
     var cancelled = false
 
-    /** One file to read: [id], its document [uri], its [child] row, and its folder's cover file if any. */
-    private class Pending(val id: String, val uri: String, val child: Child, val coverUri: String?)
+    /** One file to read: [id], its document [uri], its [child] row, its folder's cover file if any, and what was known of it. */
+    private class Pending(val id: String, val uri: String, val child: Child, val coverUri: String?, val old: LocalIndex.Entry?)
+
+    /** What a look found: the folder's [songs], by id; not [whole] when a folder inside couldn't be listed. */
+    class Found(val songs: Map<String, LocalIndex.Entry>, val whole: Boolean)
+
+    /** A provider's list: not [whole] while it is still loading, or failed halfway. */
+    private class Listing(val children: List<Child>, val whole: Boolean)
 
     private class Child(val docId: String, val name: String, val mime: String?, val size: Long, val modified: Long)
 
-    /** What a scan found: the folder's songs, keyed by id. Null when the folder couldn't be reached or the scan was stopped. */
-    fun scan(folder: LocalIndex.Folder, known: Map<String, LocalIndex.Entry>, artFile: (String) -> File, found: (Int) -> Unit): Map<String, LocalIndex.Entry>? {
+    /** Null when the folder couldn't be reached or the scan was stopped. */
+    fun scan(folder: LocalIndex.Folder, known: Map<String, LocalIndex.Entry>, artFile: (String) -> File, found: (Int) -> Unit): Found? {
         val tree = Uri.parse(folder.id)
         val authority = tree.authority ?: return null
         val out = HashMap<String, LocalIndex.Entry>()
         val pending = ArrayList<Pending>()
         var said = 0
+        var whole = true
         // Only a count that moved.
         fun say() {
             if (out.size != said) found(out.size.also { said = it })
@@ -46,7 +53,14 @@ internal class LocalScanner(private val context: Context) {
             while (dirs.isNotEmpty()) {
                 if (cancelled) return null
                 val (dirId, depth) = dirs.removeFirst()
-                val kids = children(tree, dirId) ?: if (dirId == rootId) return null else continue
+                val listing = try {
+                    children(tree, dirId)
+                } catch (e: Exception) { // some providers throw where others give null
+                    Log.w(TAG, "folder not listed: ${e.javaClass.simpleName}")
+                    null
+                }
+                if (listing?.whole != true) whole = false
+                val kids = listing?.children ?: if (dirId == rootId) return null else continue
                 val cover = LocalRules.coverName(kids.filter { it.mime != Document.MIME_TYPE_DIR }.map { it.name })
                     ?.let { name -> kids.first { it.name == name } }
                     ?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it.docId).toString() }
@@ -61,7 +75,7 @@ internal class LocalScanner(private val context: Context) {
                     val uri = DocumentsContract.buildDocumentUriUsingTree(tree, k.docId).toString()
                     val old = known[id]
                     if (LocalRules.needsRead(old, k.size, k.modified)) {
-                        pending += Pending(id, uri, k, cover)
+                        pending += Pending(id, uri, k, cover, old)
                     } else {
                         // The same file, perhaps reached through a newly chosen folder that holds the old one.
                         out[id] = old!!.copy(folder = folder.id, uri = uri)
@@ -80,7 +94,12 @@ internal class LocalScanner(private val context: Context) {
                 val jobs = pending.map { p -> pool.submit(Callable { if (cancelled) null else read(p, folder.id, artFile(p.id)) }) }
                 // In order, each as it's done: the count moves while they are read.
                 for (f in jobs) {
-                    val e = try { f.get() } catch (_: Exception) { null } ?: continue
+                    val e = try {
+                        f.get()
+                    } catch (_: Exception) {
+                        whole = false
+                        null
+                    } ?: continue
                     out[e.id] = e
                     if (out.size % PROGRESS_EVERY == 0) say()
                 }
@@ -90,16 +109,17 @@ internal class LocalScanner(private val context: Context) {
             if (cancelled) return null
         }
         say()
-        return out
+        return Found(out, whole)
     }
 
     /** A folder's children, or null when it can't be read. A provider still loading is asked once more. */
-    private fun children(tree: Uri, docId: String): List<Child>? {
+    private fun children(tree: Uri, docId: String): Listing? {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
         for (attempt in 0..1) {
             val c = context.contentResolver.query(uri, PROJECTION, null, null, null) ?: return null
             c.use {
-                if (attempt == 0 && it.extras?.getBoolean(DocumentsContract.EXTRA_LOADING) == true) {
+                val loading = it.extras?.getBoolean(DocumentsContract.EXTRA_LOADING) == true
+                if (attempt == 0 && loading) {
                     Thread.sleep(LOADING_WAIT_MS)
                 } else {
                     val list = ArrayList<Child>(it.count)
@@ -112,7 +132,7 @@ internal class LocalScanner(private val context: Context) {
                             modified = if (it.isNull(4)) -1 else it.getLong(4),
                         )
                     }
-                    return list
+                    return Listing(list, whole = !loading && it.extras?.getString(DocumentsContract.EXTRA_ERROR) == null)
                 }
             }
         }
@@ -130,6 +150,7 @@ internal class LocalScanner(private val context: Context) {
         var date: String? = null
         var duration = 0L
         var picture: ByteArray? = null
+        var tags = LocalRules.TAGS
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(context, Uri.parse(p.uri))
@@ -142,10 +163,16 @@ internal class LocalScanner(private val context: Context) {
             year = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_YEAR)
             date = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)
             duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-            picture = r.embeddedPicture
+            picture = try {
+                r.embeddedPicture
+            } catch (_: OutOfMemoryError) {
+                null // a huge one: the song does without, as in writeCover
+            }
         } catch (e: Exception) {
-            // Tags that can't be read: the file's name stands in.
+            // Tags that can't be read: what was known stays, else the file's name stands in, till the next look.
             Log.i(TAG, "tags unreadable: ${e.javaClass.simpleName}")
+            p.old?.let { return it.copy(folder = folderId, uri = p.uri, tags = LocalRules.UNREAD) }
+            tags = LocalRules.UNREAD
         } finally {
             try {
                 r.release()
@@ -171,6 +198,7 @@ internal class LocalScanner(private val context: Context) {
             size = p.child.size,
             modified = p.child.modified,
             cover = cover,
+            tags = tags,
         )
     }
 

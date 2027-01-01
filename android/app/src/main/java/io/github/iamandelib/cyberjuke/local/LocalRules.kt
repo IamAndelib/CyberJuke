@@ -25,6 +25,13 @@ internal object LocalRules {
         else -> Relation.NONE
     }
 
+    /**
+     * Of the folders the app holds access to ([grants]), the ones it needs no more: not [chosen], and none of the songs'
+     * [uris] goes through them (a folder's do till the one added around it has found them).
+     */
+    fun spare(grants: Collection<String>, chosen: Collection<String>, uris: Collection<String>): List<String> =
+        grants.filter { g -> g !in chosen && uris.none { it.startsWith("$g/") } }
+
     private fun within(child: String, parent: String): Boolean {
         if (child == parent) return true
         val c = child.indexOf(':')
@@ -54,6 +61,9 @@ internal object LocalRules {
 
     /** Which tags a song is read for: 2 added album artist, track, disc and year; 3 the file name's guess. */
     const val TAGS = 3
+
+    /** The tags couldn't be read (a card taken out meanwhile, a broken file): read again at the next look. */
+    const val UNREAD = 0
 
     /** Whether a file seen before has to be read again: new, a different size or date, or read for fewer tags. */
     fun needsRead(old: LocalIndex.Entry?, size: Long, modified: Long): Boolean =
