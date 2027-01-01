@@ -370,6 +370,42 @@ test('the new-tracks pill that could not load the new posts says so and stays', 
   await expect(pill).toHaveCount(0);
 });
 
+test('a long right-to-left title shows its first words, at the left like every other; the "…" is at its end', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const long = 'أغنية طويلة جدا عن القمر والبحر والليل والنجوم التي لا تنتهي أبدا في هذا المساء الجميل';
+  await page.route(POSTS_URL, async (route) => {
+    if (!isFeedQuery(postsQuery(route))) return route.fallback();
+    const posts = [long, 'قمر'].map(
+      (title, i) => newPost({ id: `rtl${i}`, title, artist: title, genre: 'rock', yt: `rtlrtlrtl0${i}`, createdAt: new Date().toISOString() }).entry,
+    );
+    return route.fulfill(apiJson(200, { data: posts, cursor: null }));
+  });
+  await start(page);
+  /** Where the first letter is drawn, in the line's own box. */
+  const letter = (sel: string, i: number) =>
+    page
+      .locator(sel)
+      .nth(i)
+      .evaluate((el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const r = document.createRange();
+        const node = walk.nextNode()!;
+        r.setStart(node, 0);
+        r.setEnd(node, 1);
+        const [l, b] = [r.getBoundingClientRect(), el.getBoundingClientRect()];
+        return { shown: l.left >= b.left - 1 && l.right <= b.right + 1, fromLeft: l.left - b.left, width: b.width };
+      });
+  for (const sel of ['#app .row-title', '#app .row-artist']) {
+    expect((await letter(sel, 0)).shown, sel).toBe(true);
+    // A short one stays by the cover, not across the row.
+    expect((await letter(sel, 1)).fromLeft, sel).toBeLessThan(80);
+  }
+  // The mini player's line scrolls from its first words too.
+  await page.getByTestId('track-play').first().click();
+  await expect(page.locator('[data-testid="mini-title"] .marquee')).toHaveClass(/run/);
+  for (const sel of ['[data-testid="mini-title"] .marquee', '.mini-artist']) expect((await letter(sel, 0)).shown, sel).toBe(true);
+});
+
 test('pressed, the Shuffle card inverts and its round button keeps its whole size', async ({ page }) => {
   await start(page);
   const hero = page.getByTestId('shuffle-all');

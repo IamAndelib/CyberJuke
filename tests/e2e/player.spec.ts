@@ -991,6 +991,15 @@ test('"Playing from" a genre opens its page; a song\'s radio from Home has no pa
   await openNowPlaying(page);
   await expect(page.getByTestId('np-from')).toContainText('Playing from');
   await expect(page.getByTestId('np-from-open')).toHaveCount(0);
+  // In the middle, under "Now Playing".
+  const middle = (sel: string) =>
+    page.locator(sel).evaluate((el) => {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const b = r.getBoundingClientRect();
+      return (b.left + b.right) / 2;
+    });
+  expect(Math.abs((await middle('.np-from .marquee-text')) - (await middle('.np-kicker')))).toBeLessThan(2);
   await page.getByTestId('np-close').click();
 
   await page.getByTestId('tab-genres').click();

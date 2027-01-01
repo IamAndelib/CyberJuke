@@ -17,6 +17,7 @@
 - **Lyrics match better**: those saved ahead for your liked tracks were found without the track's length and never matched again, so some were another version's or ran out of time.
 - The Jukebox keeps up to date on a phone whose clock was once set ahead.
 - On Home, a song you start while Shuffle is still loading keeps playing, **N new tracks** says so and stays when it couldn't load them, and a genre still being read no longer says "Nothing here yet".
+- Long Arabic and Hebrew titles show their first words.
 
 ## [1.8.10] - 2026-12-30
 

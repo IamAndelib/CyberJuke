@@ -37,6 +37,8 @@
   overflow-clip-margin: 10px;
   white-space: nowrap;
   text-overflow: ellipsis;
+  /* Right-to-left text that fits stays at the left, as the rest. */
+  text-align: left;
 }
 .marquee.run {
   overflow-clip-margin: 0;
@@ -50,7 +52,7 @@
    empty ("/ ''"), so screen readers don't read the title twice. */
 .marquee.run .marquee-text::after {
   content: attr(data-text) / '';
-  padding-left: var(--marquee-gap);
+  padding-inline-start: var(--marquee-gap);
 }
 /* Animations off, the marquee stays still: Now Playing's title and artist wrap to two lines
    instead of hiding the rest behind "…". The mini player and the pinned header's line stay one line. */
@@ -133,6 +135,9 @@
 .mini-artist {
   font-size: 13px;
   color: var(--color-fg-dim);
+  /* As a row (ui.css .row-title). */
+  unicode-bidi: plaintext;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -229,6 +234,9 @@
   color: var(--color-fg-dim);
   /* A line even when empty (its line-height, 1.4 × 12px): the header never changes height as its line changes. */
   min-height: 17px;
+}
+.np-from .marquee {
+  text-align: center;
 }
 /* "Playing from …" that opens its list: the whole title is the button (the header row's height, so the
    header doesn't change), its line underlined as a link (ui.css .np-link). */
