@@ -225,10 +225,10 @@ describe('theme icons', () => {
     for (const f of ['ic_launcher', 'ic_launcher_round']) expect(res(`mipmap-anydpi-v26/${f}.xml`), f).toContain('@drawable/ic_launcher_foreground_dark');
     const icon = (t: string) => res(`drawable/ic_launcher_foreground_${t}.xml`);
     expect(layers(icon('dark')).map((l) => l.fill)).toEqual(DARK);
-    // All but the colours and the theme's name.
+    // The drawing without its colours (the theme's name is in the comment above it).
     const shape = (t: string) =>
       icon(t)
-        .replace(/<!--.*-->/, '')
+        .split('<vector')[1]
         .replace(/#[0-9A-F]{8}/g, '');
     for (const t of others) expect(shape(t), t).toBe(shape('dark'));
   });
