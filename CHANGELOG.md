@@ -5,7 +5,7 @@
 ## [1.9.0] - 2027-01-02
 
 ### Added
-- **Soft colours:** the same theme in calmer colours, for the app, the widget, the start screen and, with **Match app icon to theme** on, the icon. Turn it on in Settings → Theme.
+- **Soft colours:** each of the eight themes in a calmer version, with muted colours on a softer background and text that stays easy to read. The widget and the start screen follow, and so does the icon with **Match app icon to theme** on. Turn it on in Settings → Theme.
 - **Fold the list in Up next too:** tap its heading to see just the song playing and how many are left. Another list starts open.
 
 ### Changed
@@ -30,7 +30,7 @@
 - Autoplay turned off in Up next can be turned on again right there, not only on the last song.
 - The Dark theme's app icon shows the jukebox at the same size as every other theme's.
 - **The keyboard comes and goes smoothly** when you save the queue with a long list open behind Now Playing.
-- Small fixes: Settings always opens on Settings, a second finger no longer leaves Now Playing stuck part-way down, a text field has one border instead of two, long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
+- Small fixes: removing your last like also deletes its saved audio and cover, Settings always opens on Settings, a second finger no longer leaves Now Playing stuck part-way down, a text field has one border instead of two, long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
 
 ## [1.8.10] - 2026-12-30
 

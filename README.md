@@ -48,7 +48,7 @@ Every other streaming app suggests songs based on what you already play. The Juk
 - **"Posted by @user"** opens the original post on Cyberspace.
 
 **Listen**
-- **Now Playing** with synced lyrics, and **Up next** showing exactly what plays: your queue, the list, then **Autoplay** (similar tracks when a list ends); **Start radio** from any song's ⋯.
+- **Now Playing** with synced lyrics, and **Up next** showing exactly what plays: your queue, the list, then **Autoplay** (similar tracks when a list ends). Your queue and the list fold with a tap on their heading, and **[Save]** keeps them as a playlist. **Start radio** from any song's ⋯.
 - **Background playback** with notification, lock screen, headset and a home-screen **widget**.
 - **Audio cache** so a weak signal doesn't stop the music; **liked tracks play offline**.
 - **Audio quality** (Auto, High, Low), **Crossfade**, **Gapless playback**, **Normalise volume**, a **Sleep timer**, and it reopens where you left off.
@@ -67,7 +67,7 @@ Eight Cyberspace themes, switchable any time. The splash screen, the widget and,
 
 <p align="center"><img src="media/themes/themes.png" width="720" alt="CyberJuke in the Dark, Light, C64, VT320, Matrix, Crypt, Bubblegum and Brutalist themes"></p>
 
-Too bright? **Soft colours** turns any of them into a calmer version of itself:
+Too bright? **Soft colours** (Settings → Theme) makes any of them calmer, with muted colours on a softer background. The splash screen, the widget and the icon follow that too:
 
 <p align="center"><img src="media/themes/soft.png" width="720" alt="The same eight themes in soft colours"></p>
 

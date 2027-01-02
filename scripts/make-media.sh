@@ -4,7 +4,7 @@
 #   media/themes/themes.png         Home in all 8 themes
 #   media/themes/soft.png           the same in soft colours
 #   media/brand/social-preview.png  1280x640 card for GitHub's social preview
-#   fastlane/.../phoneScreenshots/  the store listing's screenshots (F-Droid), full size
+#   fastlane/.../phoneScreenshots/  the store listing's screenshots (F-Droid), full size, and two of themes
 # The shots come from tests/screenshots/media.spec.ts: the app's own web build, at phone
 # size, with the test fixture's synthetic Jukebox (no real posts or people).
 # Needs ImageMagick (convert, montage) and the Playwright browser (npx playwright install chromium).
@@ -77,9 +77,26 @@ convert -size 1280x640 xc:'#000000' \
 # ---- Store screenshots (F-Droid reads fastlane/metadata/android/en-US/images/) -------------
 STORE=fastlane/metadata/android/en-US/images/phoneScreenshots
 rm -f "$STORE"/*.png
+# Four themes in the shape of one phone screen: <prefix of the shots> <picture> <theme>...
+four() {
+  local args=() t p=$1 out=$2
+  shift 2
+  for t in "$@"; do args+=(-label "${p:+Soft }${NAMED[$t]}" "$SHOTS/media-theme-$p$t.png"); done
+  montage -font "$FONT" -pointsize 30 -fill '#efe5c0' -background '#000000' "${args[@]}" -tile 2x2 -geometry x1000+16+16 miff:- \
+    | convert - -resize "$SIZE" -gravity center -background '#000000' -extent "$SIZE" "${PNG8[@]}" "PNG8:$out"
+}
+declare -A NAMED
+for i in "${!THEMES[@]}"; do NAMED[${THEMES[$i]}]=${LABELS[$i]}; done
+SIZE=$(identify -format '%wx%h' "$SHOTS/media-01-home.png")
+# Two digits: F-Droid shows them in the order of their names, and 10 would come before 2.
 n=1
-for k in 01-home 02-now-playing 03-up-next 04-lyrics 05-artist 07-search 08-here-genres 09-library 10-radio; do
-  convert "$SHOTS/media-$k.png" "${PNG8[@]}" "PNG8:$STORE/$n.png"
+for k in 01-home 02-now-playing 03-up-next themes soft 04-lyrics 05-artist 07-search 08-here-genres 09-library 10-radio; do
+  f=$STORE/$(printf %02d "$n").png
+  case $k in
+    themes) four "" "$f" light c64 matrix brutalist ;;
+    soft) four soft- "$f" dark light vt320 bubblegum ;;
+    *) convert "$SHOTS/media-$k.png" "${PNG8[@]}" "PNG8:$f" ;;
+  esac
   n=$((n + 1))
 done
 
