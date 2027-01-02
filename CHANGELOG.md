@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2027-01-02
+
 ### Added
 - **Soft colours:** the same theme in calmer colours, for the app, the widget, the start screen and, with **Match app icon to theme** on, the icon. Turn it on in Settings → Theme.
 - **Fold the list in Up next too:** tap its heading to see just the song playing and how many are left. Another list starts open.
@@ -9,7 +11,6 @@
 ### Changed
 - **Up next is tidier:** every heading is one line with one button at its end. **[Save]**, on the list's, saves the queue as a playlist, and Shuffle and Repeat show on their own buttons only. To stop a song's Similar tracks, turn Autoplay off in Settings.
 - **Add folder opens in your Music folder**, and **[Choose it again]** on the folder itself. On Android 10 both opened on an empty Downloads page.
-- A text field you type in, such as a playlist's name, has one border instead of two.
 - The app no longer connects to YouTube's picture server each time it starts, only once a cover is needed.
 
 ### Fixed
@@ -26,12 +27,10 @@
 - With Android's text size set to large, the Radio tab, Now Playing's buttons and the theme names fit on the screen.
 - On Home, a song you start while Shuffle is still loading keeps playing, and **N new tracks** says when it couldn't load them.
 - Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
-- Autoplay turned off in Up next can be turned on again right there, whichever song plays. Before, **[Turn on]** showed only on the last one.
-- The Dark theme's app icon shows the jukebox at the same size as every other theme's. On some phones it was larger.
-- **The keyboard comes and goes smoothly** when you save the queue with a long list open behind Now Playing. Every menu there is quicker too.
-- A second finger on the screen no longer leaves Now Playing stuck part-way down.
-- Settings always opens on Settings, not on an artist or genre page left open there.
-- Small fixes: long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
+- Autoplay turned off in Up next can be turned on again right there, not only on the last song.
+- The Dark theme's app icon shows the jukebox at the same size as every other theme's.
+- **The keyboard comes and goes smoothly** when you save the queue with a long list open behind Now Playing.
+- Small fixes: Settings always opens on Settings, a second finger no longer leaves Now Playing stuck part-way down, a text field has one border instead of two, long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
 
 ## [1.8.10] - 2026-12-30
 
