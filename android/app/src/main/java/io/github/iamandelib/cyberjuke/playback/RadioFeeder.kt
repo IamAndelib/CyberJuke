@@ -54,11 +54,7 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
             QueueInfo.filling = value
         }
 
-    /** Retries since the radio last added items (an empty or failed page); bounded. */
-    private var retries = 0
-
-    /** No request before this (SystemClock.elapsedRealtime), after a failed page. */
-    private var notBefore = 0L
+    private val tries = Tries()
 
     private val executor: ExecutorService = Executors.newSingleThreadExecutor { r ->
         Thread(r, "JukeRadio").apply { isDaemon = true }
@@ -82,8 +78,7 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
 
     private fun reseedYt(ytId: String?) {
         stop()
-        retries = 0
-        notBefore = 0L
+        tries.reset()
         state = ytId?.let { State(it, null) }
     }
 
@@ -104,11 +99,11 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
         if (inFlight) return
         val wait = maxOf(
             NetBlock.active(Surface.MUSIC).first - System.currentTimeMillis(),
-            notBefore - SystemClock.elapsedRealtime(),
+            tries.notBefore - SystemClock.elapsedRealtime(),
         )
         if (wait > 0) {
             // Try again once the back-off (or the retry delay) is over, even with no event.
-            host.recheckLow(if (retries < MAX_RETRIES) wait + 1000L else null)
+            host.recheckLow(if (tries.left) wait + 1000L else null)
             return
         }
         inFlight = true
@@ -132,7 +127,7 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
             Log.w(TAG, "Radio failed [$kind]: ${t.javaClass.simpleName}")
             if (kind == FailureKind.BROKEN) PlayerBus.emitExtractorBroken(YtCompat.describe(t))
             // A failed page must not stall the radio: retry later (bounded).
-            retry(delayMs = RETRY_MS * (retries + 1))
+            retry()
         }
         val page = result.getOrNull() ?: return
         val have = HashSet(host.ytIdsInPlayer())
@@ -154,22 +149,47 @@ internal class RadioFeeder(private val handler: Handler, private val host: Host)
         state = afterPage(r, page.next, items.lastOrNull()?.let { JukeUris.ytIdOf(it) }, page.items.lastOrNull()?.ytId)
         Log.i(TAG, "Radio: ${items.size} new of ${page.items.size}, more=${page.next != null}")
         if (items.isNotEmpty()) {
-            if (host.addRadioItems(items)) retries = 0
+            if (host.addRadioItems(items)) tries.reset()
         } else if (state != null) {
             // Nothing new on this page (all duplicates) but the radio goes on: the next page.
             retry(delayMs = 0L)
         }
     }
 
-    /** Checks the low state again after [delayMs], at most [MAX_RETRIES] times in a row. */
-    private fun retry(delayMs: Long) {
-        if (retries >= MAX_RETRIES) {
-            Log.w(TAG, "Radio: giving up after $retries retries")
-            return
+    /** Checks the low state again after [delayMs] (null: [Tries]' own wait), while there are tries left. */
+    private fun retry(delayMs: Long? = null) {
+        val wait = tries.next(SystemClock.elapsedRealtime(), delayMs)
+        if (wait != null) host.recheckLow(wait) else Log.w(TAG, "Radio: giving up for now")
+    }
+
+    /** The signal is back: a page that failed meanwhile is asked for at once, with all its tries. */
+    fun online() {
+        if (tries.reset()) host.recheckLow(0L)
+    }
+
+    /** The tries after a failed page, or one with nothing new: [MAX_RETRIES] in a row, until a page adds songs or the signal is back. Pure (RadioFeederTest). */
+    internal class Tries {
+        private var used = 0
+
+        /** No request before this (the clock of [next]). */
+        var notBefore = 0L
+            private set
+        val left: Boolean get() = used < MAX_RETRIES
+
+        /** The wait before one more try, from [now]: [delayMs], else longer each time; null when none is left. */
+        fun next(now: Long, delayMs: Long? = null): Long? {
+            if (!left) return null
+            used++
+            return (delayMs ?: (RETRY_MS * used)).also { notBefore = now + it }
         }
-        retries++
-        notBefore = SystemClock.elapsedRealtime() + delayMs
-        host.recheckLow(delayMs)
+
+        /** All of them again; whether any was used. */
+        fun reset(): Boolean {
+            val had = used > 0
+            used = 0
+            notBefore = 0L
+            return had
+        }
     }
 
     companion object {

@@ -320,8 +320,12 @@ class PlaybackService : MediaSessionService() {
             // Online ([NetRule]), and on Wi-Fi (unmetered): the liked saver's saves (it acts on a change only).
             val online = NetRule.online(caps, blocked = false)
             val unmetered = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            val back = online && !AudioCache.online
             AudioCache.online = online
-            posts.post { likedSaver.onNetwork(online, unmetered) }
+            posts.post {
+                likedSaver.onNetwork(online, unmetered)
+                if (back) radio.online()
+            }
             // Online again: playback an outage stopped picks up again.
             // (This fires again and again on a network that's up: at most every few seconds.)
             if (online && NetBlock.resumePending() && netResume.tryStart(SystemClock.elapsedRealtime())) {

@@ -13,7 +13,7 @@
 
 ### Fixed
 - **YouTube's limits stop the music less:** a wait is 8 minutes at most and always ends by itself, liked songs saved on your phone play on meanwhile, and a song YouTube always refuses is skipped.
-- **The music goes on more often after a lost signal, a call or an error page from YouTube.**
+- **The music goes on more often after a lost signal, a call or an error page from YouTube**, and Autoplay when the signal comes back during the last song.
 - When the phone's sound output fails, the music pauses on the song instead of skipping through your list.
 - **Songs you hear after swiping the app away reach Recently played**, as do those started from a headset or the widget, or heard after Android freed the app's memory in the background.
 - **Local music:** songs no longer vanish, or lose their name or cover, when a folder can't be read for a moment, while you add another or when you reopen the app; one with a huge cover picture shows up; and a folder you remove stays removed.
