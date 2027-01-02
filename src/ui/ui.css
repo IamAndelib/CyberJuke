@@ -1610,13 +1610,9 @@ section[data-kind] > .shelf {
   color: var(--color-fg-dim);
   opacity: 1;
 }
+/* With the cursor in it, the dashed line every control gets (styles/base.css) is its one edge. */
 .field-input:focus {
-  border-color: var(--color-fg);
-  outline: none;
-}
-.field-input:focus-visible {
-  outline: 2px dashed var(--color-fg);
-  outline-offset: 2px;
+  border-color: transparent;
 }
 .field-input:disabled {
   opacity: 0.6;

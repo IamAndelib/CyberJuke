@@ -9,6 +9,7 @@
 ### Changed
 - **Up next is tidier:** every heading is one line with one button at its end. **[Save]**, on the list's, saves the queue as a playlist, and Shuffle and Repeat show on their own buttons only. To stop a song's Similar tracks, turn Autoplay off in Settings.
 - **Add folder opens in your Music folder**, and **[Choose it again]** on the folder itself. On Android 10 both opened on an empty Downloads page.
+- A text field you type in, such as a playlist's name, has one border instead of two.
 - The app no longer connects to YouTube's picture server each time it starts, only once a cover is needed.
 
 ### Fixed
