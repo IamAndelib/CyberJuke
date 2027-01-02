@@ -9,6 +9,7 @@ import {
   PageKey,
   goBack,
   isOpeningDoubleTap,
+  nowPlayingDragged,
   nowPlayingOpen,
   pageKey,
   popToRoot,
@@ -216,16 +217,20 @@ const NP_OPEN_MAX_MS = 450;
  * stops being inert two frames after it starts closing. Either change is a style pass over
  * the whole app: in the sheet's first frame it would hold the start of the slide (a visible
  * hitch); two frames on, the slide is already running on its own layer.
+ * It isn't drawn either, from then until the sheet moves again: a long list left open there made every
+ * sheet and the keyboard over Now Playing stutter (half a second for 2,000 songs).
  */
 function useInertUnderNowPlaying(app: { current: HTMLElement | null }): void {
   useEffect(() => {
     let cancel: (() => void) | null = null;
     const dispose = effect(() => {
       const open = nowPlayingOpen.value;
+      const dragged = nowPlayingDragged.value;
       cancel?.();
       cancel = null;
       const el = app.current;
       if (!el) return;
+      if (!open || dragged) el.style.contentVisibility = '';
       if (!open) {
         if (reducedMotion()) {
           releaseInert(el, NOW_PLAYING);
@@ -245,13 +250,16 @@ function useInertUnderNowPlaying(app: { current: HTMLElement | null }): void {
         };
         return;
       }
+      if (dragged) return;
       const np = document.querySelector<HTMLElement>('.np');
       let timer = 0;
       let frame = 0;
       const settle = () => {
         cancel?.();
         cancel = null;
-        if (nowPlayingOpen.peek()) holdInert(el, NOW_PLAYING);
+        if (!nowPlayingOpen.peek()) return;
+        holdInert(el, NOW_PLAYING);
+        el.style.contentVisibility = 'hidden';
       };
       const onEnd = (e: TransitionEvent) => {
         if (e.target === np) settle();

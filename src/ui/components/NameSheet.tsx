@@ -23,7 +23,15 @@ export function NameSheet() {
     r.run(clean);
   };
   return (
-    <div class={'sheet-wrap' + (req ? ' open' : '')} aria-hidden={!req} inert={!req}>
+    <div
+      class={'sheet-wrap' + (req ? ' open' : '')}
+      aria-hidden={!req}
+      inert={!req}
+      // A press beside the field leaves the cursor there: the browser looked for a new place for it through the whole list behind.
+      onMouseDown={(e) => {
+        if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+      }}
+    >
       <div class="scrim" onClick={close} />
       <div class="sheet" ref={sheet} role="dialog" aria-modal="true" aria-label={r?.title ?? 'Name'} data-testid="name-sheet">
         {r && (

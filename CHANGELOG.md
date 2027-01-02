@@ -27,6 +27,8 @@
 - Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
 - Autoplay turned off in Up next can be turned on again right there, whichever song plays. Before, **[Turn on]** showed only on the last one.
 - The Dark theme's app icon shows the jukebox at the same size as every other theme's. On some phones it was larger.
+- **The keyboard comes and goes smoothly** when you save the queue with a long list open behind Now Playing. Every menu there is quicker too.
+- A second finger on the screen no longer leaves Now Playing stuck part-way down.
 - Settings always opens on Settings, not on an artist or genre page left open there.
 - Small fixes: long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
 

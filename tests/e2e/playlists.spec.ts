@@ -56,6 +56,26 @@ async function openPlaylist(page: Page, name: string) {
   await pastOpenGuard(page);
 }
 
+test('a press beside the field in the name box leaves the cursor in it', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  await page.getByTestId('upnext-save').click();
+  const field = page.getByTestId('name-input');
+  await expect(field).toBeFocused();
+  await field.fill('Road');
+  await page.keyboard.press('ArrowLeft');
+  for (const at of [page.getByTestId('name-sheet').locator('.row-title'), page.getByTestId('name-cancel')]) {
+    await at.hover();
+    await page.mouse.down();
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el) => (el as HTMLInputElement).selectionStart)).toBe(3);
+    await page.mouse.up();
+  }
+  await expect(page.getByTestId('name-sheet')).toBeHidden();
+  await expect(page.getByTestId('upnext-save')).toBeFocused();
+});
+
 test('with no playlists Library says so; New playlist names one and opens it, empty, and it is there after a restart', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('tab-library').click();

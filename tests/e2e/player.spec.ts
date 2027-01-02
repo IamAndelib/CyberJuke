@@ -894,6 +894,89 @@ test('closing Now Playing gives focus back to the mini player, keeps the app ine
   await expect(page.getByTestId('tab-genres')).toHaveClass(/\bon\b/);
 });
 
+test('the app behind Now Playing is drawn only while the sheet is on the move', async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  const drawn = () => page.locator('.app').evaluate((el) => getComputedStyle(el).contentVisibility !== 'hidden');
+  // Every frame: the sheet away from the top with nothing drawn behind it would show a gap.
+  await page.evaluate(() => {
+    const w = window as unknown as { gaps: number };
+    w.gaps = 0;
+    const look = () => {
+      const top = document.querySelector('.np')!.getBoundingClientRect().top;
+      if (top > 0.5 && getComputedStyle(document.querySelector('.app')!).contentVisibility === 'hidden') w.gaps++;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...ys: number[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ys.map((y) => ({ x: 200, y })) });
+  await openNowPlaying(page);
+  await expect.poll(drawn).toBe(false);
+
+  // Dragged a little and let go, slowly (not a flick): it springs back.
+  await touch('touchStart', 150);
+  for (const y of [170, 190, 210]) await touch('touchMove', y);
+  expect(await drawn()).toBe(true);
+  await page.waitForTimeout(200);
+  await touch('touchMove', 205);
+  await touch('touchEnd');
+  await expect.poll(() => page.locator('.np').evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+  await expect(page.getByTestId('now-playing')).toHaveClass(/open/);
+  await expect.poll(drawn).toBe(false);
+
+  // Closed by its button, by Back, by a swipe; the last time without motion.
+  await page.getByTestId('np-close').click();
+  await expect.poll(drawn).toBe(true);
+  await openNowPlaying(page);
+  await expect.poll(drawn).toBe(false);
+  await androidBack(page);
+  await expect.poll(drawn).toBe(true);
+  await openNowPlaying(page);
+  await expect.poll(drawn).toBe(false);
+  await touchDrag(page, 200, 150, 150 + page.viewportSize()!.height * 0.35, 200);
+  await expect(page.getByTestId('now-playing')).not.toHaveClass(/open/);
+  await expect.poll(drawn).toBe(true);
+  await expect(page.getByTestId('now-playing')).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openNowPlaying(page);
+  await expect.poll(drawn).toBe(false);
+  await page.getByTestId('np-close').click();
+  await expect.poll(drawn).toBe(true);
+  await expect(page.locator('.app')).toHaveJSProperty('inert', false);
+  expect(await page.evaluate(() => (window as unknown as { gaps: number }).gaps)).toBe(0);
+});
+
+test("a second finger, or a drag whose end never comes, doesn't leave Now Playing part-way down", async ({ page }) => {
+  await start(page);
+  await page.getByTestId('track-play').first().click();
+  await openNowPlaying(page);
+  const top = () => page.locator('.np').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await expect.poll(top).toBe(0);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...ys: number[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ys.map((y, id) => ({ x: 200 + id * 60, y, id })) });
+  await touch('touchStart', 150);
+  for (const y of [170, 190, 210]) await touch('touchMove', y);
+  await touch('touchStart', 210, 300);
+  await page.waitForTimeout(200);
+  await touch('touchMove', 200, 300);
+  expect(await top()).toBe(50);
+  await touch('touchEnd');
+  await expect.poll(top).toBe(0);
+
+  // What the finger is on is taken away mid-drag (the song changed): its touchend never reaches the sheet.
+  await touch('touchStart', 150);
+  for (const y of [170, 190, 210]) await touch('touchMove', y);
+  await page.waitForTimeout(200);
+  await touch('touchMove', 205);
+  await page.evaluate(() => document.elementFromPoint(200, 205)!.remove());
+  expect(await top()).toBe(55);
+  await touch('touchEnd');
+  await expect.poll(top).toBe(0);
+});
+
 test('a menu opened while Now Playing slides in and closed after leaves the app behind inert', async ({ page }) => {
   await start(page);
   await page.getByTestId('track-play').first().click();
