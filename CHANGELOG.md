@@ -25,6 +25,7 @@
 - With Android's text size set to large, the Radio tab, Now Playing's buttons and the theme names fit on the screen.
 - On Home, a song you start while Shuffle is still loading keeps playing, and **N new tracks** says when it couldn't load them.
 - Shuffling, reordering or turning on Repeat all just after a list ended no longer starts music.
+- Autoplay turned off in Up next can be turned on again right there, whichever song plays. Before, **[Turn on]** showed only on the last one.
 - Settings always opens on Settings, not on an artist or genre page left open there.
 - Small fixes: long Arabic and Hebrew titles show their first words, the widget and the notification get a cover that didn't load at first a little later, a signal change during a Crossfade no longer brings in another song, and Add to playlist no longer wipes a name you are typing.
 

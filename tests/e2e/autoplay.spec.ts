@@ -645,6 +645,42 @@ test("Up next's Autoplay heading turns it off, as its end line turns it on; a so
   await expect(similar.getByRole('button')).toHaveText([/^Similar tracks$/, '[Save]']);
 });
 
+test('Autoplay turned off in Up next, with songs of the list still to come: [Turn on] takes its place, and brings it back', async ({ page }) => {
+  await playAlbum(page);
+  await withAutoplay(page, 5);
+  const upNext = page.getByTestId('up-next');
+  const turnOn = upNext.getByTestId('upnext-autoplay-on');
+  await expect(turnOn).toHaveCount(0);
+  await upNext.getByTestId('upnext-autoplay-off').click();
+  await expect(upNext.getByTestId('upnext-autoplay-label')).toHaveCount(0);
+  // The album plays its first song: seven more are still to come.
+  await expect(nextRows(page)).toHaveCount(7);
+  await expect(upNext.locator('.upnext-empty')).toHaveText('Autoplay is off. [Turn on]');
+  // Folded too, it stays under the list.
+  await upNext.getByTestId('upnext-fold').click();
+  await expect(turnOn).toBeVisible();
+  await turnOn.click();
+  await withAutoplay(page, 5);
+  await expect(upNext.getByTestId('upnext-autoplay-off')).toBeVisible();
+  await expect(turnOn).toHaveCount(0);
+});
+
+test("a double tap on Autoplay's [Turn off] leaves the list whole, though a song's ✕ comes under the finger", async ({ page }) => {
+  await playAlbum(page);
+  await withAutoplay(page, 5);
+  const off = page.getByTestId('upnext-autoplay-off');
+  await off.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const b = (await off.boundingBox())!;
+  const at = [b.x + b.width / 2, b.y + b.height / 2] as const;
+  await page.touchscreen.tap(...at);
+  // As soon as the songs below are gone and the sheet has moved up.
+  await page.waitForFunction(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-testid="upnext-remove"]'), at, { polling: 'raf' });
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(400); // longer than a press takes to act
+  await expect(nextRows(page)).toHaveCount(7);
+  await expect(page.getByTestId('toast')).toHaveCount(0);
+});
+
 test('a folded list keeps its heading while a queued song plays, though nothing else shows', async ({ page }) => {
   await start(page);
   await visible(page, 'track-play').nth(2).click();
@@ -2286,11 +2322,10 @@ test("as Spotify's, Queued by you is on top, then the list whole under one headi
   await expect(up.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[2]);
   // What plays next, in order: the queued song, then the list after the playing one.
   await expect(nextRows(page).locator('.row-title')).toHaveText([queued, ...titles.slice(3)]);
-  // A tap on the list's last song: the queued one is still next (QB3), so no "Autoplay is off." yet.
+  // A tap on the list's last song: the queued one is still next (QB3).
   await up.locator('[data-testid="upnext-row"][data-section="list"] .row-main').last().click();
   await expect(up.getByTestId('upnext-playing').locator('.row-title')).toHaveText(titles[5]);
   await expect(nextRows(page, 'queued').locator('.row-title')).toHaveText([queued]);
-  await expect(up.locator('.upnext-empty')).toHaveCount(0);
 });
 
 test('a played row: ✕ keeps the same track playing, and Undo puts the row back above it', async ({ page }) => {
