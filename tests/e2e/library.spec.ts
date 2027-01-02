@@ -1,6 +1,7 @@
 import { expect, test } from '../fixtures';
 import {
   androidBack,
+  openNowPlaying,
   openSearch,
   openSettings,
   seedStorage,
@@ -275,6 +276,30 @@ test("Recently played: the day's first play, from far down, leaves the list wher
   // A new Today heading and row on top, out of view: what shows doesn't move.
   await expect(page.getByTestId('history-day-label').first()).toHaveText(/today/i);
   expect(Math.abs((await row(next).boundingBox())!.y - nextBefore.y)).toBeLessThanOrEqual(1);
+});
+
+test('Recently played: songs that play while Now Playing covers it leave it where it was', async ({ page }) => {
+  const twoDaysAgo = new Date().setHours(12, 0, 0, 0) - 2 * 86_400_000;
+  await seedStorage(page, {
+    'CapacitorStorage.history': Array.from({ length: 30 }, (_, i) => ({ track: tr('s' + i, 'Seed ' + i), playedAt: twoDaysAgo - i * 1000 })),
+  });
+  await page.goto('/');
+  await openLibrary(page, 'recent');
+  const today = page.getByTestId('history-day').first().getByTestId('track-title');
+  await page.locator('[data-testid="recent-list"] [data-track-id="s3"]').getByTestId('track-play').click();
+  await expect(today).toHaveText(['Seed 3']);
+  await scrollTo(page, 'screen-recent', 1200);
+  const top = () => page.locator('[data-testid="recent-list"] [data-track-id="s20"]').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const was = await top();
+  await openNowPlaying(page);
+  await expect.poll(() => page.locator('.app').evaluate((el) => getComputedStyle(el).contentVisibility)).toBe('hidden');
+  await page.getByTestId('np-next').click();
+  await expect(today).toHaveText(['Seed 4', 'Seed 3']);
+  await page.getByTestId('np-next').click();
+  await expect(today).toHaveText(['Seed 5', 'Seed 4', 'Seed 3']);
+  await page.getByTestId('np-close').click();
+  await expect(page.getByTestId('now-playing')).toBeHidden();
+  expect(Math.abs((await top()) - was)).toBeLessThanOrEqual(1);
 });
 
 test("Recently played: at the top, the day's first play shows the new Today on top", async ({ page }) => {

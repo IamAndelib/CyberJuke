@@ -92,6 +92,8 @@ const stack = computed(() => stacks.value[tab.value]);
 export const topEntry = computed<StackEntry | null>(() => stack.value.at(-1) ?? null);
 
 export const nowPlayingOpen = signal(false);
+/** A finger is moving Now Playing (swipeToClose.ts): the app behind it shows. */
+export const nowPlayingDragged = signal(false);
 /** Lyrics shown instead of the art (kept across tracks and reopenings). */
 export const lyricsOpen = signal(false);
 /** Track whose ⋯ menu is open. */

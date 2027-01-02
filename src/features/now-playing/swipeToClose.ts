@@ -1,6 +1,6 @@
 /** Now Playing closes when swiped down: the sheet follows the finger and finishes the motion from where it let go. */
 import { useEffect } from 'preact/hooks';
-import { nowPlayingOpen } from '../../ui/nav';
+import { nowPlayingDragged, nowPlayingOpen } from '../../ui/nav';
 import { reducedMotion } from '../../core/motion';
 
 /** Close when dragged this share of the sheet's height, or flicked faster than this. */
@@ -74,6 +74,7 @@ export function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
         if (d < -SWIPE_UP_PX) return void (start = null); // scrolling the content up
         if (d < SWIPE_SLOP_PX) return;
         dragging = true;
+        nowPlayingDragged.value = true;
         el.classList.add('dragging');
       }
       e.preventDefault();
@@ -90,6 +91,7 @@ export function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
       start = null;
       if (!dragging) return;
       dragging = false;
+      nowPlayingDragged.value = false;
       el.classList.remove('dragging');
       const a = samples[0];
       const b = samples[samples.length - 1];
