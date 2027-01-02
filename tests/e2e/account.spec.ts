@@ -28,6 +28,24 @@ const homeRow = (page: Page, title: string) =>
     .getByTestId('track-row')
     .filter({ has: page.getByTestId('track-title').getByText(title, { exact: true }) });
 
+test('a text field has one edge: dashed with the cursor in it, solid without', async ({ page }) => {
+  const edge = (id: string) =>
+    page.getByTestId(id).evaluate((el) => {
+      const s = getComputedStyle(el);
+      return `${s.outlineStyle} ${s.borderTopColor === 'rgba(0, 0, 0, 0)' ? 'none' : s.borderTopStyle}`;
+    });
+  await page.goto('/');
+  await openSettings(page);
+  await page.getByTestId('signin-open').click();
+  await page.getByTestId('signin-email').focus();
+  expect([await edge('signin-email'), await edge('signin-password')]).toEqual(['dashed none', 'none solid']);
+  await page.goto('/');
+  await page.getByTestId('tab-library').click();
+  await page.getByTestId('lib-make-playlist').click();
+  await expect(page.getByTestId('name-input')).toBeFocused();
+  expect(await edge('name-input')).toBe('dashed none');
+});
+
 test('Sign in to Cyberspace opens and closes in place, [+] and [-] as How it works', async ({ page }) => {
   await page.goto('/');
   await openSettings(page);
