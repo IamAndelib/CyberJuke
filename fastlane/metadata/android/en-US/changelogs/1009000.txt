@@ -1,0 +1,7 @@
+- New: Soft colours, a calmer version of each theme, for the app, widget and icon.
+- New: fold the list in Up next. Its headings are tidier too.
+- Add folder opens in your Music folder.
+- YouTube's limits stop the music less, and it goes on more often after a lost signal or a call.
+- Liked, playlists and Recently played stay safe when the app is closed while saving.
+- Local songs no longer vanish when a folder can't be read for a moment.
+- Many smaller fixes.
