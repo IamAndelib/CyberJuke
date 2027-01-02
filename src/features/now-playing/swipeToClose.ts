@@ -45,6 +45,8 @@ export function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
       el.style.opacity = '';
     };
     const onStart = (e: TouchEvent) => {
+      // A second finger: the first one's drag goes on.
+      if (dragging && e.touches.length > 1) return;
       start = null;
       dragging = false;
       if (!nowPlayingOpen.value || e.touches.length !== 1) return;
@@ -54,6 +56,9 @@ export function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
       if (!onHandle && (scroller()?.scrollTop ?? 0) > 0) return;
       const p = e.touches[0];
       start = { x: p.clientX, y: p.clientY };
+      // Where the finger is, not on the sheet: taken away mid-drag (the song changed), that still gets its touchend.
+      target.addEventListener('touchend', onEnd, { once: true });
+      target.addEventListener('touchcancel', onEnd, { once: true });
       samples = [{ y: p.clientY, t: e.timeStamp || performance.now() }];
       dy = 0;
       // Read once, before the drag writes styles: reading it per move forced a layout each time.
@@ -133,13 +138,9 @@ export function useSwipeToClose(ref: { current: HTMLDivElement | null }): void {
     };
     el.addEventListener('touchstart', onStart, { passive: true });
     el.addEventListener('touchmove', onMove, { passive: false });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
     return () => {
       el.removeEventListener('touchstart', onStart);
       el.removeEventListener('touchmove', onMove);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Mount-only: `ref` is a stable ref object to the sheet, which never remounts.
   }, []);
