@@ -255,7 +255,7 @@ function clearQueue(): void {
   });
 }
 
-/** Taps on the ✕ column, and on a heading's [Turn off] or [Save] (they move to where [Clear] was), are ignored until then, after a removal (REMOVE_GUARD_MS). */
+/** Taps on the ✕ column, and on a heading's [Turn off] or [Save] (they move to where [Clear] was), are ignored until then, after a removal or [Turn off] (REMOVE_GUARD_MS). */
 let guardUntil = 0;
 /** A drag under way: it ends where it started once Up next changes under it (a song started, rows came or went). */
 let cancelDrag: () => void = () => {};
@@ -415,9 +415,6 @@ export function UpNext() {
     autoplay: 'Autoplay',
   };
   const repeat = repeatMode.value;
-  const total = view.runs.reduce((n, r) => n + r.rows.length, 0);
-  // Nothing after the playing row in play order (or nothing at all): the queued tracks on top come after it.
-  const atEnd = playing >= total - 1;
   const g = glow.value;
   const glowing = movedRow(g?.scope === 'queue' ? g : null, view.runs);
   // A long queue (up to 2000 tracks) in chunks from the top, as Liked: then more as you scroll down to them.
@@ -519,6 +516,7 @@ export function UpNext() {
                       onClick={(e) => {
                         if (performance.now() < guardUntil) return;
                         afterPress(e.currentTarget, () => {
+                          guardUntil = performance.now() + REMOVE_GUARD_MS; // the list moves up: a ✕ comes under the finger
                           updateSettings({ autoplay: false });
                           focusTitle();
                         });
@@ -553,7 +551,8 @@ export function UpNext() {
           </span>
         </div>
       )}
-      {atEnd && !settings.value.autoplay && autoplayWouldHelp.value && !view.loading && (
+      {/* Where Autoplay's songs would be, whichever song plays: turned off there, it can be turned on again. */}
+      {!more && !settings.value.autoplay && autoplayWouldHelp.value && !view.loading && (
         <div class="dim small upnext-empty">
           Autoplay is off. {/* The same setting as Settings → Autoplay: suggestions load as usual. Focus goes to the song's title as the line goes. */}
           <button
