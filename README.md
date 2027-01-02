@@ -102,10 +102,10 @@ sha256sum -c CyberJuke-<version>.apk.sha256
 apksigner verify --print-certs CyberJuke-<version>.apk   # Android SDK build-tools
 ```
 
-`apksigner` must report `Verified using v2 scheme (APK Signature Scheme v2): true` and this certificate:
+`apksigner` must report this certificate:
 
 ```
-Signer #1 certificate SHA-256 digest: 1c007729638d095f68160456af0fb9799d75ba4682faf18ca520a5842bb5ce61
+certificate SHA-256 digest: 1c007729638d095f68160456af0fb9799d75ba4682faf18ca520a5842bb5ce61
 ```
 
 Releases are built from a tagged commit by the `Release` workflow and signed in a separate job. Builds are reproducible: building the tag yourself gives the same APK apart from the signature (`apksigcopier compare`).
